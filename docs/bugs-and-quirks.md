@@ -40,7 +40,7 @@ the line an item describes is in the original, and the translation shows how
 BOX reads it.
 
 Please do not report these to the original authors on BOX's account: see
-*Ports* in the [README](../README.md).
+*Ports* in [BOX's README](../BOX.md#ports).
 
 Contents: [Applications](#1-applications-and-third-party-software) ·
 [BBC BASIC](#2-bbc-basic-basicvfp-185) · [Window Manager](#3-the-window-manager) ·

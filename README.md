@@ -1,175 +1,200 @@
-# BOX
+# ROSLIN
 
-A RISC OS environment for generic devices.
+RISC OS's desktop as ordinary 64-bit Linux programs.
 
-*RISC OS's components translated to C, running on a Linux kernel, on a 64-bit PC or a Mac.*
+*Each application is a Linux process of its own: pre-emptively scheduled,
+protected from every other, on Intel Macs and in virtual machines on Arm
+and Intel Macs.*
 
-**This is not RISC OS.** BOX is a RISC OS window manager and application
+**This is not RISC OS.** ROSLIN is a RISC OS desktop and application
 environment running on a Linux kernel. It is not RISC OS, it is not a port
-of RISC OS, and it does not claim to be either. It aims to be reasonably
-compatible: it runs translated applications, and some emulated ones.
+of RISC OS, and it does not claim to be either. It gives the user RISC
+OS's desktop, and gives programs the calls they expect.
 
-![BOX on a PC, booted from a USB stick](screenshots/box-on-a-pc.png)
+ROSLIN succeeds BOX. BOX's README, with its releases, is kept as
+[BOX.md](BOX.md).
 
-## Sunday 18th October release, for the Mac
+![ROSLIN's desktop on a MacBook Pro, with the Apps directory open](screenshots/roslin/apps.jpg)
 
-The two Mac releases. The PC release is still the 11th's, below.
+## Introduction
 
-### Release notes
+This page covers:
 
-New features:
+- what ROSLIN is (section 1);
+- how it grew out of BOX (section 2);
+- the machines it runs on (section 3);
+- its applications, with pictures (section 4);
+- its documents: the Programmer's Reference Manual, the design description
+  and the component specifications (section 5).
 
-- **The Mac composites the desktop.** The Mac's window now draws each of the desktop's windows itself, from the box's memory, rather than a copy of the whole screen. !Browser shows its pages with the Mac's own WebKit.
-- **The new BOX apps.** !Scribe, !Trace, !Palette, !Ledger, !Folio and !Present, in Apps on the Host disc; see [Apps](#apps).
-- **`*Present FILE`** opens a presentation and shows it on the whole screen at once. Documents.BOX holds one about BOX.
-- **A new disc** starts with the Iyonix theme, RISC OS 5.30's own default, and a plain grey desktop.
-- **The network is set up in the box,** and the boot no longer waits for it.
+---
 
-Fixes (2026.10.18.4):
+## 1. What ROSLIN is
 
-- GraphTask shows every frame, and the desktop keeps running while a program in it waits for the screen. Before, a program that waited each frame held the whole desktop for as long as it ran.
-- A stroke in !Palette no longer runs on to the next click.
+ROSLIN is the RISC OS desktop built as ordinary Linux programs. Linux is
+the operating system, and ROSLIN adds no kernel code.
 
-### Downloads
+- **Every application is a process.** Linux schedules each one
+  pre-emptively and protects its memory. A program that faults ends alone,
+  and the rest of the desktop carries on. A program that computes or
+  stops responding holds up no other.
+- **The window manager is a process too.** `wimpd` owns the screen and the
+  stack of windows. A program draws its own windows and icons, in its own
+  process, into memory it shares with `wimpd` alone.
+- **The RISC OS calls are answered inside each program.** A library,
+  `libriscos`, gives every program the Wimp, the SWIs and the file calls it
+  expects. There are no modules, no shared module area and no global lock.
+- **Everything is built from source.** ROSLIN runs only programs that its
+  own build makes. Classic ARM programs run under `runarm32`, or under
+  `runarm26` when they are 26-bit code, and both of those are built from
+  source too.
+- **One build makes the whole system,** for `aarch64` and `x86_64`: the
+  kernel, process 1, the services, the desktop and every application.
 
-| Machine | Download | Needs |
+ROSLIN also has the parts a machine of today needs:
+
+- an inbound firewall, on from the first start;
+- a hardware key (a FIDO2 security key) that protects the user's Home,
+  unlocks the lock screen and opens the keyring;
+- Wi-Fi, network time, network printing and file sharing;
+- services written in Gleam and Erlang, such as !Livebook and !Feeds.
+
+---
+
+## 2. From BOX to ROSLIN
+
+BOX ran RISC OS translated to C as one Linux process: the kernel, the
+modules and the Wimp, with every task in one shared 4 GB arena, multi-tasking
+co-operatively as RISC OS does. It worked well, and it showed what the
+translated components could do. It also kept RISC OS's limits: one task
+that misbehaves can stop the desktop, and every program shares one address
+space.
+
+We decided to keep the desktop and the calls, and to leave the single
+process behind.
+
+| | BOX | ROSLIN |
 | --- | --- | --- |
-| Apple silicon Mac | [BOX-arm64-mac-2026.10.18](https://github.com/albanread/Aldershot/releases/tag/BOX-arm64-mac-2026.10.18) | macOS 14 or later; M1 or later |
-| Intel Mac | [BOX-x64-mac-2026.10.18](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-mac-2026.10.18) | macOS 14 or later |
-| Intel PC, UEFI boot | [BOX-x64-pc-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-pc-2026.10.11) (the 11th's) | a 64-bit PC that boots by UEFI with Secure Boot off; a USB stick of 16 GB or more |
+| Tasks | co-operative, in one process | each its own Linux process, pre-emptive |
+| Memory | one shared 4 GB arena, 32-bit pointers | each program's own, 64-bit |
+| The Wimp | RISC OS's Window Manager, translated to C | `wimpd`, a window server, with RISC OS's Wimp protocol |
+| RISC OS calls | modules, the RMA and SWI handlers | `libriscos`, linked into each program |
+| ARM programs | an emulator inside the box | `runarm32` and `runarm26`, one process to a program |
+| Start-up | BOX's `/init` | `roslin-init`, process 1 |
+| Built by | BOX's build on the Mac | one build, from source, in a Linux build machine |
 
-To update, drop the new BOX over the old one. BOX brings the programs on your disc up to date the first time it runs, and leaves what you saved alone.
+Much of BOX carries over unchanged. ROSLIN uses BOX's themes, sprites and
+fonts, and compiles some of BOX's sources as they are. BOX's own
+applications, written in Mojo over Rust engines, run on ROSLIN. So does
+BBC BASIC V, translated to C from RISC OS's own interpreter.
 
-## Work in progress, Sunday 18th October 2026
+---
 
-Not released yet on the PC. What has been going on since the 11th:
+## 3. The machines it runs on
 
-- **Compositing.** On the PC builds every window now has a picture of its own, and a separate program puts the desktop together on the graphics card, with shadows and rounded corners over a backdrop the card draws itself. See [The Compositing Wimp](articles/8-Compositing.md).
-- **Four PCs tested.** The same build has been run on an i7-12700 with an NVIDIA T1000, an Alder Lake-N mini PC, a Dell Latitude laptop, and a PC booted from a USB stick. See [BOX on a Low-Cost Mini PC](articles/9-MiniPC.md).
-- **New BOX RISC OS apps.** A word processor, a drawing program, a paint program, a spreadsheet, a PDF editor and a presentation program, written for BOX, which open the document formats the rest of the world uses. See [Apps for BOX](articles/10-Apps.md). In the Mac release of the 18th; not yet on the PC.
-- **PC BOX: video acceleration for YouTube, GL acceleration for WebGL.** The browser decodes video on the graphics part and runs WebGL on it, so a mini PC with integrated graphics plays YouTube and holds sixty frames a second in a WebGL page.
+| Machine | How ROSLIN runs |
+| --- | --- |
+| MacBook Pro, 16-inch (2019) | on its own disc, as the machine's operating system |
+| Mac mini (2018) | on its own disc, or beside BOX |
+| Mac Pro (2013) | on its own disc |
+| Apple silicon Macs | in a QEMU virtual machine, `aarch64` |
+| Intel Macs | in a QEMU virtual machine, `x86_64` |
 
-## Sunday 11th October release
+One installer disc covers all three Intel Macs. It puts on each the right
+kernel, drivers and firmware.
 
-The same release for all three kinds of machine, built from one source.
+---
 
-### Release notes
+## 4. Applications
 
-New features:
+ROSLIN carries RISC OS's own applications (Edit, Draw, Paint, StrongED,
+PipeDream, ChangeFSI, NetSurf), BOX's applications, and languages:
+BBC BASIC, FasterBASIC, Modula-2, BCPL, Forth, Lisp, Scheme, Smalltalk,
+Python 3, Lua, Tcl and Tk, Erlang, Elixir, Gleam and Mojo.
 
-- **Lua.** LuaJIT, with `*LuaJIT` to run Lua scripts and a `riscos` library for RISC OS calls.
-- **Painted desktop themes.** The desktop can be drawn in themes, from painted sprites.
-- **The Appearance application,** to choose the theme and the desktop's look.
-- **Metal acceleration on the Mac.** The Mac releases draw the screen through Metal.
-- **New metrics views** from the monitor (DeskMeter): a Linux window showing each processor, memory, paging, system calls, SWIs, disc and network a second, and the `*LinuxStats` command.
+### 4.1 Classic RISC OS applications
 
-Also:
+**Ovation Pro**, the desktop publisher, runs under `runarm32`. Here it has
+a newsletter open, a page of two columns with styled text and frames.
 
-- Reading the clock no longer costs a system call on Apple silicon, so SWIs run about three times faster. Intel Macs and PCs always read it this way, so this brings Apple silicon up to the same speed rather than making it quicker than Intel.
-- Miscellaneous bug fixes and quality improvements.
+![Ovation Pro on ROSLIN, with a newsletter open](screenshots/roslin/ovation.jpg)
 
-Fixes (2026.10.11.3):
+**Impression Style** runs under `runarm26`, which runs 26-bit ARM code.
+Here it shows *First Steps in Programming RISC OS Computers* by Martyn Fox,
+in the author's own Impression file. Impression is not part of ROSLIN and
+is not distributed with it: it is shown here running from our own copy.
 
-- The mouse pointer no longer disappears after the desktop theme is changed.
-- Sound from several programs now plays together, and SharedSound's handlers run safely.
+![Impression Style on ROSLIN, showing a book](screenshots/roslin/impression.jpg)
 
-### Downloads
+**StrongED**, the programmer's editor, with a BBC BASIC program open and
+coloured by StrongED's BASIC mode.
 
-| Machine | Download | Needs |
-| --- | --- | --- |
-| Apple silicon Mac | [BOX-arm64-mac-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-arm64-mac-2026.10.11) | macOS 14 or later; M1 or later |
-| Intel Mac | [BOX-x64-mac-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-mac-2026.10.11) | macOS 14 or later |
-| Intel PC, UEFI boot | [BOX-x64-pc-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-pc-2026.10.11) | a 64-bit PC that boots by UEFI with Secure Boot off; a USB stick of 16 GB or more |
+![StrongED on ROSLIN, editing a BBC BASIC program](screenshots/roslin/stronged.jpg)
 
-## Other downloads
+### 4.2 ROSLIN's own applications
 
-BBC BASIC on its own, and every earlier preview, are on the
-[Releases page](https://github.com/albanread/Aldershot/releases):
+These are BOX's applications, now running on ROSLIN. Each is a Wimp task
+written in Mojo, with a Rust engine that understands the documents the
+rest of the world uses.
 
-- [Just BBC BASIC translated](https://github.com/albanread/Aldershot/releases/tag/BBCBASICVA64-1.2) (BBCBASICVA64, Apple silicon Macs, macOS 14 or later)
-- [Just BBC BASIC translated, for Intel Macs](https://github.com/albanread/Aldershot/releases/tag/BBCBASICVX64-1.2) (BBCBASICVX64, macOS 14 or later)
+**!Scribe** is a word processor. It opens and saves Word documents.
 
-## Apps
+![!Scribe on ROSLIN, with a Word document open](screenshots/roslin/scribe.jpg)
 
-Apps for RISC OS BOX, written in easy to understand Mojo, backed by Rust library code. All of them are work in progress.
+**!Ledger** is a spreadsheet. It opens and saves Excel workbooks and CSV
+files.
 
-A RISC OS desktop should be able to open the files everyone else sends: a `.docx`, an SVG, a PDF, an `.xlsx`. So BOX has applications of its own, split in two. The part the person uses is an ordinary Wimp task, written in Mojo, which behaves as a RISC OS application should. The part that understands the document is a Rust engine, a separate Linux program, built on large Rust libraries written in the open, of which we keep our own copy, with our own code for each kind of document over them.
+![!Ledger on ROSLIN, with a workbook of household accounts](screenshots/roslin/ledger.jpg)
 
-Documents:
+**!Trace** is a drawing program. It opens and saves SVG, and imports Draw
+and ArtWorks files.
 
-- [!Scribe](src/box/apps/scribe/) is a word processor. It opens and saves Word documents (`.docx`, and opens the older `.doc`), and exports PDF, Rich Text, OpenDocument, text and HTML.
-- [!Ledger](src/box/apps/ledger/) is a spreadsheet. It opens and saves Excel workbooks (`.xlsx`) and CSV files.
-- [!Folio](src/box/apps/folio/) is a PDF reader and editor. It adds notes, highlights and ink, and moves and turns pages.
-- [!Present](src/box/apps/present/) is a presentation program. It opens and saves PowerPoint files (`.pptx`) and shows them full screen.
-- [!Publish](src/box/apps/publish/) lays out pages, with stories that run from frame to frame, and exports PDF, IDML and EPUB.
-- [!Draft](src/box/apps/draft/) writes Markdown with diagrams in it, drawn as a page.
+![!Trace on ROSLIN, with an SVG drawing open](screenshots/roslin/trace.jpg)
 
-Pictures:
+**!Metropole** is a city simulation.
 
-- [!Trace](src/box/apps/trace/) is a drawing program. It opens and saves SVG, opens PostScript, EPS, DXF and Illustrator files, imports Draw and ArtWorks files, and exports Draw, ArtWorks, PDF and pictures.
-- [!Palette](src/box/apps/palette/) is a photo editor. It opens PNG, JPEG, TIFF, GIF and BMP pictures, saves PNG, and exports sprites and the other formats.
-- [!Canvas](src/box/apps/canvas/) is a painting program, with brushes that behave like paint.
-- [!FloorPlan](src/box/apps/floorplan/) draws plans of houses and small offices.
+![!Metropole on ROSLIN, with a city of 108,700 people](screenshots/roslin/metropole.jpg)
 
-Sound, programs and work:
+The others are !Folio (PDF), !Present (presentations), !Publish (page
+layout), !Draft, !Canvas, !Palette, !FloorPlan, !Studio (sound), !Movies,
+!Music, !DataExplorer, !Code (the programmer's IDE), !Tower and !Antiquity.
 
-- [!Studio](src/box/apps/studio/) is a multitrack studio for WAV, AIFF and FLAC sounds.
-- [!Code](src/box/apps/code/) is the programmer's editor, with language servers, Build and Run, and a debugger.
-- [!Workflows](src/box/apps/workflows/) draws Tcl workflows: the steps a document goes through.
+---
 
-Games: [!Micropolis](src/box/apps/micropolis/), the city simulation; [!Tower](src/box/apps/tower/), a tower-building game; and !Antiquity, a 3D strategy game, still in development.
+## 5. Documents
 
-All of them are one program, the [shell](src/box/apps/shell/), with a configuration each; !Shell is the shell with an engine that does nothing.
+The documents are in [ROSLIN](ROSLIN/README.md).
 
-The Mojo source of the shell and of every application but !Antiquity is in [src/box/apps](src/box/apps/). The engines are not published there; those of !Micropolis and !Tower are published with their simulations, in [box-micropolis](https://github.com/albanread/box-micropolis) and [box-tower](https://github.com/albanread/box-tower).
+**The ROSLIN Programmer's Reference Manual**, in five volumes, in the
+manner of the RISC OS Programmer's Reference Manuals. Each was laid out
+and exported to PDF by ROSLIN's own !Publish.
 
-[Apps for BOX](articles/10-Apps.md) describes how they are put together, why Mojo for the user interface and Rust underneath it, and how the two halves talk.
+| Volume | Title |
+| --- | --- |
+| [1](ROSLIN/manuals/ROSLIN-PRM-1.pdf) | System |
+| [2](ROSLIN/manuals/ROSLIN-PRM-2.pdf) | The Window Manager |
+| [3](ROSLIN/manuals/ROSLIN-PRM-3.pdf) | Graphics and output |
+| [4](ROSLIN/manuals/ROSLIN-PRM-4.pdf) | Sound, networking and services |
+| [5](ROSLIN/manuals/ROSLIN-PRM-5.pdf) | Applications and languages |
 
-## Ports
+**[ROSLINSPEC](ROSLIN/ROSLINSPEC/README.md)**, the software design
+description. Start with the
+[high-level design](ROSLIN/ROSLINSPEC/01-high-level-design.md).
 
-The modules and applications in BOX are ported. Some need only small changes. Others are rewritten completely in C. The work is done a step at a time, and a port may bring in bugs that the original does not have.
+**[The component specifications](ROSLIN/README.md#3-the-component-specifications)**,
+twenty of them, each with its requirements written in EARS.
 
-Please do not report missing features or faults in BOX's software to the original authors. Their ARM code very likely works perfectly on a Raspberry Pi 4; the fault is in the port, not in their work.
+BOX's documents are still here: [the articles](articles/README.md),
+[docs](docs/README.md), and [BOX.md](BOX.md).
 
-There is no need to report them here either. The project finds faults itself, by testing BOX against RISC OS 5.30.
+---
 
-## Performance
+## 6. Licences and source
 
-RISC OS's own ARM code is extremely efficient on an ARM processor such as the Raspberry Pi 4's Cortex-A72. Porting that code to C costs a good deal of speed, and needs more memory. Translated C is also 1.5 to 3 times slower than C written by hand.
+See [LICENSES](LICENSES/README.md) for the licence of every component, and
+[gpl](gpl/README.md) for the source of the components under the GNU GPL,
+GNU LGPL, MPL 2.0 and CDDL. Code translated from RISC OS keeps RISC OS
+Open Ltd's Apache License 2.0.
 
-So BOX is not suited to Raspberry Pi class machines. It performs well on computers such as Apple silicon Macs, or PCs with an Intel Core i7-12700, or even a low cost mini PC: see [BOX on a Low-Cost Mini PC](articles/9-MiniPC.md).
-
-BBC BASIC suffers from the translation too, and does not run as much faster as the difference in processor power might suggest. To make up for this, BOX includes a translator from BBC BASIC to C, `*RosBas`.
-
-## Documents
-
-- [articles](articles/README.md): technical articles about BOX, in the style of the
-  RISC OS Programmer's Reference Manuals. Start with [BOX Design](articles/0-Design.md).
-- [docs](docs/README.md): documents about BOX. [Bugs and quirks](docs/bugs-and-quirks.md) lists the bugs, quirks and documentation errors noticed in RISC OS 5.30 and its applications while porting them.
-
-## Licences
-
-Important licence update information has been added to the repository: see [LICENSES](LICENSES/README.md).
-
-*Anyone with genuine concerns about software licences should raise an issue.*
-
-*BOX does not claim ownership of any code that the project did not originally write. The project is publishing translated source code: the C in [src/box](src/box/README.md) is translated from other people's code, and keeps their licence. The project actually builds most modules from the original assembler code, which is typically more readable, and which is available from its own repository ([RISC OS Open's](https://gitlab.riscosopen.org/RiscOS/Sources)).*
-
-- [LICENSES](LICENSES/README.md): the licence of every component. BOX's own code is under the MIT licence. RISC OS is RISC OS Open Ltd's, under the Apache License 2.0.
-- [gpl](gpl/README.md): the source of the components under the GNU GPL, GNU LGPL, MPL 2.0 and CDDL.
-
-Code that BOX has translated to C stays under the licence of the code it was translated from: RISC OS translated to C is still under the Apache License 2.0. BOX claims no ownership of translated code.
-
-## Source code
-
-The project is publishing translated source code: the C in [src/box](src/box/README.md) is translated from other people's code, and keeps their licence. The project actually builds most modules from the original assembler code, which is typically more readable, and which is available from its own repository ([RISC OS Open's](https://gitlab.riscosopen.org/RiscOS/Sources)).
-
-The source of every component whose licence asks for it is in [gpl](gpl/README.md).
-
-Published so far, in [src](src):
-
-- [BOX](src/box/README.md), the source of `/init`: the runtime, the platform layer, the boot code and the modules written for BOX;
-- [ROSASM](src/ROSASM/README.md), the ObjAsm-compatible assembler;
-- [ROSBAS](src/ROSBAS/README.md), the BBC BASIC V compiler (the compiler only; its runtime library will follow).
-- [BBC BASIC V, translated to C](src/translated/bbcbasic/README.md): RISC OS's BBC BASIC interpreter, translated by hand from ARM assembler; under ROOL's Apache License 2.0.
-- [The Compositing Wimp](src/compositing-wimp/README.md): the Window Manager as the PC builds run it, where every window has a picture of its own, with the presenter that composites the desktop and the block format they share; under ROOL's Apache License 2.0, with the BOX project's compositing work.
+The source published so far is BOX's, in [src](src): see [BOX.md](BOX.md).
+ROSLIN's source is not published here yet.
