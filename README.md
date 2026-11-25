@@ -85,8 +85,9 @@ process behind.
 
 Much of BOX carries over unchanged. ROSLIN uses BOX's themes, sprites and
 fonts, and compiles some of BOX's sources as they are. BOX's own
-applications, written in Mojo over Rust engines, run on ROSLIN. So does
-BBC BASIC V, translated to C from RISC OS's own interpreter.
+applications run on ROSLIN: their Rust engines unchanged, their Mojo
+shells translated to C++. So does BBC BASIC V, translated to C from
+RISC OS's own interpreter.
 
 ---
 
@@ -133,9 +134,12 @@ coloured by StrongED's BASIC mode.
 
 ### 4.2 ROSLIN's own applications
 
-These are BOX's applications, now running on ROSLIN. Each is a Wimp task
-written in Mojo, with a Rust engine that understands the documents the
-rest of the world uses.
+These are BOX's applications, now running on ROSLIN. On BOX each is a
+Wimp task written in Mojo. ROSLIN translates that Mojo to C++: one shell
+program, built on Declaritive, serves every application and reads a
+description made from each application's Mojo. Under the shell is the
+application's Rust engine, BOX's own and unchanged, which understands the
+documents the rest of the world uses.
 
 **!Scribe** is a word processor. It opens and saves Word documents.
 
