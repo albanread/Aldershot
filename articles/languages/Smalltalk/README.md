@@ -53,7 +53,7 @@ its team went on to build the HotSpot Java virtual machine.
 | Command | `*Smalltalk [-in wimp\|graphtask\|gamepane] FILE` |
 | File type | &A71 `Smalltlk` (`.st`, `.mst`) |
 | Runs as | interpreted, and the methods that run most compiled to machine code, on `aarch64` and `x86_64` |
-| Licence | MACVM and ROSLIN's Smalltalk front end: BSD 2-Clause |
+| Licence | MACVM and ROSLIN's Smalltalk front end: MIT OR Apache-2.0 |
 
 MACVM is ours: a Smalltalk virtual machine written in Rust, first for
 Apple silicon. It follows the designs of Self and Strongtalk, but no
