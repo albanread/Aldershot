@@ -16,9 +16,9 @@ Modula-2, Forth, Logo, Dylan and the Smalltalk virtual machine.
 
 Each article below is a short portrait of one language: where it came
 from, how ROSLIN runs it, what it is good for, a small program, and
-pictures of it at work. The pictures are to come, from ROSLIN rr4.
+pictures of it at work in ROSLIN rr4.
 
-Each language has a reference manual in ROSLIN itself, in !Manuals and
+Each language has a reference manual in ROSLIN itself, read with
 !ViewHelp, except Logo and Dylan, whose manuals are still to be written.
 
 ---

@@ -121,10 +121,9 @@ def main():
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `mojo-code.png`: a Mojo file in !Code, with an error marked by the
-  language server;
-- `mojo-window.png`: the `Window` example running;
-- `mojo-mandel.png`: `Mandel`, drawn with workers;
-- `mojo-tk.png`: !MojoTk.
+![Window.mojo in !Code, built and run with Ctrl-F5; its window is in front](mojo-code.png)
+
+*`Window.mojo` in !Code, built and run with Ctrl-F5; its window is in
+front.*

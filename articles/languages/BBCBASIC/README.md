@@ -57,12 +57,13 @@ still in use, in RISC OS and in versions for other systems.
 
 ### The interpreter
 
-!BASIC is RISC OS 5's BBC BASIC V, the floating-point BASICVFP 1.87,
-translated from its ARM code into C by hand, the third of our tiers of
-translation ([Tiers of Translation](../../1-Tiers.md)). It runs natively
-on `aarch64` and `x86_64`, with RISC OS's VDU, sprite, font and sound code
-translated beside it. Its output is compared byte for byte with RISC OS
-5.30's. It keeps real numbers in 64 bits.
+!BASIC is RISC OS 5's BBC BASIC with floating point in hardware, BASICVFP
+1.87, which announces itself as BBC BASIC VI. It is translated from its
+ARM code into C by hand, the third of our tiers of translation ([Tiers of
+Translation](../../1-Tiers.md)). It runs natively on `aarch64` and
+`x86_64`, with RISC OS's VDU, sprite, font and sound code translated
+beside it. Its output is compared byte for byte with RISC OS 5.30's. It
+keeps real numbers in 64 bits.
 
 The translated code is RISC OS Open's, and stays under their licence. We
 claim nothing in it.
@@ -152,11 +153,18 @@ branches do not tread on each other.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `basic-prompt.png`: !BASIC's window with the `>` prompt and a short
-  program listed and run;
-- `basic-tree.png`: `Tree` drawn;
-- `basic-rosbas.png`: a program compiled by `*RosBas` in a task window,
-  and run;
-- `basic-code.png`: a BASIC file in !Code.
+![!BASIC's window: a short program typed at the > prompt, listed and run, and a target drawn by a FOR loop of filled circles](basic-prompt.png)
+
+*!BASIC's window: a short program typed at the `>` prompt, listed and run,
+and a target drawn by a `FOR` loop of filled circles.*
+
+![Tree, the program above](basic-tree.png)
+
+*`Tree`, the program above.*
+
+![Primes, from the examples, compiled by *RosBas in a task window and then run as a program of its own](basic-rosbas.png)
+
+*`Primes`, from the examples, compiled by `*RosBas` in a task window and
+then run as a program of its own.*

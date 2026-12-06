@@ -118,10 +118,20 @@ root.mainloop()
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `python-prompt.png`: Python's prompt in a task window;
-- `python-tkinter.png`: the example's window;
-- `python-idle.png`: !IDLE with a program;
-- `python-turtle.png`: a !Turtle demonstration;
-- `python-code.png`: !Code's debugger stopped in a Python program.
+![Python's prompt in a task window](python-prompt.png)
+
+*Python's prompt in a task window.*
+
+![The program above](python-tkinter.png)
+
+*The program above.*
+
+![A drawing by Python's turtle module](python-turtle.png)
+
+*A drawing by Python's `turtle` module.*
+
+![!IDLE, with a function defined and called](python-idle.png)
+
+*!IDLE, with a function defined and called.*

@@ -4,10 +4,10 @@
 
 ## Introduction
 
-C is the language most of ROSLIN is written in, and C++ is the language
-of its applications' desktop side. ROSLIN carries clang, from LLVM, with
-its own libraries, in an SDK on the machine itself, so programs in both
-languages are written, built and debugged there.
+C and C++ are the languages most of ROSLIN itself is written in. ROSLIN
+carries clang, from LLVM, with its own libraries, in an SDK on the machine
+itself, so programs in both languages are written, built and debugged
+there.
 
 This article covers:
 
@@ -97,9 +97,10 @@ libraries, and twelve chapters on RISC OS and ROSLIN.
   are there.
 - Desktop applications, in C on the Wimp or Declaritive, or in C++.
 
-Most of ROSLIN is written in C, and its applications' desktop side in
-C++. C and C++ are also how RISC OS programs, such as NetSurf, PipeDream
-and Fireworkz, are carried across.
+ROSLIN's window manager, its library `libriscos` and its applications'
+desktop side are written in C and C++. C is also the language of the RISC
+OS programs we have carried across, such as NetSurf, PipeDream and
+Fireworkz.
 
 ---
 
@@ -137,9 +138,13 @@ Opened in !Code, Ctrl-F5 builds it and opens its window.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `c-code.png`: `window.c` in !Code, with clangd's information on a name;
-- `c-window.png`: the example's window, after Ctrl-F5;
-- `c-debug.png`: the debugger stopped at a breakpoint;
-- `c-gamepane.png`: `gamepane.c` drawing on the game pane.
+![window.c in !Code, built and run with Ctrl-F5; its window is in front](c-code.png)
+
+*`window.c` in !Code, built and run with Ctrl-F5; its window is in front.*
+
+![gamepane.c, from the SDK's examples, compiled with *CC and run on the game pane](c-gamepane.png)
+
+*`gamepane.c`, from the SDK's examples, compiled with `*CC` and run on the
+game pane.*

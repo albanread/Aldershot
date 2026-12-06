@@ -86,11 +86,10 @@ until the user starts it, and Erlang's distribution, by which Erlang
 systems talk to each other, is on only for a service that asks for it,
 and then only on the machine's own loopback address.
 
-!Code has an Erlang project, built with `erlc` and a Makefile. The
-manual, *Erlang*, is in !Manuals and !ViewHelp: using Erlang, the
-language, the library, and a part on RISC OS and ROSLIN that covers file
-names, processes, writing a service, the service shell, ports and the
-firewall.
+!Code has an Erlang project, built with `erlc` and a Makefile. The manual,
+*Erlang*, is read with !ViewHelp: using Erlang, the language, the library,
+and a part on RISC OS and ROSLIN that covers file names, processes,
+writing a service, the service shell, ports and the firewall.
 
 ---
 
@@ -139,11 +138,12 @@ In a task window, in the directory that holds it:
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `erlang-shell.png`: !Erlang's shell in a task window, with a few
-  expressions evaluated;
-- `erlang-hello.png`: `hello.erl` compiled and run with `*Erlc` and
-  `*Erl`;
-- `erlang-processes.png`: a shell session that spawns processes and
-  sends them messages.
+![!Erlang's shell: a process is made, sent a message, and answers](erlang-shell.png)
+
+*!Erlang's shell: a process is made, sent a message, and answers.*
+
+![The program above, compiled and run](erlang-hello.png)
+
+*The program above, compiled and run.*

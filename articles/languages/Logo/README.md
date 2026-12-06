@@ -35,7 +35,7 @@ triangle on a screen.
   learnt by moving.
 - Papert's book *Mindstorms* (1980) set out the ideas behind it.
 
-In the 1980s Logo was in most British schools. Acornsoft's Logo for the
+In the 1980s Logo was in many British schools. Acornsoft's Logo for the
 BBC Microcomputer had several turtles at once, and Logotron sold Logo for
 Acorn's later machines. Berkeley Logo (UCBLogo), by Brian Harvey and his
 students at the University of California, Berkeley, is the reference
@@ -134,9 +134,26 @@ the next colour.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `logo-rosette.png`: !Logo with `Rosette` drawn, the listener below;
-- `logo-turtles.png`: several turtles at once (`HATCH` and `TELL`);
-- `logo-code.png`: a Logo project in !Code, run in !GraphTask;
-- `logo-editor.png`: the full-screen editor with a procedure.
+![Rosette from !Logo's Samples, the turtle's picture above and the listener below](logo-rosette.png)
+
+*`Rosette` from !Logo's Samples, the turtle's picture above and the listener
+below.*
+
+![Four turtles: three made with HATCH, then all four told to draw at once with TELL](logo-turtles.png)
+
+*Four turtles: three made with `HATCH`, then all four told to draw at once
+with `TELL`.*
+
+![A procedure defined at the listener, and MAP with a template](logo-listener.png)
+
+*A procedure defined at the listener, and `MAP` with a template.*
+
+![The program above in !Code](logo-code.png)
+
+*The program above in !Code.*
+
+![The same program run in !GraphTask](logo-graphtask.png)
+
+*The same program run in !GraphTask.*

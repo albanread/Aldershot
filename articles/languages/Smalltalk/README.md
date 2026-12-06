@@ -76,7 +76,7 @@ changes are kept in a database in their Choices.
 - The `GamePane` class draws on the game pane or in !GraphTask; a program
   says where it runs.
 - Double-clicking a Smalltalk file runs it, as a BASIC program is run.
-- The examples are `Tally`, `Rosette` and `Bounce`, and the demonstrations
+- The examples include `Tally`, `Rosette` and `Bounce`, and the demonstrations
   include `Breakout`, `Life`, `MandelZoom` and `FreeCell`.
 
 There is no debugger yet, and no SWI interface. The manual, *Smalltalk*,
@@ -125,10 +125,20 @@ Object subclass: Tally [
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `smalltalk-workspace.png`: a Workspace and the Transcript, with an
-  expression evaluated;
-- `smalltalk-browser.png`: the class Browser;
-- `smalltalk-tally.png`: the `Tally` window;
-- `smalltalk-breakout.png`: the `Breakout` demonstration on the game pane.
+![A Workspace, with three expressions evaluated by Ctrl-P](smalltalk-workspace.png)
+
+*A Workspace, with three expressions evaluated by Ctrl-P.*
+
+![The class Browser, showing a method of BlockClosure](smalltalk-browser.png)
+
+*The class Browser, showing a method of `BlockClosure`.*
+
+![Tally, the program above](smalltalk-tally.png)
+
+*`Tally`, the program above.*
+
+![The Breakout demonstration on the game pane](smalltalk-breakout.png)
+
+*The `Breakout` demonstration on the game pane.*

@@ -112,9 +112,20 @@ app:run()
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `lua-prompt.png`: LuaJIT's prompt in a task window;
-- `lua-counter.png`: the example's window;
-- `lua-units.png`: !Units and !Graph;
-- `lua-gamepane.png`: the `Painter` example on the game pane.
+![LuaJIT's prompt in a task window](lua-prompt.png)
+
+*LuaJIT's prompt in a task window.*
+
+![The program above](lua-counter.png)
+
+*The program above.*
+
+![!Units, written in Lua](lua-units.png)
+
+*!Units, written in Lua.*
+
+![!Graph, a graphing calculator written in Lua](lua-graph.png)
+
+*!Graph, a graphing calculator written in Lua.*

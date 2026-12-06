@@ -39,9 +39,9 @@ MIT and many other universities, and it influenced JavaScript, Racket,
 Clojure and others.
 
 Chez Scheme was written by R. Kent Dybvig, from 1985, and sold by his
-company, Cadence Research Systems. Cisco bought the company in 2012 and
-released Chez Scheme as open source in 2016. It is one of the fastest
-Scheme compilers, and Racket now runs on it.
+company, Cadence Research Systems. Cisco bought the company and released
+Chez Scheme as open source in 2016. It is one of the fastest Scheme
+compilers, and Racket now runs on it.
 
 ---
 
@@ -109,9 +109,9 @@ From the manual:
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `scheme-ide.png`: !Scheme with the example in the editor and its results
-  in the REPL;
-- `scheme-window.png`: a Declaritive window opened from Scheme;
-- `scheme-gamepane.png`: Scheme drawing on the game pane.
+![!Scheme: the program above run from the editor, and an expression evaluated in the REPL](scheme-ide.png)
+
+*!Scheme: the program above run from the editor, and an expression evaluated
+in the REPL.*

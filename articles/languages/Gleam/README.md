@@ -130,10 +130,13 @@ pub fn main() {
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `gleam-run.png`: `*Gleam new` and `*Gleam run` in a task window;
-- `gleam-code.png`: a Gleam project in !Code, with an error marked by the
-  language server;
-- `gleam-service.png`: one of the Gleam services running, !Feeds or
-  !Chat, seen in !Browser or its desktop client.
+![The program above, compiled and run by *Gleam run](gleam-run.png)
+
+*The program above, compiled and run by `*Gleam run`.*
+
+![The same program in !Code with a mistake put in: Gleam's language server has marked the string given where a number is wanted](gleam-code.png)
+
+*The same program in !Code with a mistake put in: Gleam's language server
+has marked the string given where a number is wanted.*

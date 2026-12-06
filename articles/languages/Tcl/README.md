@@ -112,9 +112,16 @@ A SWI is one line: `set regs [riscos::swi OS_ReadMonotonicTime]`.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `tcl-prompt.png`: Tcl's prompt in a task window, with a SWI called;
-- `tcl-window.png`: the example's Declaritive window;
-- `tcl-widgets.png`: Tk's `WidgetDemo`, in the desktop's theme;
-- `tcl-jotter.png`: the `!Jotter` example.
+![Tcl's prompt in a task window, with a SWI called](tcl-prompt.png)
+
+*Tcl's prompt in a task window, with a SWI called.*
+
+![The program above, after its button was pressed](tcl-window.png)
+
+*The program above, after its button was pressed.*
+
+![Tk's widget demonstration, in the desktop's style](tcl-widgets.png)
+
+*Tk's widget demonstration, in the desktop's style.*

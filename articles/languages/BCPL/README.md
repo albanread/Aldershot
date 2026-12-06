@@ -31,9 +31,9 @@ language for writing compilers than CPL, from which it came.
   Cintcode, which made BCPL easy to carry to a new machine.
 
 Ken Thompson made B from BCPL at Bell Labs, and Dennis Ritchie made C from
-B. BCPL itself was used for operating systems: TRIPOS, at Cambridge,
-whose BCPL became the AmigaDOS of the Commodore Amiga, and the Xerox Alto's
-first software. Acornsoft sold a BCPL for the BBC Microcomputer.
+B. BCPL itself was used for operating systems: TRIPOS, at Cambridge, from
+which the Commodore Amiga's AmigaDOS was made, and the Xerox Alto's first
+software. Acornsoft sold a BCPL for the BBC Microcomputer.
 
 ---
 
@@ -70,7 +70,7 @@ geometry, RISC OS and Declaritive.
 - `declaritive.bcl` opens Declaritive windows, and the `gamepane_`
   routines draw on the game pane; VDU output draws in !GraphTask.
 - !Code knows BCPL: colouring, F1 on a library name, Build and Run.
-- The examples are `Bat`, `Lines` and `Primes`.
+- The examples include `Hello`, `Lines`, `Mandelbrot` and `Primes`.
 
 The manual, *BCPL*, covers the application, the language and library,
 and a part on RISC OS and ROSLIN: SWI calls, files, Declaritive, the game
@@ -107,8 +107,17 @@ $)
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `bcpl-ide.png`: !BCPL's IDE with the squares program and its output;
-- `bcpl-lines.png`: the `Lines` example drawing on the game pane;
-- `bcpl-code.png`: a BCPL file in !Code.
+![!BCPL's IDE: the Primes example, which asks for a limit in the output pane](bcpl-ide.png)
+
+*!BCPL's IDE: the `Primes` example, which asks for a limit in the output
+pane.*
+
+![The program above, run by *BCPL in a task window](bcpl-run.png)
+
+*The program above, run by `*BCPL` in a task window.*
+
+![The Lines example on the game pane](bcpl-lines.png)
+
+*The `Lines` example on the game pane.*

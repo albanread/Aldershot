@@ -126,11 +126,21 @@ and Lisp programs with windows and drawing.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `lisp-ide.png`: !Lisp with a file in the editor and results in the
-  REPL;
-- `lisp-gamepane.png`: `draw.lisp` on the game pane;
-- `lisp-app.png`: one of the sample applications, `!Life` or `!ToDo`,
-  running;
-- `lisp-lem.png`: !Lem editing a file.
+![!Lisp: a file evaluated in the editor, and its functions called from the REPL below](lisp-ide.png)
+
+*!Lisp: a file evaluated in the editor, and its functions called from the
+REPL below.*
+
+![draw.lisp, the program above, on the game pane](lisp-gamepane.png)
+
+*`draw.lisp`, the program above, on the game pane.*
+
+![!Life, one of the sample applications written in Lisp](lisp-app.png)
+
+*`!Life`, one of the sample applications written in Lisp.*
+
+![The same file in !Lem](lisp-lem.png)
+
+*The same file in !Lem.*

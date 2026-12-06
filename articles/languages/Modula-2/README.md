@@ -77,7 +77,7 @@ The compiler is written in Rust and generates code through LLVM.
   windows. `GamePane` draws on the game pane.
 - !Code knows Modula-2: colouring, F1 from the definition modules,
   layout, Build and Run.
-- The examples are `Controls`, `Notes`, `Orbit`, `Planner`, `Shapes` and
+- The examples include `Controls`, `Notes`, `Orbit`, `Planner`, `Shapes` and
   `Tally`, with their own modules.
 
 The manual, *Modula-2*, covers the application, run targets and
@@ -126,10 +126,12 @@ END Shapes.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `modula2-ide.png`: !Modula2's IDE with `Shapes` and its output;
-- `modula2-app.png`: an example built with `-app` and running as a Wimp
-  application;
-- `modula2-gamepane.png`: an example drawing on the game pane;
-- `modula2-code.png`: a Modula-2 project in !Code.
+![!Modula2's IDE: Shapes, run with F5](modula2-ide.png)
+
+*!Modula2's IDE: `Shapes`, run with F5.*
+
+![Planner, a room planner written with the Wimp library, run from the IDE](modula2-window.png)
+
+*`Planner`, a room planner written with the Wimp library, run from the IDE.*

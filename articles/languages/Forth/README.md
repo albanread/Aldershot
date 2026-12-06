@@ -118,17 +118,20 @@ From the manual. `square` is a new word, and `squares` uses it:
 This prints `1 4 9 16 25 36 49 64 81 100`. The comments in brackets are
 stack pictures: what a word takes, and what it leaves.
 
-!F66's examples include `Spiral.fs`, which draws a spiral with
-`OS_Plot`, and `Pane.fs`, which uses the game pane.
+!F66's examples include `Spiral`, which draws a spiral with `OS_Plot`, and
+`Pane`, which uses the game pane.
 
 ---
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `forth-shell.png`: the Forth shell, with words defined, the stack shown
-  and the word list;
-- `forth-see.png`: a word shown by `see` and opened in the shell's
-  editor;
-- `forth-spiral.png`: `Spiral.fs` drawing in !GraphTask.
+![The Forth shell: the two words above defined and run, see showing one of them, the list of words on the right and the stack below](forth-shell.png)
+
+*The Forth shell: the two words above defined and run, `see` showing one of
+them, the list of words on the right and the stack below.*
+
+![The Spiral example, drawn with OS_Plot in !GraphTask](forth-spiral.png)
+
+*The `Spiral` example, drawn with `OS_Plot` in !GraphTask.*

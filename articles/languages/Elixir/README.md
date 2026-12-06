@@ -112,12 +112,13 @@ end
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `elixir-iex.png`: IEx in a task window, with a few expressions and the
-  `h` helper;
-- `elixir-hello.png`: `hello.exs` run by a double-click, asking for a
-  name;
-- `elixir-code.png`: an Elixir project in !Code, built and run;
-- `elixir-livebook.png`: a Livebook notebook in !Browser, with a cell
-  evaluated.
+![IEx in a task window; the last three lines start a process and receive its answer](elixir-iex.png)
+
+*IEx in a task window; the last three lines start a process and receive its
+answer.*
+
+![The program above](elixir-hello.png)
+
+*The program above.*

@@ -72,7 +72,7 @@ copy of LLVM.
 - `SYS` calls a SWI, and `PEEK`, `POKE` and `BLOCK` reach memory, so a
   program can open Declaritive windows.
 - !Code knows FasterBASIC: colouring, F1 on a keyword, Build and Run.
-- The examples are `Bounce`, `Counter` and `Shapes`.
+- The examples include `Bounce`, `Counter`, `Shapes` and `Sieve`.
 
 The manual, *FasterBASIC*, covers the IDE, the language and library, and
 a part on RISC OS and ROSLIN: SYS and memory, files, graphics, Declaritive
@@ -115,10 +115,12 @@ NEXT frame
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `fasterbasic-ide.png`: !FasterBASIC's IDE with a program and its
-  output;
-- `fasterbasic-bounce.png`: `Bounce` running in !GraphTask;
-- `fasterbasic-code.png`: a FasterBASIC file in !Code, with F1's
-  information on a keyword.
+![!FasterBASIC's IDE: the Sieve example run with F5, its output below](fasterbasic-ide.png)
+
+*!FasterBASIC's IDE: the `Sieve` example run with F5, its output below.*
+
+![Bounce running in !GraphTask](fasterbasic-bounce.png)
+
+*`Bounce` running in !GraphTask.*

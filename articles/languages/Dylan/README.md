@@ -37,8 +37,8 @@ Lisp's CLOS and its idea of a small, clean core from Scheme.
 - Types may be declared or left out; a compiler uses them to make fast
   code.
 
-The first Dylan had Lisp's prefix syntax. The infix syntax of today came
-in 1993, and the Dylan Reference Manual (DRM) followed in 1996. Apple
+The first Dylan had Lisp's prefix syntax. The infix syntax of today
+replaced it, and the Dylan Reference Manual (DRM) followed in 1996. Apple
 dropped the language, but two implementations went on: Harlequin's
 DylanWorks, later Functional Developer and, from 2004, Open Dylan; and
 Carnegie Mellon's Gwydion Dylan. Open Dylan is maintained today by the
@@ -56,15 +56,15 @@ Dylan Hackers.
 | Runs as | compiled by LLVM to machine code in memory and run at once, or ahead of time to a static Linux program |
 | Licence | MIT OR Apache-2.0; the `*Dylan` launcher and its FFI, MIT |
 
-NewOpenDylan is ours. Its compiler is written fresh against the DRM, and
-Open Dylan stays a reference: nothing of its code is taken. The front end
-is written in Rust, and lowers a program to the Dylan Flow Model, an
-intermediate form, which the back end turns into LLVM's. Memory is
-managed by NewGC, the tree's own generational collector.
+NewOpenDylan is ours. Its compiler is written fresh against the DRM, with
+Open Dylan as a reference. The front end is written in Rust, and lowers a
+program to the Dylan Flow Model, an intermediate form, which the back end
+turns into LLVM's. Memory is managed by NewGC, the tree's own generational
+collector.
 
 The compiler is tested against the DRM's examples, Open Dylan's test
-corpus and its library suites. On ROSLIN it has run in a box on Arm; the
-x86-64 version builds, and its first run in a box is still to come.
+corpus and its library suites. On ROSLIN, !Dylan's own tests pass on both
+Arm and Intel.
 
 ### The desktop
 
@@ -127,9 +127,17 @@ Fibonacci numbers.
 
 ## 5 Screenshots
 
-*To come, from ROSLIN rr4.* The shots this article needs:
+The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-- `dylan-ide.png`: !Dylan's IDE with `Shapes`, run with F5;
-- `dylan-error.png`: a compile error with the caret at its line;
-- `dylan-window.png`: the `Window` example's Declaritive window;
-- `dylan-code.png`: a Dylan project in !Code.
+![!Dylan's IDE: the Shapes example, run with F5](dylan-ide.png)
+
+*!Dylan's IDE: the `Shapes` example, run with F5.*
+
+![The Window example: a Declaritive window opened from Dylan, its output in the IDE](dylan-window.png)
+
+*The `Window` example: a Declaritive window opened from Dylan, its output in
+the IDE.*
+
+![The program above in !Code](dylan-code.png)
+
+*The program above in !Code.*
