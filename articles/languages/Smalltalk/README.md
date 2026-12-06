@@ -56,10 +56,10 @@ its team went on to build the HotSpot Java virtual machine.
 | Licence | MACVM and ROSLIN's Smalltalk front end: MIT OR Apache-2.0 |
 
 MACVM is ours: a Smalltalk virtual machine written in Rust, first for
-Apple silicon. It follows the designs of Self and Strongtalk, but no
-code is taken from them. It interprets byte code, and compiles a method
-to native code once it has run twenty times, optimising it with what it
-has learnt.
+Apple silicon. It follows the designs of Self and Strongtalk; a file
+adapted from either keeps its own notice. It interprets byte code, and
+compiles a method to native code once it has run twenty times,
+optimising it with what it has learnt.
 
 The language is Smalltalk-80, written in the bracket syntax of GNU
 Smalltalk, so that a class can be kept in a file. Strongtalk's type
