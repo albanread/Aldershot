@@ -26,8 +26,11 @@ This page covers:
   [installing it on the M4 MacBook Air](ROSLIN/install/m4-macbook-air/README.md)
   (section 3);
 - its applications, with pictures (section 4);
-- its documents: the Programmer's Reference Manual, the design description
-  and the component specifications (section 5).
+- its documents: the books, the Programmer's Reference Manual, the design
+  description and the component specifications (section 5).
+
+ROSLIN is now at release rr31, and the documents here are those of rr31. The
+packages for the M4 MacBook Air are those of rr30.
 
 ---
 
@@ -59,6 +62,8 @@ ROSLIN also has the parts a machine of today needs:
 - a hardware key (a FIDO2 security key) that protects the user's Home,
   unlocks the lock screen and opens the keyring;
 - Wi-Fi, network time, network printing and file sharing;
+- game controllers, by USB and Bluetooth, for every program;
+- a control for 3D views that any program can put in its window;
 - services written in Gleam and Erlang, such as !Livebook and !Feeds.
 
 ---
@@ -133,10 +138,10 @@ computer, and then install ROSLIN beside it. macOS stays on the Mac.
 
 ## 4. Applications
 
-ROSLIN carries RISC OS's own applications (Edit, Draw, Paint, StrongED,
-PipeDream, ChangeFSI, NetSurf), BOX's applications, and languages:
-BBC BASIC, FasterBASIC, Modula-2, BCPL, Forth, Lisp, Scheme, Smalltalk,
-Python 3, Lua, Tcl and Tk, Erlang, Elixir, Gleam and Mojo.
+ROSLIN carries RISC OS's own applications, BOX's applications, many written
+for ROSLIN itself, and twenty-one languages with their manuals. The guides to
+[the applications](ROSLIN/ROSLINLANG/rosapps/README.md) explain all of
+section 4.2's and many of section 4.3's, with pictures.
 
 ### 4.1 Classic RISC OS applications
 
@@ -188,9 +193,22 @@ and ArtWorks files.
 
 ![!Metropole on ROSLIN, with a city of 108,700 people](screenshots/roslin/metropole.jpg)
 
-The others are !Folio (PDF), !Present (presentations), !Publish (page
-layout), !Draft, !Canvas, !Palette, !FloorPlan, !Studio (sound), !Movies,
-!Music, !DataExplorer, !Code (the programmer's IDE), !Tower and !Antiquity.
+### 4.3 The rest
+
+The settings, the examples and some smaller programs are left out.
+
+| Folder | Applications |
+| --- | --- |
+| Office | !Publish (page layout), !Present (slides), !Draft (documents in Markdown), !Folio and !PDF, !PageTurner (electronic books), !Trammel (diagrams), !DataExplorer (databases), !Workflows, !PipeDream, !Fireworkz |
+| Media | !Draw, !Paint, !Palette (photographs), !Canvas (painting), !Snazzy (textures and lettering), !FlickBook (drawings that move), !FloorPlan, !Capture (the screen), !Reel and !Movies (films), !Studio (sound), !Music, !Maestro, !ChangeFSI, !Viewer |
+| Internet | !Browser, !NetSurf, !Postbag (mail), !Maps, !Weather, !Terminal, !Viewdata |
+| Languages | BBC BASIC and !WimpBASIC, FasterBASIC, C and C++ with !CppIDE, Modula-2 with !ModulaIDE, Pascal, Oberon with !OberonIDE, BCPL, Beef with !BeefIDE, Mojo, Forth, Common Lisp with !LispIDE, Scheme, Logo with !LogoIDE, Smalltalk, Dylan with !DylanIDE, Python 3 with !IDLE and !Turtle, Lua, Tcl and Tk, Erlang, Elixir with !Livebook, and Gleam |
+| Editors | !Code (projects in every language), !Edit, !StrongED, !NZap, !Nvim, !Lem, !Glazier (programs' windows), !Diorama (3D scenes) |
+| Games | !Antiquity, !Metropole, !Tower, !Tidewind, !Reefhawk, !Hivebane, !Spindrift, !Gemsmith, !Blightward, !Lamplighter (pinball), !Puttlewick (crazy golf), !Daredown (stunt cars), !Cards, !Chess, !Go, !Galaxigans |
+| Tools | !TaskWin (commands), !Launch, !Books, !Find, !Ferry (files between two folders), !Purlin (engineering calculations), !Graph, !Units, !CloseUp (a magnifier), !Performance, !DiskUsage, !Git |
+
+[The language articles](articles/languages/README.md) introduce most of the
+languages, each with a picture.
 
 ---
 
@@ -198,24 +216,31 @@ layout), !Draft, !Canvas, !Palette, !FloorPlan, !Studio (sound), !Movies,
 
 The documents are in [ROSLIN](ROSLIN/README.md).
 
-**The ROSLIN Programmer's Reference Manual**, in five volumes, in the
-manner of the RISC OS Programmer's Reference Manuals. Each was laid out
-and exported to PDF by ROSLIN's own !Publish.
+**[ROSLIN's books](ROSLIN/ROSLINLANG/README.md)**, as they open in !Books on a
+ROSLIN machine: guides to the applications, a guide to programming for
+ROSLIN, a book about making windows, and a manual for each language.
 
-| Volume | Title |
-| --- | --- |
-| [1](ROSLIN/manuals/ROSLIN-PRM-1.pdf) | System |
-| [2](ROSLIN/manuals/ROSLIN-PRM-2.pdf) | The Window Manager |
-| [3](ROSLIN/manuals/ROSLIN-PRM-3.pdf) | Graphics and output |
-| [4](ROSLIN/manuals/ROSLIN-PRM-4.pdf) | Sound, networking and services |
-| [5](ROSLIN/manuals/ROSLIN-PRM-5.pdf) | Applications and languages |
+**[The ROSLIN Programmer's Reference Manual](ROSLIN/manuals/prm/README.md)**,
+in five volumes, in the manner of the RISC OS Programmer's Reference
+Manuals. There is also an earlier edition, of 25 November 2026, as PDF files.
+Each was laid out and exported by ROSLIN's own !Publish.
+
+| Volume | rr31 | Earlier edition |
+| --- | --- | --- |
+| 1 | [System](ROSLIN/manuals/prm/vol1/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-1.pdf) |
+| 2 | [The Window Manager](ROSLIN/manuals/prm/vol2/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-2.pdf) |
+| 3 | [Graphics and output](ROSLIN/manuals/prm/vol3/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-3.pdf) |
+| 4 | [Sound, networking and services](ROSLIN/manuals/prm/vol4/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-4.pdf) |
+| 5 | [Applications and languages](ROSLIN/manuals/prm/vol5/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-5.pdf) |
 
 **[ROSLINSPEC](ROSLIN/ROSLINSPEC/README.md)**, the software design
 description. Start with the
 [high-level design](ROSLIN/ROSLINSPEC/01-high-level-design.md).
+[ROSLIN security](ROSLIN/ROSLINSPEC/02-security.md) describes what ROSLIN
+protects, and what it leaves open.
 
-**[The component specifications](ROSLIN/README.md#3-the-component-specifications)**,
-twenty of them, each with its requirements written in EARS.
+**[The component specifications](ROSLIN/README.md#4-the-component-specifications)**,
+twenty-four of them, each with its requirements written in EARS.
 
 BOX's documents are still here: [the articles](articles/README.md),
 [docs](docs/README.md), and [BOX.md](BOX.md).
@@ -224,7 +249,7 @@ BOX's documents are still here: [the articles](articles/README.md),
 
 ## 6. Licences and source
 
-See [LICENSES](LICENSES/README.md) for the licence of every component, and
+See [LICENSES](LICENSES/README.md) for the licence of every component of BOX, and
 [gpl](gpl/README.md) for the source of the components under the GNU GPL,
 GNU LGPL, MPL 2.0 and CDDL. Code translated from RISC OS keeps RISC OS
 Open Ltd's Apache License 2.0.
