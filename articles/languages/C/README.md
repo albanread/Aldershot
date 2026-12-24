@@ -1,6 +1,6 @@
 # C and C++
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -50,13 +50,13 @@ University of Illinois.
 | Where | the SDK, System:sdk |
 | Commands | `*CC`, `*C++`, `*Make`, `*Project`, `*Git` |
 | File types | sources are Text |
-| Runs as | compiled by clang 22.1.2 to static programs for `aarch64` and `x86_64`, with musl and libc++ |
+| Runs as | compiled by clang 22.1.2, to static programs by default, for `aarch64` and `x86_64`, with musl and libc++ |
 | Licence | LLVM, clang and libc++: Apache-2.0 with the LLVM exception. musl: MIT. ROSLIN's libraries: MIT OR Apache-2.0 |
 
 The SDK holds clang and lld, musl 1.2.6 as the C library, libc++, make,
-CMake, ninja and git, with Boost and OpenSSL. C is compiled as `gnu17` and
-C++ as `c++23` unless a program asks otherwise. Every program is linked
-statically.
+CMake, ninja, bash and git, with Boost and OpenSSL. C is compiled as
+`gnu17` and C++ as `c++23` unless a program asks otherwise. Programs are
+linked statically, unless one asks for shared libraries.
 
 What is ours is ROSLIN's side:
 
@@ -64,9 +64,11 @@ What is ours is ROSLIN's side:
   manager's client, Declaritive and the desktop's look;
 - **the RISC OS headers**: `kernel.h` and `swis.h` for `_swix`, so RISC
   OS C programs build, and RISC_OSLib;
-- **`declaritive.h`**: Declaritive windows from C;
+- **`declaritive.h`**: Declaritive windows from C, and `decl_app.hpp`, a
+  library over it for C++;
 - **Tk**, on ROSLIN's port, for C programs with Tk windows;
-- **the game pane's** canvas, for drawing.
+- **the game pane's** canvas, for drawing, and OpenGL ES 3.0 for pictures
+  in 3D.
 
 A C program can be a Wimp task written on SWIs, a Declaritive program, a
 Tk program, a !GraphTask program that draws with VDU codes, or a game
@@ -80,12 +82,16 @@ renaming and formatting. Ctrl-Shift-B builds the file in front, or the
 project's Makefile; Ctrl-F5 builds and runs it, and an error puts the
 caret at its line. The debugger is lldb.
 
+!CppIDE is a second place to work, for desktop programs in C++: a window is
+drawn with the mouse, and the program is written behind it.
+
 The SDK's examples include `hello.c`, `window.c` and `window.cpp`,
 `gamepane.c`, `tkhello.c` and `vdu.c`.
 
-The manual, *C and C++*, covers the SDK, building, make and CMake, !Code,
-debugging, a desktop application step by step, the languages and their
-libraries, and twelve chapters on RISC OS and ROSLIN.
+The manual, [*C and C++*](../../../ROSLIN/ROSLINLANG/c/README.md), covers
+the SDK, building, make and CMake, !Code, debugging, a desktop application
+step by step, the languages and their libraries, and twelve chapters on
+RISC OS and ROSLIN.
 
 ---
 
@@ -138,7 +144,7 @@ Opened in !Code, Ctrl-F5 builds it and opens its window.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![window.c in !Code, built and run with Ctrl-F5; its window is in front](c-code.png)
 

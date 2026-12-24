@@ -1,13 +1,14 @@
 # Forth
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
 Forth is a small, extensible language built on a stack, in which a
 program is written by defining new words. ROSLIN's Forth is F66, an
 optimising Forth that compiles each definition to machine code as it is
-read. It is the application !F66.
+read. It is the application !Forth, which was called !F66 in earlier
+releases.
 
 This article covers:
 
@@ -47,11 +48,11 @@ first language on a new processor.
 
 | | |
 | --- | --- |
-| Application | !F66 |
-| Command | `*F66` (a prompt), `*F66 FILE`, `*F66 -e "words"` |
+| Application | !Forth |
+| Command | `*Forth` (a prompt), `*Forth FILE`, `*Forth -e "words"`; `*F66` is the same command |
 | File type | &A74 `Forth` |
-| Runs as | each definition compiled to machine code as it is read: A64 by MF66, x86-64 by WF66 |
-| Licence | MIT OR Apache-2.0 (MF66, WF66, JASM and ROSLIN's shell); the `*F66` launcher, MIT |
+| Runs as | each definition compiled to machine code as it is read, on `aarch64` and `x86_64` |
+| Licence | MIT OR Apache-2.0 (F66, JASM and ROSLIN's shell); the `*Forth` launcher, MIT |
 
 F66 is our own Forth, from the same work as ROSLIN. It is a
 subroutine-threaded Forth with 64-bit cells. There is no inner
@@ -62,31 +63,27 @@ The compiler is an optimiser. A definition is first captured as a list of
 tokens, which passes of pattern matching rewrite until nothing more
 changes; then it is assembled, by JASM's encoders, without LLVM. Small
 words are inlined, the top of the stack is kept in registers, and
-constant arithmetic is done at compile time. A span the optimiser cannot
-handle is compiled by the simpler compiler of WF65, F66's predecessor.
+constant arithmetic is done at compile time.
 
-There are two Forths that behave the same:
-
-- **WF66**, for x86-64, the parent, first written for Windows;
-- **MF66**, for AArch64, which joins its compiler and optimiser in one
-  program written in Rust.
-
-On ROSLIN, each is linked into one Linux program, and F66's SWI calls go
-through ROSLIN's library, `libriscos`.
+It follows the Forth 2012 standard, and is one Forth, the same on both
+processors. It replaced two earlier ones of ours, WF66 for x86-64 and MF66
+for AArch64. It adds strings and vectors that a collector looks after, and
+objects. Its SWI calls go through ROSLIN's library, `libriscos`.
 
 ### The Forth shell
 
-Double-clicking !F66 opens the Forth shell: one window with the output,
-an entry line of several lines with history and Tab completion, the list
-of words, and the stack on a status line. `see` shows a word and `edit`
-opens it in the shell's editor, where F5 runs the file. A program can be
-run in the shell, in a task window, in !GraphTask or in !GamePane.
-`*F66` in a task window gives the plain prompt.
+Double-clicking !Forth opens the Forth shell: one window with the output,
+an entry line of several lines with history and Tab completion, the list of
+words, and the stack on a status line. `see` shows a word and `edit` opens
+it in the program pane, the shell's editor, where F5 runs the file. A
+program can be run in the shell, in a task window, in !GraphTask or in
+!GamePane. `*Forth` in a task window gives the plain prompt.
 
-F66 calls SWIs and opens Declaritive windows, and a library,
-`GamePane`, draws on the game pane. The manual, *Forth (F66)*, covers the
-shell, the language and its library, and a part on RISC OS and ROSLIN:
-SWIs, files, Declaritive windows, services, graphics and the game pane.
+F66 calls SWIs and opens Declaritive windows, and a library, `GamePane`,
+draws on the game pane. The manual,
+[*Forth*](../../../ROSLIN/ROSLINLANG/forth/README.md), covers the shell,
+the language and its library, and a part on RISC OS and ROSLIN: SWIs,
+files, Declaritive windows, services, graphics and the game pane.
 
 ---
 
@@ -118,14 +115,15 @@ From the manual. `square` is a new word, and `squares` uses it:
 This prints `1 4 9 16 25 36 49 64 81 100`. The comments in brackets are
 stack pictures: what a word takes, and what it leaves.
 
-!F66's examples include `Spiral`, which draws a spiral with `OS_Plot`, and
+!Forth's examples include `Spiral`, which draws a spiral with `OS_Plot`, and
 `Pane`, which uses the game pane.
 
 ---
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac,
+when the application was still called !F66.
 
 ![The Forth shell: the two words above defined and run, see showing one of them, the list of words on the right and the stack below](forth-shell.png)
 

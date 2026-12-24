@@ -1,6 +1,6 @@
 # Erlang
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -60,7 +60,7 @@ pattern.
 | Licence | OTP: Apache License 2.0. ROSLIN's own parts: MIT OR Apache-2.0 |
 
 We build OTP from its own sources as static Linux programs for both of
-ROSLIN's processors, with the JIT on. A ROSLIN program cannot load a
+ROSLIN's processors, with the JIT on. A static program cannot load a
 shared library, so the native parts OTP usually loads, such as `crypto`'s
 and `asn1`'s, are linked into the emulator. A few applications are left
 out: wx, ODBC, Java, observer, the graphical debugger and et.
@@ -87,9 +87,10 @@ systems talk to each other, is on only for a service that asks for it,
 and then only on the machine's own loopback address.
 
 !Code has an Erlang project, built with `erlc` and a Makefile. The manual,
-*Erlang*, is read with !ViewHelp: using Erlang, the language, the library,
-and a part on RISC OS and ROSLIN that covers file names, processes,
-writing a service, the service shell, ports and the firewall.
+[*Erlang on ROSLIN*](../../../ROSLIN/ROSLINLANG/erlang/README.md),
+describes using Erlang, the language and the library, and has a part on
+RISC OS and ROSLIN that covers file names, processes, writing a service,
+the service shell, ports and the firewall.
 
 ---
 
@@ -138,7 +139,7 @@ In a task window, in the directory that holds it:
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!Erlang's shell: a process is made, sent a message, and answers](erlang-shell.png)
 

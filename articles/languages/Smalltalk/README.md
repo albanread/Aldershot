@@ -1,6 +1,6 @@
 # Smalltalk
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -50,7 +50,7 @@ its team went on to build the HotSpot Java virtual machine.
 | | |
 | --- | --- |
 | Application | !Smalltalk |
-| Command | `*Smalltalk [-in wimp\|graphtask\|gamepane] FILE` |
+| Command | `*Smalltalk [-in wimp\|graphtask\|gamepane] [-class NAME] [FILE]` |
 | File type | &A71 `Smalltlk` (`.st`, `.mst`) |
 | Runs as | interpreted, and the methods that run most compiled to machine code, on `aarch64` and `x86_64` |
 | Licence | MACVM and ROSLIN's Smalltalk front end: MIT OR Apache-2.0 |
@@ -79,9 +79,10 @@ changes are kept in a database in their Choices.
 - The examples include `Tally`, `Rosette` and `Bounce`, and the demonstrations
   include `Breakout`, `Life`, `MandelZoom` and `FreeCell`.
 
-There is no debugger yet, and no SWI interface. The manual, *Smalltalk*,
-covers the tools, the language, the library, `AppSpec` and the game
-classes, and a part on RISC OS and ROSLIN.
+There is no debugger yet, and no SWI interface. The manual,
+[*Smalltalk*](../../../ROSLIN/ROSLINLANG/smalltalk/README.md), covers the
+tools, the language, the library, `AppSpec` and the game classes, and a
+part on RISC OS and ROSLIN.
 
 ---
 
@@ -125,7 +126,7 @@ Object subclass: Tally [
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![A Workspace, with three expressions evaluated by Ctrl-P](smalltalk-workspace.png)
 

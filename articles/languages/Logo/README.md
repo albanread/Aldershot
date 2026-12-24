@@ -1,6 +1,6 @@
 # Logo
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -8,7 +8,7 @@ Logo is the language of the turtle: a pen that moves and turns at the
 programmer's command. ROSLIN Logo is our own, written in Rust and
 compiled to machine code with LLVM. It follows Berkeley Logo, with the
 turtles of Acornsoft's Logo for the BBC Microcomputer. It is the
-application !Logo, new in ROSLIN rr3, and !Code knows it from rr4.
+application !Logo, and !LogoIDE is for desktop programs in Logo.
 
 This article covers:
 
@@ -49,28 +49,30 @@ Scratch and NetLogo.
 
 | | |
 | --- | --- |
-| Application | !Logo |
+| Applications | !Logo, !LogoIDE |
 | Command | `*Logo` (the listener), `*Logo FILE` |
 | File type | &A72 `Logo` (also `.lg` and `.logo`) |
-| Runs as | every procedure and typed line compiled to machine code by LLVM before it runs, on `aarch64` and `x86_64` |
+| Runs as | every procedure and typed line compiled to machine code before it runs, and by LLVM when it runs often, on `aarch64` and `x86_64` |
 | Licence | MIT OR Apache-2.0 |
 
-ROSLIN Logo is written by us, in Rust, as six crates: the language, the
-compiler, the terminal, the engine, the drawing and the renderer. It has
+ROSLIN Logo is written by us, in Rust, as seven crates: the language, two
+compilers, the terminal, the engine, the drawing and the renderer. It has
 no interpreter. Each procedure, each line typed at the listener and each
-list given to `RUN` is compiled by LLVM's just-in-time compiler to
-machine code before it first runs. A procedure that runs often is
-compiled again on a background thread, optimised with what was learnt
-about its values. Memory is managed by NewGC, the tree's own generational
-collector.
+list given to `RUN` is compiled to machine code before it first runs, by
+a quick compiler of our own. A procedure that runs often is compiled again
+by LLVM on a background thread, optimised with what was learnt about its
+values. Memory is managed by MMTk, the open-source collector that several
+of our languages share.
 
-The dialect is Berkeley Logo 6.2, tested against it, with RISC OS's
+The dialect is Berkeley Logo 6.2, tested against it, with these
 additions:
 
 - Acornsoft's turtles: several at once, with `HATCH`, `TELL` and `STAMP`;
-- `SOUND`;
-- `SYS`, which calls a SWI, `OSCLI`, and `GETVAR` and `SETVAR` for system
-  variables.
+- `SOUND` and `TONE`, and `PLAY` for a tune in ABC notation;
+- windows: `DESKTOP`, `LOADWINDOW` and `WHEN` make a desktop program with
+  buttons, fields and lists.
+
+Logo has no way yet to call a SWI or a `*` command.
 
 ### The desktop
 
@@ -81,13 +83,17 @@ editor and the workspace, and saves the picture as a Draw file, a sprite
 or text. A program can also be run in !GraphTask, by VDU codes, or on the
 game pane.
 
-!Code (from rr4) knows Logo: colouring, F1 on a primitive, a check of
+!LogoIDE is the place to write a desktop program in Logo, with its windows
+drawn in !Glazier.
+
+!Code knows Logo: colouring, F1 on a primitive, a check of
 brackets and `TO` and `END` before a run, and errors taken to their
 lines. !Code's Logo project runs in !GraphTask. !Logo's Samples has
-nineteen programs.
+thirty-one programs, which its Examples menu lists.
 
-There is no ROSLINLANG manual for Logo yet; the language is described in
-the source's documents.
+The manual, [*Logo*](../../../ROSLIN/ROSLINLANG/logo/README.md), covers the
+application, the language, its library, and a part on RISC OS and ROSLIN:
+files, pictures, sound, windows and applications.
 
 ---
 
@@ -99,7 +105,7 @@ the source's documents.
   language.
 - Recursion, which the turtle makes visible.
 
-ROSLIN Logo is also quick. Compiled by LLVM, it runs ordinary programs
+ROSLIN Logo is also quick. Being compiled, it runs ordinary programs
 many times faster than Berkeley Logo's interpreter, so a large drawing
 appears at once.
 
@@ -134,7 +140,7 @@ the next colour.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![Rosette from !Logo's Samples, the turtle's picture above and the listener below](logo-rosette.png)
 

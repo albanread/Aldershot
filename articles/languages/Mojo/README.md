@@ -1,6 +1,6 @@
 # Mojo
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -43,7 +43,7 @@ and, in stages, its compiler.
 
 | | |
 | --- | --- |
-| Where | the SDK, System:sdk; !MojoTk is an example of it with Tk |
+| Where | the SDK, System:sdk |
 | Command | `*Mojo SOURCE [-o PROGRAM]` |
 | File type | &A6E `Mojo` (`.mojo`) |
 | Runs as | compiled ahead of time to machine code, on `aarch64` and `x86_64` |
@@ -73,8 +73,9 @@ debugs a Mojo program line by line. Ctrl-F5 builds and runs it.
 The examples in Home's Samples include `Hello`, `Mandel`, `Primes`,
 `Window` and `Workers`, with game pane and !GraphTask programs.
 
-The manual, *Mojo*, covers the command, !Code, the kinds of program, the
-language and library, and fourteen chapters on RISC OS and ROSLIN.
+The manual, [*Mojo*](../../../ROSLIN/ROSLINLANG/mojo/README.md), covers the
+command, !Code, the kinds of program, the language and library, and
+fourteen chapters on RISC OS and ROSLIN.
 
 ---
 
@@ -121,7 +122,7 @@ def main():
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![Window.mojo in !Code, built and run with Ctrl-F5; its window is in front](mojo-code.png)
 

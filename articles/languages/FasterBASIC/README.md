@@ -1,6 +1,6 @@
 # FasterBASIC
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -31,13 +31,17 @@ written and run in one place.
 FasterBASIC follows that line. It is a BASIC for programs of some size:
 
 - `SUB` and `FUNCTION`, with typed parameters and local variables;
-- integers, floating-point numbers and strings, arrays, user-defined
-  types and classes with methods;
+- integers, floating-point numbers and strings, arrays, and user-defined
+  types;
+- classes with methods and inheritance, abstract classes, and members that
+  are `PRIVATE` or `READONLY`;
 - lists and hash maps built into the language;
-- `TRY` and `CATCH` for errors, and `WORKER` for work on other cores;
+- `THROW` and `ASSERT` for errors, and `WORKER` for work on other cores;
 - `DATA` and `READ`, and the familiar statements of BASIC.
 
-It has no line numbers.
+Line numbers are not needed, but an older program that has them, with its
+`GOTO` and `GOSUB`, compiles too. The language also has `TRY` and `CATCH`,
+which ROSLIN's build does not compile yet.
 
 ---
 
@@ -55,12 +59,13 @@ FasterBASIC is ours. Its compiler and run-time library are written in
 Zig, in a fork of the Zig compiler that adds BASIC as a language of its
 own, and its code is generated through LLVM. On ROSLIN the compiler
 makes machine code in memory and runs it at once in the same process;
-nothing is written to disc. An earlier FasterBASIC generated code through
+nothing is written to disc, unless the IDE is asked to build a program
+file. An earlier FasterBASIC generated code through
 QBE, for Apple silicon alone; the LLVM edition replaced it, to cover both
 processors.
 
-FasterBASIC, BCPL and Modula-2 share one host program on ROSLIN, and one
-copy of LLVM.
+FasterBASIC, BCPL and Modula-2 are built round the same small host program
+on ROSLIN, and with the same LLVM.
 
 ### The desktop
 
@@ -68,15 +73,17 @@ copy of LLVM.
   and Turbo Pascal: F5 runs the program, F9 checks it, and F8 goes to each
   error.
 - `SCREEN`, `PSET`, `LINE`, `RECT`, `CIRCLE`, `DRAWTEXT` and `VSYNC` draw
-  in !GraphTask, by VDU codes, or on the game pane.
+  in !GraphTask, by VDU codes, or on the game pane. There are sprites and a
+  palette too.
 - `SYS` calls a SWI, and `PEEK`, `POKE` and `BLOCK` reach memory, so a
   program can open Declaritive windows.
 - !Code knows FasterBASIC: colouring, F1 on a keyword, Build and Run.
 - The examples include `Bounce`, `Counter`, `Shapes` and `Sieve`.
 
-The manual, *FasterBASIC*, covers the IDE, the language and library, and
-a part on RISC OS and ROSLIN: SYS and memory, files, graphics, Declaritive
-and the environment.
+The manual,
+[*FasterBASIC*](../../../ROSLIN/ROSLINLANG/fasterbasic/README.md), covers
+the IDE, the language and library, and a part on RISC OS and ROSLIN: SYS
+and memory, files, graphics, Declaritive and the environment.
 
 ---
 
@@ -115,7 +122,7 @@ NEXT frame
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!FasterBASIC's IDE: the Sieve example run with F5, its output below](fasterbasic-ide.png)
 

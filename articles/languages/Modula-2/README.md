@@ -1,13 +1,14 @@
 # Modula-2
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
 Modula-2 is Niklaus Wirth's language of modules, the successor to Pascal.
 ROSLIN's Modula-2 is MacModula2, our own compiler, written in Rust over
 LLVM. It runs a program at once, and also builds programs and Wimp
-applications of their own. It is the application !Modula2.
+applications of their own. It is the application !Modula2, and !ModulaIDE
+is an environment for desktop programs.
 
 This article covers:
 
@@ -46,18 +47,20 @@ Ada, Modula-3 and, through them, Java and Go.
 
 | | |
 | --- | --- |
-| Application | !Modula2 |
+| Applications | !Modula2, !ModulaIDE |
 | Command | `*Modula2 [-c] FILE`; `-build` (a program); `-app` (an application) |
 | File types | &A7B `Modula2` (programs and implementation modules), &A7C `M2Def` (definition modules) |
 | Runs as | compiled by LLVM to machine code in memory and run; or built ahead of time to a static program |
 | Licence | MacModula2: MIT OR Apache-2.0. LLVM: Apache-2.0 with the LLVM exception |
 
 MacModula2 is ours. It implements the fourth edition of Wirth's report
-together with the ISO standard, from the specifications, and adds classes
-and exceptions. Its standard library is written from the ISO interface
-definitions. It is 64-bit throughout: `INTEGER` and `CARDINAL` are 64
-bits, and `CHAR` is 16. Memory is managed by the program, as Wirth
-intended; there is no collector.
+together with the ISO standard, from the specifications, with exceptions,
+and classes as ISO/IEC 10514-3 describes them: inheritance, abstract
+classes, and what a class reveals. Its standard library is written from the
+ISO interface definitions. It is 64-bit throughout: `INTEGER` and
+`CARDINAL` are 64 bits, and `CHAR` is 16. Memory is managed by the program,
+as Wirth intended, except for the objects of `TRACED` classes, which a
+collector takes when nothing refers to them.
 
 The compiler is written in Rust and generates code through LLVM.
 
@@ -72,17 +75,21 @@ The compiler is written in Rust and generates code through LLVM.
 
 - Double-clicking !Modula2 opens the IDE it shares with BCPL, with a
   re-indenter for Modula-2.
+- !ModulaIDE is for programs with windows: a window drawn as in !Glazier,
+  mistakes marked as you type, completion, the tree of classes, a debugger
+  and five samples.
 - The `SWI` module calls any SWI. An object-oriented Wimp library writes
   desktop applications, and the `Declaritive` module opens Declaritive
   windows. `GamePane` draws on the game pane.
-- !Code knows Modula-2: colouring, F1 from the definition modules,
-  layout, Build and Run.
+- !Code knows Modula-2: colouring, mistakes marked as you type, F1 from the
+  definition modules, layout, Build, Run and a debugger.
 - The examples include `Controls`, `Notes`, `Orbit`, `Planner`, `Shapes` and
   `Tally`, with their own modules.
 
-The manual, *Modula-2*, covers the application, run targets and
-applications, the Wimp library, the language and library, and a part on
-RISC OS and ROSLIN: SWIs, files, Declaritive, the game pane and VDU.
+The manual, [*Modula-2*](../../../ROSLIN/ROSLINLANG/modula2/README.md),
+covers the application, run targets and applications, the Wimp library, the
+language and library, and a part on RISC OS and ROSLIN: SWIs, files,
+Declaritive, the game pane and VDU.
 
 ---
 
@@ -126,7 +133,7 @@ END Shapes.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!Modula2's IDE: Shapes, run with F5](modula2-ide.png)
 

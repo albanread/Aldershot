@@ -1,13 +1,14 @@
 # Common Lisp
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
 Lisp is the second oldest programming language still in use, and Common
 Lisp is its standard form. ROSLIN's Common Lisp is SBCL, with Lem, an
 editor written in Lisp, as its desktop. It is the application !Lisp, and
-Lem is also the application !Lem.
+Lem is also the application !Lem. !LispIDE is a listener and inspector
+with windows of its own.
 
 This article covers:
 
@@ -49,7 +50,7 @@ compiles every function to machine code.
 
 | | |
 | --- | --- |
-| Applications | !Lisp, !Lem |
+| Applications | !Lisp, !Lem, !LispIDE |
 | Commands | `*Lisp` (a prompt, `--load`, `--eval`, `--check`), `*LispApp`, `*Lem` |
 | File type | &D22 `LispText` (`.lisp`, `.lsp`) |
 | Runs as | SBCL 2.6.4, compiled to machine code, on `aarch64` and `x86_64` |
@@ -68,26 +69,35 @@ editor keeps going whatever the program does. Ctrl-Return evaluates the
 form at the caret; structural keys move and select by forms. A file can
 be run in the REPL, in a task window, in !GraphTask or on the game pane.
 
-We added three packages:
+We added packages of our own. The main ones are:
 
 - **`riscos`**: `swi`, which calls any SWI with ten registers, and
   blocks of memory, `vdu`, `cli` and file types;
 - **`declaritive`**: Declaritive windows, whose poll loop runs in a thread
   of its own beside the REPL;
 - **`gamepane`**: rectangles, lines, text, tiles and input on the game
-  pane.
+  pane;
+- **`desktop`**, loaded by `(require "desktop")`: applications, windows and
+  their parts as CLOS objects, whose events are methods.
 
 A Lisp program can be made into an application. `*LispApp` runs one; an
 application is its source with, if it wants one, a saved image made by a
 fresh SBCL with `save-lisp-and-die`, so it starts at once. The samples
-are `!Calc`, `!ToDo`, `!Life` and `!Words`.
+include `!Calc`, `!ToDo`, `!Life`, `!Words`, `!Reversi` and `!Plot`.
+
+### !LispIDE and !Code
+
+!LispIDE is a Listener in which a printed result is still linked to its
+object, which can be inspected or used again. Its Samples window opens the sample
+programs.
 
 !Code knows Lisp: colouring, indenting, Build (`--check`, with each note at
 its line) and Run.
 
-The manual, *Common Lisp on ROSLIN*, covers !Lisp, the REPL, the three
-packages, files and path names, and Lisp applications. For the language
-itself it refers to SBCL's manual and the Common Lisp HyperSpec.
+The manual, [*Common Lisp on
+ROSLIN*](../../../ROSLIN/ROSLINLANG/lisp/README.md), covers !Lisp, the
+REPL, the packages, files and path names, and Lisp applications. For the
+language itself it refers to SBCL's manual and the Common Lisp HyperSpec.
 
 ---
 
@@ -126,7 +136,7 @@ and Lisp programs with windows and drawing.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!Lisp: a file evaluated in the editor, and its functions called from the REPL below](lisp-ide.png)
 

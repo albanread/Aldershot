@@ -1,6 +1,6 @@
 # BCPL
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -52,19 +52,21 @@ dialect of an earlier compiler, NBCPL. The dialect keeps BCPL's word and
 its syntax, and adds:
 
 - IEEE floating-point numbers;
-- classes;
-- lists, and packed pairs and quads;
+- classes, with inheritance, abstract classes, and managed classes, whose
+  objects are given back at the end of their block;
+- lists, and packed pairs, quads and octs;
 - `FOREACH`.
 
-The compiler is written in Rust and generates code through LLVM. On
-ROSLIN it compiles a program in memory and runs it at once; nothing is
-written to disc. The library is `libhdr`, with modules for maths,
-geometry, RISC OS and Declaritive.
+The compiler is written in Rust and generates code through LLVM. On ROSLIN
+it compiles a program in memory and runs it at once; nothing is written to
+disc, unless the IDE is asked to build a program file. Memory is managed by
+hand and by scope; there is no collector. The library is `libhdr`, with
+modules for maths, geometry, RISC OS and Declaritive.
 
 ### The desktop
 
-- Double-clicking !BCPL opens the IDE that !BCPL shares with Modula-2: F5
-  runs, F9 compiles, and an error puts the caret at its line.
+- Double-clicking !BCPL opens the IDE that !BCPL shares with Modula-2 and
+  FasterBASIC: F5 runs, F9 compiles, and an error puts the caret at its line.
 - `SYS` and `XSYS` call SWIs with 64-bit registers, and the `riscos`
   module wraps the common ones. RISC OS's streams are BCPL's streams.
 - `declaritive.bcl` opens Declaritive windows, and the `gamepane_`
@@ -72,9 +74,9 @@ geometry, RISC OS and Declaritive.
 - !Code knows BCPL: colouring, F1 on a library name, Build and Run.
 - The examples include `Hello`, `Lines`, `Mandelbrot` and `Primes`.
 
-The manual, *BCPL*, covers the application, the language and library,
-and a part on RISC OS and ROSLIN: SWI calls, files, Declaritive, the game
-pane, graphics and sound.
+The manual, [*BCPL*](../../../ROSLIN/ROSLINLANG/bcpl/README.md), covers the
+application, the language and library, and a part on RISC OS and ROSLIN:
+SWI calls, files, Declaritive, the game pane, graphics and sound.
 
 ---
 
@@ -107,7 +109,7 @@ $)
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!BCPL's IDE: the Primes example, which asks for a limit in the output pane](bcpl-ide.png)
 

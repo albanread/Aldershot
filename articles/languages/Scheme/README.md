@@ -1,6 +1,6 @@
 # Scheme
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -71,9 +71,9 @@ C++. Chez Scheme itself is upstream's, unchanged.
 Scheme's `riscos` module, which calls SWIs, is there, but on ROSLIN each
 call reports that SWIs from the engine are not on ROSLIN yet.
 
-The manual, *Scheme*, covers the IDE, the language and a large library,
-and a part on RISC OS and ROSLIN: files, SWIs, Declaritive and the game
-pane.
+The manual, [*Scheme*](../../../ROSLIN/ROSLINLANG/scheme/README.md), covers
+the IDE, the language and a large library, and a part on RISC OS and
+ROSLIN: files, SWIs, Declaritive and the game pane.
 
 ---
 
@@ -109,7 +109,7 @@ From the manual:
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!Scheme: the program above run from the editor, and an expression evaluated in the REPL](scheme-ide.png)
 

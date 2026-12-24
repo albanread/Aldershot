@@ -1,6 +1,6 @@
 # Gleam
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -62,9 +62,11 @@ small C program that stands in for Erlang's `erl` script.
   service from a template, and install a project as a service.
 - Gleam has no binding to the Wimp. A program is a command or a service.
 
-The manual, *Gleam*, describes the language and the compiler, and has a
-part on RISC OS and ROSLIN: files and the Erlang side, writing a service,
-the backup service, logs, ports and the firewall.
+The manual, [*Gleam on
+ROSLIN*](../../../ROSLIN/ROSLINLANG/gleam/README.md), describes the
+language and the compiler, and has a part on RISC OS and ROSLIN: files and
+the Erlang side, writing a service, the backup service, logs, ports and the
+firewall.
 
 ---
 
@@ -88,7 +90,7 @@ starts it.
 | !Backup | versioned backups, keeping RISC OS's file attributes |
 | !Viewdata | a Prestel-style page service, by telnet and on the web |
 | !HelpView | serves the manuals to !ViewHelp, and searches them |
-| !Chat | a chat room over TLS and WebSockets, on this machine only |
+| !Chat | the beginning of a chat room: so far it serves a placeholder page over TLS, on this machine only |
 
 ---
 
@@ -130,7 +132,7 @@ pub fn main() {
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![The program above, compiled and run by *Gleam run](gleam-run.png)
 

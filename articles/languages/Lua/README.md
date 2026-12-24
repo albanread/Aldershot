@@ -1,12 +1,13 @@
 # Lua
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
 Lua is a small, fast scripting language, made to be built into other
-programs. ROSLIN's Lua is LuaJIT, with RiscLua's RISC OS library and our
-own libraries for Declaritive windows, Tk and the game pane. It is the
+programs. ROSLIN's Lua is LuaJIT's dialect, run by NewLua, our own
+compiler, with RiscLua's RISC OS library and our own libraries for
+Declaritive windows, Tk and the game pane. It is the
 application !LuaJIT, and two of ROSLIN's applications, !Units and !Graph,
 are written in it.
 
@@ -46,17 +47,19 @@ for calling the operating system.
 | | |
 | --- | --- |
 | Applications | !LuaJIT; !Units and !Graph are written in Lua |
-| Command | `*LuaJIT` |
+| Command | `*LuaJIT` (a prompt), `*LuaJIT FILE`, `*LuaJIT -build FILE` (a program of its own) |
 | File type | &18C `Lua` |
-| Runs as | LuaJIT 2.1: compiled to machine code as it runs on `aarch64`; interpreted on `x86_64` |
-| Licence | LuaJIT: MIT. RiscLua's library: MIT. ROSLIN's own parts: MIT OR Apache-2.0 |
+| Runs as | NewLua: compiled to machine code as it runs, on `aarch64` and `x86_64` |
+| Licence | NewLua: MIT OR Apache-2.0, with parts of its library ported from LuaJIT and Lua, MIT. RiscLua's library: MIT. ROSLIN's own parts: MIT OR Apache-2.0 |
 
-LuaJIT is upstream's, built unchanged. The language is Lua 5.1, with
-some features of Lua 5.2 and 5.3, the `bit`, `ffi` and `jit` libraries,
-and some newer syntax that the LuaJIT tree we build provides, such as
-`+=` and `continue`. On an ARM machine the JIT is on. On Intel it is
-built with the JIT off, and LuaJIT's interpreter runs every program; the
-language is the same on both.
+NewLua is ours, written in Rust. !LuaJIT keeps its name and its command,
+but up to rr14 it ran on LuaJIT itself, and since then on NewLua. The language
+is the one LuaJIT 2.1 runs: Lua 5.1, with some features of Lua 5.2 and 5.3,
+the `bit`, `ffi` and `jit` libraries, and some newer syntax, such as `+=`
+and `continue`. A script starts at once, as machine code from a quick
+compiler, and LLVM compiles again what runs most. The language is the same
+on both processors. `*LuaJIT -build` makes a script into a program of its
+own, with the SDK.
 
 Lua's libraries on ROSLIN:
 
@@ -65,14 +68,17 @@ Lua's libraries on ROSLIN:
 - **`declaritive`**: desktop windows built from tables.
 - **`tk`**: Tk's windows, from a Tcl interpreter held inside.
 - **`gamepane`**: drawing on the game pane, and VDU output for !GraphTask.
+- **`gamepad`** and **`scene3d`**: game controllers, and scenes in 3D.
 
 Double-clicking a Lua file runs it; `*LuaJIT` alone gives a prompt in a
 task window. !Code checks Lua files before they run, and has a debugger
 for them, which turns the JIT off while it steps.
 
-The manual, *Lua (LuaJIT)*, covers the application, the language and its
-libraries, and a part on RISC OS and ROSLIN: the `riscos` library, SWIs,
-files, Declaritive, the game pane, !GraphTask and Tk.
+The manual, [*Lua (LuaJIT) on
+ROSLIN*](../../../ROSLIN/ROSLINLANG/luajit/README.md), covers the
+application, the language and its libraries, and a part on RISC OS and
+ROSLIN: the `riscos` library, SWIs, files, Declaritive, the game pane,
+!GraphTask and Tk.
 
 ---
 
@@ -82,7 +88,7 @@ files, Declaritive, the game pane, !GraphTask and Tk.
 - Small desktop utilities, written in a page with `declaritive`: !Units
   converts measures, and !Graph is a graphing calculator.
 - Games and drawing on the game pane.
-- Fast numerical work on ARM, where the JIT is on.
+- Fast numerical work, since it is compiled.
 
 ---
 
@@ -112,11 +118,11 @@ app:run()
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
-![LuaJIT's prompt in a task window](lua-prompt.png)
+![!LuaJIT's prompt in a task window](lua-prompt.png)
 
-*LuaJIT's prompt in a task window.*
+*!LuaJIT's prompt in a task window.*
 
 ![The program above](lua-counter.png)
 

@@ -1,15 +1,14 @@
 # Dylan
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
 Dylan is an object-oriented language with the dynamism of Lisp and a
 syntax like Pascal's, designed to be compiled to fast code. ROSLIN's
 Dylan is NewOpenDylan, our own compiler, written in Rust with an LLVM
-back end. It is the application !Dylan, new in ROSLIN rr3, with its
-library, its foreign function interface and !Code's support added in
-rr4.
+back end. It is the application !Dylan, and !DylanIDE is an environment
+for larger programs, itself written in Dylan.
 
 This article covers:
 
@@ -50,17 +49,17 @@ Dylan Hackers.
 
 | | |
 | --- | --- |
-| Application | !Dylan |
+| Applications | !Dylan, !DylanIDE |
 | Command | `*Dylan FILE` (run), `-c` (compile only), `-e` (evaluate), `-build` (a program of its own); `*Dylan` alone, a line at a time |
-| File type | &A7D `Dylan` (`.dylan`) |
+| File type | &A88 `Dylan` (`.dylan`) |
 | Runs as | compiled by LLVM to machine code in memory and run at once, or ahead of time to a static Linux program |
 | Licence | MIT OR Apache-2.0; the `*Dylan` launcher and its FFI, MIT |
 
 NewOpenDylan is ours. Its compiler is written fresh against the DRM, with
 Open Dylan as a reference. The front end is written in Rust, and lowers a
 program to the Dylan Flow Model, an intermediate form, which the back end
-turns into LLVM's. Memory is managed by NewGC, the tree's own generational
-collector.
+turns into LLVM's. Memory is managed by MMTk, the open-source collector that
+several of our languages share.
 
 The compiler is tested against the DRM's examples, Open Dylan's test
 corpus and its library suites. On ROSLIN, !Dylan's own tests pass on both
@@ -74,15 +73,20 @@ an error puts the caret at its line and column. Double-clicking a Dylan
 program runs it in a task window. `*Dylan -build` makes a static program
 of its own, file type &FE6, linked with ROSLIN's SDK.
 
+- !DylanIDE shows a program as its classes and functions, with a listener
+  and an inspector, and changes them while the program runs.
 - `define c-function` calls C, and through it ROSLIN's library.
 - The `riscos` library gives SWIs, C memory and the basics of the Wimp;
-  the `declaritive` library opens Declaritive windows.
-- !Code (from rr4) knows Dylan: colouring, F1, indenting and Build, with
-  a Dylan project template.
-- The examples are `Hello`, `Fib`, `Shapes`, `Conditions` and `Window`.
+  the `declaritive` library opens Declaritive windows, and `gamepane` draws
+  on the game pane.
+- !Code knows Dylan: colouring, errors marked as you type, F1, going to a
+  definition, indenting and Build, with a Dylan project template.
+- The examples are `Hello`, `Fib`, `Shapes`, `Conditions` and `Window`,
+  and there are more in Home's Samples.
 
-There is no ROSLINLANG manual for Dylan yet. !Dylan's help, and the
-compiler's own documents, describe it.
+The manual, [*Dylan*](../../../ROSLIN/ROSLINLANG/dylan/README.md), covers
+both applications, the language, its libraries, and a part on RISC OS and
+ROSLIN: windows, SWIs and C, files, JSON and the game pane.
 
 ---
 
@@ -127,7 +131,7 @@ Fibonacci numbers.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!Dylan's IDE: the Shapes example, run with F5](dylan-ide.png)
 

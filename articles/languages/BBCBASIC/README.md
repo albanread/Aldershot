@@ -1,6 +1,6 @@
 # BBC BASIC
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -8,6 +8,7 @@ BBC BASIC is RISC OS's own language, and the one most RISC OS users wrote
 first. ROSLIN has it twice: !BASIC, RISC OS 5's interpreter translated
 into C, and `*RosBas`, our compiler, which turns a BASIC program into a
 program of its own. The same source gives the same answers either way.
+!WimpBASIC adds a dialect with words for the desktop.
 
 This article covers:
 
@@ -49,7 +50,7 @@ still in use, in RISC OS and in versions for other systems.
 
 | | |
 | --- | --- |
-| Application | !BASIC |
+| Applications | !BASIC, !WimpBASIC |
 | Commands | `*BASIC` (the interpreter), `*RosBas` (the compiler), `*RosBasRun` |
 | File types | &FFB `BASIC` (tokenised), &FD1 `BASICTxt` (text) |
 | Runs as | interpreted, by RISC OS 5's BASIC translated into C; or compiled by `*RosBas` to a program of its own |
@@ -79,24 +80,35 @@ program, as text or tokenised, and writes it as C, which the SDK's clang
 compiles and links with ROSBAS's run-time library. The result is a static
 Linux program. It keeps the meaning of BBC BASIC exactly, quirks
 included, so a program gives the same answers compiled as interpreted.
-`CALL` and `USR` are refused in a compiled program. ROSBAS's source is
+`CALL` and `USR` are not available in a compiled program. ROSBAS's source is
 [published here](../../../src/ROSBAS/README.md).
 
 ### The desktop
 
 - Double-clicking !BASIC gives BASIC's `>` prompt in its own window, where
-  graphics are drawn. `*BASIC` in a task window runs it there.
+  graphics are drawn. `*BASIC -quit FILE` runs a program without that
+  window, in a task window for example.
+- !BASIC has an editor of its own. Double-clicking a program with Shift
+  held down opens it there: F5 runs it beside BASIC's screen, an error puts
+  the caret at its line, and a debugger has breakpoints, stepping and the
+  values of variables.
+- !WimpBASIC is for desktop programs, in a dialect of BBC BASIC with words
+  for windows, buttons, menus, files and drawings, so a program needs no
+  `SYS` and no poll loop. ROSBAS compiles it; the interpreter does not have
+  these words.
 - `SYS` calls any SWI, through ROSLIN's library, so a BASIC program can be
   a Wimp task, and can open Declaritive windows.
 - A library, `GamePane`, draws on the game pane.
 - !Code saves BASIC files tokenised, byte for byte as BASIC does; its
   Build is `*RosBas`, and Run gives the program to BASIC.
-- The examples include `Hello`, `Tree`, `Stars`, `Life` and `Mandel`.
+- The examples in Home's Samples include `Hello`, `Tree`, `Stars`, `Life`
+  and `Mandel`.
 
-The manual, *BBC BASIC on ROSLIN*, covers the application, compiling
-with ROSBAS, the language and its assembler, and a part on RISC OS and
-ROSLIN: star commands, SWIs, files, Wimp programs, Declaritive, sound and
-VDU.
+The manual, [*BBC BASIC on
+ROSLIN*](../../../ROSLIN/ROSLINLANG/bbcbasic/README.md), covers the
+application, compiling with ROSBAS, the language and its assembler, and a
+part on RISC OS and ROSLIN: star commands, SWIs, files, Wimp programs,
+Declaritive, sound and VDU.
 
 ---
 
@@ -105,7 +117,8 @@ VDU.
 - Learning to program, with graphics and sound a line away.
 - Quick experiments, and small tools for RISC OS.
 - Running the BASIC programs of forty years of Acorn and RISC OS.
-- Desktop programs, by `SYS` and the Wimp, or by Declaritive.
+- Desktop programs, by `SYS` and the Wimp, by Declaritive, or in
+  !WimpBASIC.
 - Programs that must be fast: written and tried in the interpreter, then
   compiled by ROSBAS.
 
@@ -153,7 +166,7 @@ branches do not tread on each other.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![!BASIC's window: a short program typed at the > prompt, listed and run, and a target drawn by a FOR loop of filled circles](basic-prompt.png)
 

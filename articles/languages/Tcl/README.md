@@ -1,6 +1,6 @@
 # Tcl and Tk
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -74,9 +74,10 @@ records and replays work on the desktop, uses Tcl too.
 !Code checks a Tcl file's brackets and braces before it runs. A TkScript
 file runs in Wish with no task window.
 
-The manual, *Tcl*, covers the application, the language, its library, a
-part on RISC OS and ROSLIN (the shell, SWIs, windows, the `wimp` package,
-workflows, the game pane and services) and a part on Tk.
+The manual, [*Tcl*](../../../ROSLIN/ROSLINLANG/tcl/README.md), covers the
+application, the language, its library, a part on RISC OS and ROSLIN (the
+shell, SWIs, windows, the `wimp` package, workflows, the game pane and
+services) and a part on Tk.
 
 ---
 
@@ -112,7 +113,7 @@ A SWI is one line: `set regs [riscos::swi OS_ReadMonotonicTime]`.
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![Tcl's prompt in a task window, with a SWI called](tcl-prompt.png)
 

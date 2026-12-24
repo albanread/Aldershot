@@ -1,6 +1,6 @@
 # Python
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -55,27 +55,33 @@ pandas and the libraries built on them.
 
 CPython is upstream's, built for both of ROSLIN's processors. ROSLIN's
 own parts are the small program that starts it, a module that registers
-tkinter, and the `gamepane` module.
+tkinter, and modules such as `declaritive` and `gamepane`.
 
 - Double-clicking a Python file runs it in a task window; `*Python3` alone
   gives Python's prompt.
 - **Packages.** `*Pip` installs packages from PyPI into the user's Home,
   including compiled ones: NumPy, Pillow and pandas load, and so does
-  `ctypes`.
-- **Windows.** tkinter works, on ROSLIN's own port of Tk, which draws in
-  the desktop's style. !IDLE is Python's own editor, and !Turtle runs
-  Python's turtle demonstrations.
+  `ctypes`. A package that comes only as source is built with the SDK's
+  compiler. Wheels made for Linux systems with glibc do not run, as
+  ROSLIN's C library is musl.
+- **`sqlite3`** is there, with SQLite built in.
+- **Windows.** The `declaritive` module opens Declaritive windows. tkinter
+  works too, on ROSLIN's own port of Tk, which draws in the desktop's
+  style. !IDLE is Python's own editor, and !Turtle runs Python's turtle
+  demonstrations.
 - **Drawing.** The `gamepane` module draws on the game pane and in
   !GraphTask.
 - **!Code** runs and checks Python files, and has a debugger for them:
   F5 steps through a program, with its variables shown.
 
-Python on ROSLIN has no module for SWIs, Wimp calls or Declaritive
-windows. A Python program reaches the desktop through tkinter.
+Python on ROSLIN has no module for SWIs or Wimp calls. A Python program
+reaches the desktop through `declaritive` or tkinter.
 
-The manual, *Python 3*, covers the application, the language and library,
-and a part on RISC OS and ROSLIN: file names and types, the game pane,
-!GraphTask, tkinter and writing a service.
+The manual, [*Python 3 on
+ROSLIN*](../../../ROSLIN/ROSLINLANG/python3/README.md), covers the
+application, the language and library, and a part on RISC OS and ROSLIN:
+file names and types, the game pane, !GraphTask, tkinter, Declaritive and
+writing a service.
 
 ---
 
@@ -86,7 +92,7 @@ and a part on RISC OS and ROSLIN: file names and types, the game pane,
   NumPy.
 - Learning to program: Python is the language most schools and
   universities now teach first.
-- Small desktop programs with tkinter.
+- Small desktop programs with `declaritive` or tkinter.
 
 On ROSLIN, Python is the language for anything that wants a library
 from PyPI.
@@ -118,7 +124,7 @@ root.mainloop()
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![Python's prompt in a task window](python-prompt.png)
 

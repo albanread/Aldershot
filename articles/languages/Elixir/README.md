@@ -1,6 +1,6 @@
 # Elixir
 
-*6 December 2026*
+*24 December 2026*
 
 ## Introduction
 
@@ -74,8 +74,10 @@ the service, a small Elixir application of ours tells the service manager
 when Livebook is ready. Livebook itself is unchanged, and the notebooks
 are kept in Home's Notebooks.
 
-The manual, *Elixir*, has a part on RISC OS and ROSLIN: files and file
-types, processes, writing a service, Livebook, ports and the firewall.
+The manual, [*Elixir on
+ROSLIN*](../../../ROSLIN/ROSLINLANG/elixir/README.md), has a part on RISC
+OS and ROSLIN: files and file types, processes, writing a service,
+Livebook, ports and the firewall.
 
 ---
 
@@ -112,7 +114,7 @@ end
 
 ## 5 Screenshots
 
-The pictures are of ROSLIN rr4, running in QEMU on an Apple silicon Mac.
+The pictures were taken in ROSLIN rr4, running in QEMU on an Apple silicon Mac.
 
 ![IEx in a task window; the last three lines start a process and receive its answer](elixir-iex.png)
 
