@@ -21,8 +21,8 @@ The component covers these files:
 |---|---|
 | `libriscos/swix.c` | The dispatcher, the entry points, the built-in table, registration of further tables, the low memory ring, and the SWIs answered in the file itself |
 | `libriscos/swix_internal.h` | The internal header shared by every `swix_*` file |
-| `libriscos/swix_classic.c` | 50 SWIs that RISC OS's own C programs call and no other file answers |
-| `libriscos/swix_misc.c` | 14 SWIs for Draw and Paint |
+| `libriscos/swix_classic.c` | 74 SWIs: those that RISC OS's own C programs call and no other file answers, and the kernel's 23 conversions, which any program may call |
+| `libriscos/swix_misc.c` | 10 SWIs for Draw and Paint, in the rosc set |
 | `libriscos/swix_report.c` | Wimp_ReportError as RISC OS 5.30's Wimp gives it |
 | `libriscos/swix_log.c`, `libriscos/swix_log.h` | The log of missing and partly answered SWIs, and the trace |
 | `libriscos/swix_names.c` | A generated table of 1296 SWI names |
@@ -105,6 +105,9 @@ The component:
 - **K05-R21** A fault while the heap lock is held, or while a request to [wimpd](../glossary.md#w), the window server, is half sent, shall end the program at once without a box.
 - **K05-R22** A signal other than SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGINT and SIGABRT shall keep Linux's default action, or be ignored, when a RISC OS program sets a handler for it.
 - **K05-R23** No two registered library tables shall hold the same SWI number.
+- **K05-R24** The SWI layer shall register the SWI table of every file in `lib.a` that has one in every program that calls a SWI, whether the program is linked static or on `libroslin.so`.
+- **K05-R25** When a file in `lib.a` that registers a SWI table is not named in the list of `libriscos/swix_tables.c`, or registers its table from a constructor, the build shall fail.
+- **K05-R26** The kernel's conversions, OS_ConvertFileSize &EC to OS_ConvertSpacedInteger4 &E8, shall be in `libriscos/swix_classic.c`'s table and so in every program that calls a SWI, as on RISC OS, where any program may call them.
 
 ## 5. Interfaces provided
 
@@ -142,11 +145,12 @@ The mask word of `_swix()` and `_swi()` has this layout:
 
 | Function | Behaviour | Callers |
 |---|---|---|
-| `swix_regs(int no, uintptr_t r[10], char out[11])` | Calls the SWI on whole registers. Integer inputs are sign-extended from 32 bits. `out` receives the output signature. | Lua, Tcl, Forth, the F66 and language host, the BASIC bridge |
+| `swix_regs(int no, uintptr_t r[10], char out[11])` | Calls the SWI on whole registers. Integer inputs are sign-extended from 32 bits. `out` receives the output signature. | Lua, Tcl, Forth, the Forth and language host, the BASIC bridge |
 | `swix_regs32(int n, uint32_t r[10])` | Calls the SWI on ten 32-bit registers. Returns the error, or NULL. | `rlib/rlib_roslin.h`, runarm32, `_kernel_swi()` in a 32-bit-clean process |
 | `swix_signature(no, in, out, &name)` | Gives the two signatures and the name. Returns 0 if the SWI is known and -1 if not. | The BASIC bridge |
 | `swix_number(name)` | Gives the number of `Name` or `XName` (the X form adds 0x20000), or -1. Libraries are searched first. | Lua, Tcl, the language host |
-| `swix_register(e, n)` | Adds a library's table of `n` entries. | Libraries, from constructors |
+| `swix_register(e, n)` | Adds a library's table of `n` entries. | The list of `libriscos/swix_tables.c` for the tables of `lib.a`; constructors for the object sets linked whole (rosc, the Draw module, DrawFile, JPEG, the Toolbox, SparkFS) |
+| `swix_tables_register()` | Registers every table of `lib.a` once, by the list of `libriscos/swix_tables.c`. Each table's file gives a function `swix_NAME_register()`, which the list names; the list's reference takes the file's member into a static link. | `find()`, `swix_number()` and `swix_library_call()` in `swix.c`, before their first search |
 | `swix_add_service(handler)` | Adds an OS_ServiceCall handler. | The Toolbox |
 | `swix_builtin(number, r)` | Calls the built-in table's handler, ignoring the libraries. | The Toolbox's Wimp_Poll filter, Mojo |
 | `swix_library_call(number, r, &found)` | Calls only a registered library's handler. | Mojo, PDriver_SelectDriver |
@@ -199,9 +203,9 @@ The built-in table in `libriscos/swix.c` holds 228 entries. Many of them call ha
 
 | File | SWIs |
 |---|---|
-| `libriscos/swix.c` | Wimp_Poll &400C7, Wimp_PollIdle &400E1, Wimp_StartTask &400DE, the 13 Declaritive SWIs &C0380 to &C038C, OS_GBPB &0C (reasons 9 to 12), OS_FSControl &29 (reasons 2, 3, 18, 21, 27, 31 and 37), OS_Module &1E (reasons 6, 7 and 13), Hourglass &406C0 to &406C5, TaskWindow_TaskInfo &43380, OS_SWINumberToString &38, OS_SWINumberFromString &39, OS_ReadMonotonicTime &42, OS_ServiceCall &30 |
-| `libriscos/swix_classic.c` | 50 SWIs, among them OS_ChangeEnvironment &40, OS_ReadLine &0E and &7D, OS_HeapSort &4F and &7F, OS_ReadUnsigned &21, OS_ReadSysInfo &58, OS_PlatformFeatures &6D, OS_DynamicArea &66, OS_ValidateAddress &3A, OS_CLI &05, Wimp_ReadSysInfo &400F2, Wimp_ReportError &400DF, the Territory tables, DragAnObject_Start &49C40, PDriver_SelectDriver &80158 and Font_Caret &40087 |
-| `libriscos/swix_misc.c` | Wimp_BaseOfSprites &400EA, Wimp_ReadPixTrans &400ED, Wimp_SpriteOp &400E9 (reason 36 itself, the others passed on), Wimp_Extend &400FB (reasons 11, 13 and 15), Wimp_CreateWindow &400C1, ColourPicker_OpenDialogue to ColourPicker_ReadDialogue &47702 to &47705, OS_ConvertFileSize &EC, OS_ConvertHex8 &D4, OS_ConvertInteger4 &DC, OS_ConvertCardinal4 &D8, DragAnObject_Stop &49C41 |
+| `libriscos/swix.c` | Wimp_Poll &400C7, Wimp_PollIdle &400E1, Wimp_StartTask &400DE, the 16 Declaritive SWIs &C0380 to &C038C and &C0390 to &C0392, OS_GBPB &0C (reasons 9 to 12), OS_FSControl &29 (reasons 2, 3, 4, 18, 21, 27, 31 and 37), OS_Module &1E (reasons 6, 7 and 13), Hourglass &406C0 to &406C5, TaskWindow_TaskInfo &43380, OS_SWINumberToString &38, OS_SWINumberFromString &39, OS_ReadMonotonicTime &42, OS_ServiceCall &30 |
+| `libriscos/swix_classic.c` | 74 SWIs, among them OS_ChangeEnvironment &40, OS_ReadLine &0E and &7D, OS_HeapSort &4F and &7F, OS_ReadUnsigned &21, OS_ReadSysInfo &58, OS_PlatformFeatures &6D, OS_DynamicArea &66, OS_ValidateAddress &3A, OS_CLI &05, Wimp_ReadSysInfo &400F2, Wimp_ReportError &400DF, the Territory tables, DragAnObject_Start &49C40, PDriver_SelectDriver &80158 and Font_Caret &40087; and the kernel's conversions, OS_ConvertHex8 &D4, OS_ConvertCardinal1 to 4 &D5 to &D8, OS_ConvertInteger1 to 4 &D9 to &DC, OS_ConvertBinary1 to 4 &DD to &E0, OS_ConvertSpacedCardinal1 to 4 &E1 to &E4, OS_ConvertSpacedInteger1 to 4 &E5 to &E8, OS_ConvertFixedFileSize &EB and OS_ConvertFileSize &EC, which any program may call (K05-R26) |
+| `libriscos/swix_misc.c` | Wimp_BaseOfSprites &400EA, Wimp_ReadPixTrans &400ED, Wimp_SpriteOp &400E9 (reason 36 itself, the others passed on), Wimp_Extend &400FB (reasons 11, 13 and 15), Wimp_CreateWindow &400C1, ColourPicker_OpenDialogue to ColourPicker_ReadDialogue &47702 to &47705 and DragAnObject_Stop &49C41 |
 
 Because libraries are searched first, `libriscos/swix_classic.c`'s Wimp_ReportError replaces the table's. When the rosc set is linked, `libriscos/swix_misc.c`'s Wimp_CreateWindow and Wimp_SpriteOp replace the table's, and call the table's handlers for the work they do not do themselves.
 
@@ -262,19 +266,22 @@ struct swix_entry {
 
 ### 7.4 The Declaritive_Dispatch block
 
-The block is ten 32-bit words followed by three NUL-terminated strings, in one allocation.
+The block is eleven 32-bit words followed by three NUL-terminated strings, in one allocation.
 
 | Word | Contents |
 |---|---|
 | 0 | The event kind |
 | 1 | The window |
-| 2, 3, 4 | The addresses of the name, id and value strings, as `int`s, or as the runtime's own addresses after `swix_set_low()` |
+| 2, 3, 4 | The addresses of the name, id and value strings, as `int`s, or as the runtime's own addresses after `swix_set_low()`; 0 when the address is not below 2 GB |
 | 5 | The number |
 | 6, 7 | x and y |
 | 8 | The mask |
 | 9 | When to poll again: the monotonic time plus the idle time rounded up to centiseconds, with bit 0 set, or 0 |
+| 10 | The flags: bit 0, made by a link; bit 1, about a part of the node |
 
 The three strings are never NULL. An absent string is empty.
+
+R2-R4 give the same three strings as whole pointers. Words 2-4 serve only a 32-bit-clean program and BBC BASIC. A 64-bit caller reads R2-R4, because the ring lies below 2 GB only where the process can map memory there. The ring is mapped at 1 GB, or at the next free 256 MB step below 2 GB, and on the heap when nothing below 2 GB can be mapped. In that case words 2-4 are 0.
 
 ### 7.5 The log entry
 
@@ -319,7 +326,7 @@ A thread-local stack of 16 records keeps the registers of each call as they came
 ### 8.1 A call through `_swix()`
 
 1. `_swix()` saves `swix_out_now`, `swix_carry_now` and `swix_swi_now`, and counts one more level of nesting.
-2. The dispatcher finds the SWI. On the first search it registers `libriscos/swix_classic.c`'s table, and prints once to standard error any SWI that two libraries both registered.
+2. The dispatcher finds the SWI. On the first search it registers the tables of `lib.a` by the list of `libriscos/swix_tables.c` (`swix_classic.c`, `swix_heap.c`, `swix_pdriver.cpp`, `swix_territory.c`, `swix_workers.c`), and prints once to standard error any SWI that two libraries both registered.
 3. The search clears the X bit (0x20000) and records the number. A number from &100 to &1FF selects the shared OS_WriteI entry.
 4. If no table holds the SWI, the low 32 bits of each input are logged, and the call fails with &1E6 `SWI &<number> not known`.
 5. If the mask has the `_BLOCK` bit, the call is logged as partial and fails with &1E6 `<name>: _BLOCK is not on ROSLIN`.
@@ -514,6 +521,7 @@ Every handler returns NULL or the thread's error block. The layer's own errors a
 | &1E6 | `SWI name not known` | OS_SWINumberFromString |
 | &1E6 | `OS_Module <n> is not on ROSLIN` | OS_Module reasons other than 6, 7, 13 and 18 to 21 |
 | &1E6 | `Bad file type '<name>'` | OS_FSControl 31 |
+| &D4 | `Disc '<name>' not known` | OS_GBPB 9 to 12 and OS_FSControl 27 for a name on a disc that is not known |
 | &D6 | `Directory '...' not found` | OS_GBPB and OS_FSControl |
 | &D6 | `File '<name>' not found` | OS_FSControl 27 when nothing matches, and Wimp_Extend 13 |
 | &C3 | `Not all of '<name>' could be wiped` | OS_FSControl 27 |
@@ -588,8 +596,8 @@ A fault in a 32-bit-clean program sets the program's last error to these values,
 | Item | Limit |
 |---|---|
 | Built-in table | 228 entries |
-| `libriscos/swix_classic.c` table | 50 entries |
-| `libriscos/swix_misc.c` table | 14 entries |
+| `libriscos/swix_classic.c` table | 74 entries |
+| `libriscos/swix_misc.c` table | 10 entries |
 | Registered library tables | 32 |
 | OS_ServiceCall handlers | 8 |
 | Names in `libriscos/swix_names.c` | 1296 |
@@ -612,7 +620,9 @@ The dispatcher searches the library tables and then the built-in table in order,
 
 | Test | What it checks | Requirements |
 |---|---|---|
-| `tests/swistest.cpp` (suite `swistest`) and `tests/libtest.c` | The unknown-SWI error, the log's path, counts, registers and caller, `kind=part`, the names, and the SWIs of `libriscos/swix_classic.c` such as OS_ReadLine, OS_HeapSort, OS_ReadUnsigned, OS_ReadSysInfo and the dynamic areas; that no SWI is registered twice | K05-R03, R05, R15, R23 |
+| `tests/swistest.cpp` (suite `swistest`) and `tests/libtest.c` | The unknown-SWI error, the log's path, counts, registers and caller, `kind=part`, the names, and the SWIs of `libriscos/swix_classic.c` such as OS_ReadLine, OS_HeapSort, OS_ReadUnsigned, OS_ReadSysInfo and the dynamic areas; that no SWI is registered twice; in a static program, the first SWI of each table of `lib.a` by its name, and OS_ConvertDateAndTime called by its name; the kernel's 23 conversions found by their names and called with &C0FFEE | K05-R03, R05, R15, R23, R24, R26 |
+| `tools/swix-tables.py` (`make swix-tables-check`, and before each build of `swix_tables.o`) | Each file of `lib.a` that calls `swix_register()` is in the list of `libriscos/swix_tables.c` or is `swix_spell.c`, which joins a program with roslin-lang; none registers from a constructor; each listed function is defined in `lib.a`; `tests/swistest.cpp` names the first SWI of each listed table; every other registering file of libriscos is linked as an object by a rule | K05-R24, R25 |
+| `tests/f66test.c` (suite `f66-conformance`) | !Forth's f66, linked static, calls OS_ConvertDateAndTime by its name with the words of the Forth book's example (`ROSLINLANG/forth/riscos/04-system-services.md` :21) | K05-R24 |
 | `tests/lowtest.c` (suite `rosapps-lowmem`) | No file mapped above 2 GB, heap churn of 60000 rounds over 4000 slots, every address below 2 GB, an indirected title held in `int`s | K05-R18 |
 | `tests/swilog_check.h` | Each suite that runs RISC OS programs fails on a log line that is not on its known list | K05-R15 |
 | `tests/swi-compare.py` with `tests/opsplay.c` | SWI results in an Arm box against RISC OS 5.30 on the [farm](../glossary.md#f). A case passes when the results that differ are exactly those recorded in `tests/swi-compare.known`, which the script's `--record` option writes. | K05-R02, R06 |

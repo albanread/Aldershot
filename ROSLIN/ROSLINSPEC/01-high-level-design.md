@@ -1,6 +1,6 @@
 # ROSLIN high-level design
 
-This document is the high-level design (HLD) of ROSLIN. It describes what ROSLIN is for, the principles it is held to, its structure, and how its parts work together. Each component named here has a specification of its own, listed in [the component table](#16-the-components). Terms are defined in the [glossary](glossary.md).
+This document is the high-level design (HLD) of ROSLIN. It describes what ROSLIN is for, the principles it is held to, its structure, and how its parts work together. Each component named here has a specification of its own, listed in [the component table](#16-the-components). The threat model and the security of the whole system are in [ROSLIN security](02-security.md). Terms are defined in the [glossary](glossary.md).
 
 ## 1. Purpose and scope
 
@@ -84,6 +84,7 @@ The requirements below apply to the whole system. The component specifications r
 - **HLD-R30** While the screen is locked, no task's window shall be shown and no input shall reach any task, and only the hardware key's helper shall unlock it.
 - **HLD-R31** An inbound connection from another machine shall be refused unless a rule of the firewall lets it in.
 - **HLD-R32** A background service shall run as a user of its own in a cell, and shall see only the parts of Home its description names.
+- **HLD-R33** Pixels of the screen shall be given to one program, which wimpd starts itself and the user drives, and to no program while the screen is locked or a window asks for a secret.
 
 ### 3.6 Files
 
@@ -118,7 +119,7 @@ flowchart TD
 The parts of the context are:
 
 - **The Linux kernel.** ROSLIN uses BOX's kernel and the busybox and OpenSSH programs in BOX's built-in initramfs. It uses only standard kernel interfaces: DRM for the display, evdev for input, ALSA ioctls for sound, Unix and Internet sockets, shared memory, namespaces and the ordinary file system.
-- **The machines.** ROSLIN runs on its own disc on Intel Macs (the 16-inch MacBook Pro of 2019 has an image of its own), beside BOX on a Mac mini of 2018, and in QEMU virtual machines ("boxes") on Arm and Intel Macs. The Arm build runs in the Arm boxes. The [machine specification](key/K12-init.md) describes each kind of boot.
+- **The machines.** ROSLIN runs on its own disc on Intel Macs (the 16-inch MacBook Pro of 2019 has an image of its own), beside BOX on a Mac mini of 2018, on an M4 MacBook Air, and in QEMU virtual machines ("boxes") on Arm and Intel Macs. The Arm build runs in the Arm boxes. It also runs in a QEMU virtual machine with a Metal window on a Mac, and from an SD card on the Raspberry Pi 4 and Pi 5 ([QEMU and the Raspberry Pi](minor/M29-qemu-and-pi.md)). The [machine specification](key/K12-init.md) describes each kind of boot.
 - **The user.** RISC OS has one user and no login, and ROSLIN keeps this. The machine starts straight into the desktop. On a machine with no hardware key, the keyring's passphrase is the one question the system asks. On a machine whose Home is protected by a hardware key, the key's PIN and a touch at the start, and at the lock screen, are the questions, and they also open the keyring.
 - **BOX.** BOX supplies the themes, the Wimp's sprites, the fonts and the wallpapers that `res/` links to. It also supplies sources that ROSLIN compiles unchanged: the Draw module, ColourTrans, SpriteExtend, BBC BASIC's translation, the Synth core, the game pane, Declaritive's portable part, the ARM container, and the platform files for heat, DHCP and time. ROSLIN only reads BOX's trees.
 - **The Mac.** The build runs on a Mac. It makes the Linux programs with zig and the Mac programs with clang. The Mac build runs the host test suites.
@@ -242,7 +243,7 @@ The processes are these:
 
 A program becomes a Wimp task when it calls `wimp_initialise()` (or the SWI `Wimp_Initialise`). The steps are these:
 
-1. The program connects to wimpd's Unix stream socket. The socket is `$ROSLIN_WIMPD`, or `/tmp/roslin-wimpd.sock` when the variable is unset.
+1. The program connects to wimpd's Unix stream socket. The socket is `$ROSLIN_WIMPD`, or `/run/roslin/wimp/sock` on Linux when the variable is unset.
 2. The program sends `WD_INITIALISE`, with the wire version `WD_VERSION` (8), its task name, and `$ROSLIN_START_TOKEN` if a parent started it with `Wimp_StartTask`.
 3. wimpd gives the connection a task handle. The low 12 bits of the handle are non-zero and are unique among the live tasks.
 4. wimpd replies with the handle and a descriptor for the mirror, which the task may only read.
@@ -394,7 +395,7 @@ When wimpd ends, every task finds that its socket has closed. libriscos ends the
 
 ### 10.1 The model
 
-RISC OS has one user and no login. ROSLIN keeps this: the machine starts straight into the desktop, and the desktop's programs all run as one user with the same rights. Linux's process protection keeps programs apart. The design adds privilege separation where a program reads data from outside the machine.
+RISC OS has one user and no login. ROSLIN keeps this: the machine starts straight into the desktop, and the desktop's programs all run as one user with the same rights. Linux's process protection keeps programs apart. The design adds privilege separation where a program reads data from outside the machine. [ROSLIN security](02-security.md) gives the threat model this answers, the state of each mitigation, and the risks that remain.
 
 ### 10.2 Who runs as whom
 
@@ -404,16 +405,19 @@ RISC OS has one user and no login. ROSLIN keeps this: the machine starts straigh
 | The DHCP client (`roslin-init --dhcp`) | user net, 103 | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_NET_BIND_SERVICE` |
 | The SNTP client (`roslin-init --sntp`) | user time, 104 | `CAP_SYS_TIME` |
 | roslin-netd | user net, 103 | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_SYS_CHROOT` |
-| roslin-present | chrooted in the Mesa root `/roslin/gl` | `no_new_privs` |
+| roslin-present | root, chrooted in the Mesa root `/roslin/gl` | `no_new_privs` |
 | The keyring's keeper | the user roslin-init starts it as | its memory locked, and not dumpable |
 | The service manager, `roslin-services` | root | an exact capability set and `no_new_privs` |
 | A service | a user of its own, 20000 to 29999, in a cell | no capabilities, only the parts of Home its description names (HLD-R32) |
 | The mount service, `roslin-shares serve` | root | `CAP_SYS_ADMIN` and `CAP_DAC_READ_SEARCH` alone, and `no_new_privs` |
 | The hardware key's helper, `roslin-hardkey` | root, started by roslin-init on socket pairs | the only program that talks to the key |
-| wimpd, soundd, the desktop's tasks, applications, engines | the user roslin-init starts them as | no further change |
-| A cell (roslin-fetch, roslin-tls, confined engines) | uid 200 in its own namespaces | no capabilities, a seccomp filter, only the descriptors handed to it |
+| soundd | 102 (sound) | No capability, no other group, `no_new_privs`. roslin-init hands it its socket, its Choices file and the sound devices, open |
+| beatdropd, on an Apple silicon Mac | 106 (speakers) | `CAP_SYS_RAWIO`, `CAP_SYS_NICE` and `CAP_IPC_LOCK`. It keeps the speakers within safe limits, and is given only its sound card's nodes |
+| roslin-btd | 107 (bt) | `CAP_NET_ADMIN` and `CAP_NET_BIND_SERVICE`, `no_new_privs`. It owns the Bluetooth radio and the keys of what is paired ([M34](minor/M34-game-controllers.md)) |
+| wimpd, the session, `!Keyring`, and every task, application and engine wimpd starts | the desktop's user, 1000 on a machine (root with `roslin.priv=off`, `roslin.desktop=root`, or a system on a USB disc) | no capabilities, `no_new_privs`, groups render and desk; wimpd not dumpable, its input devices and card handed to it by roslin-init |
+| A cell (roslin-fetch, roslin-tls, confined engines) | uid 200 in its own namespaces when root starts it; the desktop's user, in a user namespace mapping only that user, when a desktop program does | no capabilities, a seccomp filter, only the descriptors handed to it |
 
-roslin-init starts each network-facing program with `roslin_spawn_as()` (`init/drop.c`), which sets the user, the group and an exact capability set (HLD-R22). With `roslin.priv=off` on the kernel command line, these programs run as root.
+roslin-init starts each network-facing program with `roslin_spawn_as()` (`init/drop.c`), which sets the user, the group and an exact capability set (HLD-R22). roslin-init starts the desktop with `roslin_spawn_drop()` and the desktop's groups (`init/desktop.c`; `docs/ROOT-REVIEW.md`). With `roslin.priv=off` on the kernel command line, all of these run as root.
 
 ### 10.3 Cells
 
@@ -442,8 +446,8 @@ A cell is a sandbox made from Linux namespaces (`libriscos/cell.c`). It has a re
 | `/roslin` | The system: `bin/` (programs and the desktop's own tasks), `Apps/` (applications), `res/` (themes, Wimp sprites, fonts, wallpapers, dictionaries, sounds), `sdk/`, `gl/` (the Mesa root) | read-only |
 | `/home` | The user's home, `$ROSLIN_HOME`: `Choices/`, `Printers/`, `Downloads/`, `Documents/`, `projects/`, `Notebooks/`, `.roslin/` (logs, the keyring, Wi-Fi state, the services' state) | read-write; from `/dev/mapper/roslin-home` when it is protected |
 | `/esp` | The EFI partition: kernel, initrd, boot loader entries, the boot logs, the last time known right and the mark that asks for Home to be encrypted | read-write for roslin-init |
-| `/run/roslin` | Sockets and status files of the services | tmpfs, mode 0700 |
-| `/tmp` | wimpd's and soundd's sockets, scratch files | tmpfs, mode 1777 |
+| `/run/roslin` | wimpd's socket, and sockets and status files of the services | tmpfs, mode 0711 |
+| `/tmp` | soundd's socket, scratch files | tmpfs, mode 1777 |
 | `/run/roslin-shares/NAME` | An SMB share, shown by the filer as a disc | cifs |
 | `/run/roslin-discs/NAME` | A removable disc, shown by the filer as a disc | FAT, exFAT or ext4, `nosuid,nodev` |
 | `/roslin/Services`, `/home/Services` | The system's and the user's services, `System.Services` and `Home.Services` | with the system, and with the home |
@@ -506,7 +510,7 @@ A classic ARM program (an Absolute, an AIF image, a Utility or a module) is run 
 
 ## 13. The build and the targets
 
-One GNU Makefile at the repository's root builds everything. The [build specification](key/K20-build-test.md) describes it in full.
+One GNU Makefile at the root of `src/ROSLIN` builds every ROSLIN program. The [build specification](key/K20-build-test.md) describes it in full. Above it, the repository's layered build makes the toolchains, the libraries, the languages, the kernels and the images in seven layers, inside a builder virtual machine with no network; [the layered build](key/K22-layered-build.md) specifies it.
 
 | Target | Compiler | Output | Used for |
 |---|---|---|---|
@@ -553,13 +557,19 @@ The tests drive the desktop through wimpd's control connection, so they move the
 | Removable discs | [netd and networking](key/K17-netd.md), [the Filer](key/K18-filer.md) |
 | Composing and showing the screen | [the presenter](key/K11-presenter-display.md) |
 | Sandboxes | [shared libraries](minor/M16-shared-libraries.md) |
+| The threat model, the mitigations and their state, the risks that remain | [ROSLIN security](02-security.md) |
 | The build and the tests | [build and test](key/K20-build-test.md) |
+| The layered build, the builder, the step cache and the test box | [the layered build](key/K22-layered-build.md) |
+| The machine's `*` commands and the network tools | [the machine's commands](minor/M27-machine-commands.md) |
+| ROSLIN in QEMU on a Mac, and on the Raspberry Pi | [QEMU and the Raspberry Pi](minor/M29-qemu-and-pi.md) |
+| Pictures and recordings of the screen | [!Capture](minor/M30-capture.md) |
+| Films played | [!Reel](minor/M31-reel.md) |
 
 ## 16. The components
 
 | Id | Component | Kind | Main code | Requirements met |
 |---|---|---|---|---|
-| K01 | [wimpd, the window server](key/K01-wimpd.md) | key | `wimpd/` | HLD-R05, R06, R07, R09, R10, R12, R13, R29, R30 |
+| K01 | [wimpd, the window server](key/K01-wimpd.md) | key | `wimpd/` | HLD-R05, R06, R07, R09, R10, R12, R13, R29, R30, R33 |
 | K02 | [The Wimp protocol, the mirror and event rings](key/K02-wimp-protocol.md) | key | `proto/` | HLD-R02, R03, R05 |
 | K03 | [libriscos: the Wimp client library](key/K03-libriscos-wimp.md) | key | `libriscos/wimp.cpp`, `libriscos/ctl.cpp` | HLD-R08, R09, R16 |
 | K04 | [libriscos: the OS layer](key/K04-libriscos-os.md) | key | `libriscos/os.cpp`, `libriscos/commands.cpp`, `libriscos/cliparse.cpp` | HLD-R24, R25, R26 |
@@ -580,6 +590,7 @@ The tests drive the desktop through wimpd's control connection, so they move the
 | K19 | [Printing](key/K19-printing.md) | key | `libriscos/pdriver.cpp`, `libriscos/printers.cpp`, `apps/printers/` | HLD-R01 |
 | K20 | [Build, packaging and test system](key/K20-build-test.md) | key | `Makefile`, `tools/`, `tests/` | HLD-R27, R28 |
 | K21 | [Services, the firewall and the BEAM runtimes](key/K21-services.md) | key | `services/`, `netd/fw.c`, `apps/services/`, `apps/erlang/`, `apps/gleam/` | HLD-R22, R23, R31, R32 |
+| K22 | [The layered build: the tree, the layers, the builder and the test box](key/K22-layered-build.md) | key | `Makefile`, `build/`, `config/`, `import/`, `manifest.txt`, `locks/` (at the repository's root) | HLD-R27, R28 |
 | M01 | [Task Manager, Free, Pinboard and the Hourglass](minor/M01-desktop-tasks.md) | minor | `apps/taskmanager/`, `apps/free/`, `apps/pinboard/` | HLD-R21 |
 | M02 | [Appearance and Display](minor/M02-appearance-display.md) | minor | `apps/appearance/`, `apps/display/` | HLD-R13 |
 | M03 | [Network settings and the Keyring](minor/M03-network-keyring.md) | minor | `apps/network/`, `apps/keyring/` | HLD-R22 |
@@ -595,10 +606,42 @@ The tests drive the desktop through wimpd's control connection, so they move the
 | M13 | [Desktop gadgets](minor/M13-gadgets.md) | minor | `apps/clock/`, `apps/cpumon/`, `apps/battery/`, `apps/barkit/` | HLD-R08 |
 | M14 | [runarm32](minor/M14-runarm32.md) | minor | `apps/runarm32/` | HLD-R04, R15 |
 | M15 | [Games and scene presenters](minor/M15-games-scenes.md) | minor | `gfx/tower`, `gfx/tiles`, `gfx/scene`, `gfx/gpulayer` | HLD-R17, R19 |
-| M16 | [Shared libraries](minor/M16-shared-libraries.md) | minor | `libriscos/cell.c`, `libriscos/workers.cpp`, `libriscos/sparkbox.c`, `libriscos/faultid.h` | HLD-R04, R23 |
+| M16 | [Shared libraries](minor/M16-shared-libraries.md) | minor | `libriscos/cell.c`, `libriscos/workers.cpp`, `libriscos/arccell.c`, `libriscos/sparkbox.c`, `libriscos/faultid.h` | HLD-R04, R23 |
 | M17 | [The hardware key, the protected Home and the lock screen](minor/M17-hardkey.md) | minor | `apps/hardkey/`, `apps/unlock/`, `wimpd/locker.h`, `init/luks_home.h` | HLD-R29, R30 |
 | M18 | [Tk: the toolkit and its programs](minor/M18-tk.md) | minor | `apps/tk/`, `apps/wish/`, `apps/weather/`, `apps/pyapps/` | HLD-R01, R08 |
 | M19 | [runarm26](minor/M19-runarm26.md) | minor | `apps/runarm32/arm26/`, `apps/runarm32/` with `RUNARM_ARM26` | HLD-R04, R15 |
 | M20 | [Livebook and Elixir](minor/M20-livebook.md) | minor | `apps/livebook/`, `apps/elixir/` | HLD-R23, R32 |
+| M21 | [Board games: !Chess and !Go](minor/M21-board-games.md) | minor | `apps/chess/`, `apps/go/`, `apps/boardgames/`, `tools/build-chess-engines.sh` | HLD-R01, R06, R08 |
+| M22 | [Arcade games: Reefhawk, Hivebane, Galaxigans, Lamplighter, Puttlewick and Daredown](minor/M22-arcade-games.md) | minor | `apps/reefhawk/`, `apps/hivebane/`, `apps/galaxigans/`, `apps/lamplighter/`, `apps/puttlewick/`, `apps/daredown/` | HLD-R01, R08, R15, R27 |
+| M23 | [Editors as engines: Nvim, NZap and Lem](minor/M23-editors.md) | minor | `apps/nvim/`, `apps/nzap/`, `apps/lem/` | HLD-R01, R04, R06, R17 |
+| M24 | [Office applications from RISC OS: Fireworkz, Ovation Pro, Impression Style and Maestro](minor/M24-office-ports.md) | minor | `apps/fireworkz/`, `apps/maestro/`, `tools/fireworkz-stage.py`, `tools/hd4-stage.py` | HLD-R04, R15, R26 |
+| M25 | [System utilities: Install, GPU, DiskUsage and Ferry](minor/M25-system-utilities.md) | minor | `apps/install/`, `apps/gpu/`, `init/bootnext.c`, `apps/diskusage/`, `apps/ferry/` | HLD-R01, R08, R19, R26 |
+| M26 | [Chat, Maps, ViewHelp and the manuals shelf](minor/M26-chat-maps-viewhelp.md) | minor | `apps/chat/`, `apps/maps/`, `apps/viewhelp/`, `ROSLINLANG/` | HLD-R17, R31, R32 |
+| M27 | [The machine's commands: network tools, Wi-Fi, shares, desktop and sound](minor/M27-machine-commands.md) | minor | `libriscos/netcmds.cpp`, `libriscos/syscmds.cpp`, `libriscos/deskcmds.cpp`, `libriscos/inetres/` | HLD-R13, R18, R22 |
+| M28 | [Starting programs and the debug channel](minor/M28-spawn-debug.md) | minor | `libriscos/spawn.cpp`, `libriscos/rosdebug.cpp` | HLD-R01, R04 |
+| M29 | [ROSLIN in QEMU and on the Raspberry Pi](minor/M29-qemu-and-pi.md) | minor | `wimpd/hostchan.cpp`, `tools/run-qemu-arm.sh`, `tools/run-qemu-x86.sh`, `tools/rpi-disc.sh` | HLD-R05, R19, R27 |
+| M30 | [!Capture: pictures and recordings of the screen](minor/M30-capture.md) | minor | `apps/capture/`, `wimpd/capture.h` | HLD-R30, R33 |
+| M31 | [!Reel: films played](minor/M31-reel.md) | minor | `apps/reel/`, `rosapps/reel-engine/` | HLD-R17 |
+| M32 | [FasterBASIC: the compiler, its runtime and workers](minor/M32-fasterbasic.md) | minor | `apps/langs/fasterbasic.c`, `src/zfb2026/lib/compiler/basic/`, `src/zfb2026/box/` | HLD-R01, R04, R14, R27 |
+| M33 | [BCPL: the compiler, its type inference and memory](minor/M33-bcpl.md) | minor | `apps/langs/bcpl.c`, `apps/langs/lib/bcpl/`, `src/MacBCPL/src/`, `src/MacBCPL/box/` | HLD-R01, R04, R14, R26, R27 |
+| M33a | BCPL: list cells collected by MMTk (a design for rr22, not yet built) | minor | `src/MacBCPL/src/newbcpl-runtime/`, `src/roslin-gc/` | HLD-R04, R27 |
+| M34 | [Game controllers](minor/M34-game-controllers.md) | minor | `wimpd/pads.cpp`, `libriscos/gamepad.c`, `btd/`, `apps/controllers/` | HLD-R04, R22, R33 |
+| M35 | [An application's data, fetched when it is first wanted](minor/M35-big-data.md) | minor | `apps/getdata/`, `src/Antiquity/crates/antiq-engine/src/broker/data.rs`, `src/Antiquity/crates/antiq-engine/src/broker/frontend/data_window.rs` | HLD-R23 |
+| M36 | [The 3D view](minor/M36-3d-view.md) | minor | `gfx/gl3d/`, `declaritive/decl_3d*`, `apps/python3/scene3d.py` | HLD-R04, R06, R08, R10, R23, R27 |
+| M37 | [!PageTurner, a reader of electronic books](minor/M37-pageturner.md) | minor | `apps/pageturner/`, `src/pageturner/`, `src/roslin-html/src/strip.rs` | HLD-R23 |
+| M38 | [!Purlin, engineering calculations](minor/M38-purlin.md) | minor | `apps/purlin/` | |
+| M39 | [!CloseUp, the magnifier](minor/M39-closeup.md) | minor | `apps/closeup/`, `proto/wimpd_lens.h` | HLD-R33 |
+| M40 | [!Cards, card games](minor/M40-cards.md) | minor | `apps/cards/` | HLD-R23 |
+| M41 | [!Diorama, the maker of 3D scenes](minor/M41-diorama.md) | minor | `apps/diorama/` | HLD-R23 |
+| M46 | [Lisp's classes for the desktop](minor/M46-lisp-classes.md) | minor | `apps/lisp/lisp/desktop.lisp` | |
+| M42 | [!Snazzy, textures and text effects](minor/M42-snazzy.md) | minor | `apps/snazzy/` | HLD-R22, R23 |
+| M43 | [!FlickBook, a pad of pages that move](minor/M43-flickbook.md) | minor | `apps/flickbook/` | HLD-R23 |
+| M45 | [!ModulaIDE, Modula-2's IDE](minor/M45-modulaide.md) | minor | `apps/modulaide/`, `src/MacModula2/box/src/lsp.rs`, `src/MacModula2/src/newm2-llvm/src/debug.rs`, `samples/modula2/` | HLD-R04 |
+| M44 | [!Trammel, the diagram editor](minor/M44-trammel.md) | minor | `apps/trammel/`, `src/trammel-pdf/` | HLD-R04, R23, R27 |
+| M44a | [!Trammel's stencils](minor/M44a-trammel-stencils.md) | minor | `apps/trammel/Stencils/` | HLD-R23 |
 
 In the last column, "R07" stands for HLD-R07, and so on.
+
+Ovation Pro, Impression Style and Maestro (M24) are other people's programs, and are not distributed with ROSLIN. M24 describes how a copy that the user has is run.
+
+Security is not a component of its own. [ROSLIN security](02-security.md) draws together the parts of the components above that answer HLD-R22 to HLD-R25 and HLD-R29 to HLD-R32.

@@ -18,7 +18,7 @@ This document specifies the three applications, the processes they run, the line
 | `apps/netsurf/AppConfig`, `Boot,feb`, `Run,feb`, `Types,ff9`, `mkicons.py` | `!NetSurf`'s shell configuration, its Obey files, its file-type icons and its toolbar icons |
 | `apps/browser/hop.c` | `!Browser`'s launcher, installed as its `Engine-<cpu>` |
 | `apps/browser/engine/wpe-engine.c` | `!Browser`'s engine: a WPE platform of ROSLIN's own over WebKit |
-| `apps/browser/engine/roslinsink.c` | The GStreamer audio sink that plays web media through soundd |
+| `apps/browser/engine/roslinsink.c` | The GStreamer audio sink that plays web media through soundd, and the tracer that makes misplaced MP4 media an error |
 | `apps/browser/AppConfig`, `Boot,feb`, `Run,feb` | `!Browser`'s shell configuration and Obey files |
 | `apps/pdf/pdf.mk` | The rules that build `!PDF` and its renderer library |
 | `apps/pdf/pdf_swis.c` | The registration of the ROSPDF SWIs in the viewer's process |
@@ -288,24 +288,24 @@ The shell starts the engine with `rosapps_open_cell()`. The cell is set up as fo
 
 Files cross into the cell in two ways.
 
-1. To open a file, the shell first asks `rosapps_grant()` to attach the file's folder read-only, and sends `open <granted path>/<leaf>`.
-2. If the grant fails, the shell sends `openfd LEAF` with a descriptor. The engine copies the file to `/tmp/Opened/<n>/<leaf>` and opens that copy.
+1. To open a file, the shell first asks `rosapps_grant()` to attach the file's folder read-only, and sends `open <granted path>/<leaf>`. The engine can then read that folder and every folder in it, until its window closes.
+2. If the folder may not be shown (Home's top, for one) or the grant fails, the shell sends `openfd LEAF` with a descriptor. The engine copies the file to `/tmp/Opened/<n>/<leaf>` and opens that copy.
 
 Saves and exports are files the shell creates, with `O_NOFOLLOW`, mode 0600 in Downloads and 0644 elsewhere. The shell hands them over with `savefd`, `exportfd` or `savedfd`. If the shell cannot create the file for `savedfd`, it sends a plain `savedto ID PATH`, so the engine fails and frees the download at once. Inside the cell, the cookies, the history and the `.part` files of downloads live in the cell's own `/tmp`, and are forgotten when the engine quits. The shell's side of this is described in [files for a celled engine](../key/K14-rosapps.md#810-files-for-a-celled-engine).
 
 ### 3.13 Starting the Browser engine
 
-`!Browser`'s `Engine-<cpu>` is the hop (`apps/browser/hop.c`), a static musl launcher. It enters the Mesa root and replaces itself with the real engine, `wpe-engine`, in the same process.
+`!Browser`'s `Engine-<cpu>` is the hop (`apps/browser/hop.c`), a static musl launcher. It starts the real engine, `wpe-engine`, in a cell whose root is the Mesa root (`libriscos/cell.c`, `docs/PRIVILEGE.md` 7.3), and stays outside the cell as the sink's way to soundd. Its AppConfig says `cell_own 1`, so the shell treats the engine as one in a cell: files go to it as descriptors, and a page's folder is granted to the cell, which the shell finds as the hop's one child (`rosapps_own_cell`).
 
 ```mermaid
 flowchart TD
     A["find own directory by /proc/self/exe"]
     B{"WebKit root found?"}
     C["mount boxwpe disc at /wpe"]
-    D["copy sink, set environment, open log files"]
-    E["private mount namespace"]
-    F["chroot, drop capabilities"]
-    G["fexecve wpe-engine"]
+    D["set environment, open log files, the sound socket"]
+    E["private mount namespace: /run hidden, /etc and /var shadowed"]
+    F["make the cell"]
+    G["answer the sink until the cell ends"]
     N["nothing: answer as an empty engine"]
     A --> B
     B -- "ROSLIN_GL_ROOT or /roslin/gl" --> D
@@ -313,26 +313,26 @@ flowchart TD
     C --> D
     C -- "no disc" --> N
     D --> E --> F --> G
-    F -- "chroot refused" --> N
-    G -- "fexecve fails" --> N
+    E -- "refused" --> N
+    F -- "refused" --> N
 ```
 
-1. The hop finds its directory through `/proc/self/exe`. The engine is `<dir>/WPE/wpe-engine` and the sink is `<dir>/WPE/libgstroslinsink.so`.
+1. The hop finds its directory through `/proc/self/exe`. The engine is `<dir>/WPE/wpe-engine` and the sink is `<dir>/WPE/libgstroslinsink.so`; `<dir>/WPE` is the cell's `/app`.
 2. It chooses the root: `ROSLIN_GL_ROOT` if set, else `/roslin/gl` if it holds `usr/lib/<arch>-linux-gnu/libWPEWebKit-2.0.so.1`, else `/wpe` after `boxwpe_up()`.
-3. `boxwpe_up()` does nothing if `/wpe` is mounted. Otherwise it scans `/sys/class/block` for a device that is not on USB and whose ext4 superblock (magic `0xEF53`) has the label `boxwpe`. It mounts that read-only with `noatime`, `nosuid` and `nodev`. It binds `/dev`, mounts `proc` and `sys`, and puts tmpfs file systems at `dev/shm` (mode 1777), `dev/dri` (mode 0755, empty), `tmp`, `var/tmp`, `run` and `root` (mode 0700). It copies `/etc/resolv.conf` to `/wpe/run/resolv.conf`.
-4. If there is no WebKit in the root, no `dev/null`, or no executable engine, the hop runs `nothing()`. It says `hello Browser (WPE WebKit is not here)`, then `title`, `extent` and `doc`, and `note The browser's engine could not be started: WHY.` It reads from descriptor 3 until it sees `quit` or the end of the input, and exits with status 0.
-5. It copies the sink to `<root>/tmp/roslin-gst/` if the copy there is missing, differs in size or is older. It opens the engine with `O_CLOEXEC`, and opens `/` with `O_PATH` and without close-on-exec as `ROSLIN_HOST_FD`.
-6. It sets `HOME=/tmp/roslin-browser` with `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_RUNTIME_DIR` under it, `ROSLIN_WPE_STAT` and `ROSLIN_GST_DIR=/tmp/roslin-gst`. When `ROSLIN_WPE_TAG` is set (under 24 characters, no `/`), the directory is `/tmp/roslin-browser-TAG`. It unsets `LD_LIBRARY_PATH` and `LD_PRELOAD`.
-7. For an untagged engine, if `/home/Choices` exists, it makes `Choices/Browser` (mode 0700), creates `Cookies` (mode 0600, `O_NOFOLLOW`), and sets `ROSLIN_WPE_COOKIES=/host/Choices/Browser/Cookies`.
-8. Before the chroot it opens the log file as `ROSLIN_WPE_LOG_FD` if `/tmp/roslin-browser-log` exists, or for a tagged engine `/tmp/roslin-browser-TAG-log`. It always opens the error file as `ROSLIN_WPE_ERR_FD`, truncated when it has passed 256 KB.
-9. `own_mounts()` calls `unshare(CLONE_NEWNS)` and makes `/` recursively private, so the machine sees none of the changes that follow. For `/wpe` it mounts a tmpfs over `dev/dri`. It binds `/home` at `<root>/host` and puts a tmpfs of 2 GB at `var/tmp`. If the root has no `etc/resolv.conf`, it covers `etc` with a tmpfs of symbolic links to the original entries and copies the machine's `resolv.conf` beside them.
-10. It calls `chroot()` on the root and `chdir("/")`, and makes the engine's home and its `run` directory, each with mode 0700.
-11. `drop_capabilities()` removes every capability from 0 to 63 except 1 (`CAP_DAC_OVERRIDE`) from the bounding set, and sets `PR_SET_NO_NEW_PRIVS`. `ROSLIN_BROWSER_CAPS=keep` leaves the capabilities alone.
-12. It calls `fexecve()` on the engine with the arguments `wpe-engine`, `argv[1]` and `argv[2]`.
+3. `boxwpe_up()` does nothing if `/wpe` is mounted. Otherwise it scans `/sys/class/block` for a device that is not on USB and whose ext4 superblock (magic `0xEF53`) has the label `boxwpe`. It mounts that read-only with `noatime`, `nosuid` and `nodev`. It binds `/dev`, mounts `proc` and `sys`, and puts tmpfs file systems at `dev/shm` (mode 1777), `dev/dri` (mode 0755, empty), `tmp`, `var/tmp`, `run` and `root` (mode 0700). 
+4. If there is no WebKit in the root, or no executable engine, the hop runs `nothing()`. It says `hello Browser (WPE WebKit is not here)`, then `title`, `extent` and `doc`, and `note The browser's engine could not be started: WHY.` It reads from descriptor 3 until it sees `quit` or the end of the input, and exits with status 0.
+5. It makes the engine's whole environment: `PATH`, `HOME=/tmp/roslin-browser` with `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_RUNTIME_DIR` under it, `TMPDIR=/tmp`, `ROSLIN_WPE_STAT` and `ROSLIN_GST_DIR=/app`, then any `ROSLIN_WPE_` variable of its own (but the log, error, cookie and statistics ones), `LANG`, `LC_ALL`, `TZ` and `GST_DEBUG`. Nothing else of its environment reaches the cell. When `ROSLIN_WPE_TAG` is set (under 24 characters, no `/`), the directory is `/tmp/roslin-browser-TAG`. These are paths in the cell's own `/tmp`.
+6. It opens the log file, in the machine's `/tmp`, if `/tmp/roslin-browser-log` exists, or for a tagged engine `/tmp/roslin-browser-TAG-log`, and hands it to the cell as descriptor 5 (`ROSLIN_WPE_LOG_FD=5`). It always opens the error file and hands it as descriptor 6 (`ROSLIN_WPE_ERR_FD=6`), truncated when it has passed 256 KB.
+7. Outside `/wpe`, it finds the first render node `/dev/dri/renderD128` to `renderD135` and its card node. The render node is bound as a node of the cell's own (`RISCOS_BIND_DEVICE | RISCOS_BIND_OWNED`), which the cell's user may open; the card node is bound as the machine's, which is root's, so that it can be named but not opened.
+8. It listens on `/tmp/roslin-browser-sound-<pid>/s` (mode 0666, its folder 0755) and binds the folder into the cell at `/tmp/roslin-sound` (`ROSLIN_SOUNDD_BROKER`).
+9. For an untagged engine, if `/home/Choices` exists, it makes `Choices/Browser` (mode 0700), creates `Cookies` (mode 0600, `O_NOFOLLOW`), binds the folder at `/profile` writable and as the cell's own (`RISCOS_BIND_RW | RISCOS_BIND_OWNED`), and sets `ROSLIN_WPE_COOKIES=/profile/Cookies`.
+10. `own_mounts()` calls `unshare(CLONE_NEWNS)` and makes `/` recursively private, so the machine sees none of the changes that follow. It covers `<root>/run`, which is the machine's `/run` with every service's socket, with an empty tmpfs. It covers `etc` with a tmpfs of symbolic links to the original entries (kept at `/run/roslin-etc0`), and copies the machine's `resolv.conf` there. It covers `var` the same way (`/run/roslin-var0`), with `var/tmp` a link to `/tmp`.
+11. It makes the cell: the Mesa root, read-only, as its root, with empty folders over its `/host`, `/home` and `/root`; the binds above and `<dir>/WPE` at `/app`; descriptors 3 and 4 as the shell gave them, 1, 2, and the log and error files; the network (`RISCOS_CELL_NET`); grants (`RISCOS_CELL_GRANTS`); ended when the hop ends (`RISCOS_CELL_BOUND`); a `/tmp` and `/dev/shm` of 2 GB each. As root, the cell's user is 200, with no capability and the cells' system call filter. If the cell cannot be made with the cookies' bind (a Home that takes no idmapped mount), it is made again without it.
+12. It closes its own copies of descriptors 3 and 4, the log and the error file, so that the shell sees the engine end with the cell. It waits on the cell's process descriptor and the sound socket. For each connection to the sound socket it connects to `ROSLIN_SOUNDD`, or `/tmp/roslin-soundd.sock`, and sends one byte, `y` with that connection attached or `n`. It reads nothing from either. When the cell ends it removes the sound socket and exits with the engine's status, or 128 plus the signal that ended it.
 
 The engine itself then starts.
 
-1. It sets up its log and error files from the hop's descriptors. Without them it uses `ROSLIN_WPE_LOG` or `/tmp/roslin-browser.log` for the log, and `/tmp/roslin-browser.err` for errors. It marks descriptors 3 and 4, the host descriptor, the log and the error file close-on-exec, and unsets `ROSLIN_HOST_FD` and `ROSLIN_WPE_LOG_FD`. It sets `PR_SET_DUMPABLE` to 0 and maps descriptor 4.
+1. It sets up its log and error files from the hop's descriptors. Without them it uses `ROSLIN_WPE_LOG` or `/tmp/roslin-browser.log` for the log, and `/tmp/roslin-browser.err` for errors. It marks descriptors 3 and 4, the log and the error file close-on-exec, and unsets `ROSLIN_WPE_LOG_FD`. It sets `PR_SET_DUMPABLE` to 0, maps descriptor 4, and makes `HOME` and `XDG_RUNTIME_DIR`.
 2. It sets WebKit's environment, listed in [6.3](#63-environment-variables).
 3. It makes its done pipe and starts the waiter thread (see [3.15](#315-the-browser-frame-path)).
 4. It creates its display (see [3.14](#314-the-browser-display)), connects it and makes it WPE's primary display. On failure it says `hello Browser (WPE WebKit, no display: ...)` and exits with status 1.
@@ -405,7 +405,7 @@ stateDiagram-v2
 
 ### 3.16 Page state, scrolling and navigation in the Browser
 
-- **Title and address.** A change of title says `title T` and sends the History menu. A change of address says `cell Address|URI`, showing `file:///host/` as `file:///home/`, and sends the navigation state.
+- **Title and address.** A change of title says `title T` and sends the History menu. A change of address says `cell Address|URI` and sends the navigation state.
 - **Loading.** A load that starts says `readout Fetching...`. Progress says `readout Fetching... N%`. A load that finishes clears the status line. A load that fails, other than by cancellation or a policy change, says `readout URI could not be fetched: MSG`, and WebKit shows its own error page.
 - **Links.** When the link under the pointer changes, the engine says `readout LINK`.
 - **The main scroller.** The window's scroll bars stand for the page's main scroller. That is the document, unless the document cannot scroll and a panel at the view's centre, covering at least half the view, can. Then that panel is the main scroller, and its own scroll bar is hidden with the class `roslin-main`. Other scrollers in the page keep theirs. The choice is made again when the page's content changes, by a MutationObserver, and when its address changes without a load.
@@ -416,7 +416,7 @@ stateDiagram-v2
 `go()` turns text into an address as follows.
 
 1. Leading spaces are removed.
-2. `/home/...` and `file:///home/...` become `file:///host/...`. Another path that starts with `/` becomes `file:///path`.
+2. A path that starts with `/` becomes `file:///path`. It is a path in the cell: a page the user opened is under `/granted/N/` (the shell's grant), or under `/tmp/roslin-open-N/` (`openfd`).
 3. Text that contains `://`, or starts `about:` or `data:`, is used as it is.
 4. Text with a dot and no space gets `https://` in front.
 5. Anything else becomes a search at `https://duckduckgo.com/html/?q=`, with the text escaped.
@@ -457,8 +457,8 @@ The home page, used by `new`, `ns_home`, Ctrl-N and Ctrl-L, is `https://www.risc
 
 1. When WebKit decides on a response, a MIME type that it cannot show becomes a download.
 2. When the download asks for a destination, the engine cleans the suggested leaf, or `Download` when there is none (`/`, `|` and space become `_`), leaves the destination unset so that WebKit fetches nothing yet, starts a timer of 300 s, and says `savefor dl<id>|<type>|<leaf>`.
-3. `savedto dl<id> PATH` sets the destination to `/tmp/roslin-browser-<pid>-<id>-<leaf>` inside the root.
-4. When the download finishes, `dl_copy()` opens PATH through the host descriptor with `openat()`, relative to the machine's root, with mode 0644, and copies the file. It says `readout Saved PATH (N bytes)`, or that the file could not be written. The temporary file is removed and the record freed.
+3. `savedfd dl<id> LEAF`, with the file the shell created, or `savedto dl<id> PATH` when the shell could not create it, sets the destination to `/tmp/roslin-browser-<pid>-<id>-<leaf>` in the cell's `/tmp`.
+4. When the download finishes, `dl_copy()` writes the file to the shell's descriptor, or opens PATH, which in the cell fails, and copies the file. It says `readout Saved PATH (N bytes)`, or that the file could not be written. The temporary file is removed and the record freed.
 5. A download with no answer within 300 s says `readout LEAF was not downloaded: it was given no place` and is cancelled.
 
 A failed download that has a destination says `readout The download failed: MSG`. A download that is still waiting for its save box fails silently. `quit` removes any temporary files that remain.
@@ -468,7 +468,7 @@ A failed download that has a destination says `readout The download failed: MSG`
 - **Context menu.** `menuat` builds a `popup ctx -1 -1|...` menu from the last hit test. A link adds Open link in new window, Copy link and Save link as.... A picture adds Save image as... and Copy image address. The menu always ends with Back, Forward, Reload, Copy, Select all and Find.... Separators follow the link group and the picture group, and come before Copy. `~` shades Back, Forward and Copy when they cannot be used. On `popupchose ctx N`, Open link in new window says `openwindow` with the link if `page_may_open()` allows it. Copy link and Copy image address put the address on the clipboard. Save link as... and Save image as... fetch the address as a download (see [3.18](#318-downloads-in-the-browser)). Find... asks the find question, and the other items do what their names say.
 - **History.** The engine sends `setmenu 4` with up to 10 pages back, oldest first, then the current page marked `!`, then up to 6 pages forward, the first of them after a `-` gap. Titles are cut to 40 characters. A comma is sent as `0x1F`, a `|` or control character as a space, and a leading `-`, `~` or `!` as a space. With no pages the menu says `~No pages yet`. `menu 4 N` goes to entry N.
 - **Find.** Ctrl-F, Navigate > Find and the menu's Find... say `ask find|Find|Find what?|<last text>`. The search ignores case, wraps around and counts at most 1000 matches. The same text again finds the next match, or the previous one. The engine says `readout Found: "T" (n)` or `readout Not found: "T"`.
-- **Saving.** `save PATH` writes the main resource's data through the host descriptor, with mode 0644. It says `readout Saved PATH (N bytes)` or `note The page could not be saved as PATH.` With no page it says `note There is no page to save.`
+- **Saving.** `savefd LEAF` writes the main resource's data to the descriptor the shell handed; a plain `save PATH` opens PATH, which in the cell fails. It says `readout Saved PATH (N bytes)` or `note The page could not be saved as PATH.` With no page it says `note There is no page to save.`
 
 Printing uses a snapshot of the whole document.
 
@@ -503,7 +503,7 @@ stateDiagram-v2
 ```
 
 1. On prepare, the sink makes a memfd named `roslin-gst-ring` of 64 + 16384 x 4 bytes. It sets the header's version word to 1, the rate, the size of 16384 frames and the gain of 256, and writes the magic `ASND` last.
-2. It connects to `ROSLIN_SOUNDD`, or to `/tmp/roslin-soundd.sock`, and sends `stream 0` with the memfd attached. If that fails, there is no soundd.
+2. It gets a connection to soundd. With `ROSLIN_SOUNDD_BROKER` (in the browser's cell) it connects there and waits up to 2 s for one byte: `y` with the hop's connection to soundd attached, or `n`. Otherwise it connects to `ROSLIN_SOUNDD`, or to `/tmp/roslin-soundd.sock`. It sends `stream 0` with the memfd attached. If any of that fails, there is no soundd.
 3. To write, it copies frames into the ring at the write index (header word 4), masked to the ring's size, and publishes the index with release ordering. When the ring is full, it sleeps 5 ms and checks whether soundd has closed the socket.
 4. If the ring stays full while soundd's read index (header word 5) does not move for more than 500000 µs, the sink silences the ring and becomes deaf. It then discards frames at real-time pace, sleeping whenever it is more than 100 ms ahead. When the read index moves, it returns to the ring.
 5. The delay it reports is the queued frames plus soundd's device-held frames (header word 9, at 48 kHz, ignored above 48000), scaled to the stream's rate. With no soundd, the pacing deadline stands in for it.
@@ -583,11 +583,11 @@ The fonts in `apps/netsurf/frontend/font.c` and the plotters in `apps/netsurf/fr
 - **M11-R17** The hop shall answer as an empty engine, with a `note` that gives the reason, whenever it cannot start the WebKit engine.
 - **M11-R18** The hop shall never mount a `boxwpe` disc that lies on a USB device.
 - **M11-R19** The hop shall make its mounts in a private mount namespace, so that the machine's mount table does not change.
-- **M11-R20** Unless `ROSLIN_BROWSER_CAPS=keep` is set, the hop shall remove every capability except `CAP_DAC_OVERRIDE` from the bounding set and set `no_new_privs` before it runs the engine.
-- **M11-R21** The hop shall clear `LD_PRELOAD` and `LD_LIBRARY_PATH` before it runs the engine.
-- **M11-R22** The Browser engine shall make descriptors 3 and 4, the host descriptor and its log close-on-exec, and shall make itself not dumpable.
+- **M11-R20** The hop shall run the engine only in a cell whose root is the Mesa root with its `/run` covered, with no view of Home but the cookies' folder, and as the cell's own user with no capability.
+- **M11-R21** The hop shall give the engine only the environment it makes, with no `LD_PRELOAD` or `LD_LIBRARY_PATH`.
+- **M11-R22** The Browser engine shall make descriptors 3 and 4 and its log close-on-exec, and shall make itself not dumpable.
 - **M11-R23** The Browser engine shall never write a `key`, `pastechunk`, `answer` or `set` line to its log.
-- **M11-R24** The Browser engine shall write a user's save or download only to the path the shell gave, opened through the host descriptor.
+- **M11-R24** The Browser engine shall write a user's save or download only to the descriptor the shell handed with the line.
 - **M11-R25** The Browser engine shall show its frames as a GPU layer when the shell grants one, and shall otherwise copy them into the page.
 - **M11-R26** The Browser engine shall copy a frame into the page as well when no frame has been shown for 100 ms.
 - **M11-R27** Without a GPU layer, the Browser engine shall tell WebKit a frame is rendered within 250 ms of saying `damage`, whether or not the shell says `shown`.
@@ -598,6 +598,17 @@ The fonts in `apps/netsurf/frontend/font.c` and the plotters in `apps/netsurf/fr
 - **M11-R32** `!PDF` shall be linked as a 32-bit-clean process.
 - **M11-R33** A panic in the ROSPDF core shall return error &C8404 when a recovery point is set, and shall otherwise end the process with `abort()`.
 - **M11-R34** `tools/rospdf-stage.py` shall fail when either of its asserted edits to BOX's `lib.rs` does not match exactly once, or when the panic handler's markers are missing.
+- **M11-R35** When an MP4 media segment (`moof`) reaches a media source buffer's demuxer before an initialisation segment (`moov`), the Browser engine shall raise a stream error, so that the page's append fails as it does for WebM.
+- **M11-R36** The Browser engine shall let a page start its media with sound, without a click on the page, when the user asked for that page: an address typed or handed over, a link clicked, Back, Forward or Reload, and any redirection that follows. A page that a script or a timer brings shall keep WebKit's own rule, which starts only silent media.
+- **M11-R37** On a render node whose kernel driver is `gravity` or `asahi`, the Browser engine shall keep Mesa from offering GL_EXT_multisampled_render_to_texture to WebKit's processes, unless `MESA_EXTENSION_OVERRIDE` is already set.
+- **M11-R38** When the process that runs a page ends by itself, the Browser engine shall say so in the status line, and that Reload loads the page again.
+- **M11-R39** A page may paint each picture of a playing video into a canvas, whichever decoder is used: its process shall go on, and the canvas shall have the video's colours. On a render node whose kernel driver is `gravity` or `asahi` the engine shall therefore have the hardware decoder's pictures copied to ordinary memory, unless `ROSLIN_V4L2_SYSMEM` is already set.
+- **M11-R40** When `/tmp/roslin-browser-playback` exists as the Browser starts, the engine shall write each second, for each video that plays or has changed, its state, place, seconds loaded ahead, frames and frames dropped to `/tmp/roslin-browser-playback.log`, with each video decoder made, each page process that ends, and counts of the page's requests by outcome, media apart from the rest, with the bytes the machine has received from the network. Without that file it shall write none. The record shall hold no address, title or site's name.
+- **M11-R41** The Browser engine shall run its own page scripts in a script world of their own and register their message handler for that world alone: a page, and any frame in it, shall find neither, shall be able to send the engine no message, and shall have the console and history objects WebKit made. The engine shall write a page's console errors and uncaught script errors to the errors file from WebKit's console output.
+- **M11-R42** A `<video>` or `<audio>` given a file in which GStreamer finds streams but no sound and no picture (a web page, subtitles, XML, a PDF, a gzip file) shall raise the element's error, as for any file it cannot play, and the page shall go on.
+- **M11-R43** A video whose picture changes size inside one source buffer shall go on giving pictures at its own rate, whichever decoder is used.
+- **M11-R44** A page shall be told the truth of the machine it is on: the size of the screen, not of the window; British English when no other language is set; and `navigator.storage` shall be there.
+- **M11-R45** What a page has changed shall not go back to its old contents while a video plays in it. With WebKit 2.54 the engine shall have every frame drawn whole.
 
 ## 5. Interfaces
 
@@ -644,6 +655,7 @@ Both web engines take these lines. The protocol itself is defined in [the engine
 | `menuat X Y` | MENU over the view |
 | `popupchose ID N` | Item N of the engine's own menu: `ctx` in both engines, `select` in NetSurf only |
 | `savedto ID PATH` | The save box was saved to PATH |
+| `savedfd ID LEAF`, `savefd LEAF`, `openfd LEAF` | The same, Save, and a page opened, with the file as a descriptor (the Browser engine, in its cell, and NetSurf's) |
 | `save PATH` | Save the page |
 | `clipget` | Send the clipboard's text |
 | `pastechunk TEXT`, `pasteend`, `paste` | A paste |
@@ -703,6 +715,8 @@ NetSurf matches each MIME type by its prefix. The Browser matches exactly, then 
 | Plugin file | `libgstroslinsink.so`, loaded from `GST_PLUGIN_PATH=/tmp/roslin-gst` |
 | Rank | `GST_RANK_PRIMARY + 100` |
 | Caps | `audio/x-raw`, S16LE, interleaved, 2 channels, 8000 to 96000 Hz |
+
+The same plugin holds the tracer `roslinmse`, which the engine starts through `GST_TRACERS`. It probes the sink pad of each `qtdemux` element. If the caps have `variant=mse-bytestream`, it walks the boxes that go by until it has seen a `moov`. A `moof` before that posts `GST_STREAM_ERROR_DEMUX` from the demuxer and returns `GST_FLOW_ERROR`, and WebKit runs the media source standard's append error. Without the tracer `qtdemux` discards the segment and reports success, and a page that appended in that order waits for ever for data it has already given. A `stream-start` event starts the watch again.
 
 ### 5.7 The SWIs in !PDF's process
 
@@ -784,7 +798,7 @@ The fields of `AppConfig` are described in [the `AppConfig` fields](../key/K14-r
 | `Resources/Choices` | NetSurf's options, read if present |
 | `<ROSLIN_HOME>/Downloads/.part-<pid>-<id>` | A NetSurf download being fetched. Without `ROSLIN_HOME` the directory is `/tmp/Downloads` |
 | `/tmp/Opened/<n>/<leaf>` | A copy of a file handed to a celled NetSurf engine with `openfd`, inside the cell |
-| `/home/Choices/Browser/Cookies` | The Browser's cookies, in SQLite, mode 0600, seen by the engine as `/host/Choices/Browser/Cookies`. Deleting it forgets them all |
+| `/home/Choices/Browser/Cookies` | The Browser's cookies, in SQLite, mode 0600, seen by the engine as `/profile/Cookies`, its folder bound into the cell as the cell's own. Deleting it forgets them all |
 | `/tmp/roslin-browser-log` | When present, turns on the Browser's logging |
 | `/tmp/roslin-browser.log` | The engine's log, written only while logging |
 | `/tmp/roslin-browser.err` | The engine's errors, always written, truncated when it passes 256 KB |
@@ -804,7 +818,7 @@ With `ROSLIN_WPE_TAG` set, the Browser's files are named `/tmp/roslin-browser-TA
 | `ROSLIN_HOME`, `HOME` | NetSurf engine | `Choices` lies in `ROSLIN_HOME`, else `HOME`, else `/tmp`. `Downloads` lies in `ROSLIN_HOME`, else `/tmp` |
 | `ROSLIN_GL_ROOT` | hop | The root to use |
 | `ROSLIN_WPE_TAG` | hop | A tag for a test engine's files and home |
-| `ROSLIN_BROWSER_CAPS` | hop | `keep` leaves the capabilities alone |
+| `ROSLIN_SOUNDD` | hop | soundd's socket, which the hop connects to for the sink |
 | `ROSLIN_WPE_LOG` | Browser engine | A log file to append to when the hop gave no log descriptor |
 | `ROSLIN_WPE_COOKIES` | Browser engine | The cookie file. The hop sets it for an untagged engine, and a test may set it for a tagged one |
 | `ROSLIN_WPE_SHM` | Browser engine | Use no render node: WebKit draws on the processor |
@@ -814,9 +828,10 @@ With `ROSLIN_WPE_TAG` set, the Browser's files are named `/tmp/roslin-browser-TA
 | `ROSLIN_WPE_NOSYNC`, `ROSLIN_WPE_NOCSS` | Browser engine | Leave out the scroll script or the style sheet |
 | `ROSLIN_WPE_VIDEOSTATS` | Browser engine | Add a script that reports video statistics |
 | `ROSLIN_WPE_USERJS` | Browser engine | A file of script to add to every page |
-| `ROSLIN_SOUNDD` | roslinsink | soundd's socket |
+| `ROSLIN_SOUNDD_BROKER` | roslinsink | In the browser's cell: the hop's socket, which answers with a connection to soundd |
+| `ROSLIN_SOUNDD` | roslinsink | soundd's socket, where there is no broker |
 
-The hop sets `ROSLIN_HOST_FD`, `ROSLIN_GST_DIR`, `HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, `ROSLIN_WPE_STAT`, `ROSLIN_WPE_COOKIES`, `ROSLIN_WPE_LOG_FD` and `ROSLIN_WPE_ERR_FD`.
+The hop sets `ROSLIN_GST_DIR`, `ROSLIN_SOUNDD_BROKER`, `PATH`, `TMPDIR`, `HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, `ROSLIN_WPE_STAT`, `ROSLIN_WPE_COOKIES`, `ROSLIN_WPE_LOG_FD` and `ROSLIN_WPE_ERR_FD`.
 
 The Browser engine sets these for WebKit:
 
@@ -828,6 +843,7 @@ The Browser engine sets these for WebKit:
 | `GSETTINGS_BACKEND` | `memory` |
 | `GST_PLUGIN_PATH` | `ROSLIN_GST_DIR` |
 | `GST_PLUGIN_FEATURE_RANK` | `roslinsink:MAX`, and `NONE` for `alsasink`, `pulsesink`, `pipewiresink`, `jackaudiosink`, `oss4sink`, `osssink`, `av1dec`, `dav1ddec`, `avdec_av1` and `svtav1dec` |
+| `GST_TRACERS` | `roslinmse` (see [5.6](#56-roslinsink)) |
 | `WEBKIT_GST_USE_PLAYBIN3` | 1 |
 | `WEBKIT_GST_ALLOW_PLAYBACK_OF_INVISIBLE_VIDEOS` | 1 |
 
@@ -845,7 +861,7 @@ The script reads its inputs from BOX and never writes to them. These variables c
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `BOX` | `/Volumes/xc/BOX` | BOX's tree |
+| `BOX` | `BOX` | BOX's tree |
 | `NETSURF` | `$BOX/src/third_party/NetSurf` | NetSurf's source clones |
 | `SRC` | `$BOX/src/third_party/macos-deps/src` | The tarballs of zlib, libpng, libjpeg-turbo, expat, utf8proc and bison |
 | `OSSL` | BOX's cache for the target, `openssl-musl` | OpenSSL 3.6.4, built static for `<t>-linux-musl` |
@@ -877,9 +893,9 @@ These variables choose the script's inputs.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ROSLIN_BOX_CACHES` | `/Volumes/xc/BOX/caches` | BOX's caches, which hold the amd64 root's tarball `pc/wpe/wpe-root-amd64.tar` and the Debian packages in `pc/wpe/debs/<debian arch>` |
+| `ROSLIN_BOX_CACHES` | `BOX/caches` | BOX's caches, which hold the amd64 root's tarball `pc/wpe/wpe-root-amd64.tar` and the Debian packages in `pc/wpe/debs/<debian arch>` |
 | `ROSLIN_GL_ROOT` | the amd64 tarball above | The x86-64 root's tarball |
-| `ROSLIN_WPE_ARM64` | `/Volumes/xb/roslin-out/wpe-arm64/wpe-root-arm64.tar` | The arm64 root's tarball, made by `tools/mkwpe-root.py --arch arm64` |
+| `ROSLIN_WPE_ARM64` | `out/wpe-arm64/wpe-root-arm64.tar` | The arm64 root's tarball, made by `tools/mkwpe-root.py --arch arm64` |
 | `ZIG` | `$HOME/zig015/zig` | zig 0.15. The links go through `tools/zigwrap/zig`, which adds a build ID and splits off the debugging data |
 | `GLIBC` | `2.38` | The glibc version the engine and the sink are linked for |
 | `PSYS` | the presenter's sysroot in BOX's tool chain | Further headers for the engine |
@@ -921,6 +937,7 @@ The x86-64 engine is always built. The aarch64 engine is built only when the arm
 | Browser | Hang-up or error on descriptor 3 | The engine quits |
 | roslinsink | No soundd, or soundd has gone | It plays to nobody at real-time pace |
 | roslinsink | The memfd, `ftruncate()` or `mmap()` fails | Prepare fails |
+| roslinmse | MP4 media before its initialisation segment | The page's source buffer and video element get an error |
 
 The ROSPDF core's errors are these.
 
@@ -982,6 +999,7 @@ The ROSPDF core's errors are these.
 | `rosappstest`, suite `ports-browser` | On an Arm box with the `boxwpe` disc attached: a page drawn by WebKit, the link's address in the status line, following a link, Back, Copy link read back, Ctrl-F, a long page printed to PDF as at least three A4 sheets that each hold WebKit's picture of its part, and `Message_Quit` |
 | `tests/rosappstest_browser_review.inc` | A title of 60 three-byte CJK characters in History; the capabilities and status of the engine and WebKit's processes |
 | `tests/rosappstest_browser_sound.inc` | A stand-in soundd that takes the ring and never reads. The page's sound must keep the clock's pace |
+| `rosappstest`, suite `ports-browsermedia` (`tests/rosappstest_browser_media.inc`, `tests/browser-media/`) | A page that looks for the browser's own scripts, their handler and changed built-ins, in itself and in a frame, and finds none (M11-R41). Media source buffers fed by the test's own page, muted but for the first case, in VP9 and in H.264, each with an Opus track: a page opened by its address starts its film with sound (M11-R36); a segment before its initialisation segment is an error (M11-R35) and a film then plays; an advert and then a film of another size, five times; a stall and more data; a seek forward and back; every picture painted into a canvas, with the right colours (M11-R39); a web page, subtitles, XML, a PDF, plain text and an empty file each give an error, and a film then plays (M11-R42); 92 s of film loaded in small parts and played past a minute; five changes of size inside one source buffer, with the pictures counted (M11-R43) |
 | `rosappstest`, suite `ports-pdf` | Two PDFs of 3 and 2 pages, each page a band over a bar whose length depends on the page number. `!PDF` starts from the filer, opens a PDF in its own window, turns pages with `n` and `p` (checked by the bar's length), takes a second PDF dropped on its icon, and ends on `Message_Quit` |
 | `tests/wpeprobe.c` | Runs the Browser engine with no shell or wimpd, binds a 1000 x 700 page, refuses the GPU layer, and writes the page to a PPM file |
 | `tests/uitest.c` | Synthetic input through uinput, for machines whose wimpd has no `--control` |

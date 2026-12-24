@@ -97,20 +97,21 @@ The command `open PATH` runs or plays the file at the Linux path `PATH`. Anythin
 
 A runner is the language program that runs a source file of a given type. `apps/langs/runner.h` is shared with the [game pane](M07-gamepane.md).
 
-`runner_type_of()` takes the type from the `,xxx` suffix of the leaf, which must be exactly three hexadecimal digits. When there is no such suffix, or the suffix is &FFF (text), the ending of the name before the suffix decides instead: `.lisp` gives the private value `0x1001` (`RUNNER_LISP`), `.ss` or `.scm` gives &ED1, and `.mst` or `.st` gives &A71. When none of these endings matches, the result is &FFF for a text file and -1 for a file with no suffix.
+`runner_type_of()` takes the type from the `,xxx` suffix of the leaf, which must be exactly three hexadecimal digits. When there is no such suffix, or the suffix is &FFF (text), the ending of the name before the suffix decides instead: `.lisp` or `.lsp` gives &D22 (`RUNNER_LISP`: LispText, in RISC OS Open's registry), `.ss` or `.scm` gives &ED1, and `.mst` or `.st` gives &A71. When none of these endings matches, the result is &FFF for a text file and -1 for a file with no suffix.
 
 `runner_of()` first reads the environment variable `ROSLIN_RUNNER_<TYPE>`, where `<TYPE>` is the type in upper-case hexadecimal with at least three digits, such as `ROSLIN_RUNNER_A75` or `ROSLIN_RUNNER_1001`. If it is set and not empty, its value is the runner, and it is not checked further. Otherwise `runner_of()` reads `/proc/self/exe`, removes its last two components to reach the directory that holds the applications, and looks up the type in the table below. A runner from the table counts only when `access()` finds it executable. `runner_of()` fails when `/proc/self/exe` cannot be read or the type is not in the table.
 
 | Type | Language | Runner, under the applications directory | Arguments before the file | GamePane calls on output |
 |---|---|---|---|---|
 | &A75 | FasterBASIC | `!FasterBASIC/bin/fasterbasic` | none | no |
-| &A78 | BCPL | `!BCPL/bin/bcpl` | none | no |
+| &A76 | BCPL | `!BCPL/bin/bcpl` | none | no |
 | &A7B | Modula-2 | `!Modula2/bin/modula2` | none | no |
+| &A89 | Pascal | `!Pascal/bin/pascal` | none | no |
 | &A73 | Python 3 | `!Python3/bin/python3` | none | no |
 | &A6D | Tcl | `!Tcl/bin/tclsh` | none | no |
 | &18C | Lua | `!LuaJIT/luajit` | none | no |
-| &A77 | F66 | `!F66/bin/f66` | none | no |
-| `0x1001` | Lisp | `!Lisp/Engine-aarch64` or `!Lisp/Engine-x86_64` | three arguments: `--eval`, `(setf (get :roslin :gp-where) :graphtask)` and `--load` | yes |
+| &A74 | Forth | `!Forth/bin/f66` | none | no |
+| &D22 | Lisp | `!Lisp/Engine-aarch64` or `!Lisp/Engine-x86_64` | `--load` | yes |
 | &ED1 | Scheme | `!Scheme/Engine-aarch64` or `!Scheme/Engine-x86_64` | `--load` | yes |
 | &A71 | Smalltalk | `!Smalltalk/bin/stpane` | none | yes |
 
@@ -286,6 +287,7 @@ The commands `new` and `sample` write VDU 22,28 (select MODE 28) and then a shor
 - **M06-R28** libriscos shall write OS_Byte 112, 113 and 19 into the stream as VDU 23,31,`R`,`L` with ops 1, 2 and 3 when `ROSLIN_TARGET` is `graphtask`.
 - **M06-R29** libriscos shall hold a caller of OS_Byte 19 under GraphTask to a 20 ms schedule.
 - **M06-R30** `vduplay` shall write the bank drawn in, the 256-entry palette and the mode line for a stream it is given.
+- **M06-R31** The engine shall send the shell a `title` line, in UTF-8, when a program's stream gives a title with VDU 23,31,`R`,`L` ops 4 and 5.
 
 ## 5. Interfaces
 
@@ -339,6 +341,10 @@ VDU 23,31,`R`,`L`,op,value,0,0,0,0 is ten bytes. VDU 23 codes 28 to 31 are left 
 | 1 | The bank drawn in is `value` | `Vdu::write_bank()` |
 | 2 | The bank shown is `value` | `Vdu::display_bank()` |
 | 3 | WAIT, the end of a frame | None |
+| 4 | Up to five more characters of the window's title, in the bytes from `value` on, ended by 0 if there are fewer | They are added to `Vdu::title_part` |
+| 5 | The title is complete | `Vdu::title` is called with it, and the engine sends the shell a `title` line |
+
+libriscos sends ops 1 to 3. ROSBAS's `GRAPHTASK` statement sends ops 4 and 5 (chapter K15).
 
 A value of 1 or less means bank 1. Any other value means bank 2.
 
@@ -351,7 +357,7 @@ A value of 1 or less means bank 1. Any other value means bank 2.
 | `!GraphTask -cmd COMMAND` | Runs the `*` command in a new window. The application ends with that window |
 | `!GraphTask -cmd BASIC ... PROGRAM` | Hands `PROGRAM` to `!BASIC` when `BASIC$Dir` is set |
 | `vduplay STREAM OUTDIR` | Plays a stream offline. Exits with 2 on wrong usage and 1 if the stream cannot be opened |
-| `tests/vdu-compare.py [NAME...] [--machine M] [--vduplay PATH] [--retries N]` | Compares cases with RISC OS 5.30. The default machine is `claude0`, the default player `out/host/vduplay` and the default number of retries 1. Exits with 1 if any case differs or fails on the farm |
+| `tests/vdu-compare.py [NAME...] [--machine M] [--vduplay PATH] [--retries N]` | Compares cases with RISC OS 5.30. The default machine is the first of the farm, the default player `out/host/vduplay` and the default number of retries 1. Exits with 1 if any case differs or fails on the farm |
 
 The shell's general command line is specified in [the `!RunImage` command line](../key/K14-rosapps.md#55-the-runimage-command-line).
 
@@ -383,7 +389,7 @@ The shell's general command line is specified in [the `!RunImage` command line](
 | `version` | `0.1 (11 Nov 2026)` | The version shown in the Info window |
 | `purpose` | `Programs that draw, as RISC OS's VDU drivers draw` | The description |
 | `icon` | `!graphtask` | The icon bar sprite |
-| `types` | &E1F, &FE6, &A75, &A78, &A7B, &A73, &A6D, &18C, &A77, &ED1 | The file types it opens |
+| `types` | &E1F, &FE6, &A75, &A76, &A7B, &A73, &A6D, &18C, &A74, &ED1, &D22, &A72, &A89 | The file types it opens |
 | `imports` | &FFF, &A71 | The file types it imports |
 | `start` | `new` | The command for the window opened at start when no file or command is given |
 | `new_line` | `new` | The command for a new window opened by a click on the icon bar icon or by the toolbar's New |
@@ -473,12 +479,12 @@ The engine runs whatever executable or source it is given with the user's rights
 
 | Test | Suite | What it shows |
 |---|---|---|
-| `tests/vdubanktest.cpp` | `vdubanktest` | Drawing in the bank not shown is not seen and does not set `changed`. WAIT changes nothing. Showing the other bank shows its pixels and sets `changed`. Drawing in the shown bank is seen at once. A mode change returns to one bank |
+| `tests/vdubanktest.cpp` | `vdubanktest` | Drawing in the bank not shown is not seen and does not set `changed`. WAIT changes nothing. Showing the other bank shows its pixels and sets `changed`. Drawing in the shown bank is seen at once. A mode change returns to one bank. A title sent with ops 4 and 5 comes whole and draws nothing |
 | `tests/vdu-compare.py` | Run against the farm | Screen memory from `vduplay` is byte-identical with RISC OS 5.30 for the cases `text28`, `scroll28`, `window28`, `pending28`, `palette28`, `vdu20_28`, `text32`, `text_c256`, `lines28`, `actions28`, `shapes28`, `fills28`, `copies28`, `ecf28`, `vdu528` and `worigin28` |
 | `tests/rosappstest.cpp`, part `graphtask` | `rosapps-graphtask` | `!GraphTask` starts and opens its window. `tests/vdudemo`, dropped as `VduDemo,e1f`, is titled `VduDemo`, reports `Running`, and draws its red rectangle and green circle. Typing `x` and then `q` ends it, and it reports `Finished` |
 | `tests/rosappstest.cpp`, part `rqgraphtask` | `rosapps-graphtask` | Started with a program, the application, its icon and its engine end when the window is closed. Started with no program, it stays |
 | `tests/rosappstest.cpp`, parts `mojoshapes` and `mojoshapesapp` | `rosapps-mojodraw` | A Mojo program dropped on GraphTask is drawn, and `!Shapes` run from the Filer starts GraphTask titled `Shapes` |
-| `tests/rosappstest_langs.inc`, parts `fasterbasic` and `lua` | `ports-fasterbasic`, `ports-lua` | A FasterBASIC source and a Lua script dropped on GraphTask's icon are drawn and end |
+| `tests/rosappstest_langs.inc`, parts `fasterbasic-gfx` and `lua` | `fasterbasic-gfx`, `ports-lua` | A FasterBASIC source and a Lua script dropped on GraphTask's icon are drawn and end |
 | `tests/rosappstest_tw.inc`, part `python` | `ports-python` | A Python script that uses the gamepane module, dropped on GraphTask, is drawn in GraphTask's window |
 | `tests/rosappstest_smalltalk.inc`, part `stmst` | `ports-smalltalk-mst` | A Smalltalk `.mst` program is drawn in a GraphTask window, through the GamePane calls on its output |
 | `tests/rosappstest_code.inc`, part `codesdk` | `rosapps-codesdk` | The Code IDE's Run in GraphTask builds and draws its examples, and quitting GraphTask ends the run |

@@ -14,7 +14,7 @@ The component covers:
 
 - the printer driver: the job and rectangle calls, the building of the PDF and the drawing of each rectangle on the page (`libriscos/pdriver.cpp`, `libriscos/riscos_pdriver.h`);
 - the printers, the choices and the queue: listing printers, choosing the default, queueing and delivering jobs, and following them (`libriscos/printers.cpp`, `libriscos/printers_internal.h`);
-- the IPP client and the multicast DNS search for network printers (`libriscos/ipp.c`, `libriscos/ipp.h`, `libriscos/mdns.c`, `libriscos/mdns.h`, `libriscos/printtext.h`);
+- the IPP client and the multicast DNS search for network printers (`libriscos/ipp.c`, `libriscos/ipp.h`, `libriscos/mdns.c`, `libriscos/mdnsfind.c`, `libriscos/mdnscell.c`, `libriscos/mdns.h`, `libriscos/printtext.h`);
 - the register-layer veneer that serves the PDriver SWIs and the `printer:` file handles (`libriscos/swix_pdriver.cpp`);
 - the sender `roslin-ipp` (`apps/printers/ippsend.cpp`);
 - the printer manager `!Printers` (`apps/printers/printers.cpp`);
@@ -176,7 +176,7 @@ The C++ namespace `riscos::print` (`libriscos/printers_internal.h`) gives the dr
 
 ### 5.4 The PDriver SWIs
 
-`libriscos/swix_pdriver.cpp` registers these SWIs through `swix_register()` from a constructor. The [register layer](../glossary.md#r) turns each into a typed call. A non-zero handle in R0 that is not a `printer:` handle makes SelectJob fail with PE_NOT_OPEN, and makes EndJob, AbortJob, CancelJob and EnumerateJobs fail with PE_BAD_JOB.
+`libriscos/swix_pdriver.cpp` registers these SWIs through `swix_register()`, from the list of `libriscos/swix_tables.c` (K05-R24). The [register layer](../glossary.md#r) turns each into a typed call. A non-zero handle in R0 that is not a `printer:` handle makes SelectJob fail with PE_NOT_OPEN, and makes EndJob, AbortJob, CancelJob and EnumerateJobs fail with PE_BAD_JOB.
 
 | SWI | Number | Behaviour |
 |---|---|---|
@@ -233,7 +233,7 @@ These internal calls are declared in `libriscos/swix_internal.h`.
 | `ipp_t_cancel()` | Cancel-Job |
 | `ipp_t_cups_printers()` | CUPS-Get-Printers. No caller outside `libriscos/ipp.c` uses it |
 | `ipp_format_name()` | Names a format bit. No caller outside `libriscos/ipp.c` uses it |
-| `mdns_find_printers(out, max, ms)` | Fills `struct mdns_printer` with name, URI, model and location, up to `MDNS_MAX` (32) |
+| `mdns_find_printers(out, max, ms)` | Searches in a cell (`roslin-printers`) and fills `struct mdns_printer` with name, URI, model and location, up to `MDNS_MAX` (32) |
 
 Each IPP call returns 0, or -1 with a reason as text in `why`. The calls are thread-safe and hold no lock.
 
@@ -484,7 +484,7 @@ stateDiagram-v2
 3. The job is delivered:
    - For the PDF printer, the queue's PDF is moved (renamed, or copied and deleted across file systems) to the PDF directory as `LEAF.pdf`, where LEAF is made from the title. In that leaf `/` and control characters become `_`, leading dots and spaces are removed, the length is cut to 80 characters, and an empty leaf becomes `Print`. If the name exists, ` 2`, ` 3` and so on up to 9999 are added. If `PrintTo` says `file NAME`, NAME is used instead, relative to the PDF directory unless it is absolute, and an existing file of that name is replaced. The state becomes `done`, with `file` set, or `failed` with the note "The PDF could not be written in DIR: REASON".
    - If `ROSLIN_PRINT_FILES_ONLY` is set, a job for any other printer fails with the note "Printing to printers is turned off here (ROSLIN_PRINT_FILES_ONLY)".
-   - For an `ipp://` or `ipps://` URI, the state becomes `sending` with the note "To <uri>", and `roslin-ipp N` is started.
+   - For an `ipp://` or `ipps://` URI, the state becomes `sending` with the note "To \<uri\>", and `roslin-ipp N` is started.
    - For a CUPS queue that `lpstat` lists, the state becomes `sending` and `lp -d NAME -t TITLE -- Queue/N.pdf` runs with a 30 s limit. An exit status of 0 with a reply `request id is X` makes the state `printing` with the note X. Any other result makes the state `failed`, with `lp`'s output as the note, or "lp could not be run" when there is no output.
    - Any other printer makes the job `failed` with the note "The printer NAME cannot be found".
 4. The record is written again. A failed job makes the call return PE_OUTPUT for the PDF printer and PE_SEND for the others. The job stays in the queue so that it can be retried.

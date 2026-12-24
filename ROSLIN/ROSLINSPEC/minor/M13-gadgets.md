@@ -1,6 +1,6 @@
 # M13 Desktop gadgets: Clock, Battery, CPU monitor and the bar kit
 
-The desktop gadgets are three small programs whose main presence is an icon on the [icon bar](../glossary.md) that shows changing state. !Clock shows the time, !CPUMon shows how busy the processors are, and !Battery shows the battery's charge and controls the sound level. !Clock and !CPUMon share the bar kit, a header-only C++ library in `apps/barkit/` that draws an icon at run time and gives it to the [Wimp](../glossary.md), the RISC OS window manager. !Battery is of the same kind but does not use the bar kit. It switches between pre-drawn sprites instead.
+The desktop gadgets are four small programs whose main presence is an icon on the [icon bar](../glossary.md). !Clock shows the time, !CPUMon shows how busy the processors are, !Battery shows the battery's charge and controls the sound level, and !Lights sets the screen's and the keyboard's lights (section 3.16). !Clock and !CPUMon share the bar kit, a header-only C++ library in `apps/barkit/` that draws an icon at run time and gives it to the [Wimp](../glossary.md), the RISC OS window manager. !Battery is of the same kind but does not use the bar kit. It switches between pre-drawn sprites instead.
 
 ## 1. Purpose
 
@@ -11,9 +11,12 @@ The sources are:
 | Path | Lines | Content |
 |---|---|---|
 | `apps/barkit/barkit.h` | 326 | The bar kit: Choices files, start-up flags, bar colours, pictures, sprites, live help |
-| `apps/barkit/sysfigures.h` | 218 | Processor, memory, load and temperature figures, in namespace `sysfig` |
+| `apps/barkit/sysfigures.h` | 548 | Processor, memory, load, temperature, swap, pressure, disc, network and GPU figures, in namespace `sysfig` |
+| `apps/barkit/procfigures.h` | 310 | The processes and services, shared with the Task Manager, in namespace `procfig` |
 | `apps/clock/clock.cpp` | 727 | !Clock |
-| `apps/cpumon/cpumon.cpp` | 417 | !CPUMon |
+| `apps/cpumon/cpumon.cpp` | 457 | !CPUMon |
+| `apps/cpumon/perfwin.h` | 903 | !CPUMon's Performance window ([section 3.15](#315-the-performance-window)) |
+| `apps/cpumon/performance/!Run,feb` | | `Apps/!Performance`, which opens it |
 | `apps/battery/battery.cpp` | 573 | !Battery |
 | `apps/battery/!Sprites,ff9` | | !Battery's pre-drawn sprites, checked in |
 | `tools/mkbatterysprites.py` | 107 | The generator of !Battery's sprites |
@@ -127,7 +130,7 @@ sequenceDiagram
 
 1. `decl_initialise()` joins the desktop as the task `Clock`. On an error the program prints `clock: ` and the error's text to standard error and exits with status 1.
 2. It reads `Choices/Clock` (see [section 6](#6-configuration-and-files)).
-3. If `ROSLIN_CLOCK_FAKE` is set, `fake_read()` reads that file as `SECONDS [ZONE]`. It records the seconds and the monotonic time now. If the zone is one of the known zones, it sets `TZ` to that zone's rule.
+3. If `ROSLIN_CLOCK_FAKE` is set, `fake_read()` reads that file as `SECONDS [ZONE]`. A further line `stopped` makes the time stand still. It records the seconds and the monotonic time now. If the zone is one of the known zones, it sets `TZ` to that zone's rule.
 4. It draws the bar picture before the icon exists, so that the icon has its size from the start.
 5. It registers the [picture painters](../key/K13-declaritive.md#55-picture-painters) `face` and `calendar`, then calls `decl_create()` with its window spec.
 6. On Linux, when there is no fake time, it makes a timer with `timerfd_create(CLOCK_REALTIME, TFD_NONBLOCK | TFD_CLOEXEC)`. If that fails, the program goes on without clock-set detection. `arm_timer()` sets an absolute expiry 10 × 366 days ahead with `TFD_TIMER_ABSTIME | TFD_TIMER_CANCEL_ON_SET`. The program then calls `wimp_poll_word(&S.stepped, timer, clock_was_set, nullptr)`, so that libriscos watches the timer during the poll. A [poll word](../glossary.md) is a word that, when it is non-zero, makes `wimp_poll()` return.
@@ -152,10 +155,14 @@ stateDiagram-v2
 `next_wake()` works out the next tick.
 
 1. It reads the time now, t, in seconds.
-2. The next boundary is the next whole second when seconds are shown, and otherwise the next whole minute.
+2. The next boundary is the next whole second when seconds are shown or the window is open, and otherwise the next whole minute.
 3. The wait is the time to that boundary, in centiseconds rounded up, plus 1. The extra centisecond makes the program wake just after the boundary and never just before it. The wait is clamped to 1 to 6100 centiseconds.
 4. With a fake time, the wait is at most `ROSLIN_CLOCK_EVERY` centiseconds (20 by default, and at least 1), so that the program looks at the fake file often.
 5. It sets the window property `tick` to the wait with `decl_set(win, "", "tick", cs)`.
+
+While a second hand sweeps, the tick is instead 5 centiseconds for the window's hand, or 10 when only the bar's sweeps, and comes round by itself. A tick in the same second as the last refresh calls only `step()`. `step()` asks the Wimp to redraw the hand's old box and its new one in the window, and gives the bar's picture to the pool again at most every 10 centiseconds.
+
+`look()` decides which hands sweep. `refresh()` calls it, so it runs once a second while a hand moves. A hand sweeps when the choice `sweep` is on, the machine is not on its battery, the screen is neither dark nor locked, and the face is not wholly covered. The window's face is covered by the outlines of the windows in front of it, and the bar's by those of all windows. The battery's record is read at most every 10 seconds. When no hand sweeps, the program wakes at the boundary above. While the window's face is wholly covered, or the screen is dark or locked, `refresh()` draws no face. While the screen is dark or locked it does not draw the icon's seconds either.
 
 When the kernel steps the clock, it cancels the timer. libriscos then calls `clock_was_set()` inside `wimp_poll()`. A `read()` that fails with `ECANCELED` sets `S.stepped` to 1. The callback sets the timer again, and the poll word makes `wimp_poll()` return.
 
@@ -166,10 +173,10 @@ Each event from `decl_poll()` is handled as follows.
 3. A theme change measures the digit height and the digit cell again and refreshes everything (see [section 3.2](#32-bar-colours-and-theme-changes)).
 4. A click on the icon or the menu entry `open` opens the window, as [section 3.7](#37-the-clock-window-and-the-calendar) describes.
 5. `DECL_EV_CLOSE` records that the window is closed.
-6. The menu entries `h24`, `seconds`, `date`, `analogue` and `weeks` each flip one choice. The program then writes `Choices/Clock` and updates the menu's ticks. A change to the window's box `weekbox` (event `weeks`) sets the week-number choice from the box.
+6. The menu entries `h24`, `seconds`, `sweep`, `date`, `analogue` and `weeks` each flip one choice. The program then writes `Choices/Clock` and updates the menu's ticks. A change to the window's box `weekbox` (event `weeks`) sets the week-number choice from the box.
 7. The menu entry `startup` flips the `Clock` line of `Choices/IconBar`.
 8. The buttons `prev` and `next` move the calendar by one month. The button `today` returns it to the current month.
-9. Any other event that is not a tick, when the clock was not set and the theme did not change, is ignored. The tick already asked for stays.
+9. Any other event that is not a tick, when the clock was not set, the theme did not change and the face has not been painted in a new place, is ignored. The tick already asked for stays.
 10. Otherwise the program refreshes the display and calls `next_wake()`.
 
 `refresh()` compares the text it would show with what it last showed, for the bar, the calendar, the date heading and the face. It redraws only the parts that changed. The calendar and the date are kept up to date while the window is closed. The face is updated only while the window is open.
@@ -194,7 +201,7 @@ Each event from `decl_poll()` is handled as follows.
 - **Date above time.** The gap between the lines is the larger of 5 and half the digit height. The height is two digit heights plus the gap plus 6, clamped to 34 to 44 pixels. The width is the larger of the time's tabbed width and the date's width, plus 8. Both lines are centred. The date's figures are drawn at their own widths, and only the time is set in columns.
 - **Analogue face.** The picture is a square of 34 pixels. With the date, it is wider by the date's width plus 10 pixels, and the date is drawn 6 pixels to the right of the square. The dial is the bar colour mixed 40% towards black on a dark bar, or 75% towards white on a light bar. The dial's centre is (17, 17) and its radius 17. The hands are in the text colour and the second hand in the accent.
 
-`draw_face()` draws every clock face, on the bar and in the window. The rim is the larger of 1.2 pixels and a fourteenth of the radius. A face whose radius exceeds 30 pixels has twelve marks, and a smaller face has only the four quarter marks. The hour hand is half the radius long and the minute hand 0.76 of it. The second hand, drawn only when seconds are shown, runs from 0.15 of the radius behind the centre to 0.8 of it in front.
+`draw_face()` draws every clock face, on the bar and in the window. The rim is the larger of 1.2 pixels and a fourteenth of the radius. A face whose radius exceeds 30 pixels has twelve marks, and a smaller face has only the four quarter marks. The hour hand is half the radius long and the minute hand 0.76 of it. `draw_hand()` draws the second hand over it. The window's face always has one, and the bar's has one when seconds are shown. It runs from 0.15 of the radius behind the centre to 0.8 of it in front.
 
 !Clock gives the picture to the pool as `bar_clock` in slot 0.
 
@@ -270,11 +277,11 @@ All three are 34 pixels high.
 3. More than 20 poll errors in a row end the loop. !CPUMon does not print poll errors.
 4. `barkit::answer_bar_help()` handles a help request for the icon. Such an event goes no further and does not change the deadline, so help requests never put the next sample off.
 5. Every other event goes to `decl_dispatch()`. A dispatch error is printed and the event is skipped, and the deadline stays as it was. After a successful dispatch the deadline becomes the time now plus Declaritive's idle time, and the mask becomes the one Declaritive asks for.
-6. A click on the icon or the menu entry `tasks` opens the Task Manager.
+6. Select on the icon, or the menu entry `perf`, opens the Performance window ([section 3.15](#315-the-performance-window)). Adjust on the icon, or the menu entry `tasks`, opens the Task Manager.
 7. The `style-`, `colour-` and `rate-` menu entries set a choice, write `Choices/CPUMon` and update the menu's ticks. A style or colour change redraws the picture. A rate change sets the tick again.
 8. A theme change measures the digit height again and redraws the picture.
 9. The menu entry `startup` flips the `CPUMon` line of `Choices/IconBar`.
-10. A tick takes a sample and redraws the picture if the times moved.
+10. A tick takes a sample and redraws the picture if the times moved. While the Performance window is open, each tick also reads its figures and shows them.
 
 `answer_bar_help()` acts on a message `Message_HelpRequest` (&502) whose window, at byte 12 of the data, is −2, which is the icon bar. It replies to the request's sender with `Message_HelpReply` (&503). The reply's `your_ref` is the request's `my_ref`. Its data is the text, cut to fit the message, and its size is 20 plus the text's length plus 1, rounded up to a multiple of 4. See [interactive help](../key/K13-declaritive.md#812-interactive-help).
 
@@ -282,12 +289,14 @@ All three are 34 pixels high.
 
 | Part | Example |
 |---|---|
-| Title and use | `The processors are 37% busy (4 of them).` The part in brackets appears only when there is more than one processor. |
+| Title and use | `The 4 processors are 37% busy.`, or `The processor is 37% busy.` when there is one. |
 | Load average | `The load is 1.50.` |
-| Temperature | `The processor is at 61 degrees.` |
-| Memory | `Memory: 6.0 GB of 16 GB is in use.` The amount in use is the total less the free memory. |
-| Own cost | `This monitor itself has used 0.020% of one processor.` The figure is the program's user and system time from `getrusage()` divided by the time since it started. It is 0 during the first 0.5 seconds. |
-| Action | Click Select to open the Task Manager. |
+| Temperature | `The processor is at 61 C.` |
+| Memory | `Memory: 6.0 GB of 16 GB in use.` The amount in use is the total less the free memory. |
+| Own cost | `The monitor has used 0.020% of a processor.` The figure is the program's user and system time from `getrusage()` divided by the time since it started. It is 0 during the first 0.5 seconds. |
+| Action | Select opens the Performance window, and Adjust the Task Manager. |
+
+The whole text must fit a help reply, 236 bytes (`barkit::answer_bar_help()`), so the parts are short.
 
 `open_task_manager()` works as follows.
 
@@ -302,7 +311,7 @@ sequenceDiagram
     participant C as !CPUMon
     participant W as wimpd
     participant T as Task Manager
-    U->>W: Select on the icon
+    U->>W: Adjust on the icon
     W->>C: click, as DECL_EV_ICONBAR
     C->>W: enumerate tasks
     alt Task Manager running
@@ -415,10 +424,30 @@ roslin-init starts the gadgets in the default session, which is used when there 
 1. The Pinboard, the filer, the Display Manager and the Task Manager start first.
 2. The gadgets follow in the order Clock, Battery, CPUMon.
 3. Clock is wanted unless `Choices/IconBar` has the exact line `Clock off`. CPUMon is wanted unless it has the exact line `CPUMon off`. roslin-init reads `Choices/IconBar` under its own `$ROSLIN_HOME`, or under ROSLIN's directory when that is not set, while the gadgets fall back to `$HOME/.roslin`.
-4. Battery is wanted when `has_battery()` finds an entry under `/sys/class/power_supply` whose `type` starts with `Battery` and whose `scope` does not start with `Device`. A `Device` scope belongs to a mouse or a keyboard.
-5. For each wanted gadget whose `Apps/!<Name>/!RunImage` exists under ROSLIN's directory (the `roslin.home` kernel parameter, by default `/host/RL`, or `/roslin` on a disc boot), roslin-init starts it and then sleeps 200 ms.
+4. Lights is wanted, after Battery, when `has_lights()` finds an entry of `/sys/class/backlight` not named `appletb*` or one of `/sys/class/leds` whose name holds `kbd_backlight`, unless `Choices/IconBar` has the exact line `Lights off`.
+5. Battery is wanted when `has_battery()` finds an entry under `/sys/class/power_supply` whose `type` starts with `Battery` and whose `scope` does not start with `Device`. A `Device` scope belongs to a mouse or a keyboard.
+6. For each wanted gadget whose `Apps/!<Name>/!RunImage` exists under ROSLIN's directory (the `roslin.home` kernel parameter, by default `/host/RL`, or `/roslin` on a disc boot), roslin-init starts it and then sleeps 200 ms.
 
 The Wimp keeps the Display Manager's and Task Manager's icons at the right of the bar and places each new application's icon to the left of the earlier ones. The pauses therefore put the clock nearest those two icons, with !Battery and then !CPUMon to its left.
+
+### 3.15 The Performance window
+
+The window `performance` (docs/PERFMON.md) shows, in this order, the processors (all of them, then each, P and E apart where a machine has both), the heat, the memory, the discs, the network, the busiest processes, and the desktop as wimpd counts it. Each part can be hidden from the window's menu, which also chooses a minute or five of history, the busiest by processor or by memory, and opens the Task Manager. The choices are kept in `Choices/CPUMon` as `perf-hide`, `perf-span` and `perf-sort`.
+
+The processors and memory are read at every sample, so the last minute is there when the window opens. Everything else is read only while it is open: the files of `/proc` and `/sys` that `sysfig` names, wimpd's figures with `taskmanager_read_stats()` (PRM 2, Desktop tasks), and every process once a reading. A figure the machine does not give leaves its part out. The pictures are drawn again at each reading, the texts and lists only when they change. The window is `plain` ([K13](../key/K13-declaritive.md)): the theme's tile under pictures drawn every second was most of what the window cost. With `ROSLIN_PERF_COST` set, the monitor writes the time each part took to its log every five readings, the redraws and its own reading among them.
+
+`cpumon --open` opens the window. If a CPU monitor is already running, it presses that one's `perf` entry with `DECL_MSG_SCRIPT` and ends, so there is still one monitor. `Apps/!Performance` runs this.
+
+### 3.16 !Lights
+
+!Lights (`apps/lights/lights.cpp`, task name `Lights`, docs/LIGHTS.md) is a Declaritive front end for the lights that roslin-init owns: the panel's backlight and the keyboard's light. It writes no file of `/sys` itself. It asks roslin-init's socket, `ROSLIN_LIGHTS` (default `/run/roslin/lights.sock`; [the keys and the lid](../key/K12-init.md#813-the-keys-and-the-lid)), on a new connection for each request, waiting up to 1 s for the answer.
+
+1. At the start it sends `get`, puts back the levels kept in `Choices/Lights` (`panel LEVEL MAX`, `keyboard LEVEL MAX`) for each light whose top is still MAX (`set panel N`, and `set keyboard N quiet`, so the keyboard is not lit), and sends `get` again.
+2. Its window `lights` has a row for each light, `panelrow` and `keyboardrow`, hidden when the machine has not got that light: a label, a slider (`panel`, `keyboard`) and the level in per cent (`panelpct`, `keyboardpct`). The slider is in per cent, or in the device's own steps when its top is 100 or less. The panel's slider starts at one step, a sixteenth of the range, rounded up. Below the rows, `kbdstate` says whether the keyboard is lit now, out until the next key, or off (level 0), and `state` says when roslin-init does not answer or the machine has no light; it is hidden when it has nothing to say.
+3. A slider moved sends `set ID N` and shows the level roslin-init answers. The slider itself is not moved by the answer.
+4. Its tick is `ROSLIN_LIGHTS_EVERY` centiseconds (25) while the window is open and 500 while it is closed. At each it sends `get`. When the window is open it moves a slider whose light's level is not the one it shows: a brightness key's step shows within a tick.
+5. After a slider is moved and at each tick, it writes `Choices/Lights` when a level differs from what it holds.
+6. Select on the icon opens the window. The icon's menu has Info (the dialogue `info`) and Quit. The icon is the application's own, `!lights`.
 
 ## 4. Requirements
 
@@ -428,7 +457,10 @@ The Wimp keeps the Display Manager's and Task Manager's icons at the right of th
 - **M13-R04** !Clock and !CPUMon shall redraw their bar pictures in the new theme's colours when they receive message &53D00 from sender 0.
 - **M13-R05** `bar_colours()` shall mix the accent towards the text colour until its luma differs from the bar's luma by at least 70, at most 8 times.
 - **M13-R06** !Clock shall set each digit of its icon in a column as wide as the widest digit.
-- **M13-R07** !Clock shall wake within 1 to 6100 centiseconds, at the first centisecond after the next second when seconds are shown and after the next minute otherwise.
+- **M13-R07** !Clock shall wake within 1 to 6100 centiseconds, at the first centisecond after the next second when seconds are shown or its window is open and after the next minute otherwise, except while a second hand sweeps (M13-R32).
+- **M13-R32** While a second hand can be seen, `sweep` is on and the machine is not on its battery, !Clock shall draw it at the time with its fraction, every 5 centiseconds in the window and every 10 on the bar.
+- **M13-R33** A step of the window's second hand shall ask for a redraw of the hand's old and new boxes only.
+- **M13-R34** !Clock shall not draw the window's face while it is wholly covered, nor anything that shows seconds while the screen is dark or locked.
 - **M13-R08** On Linux with the real clock, !Clock shall redraw at once when the system clock is set, through a timer made with `TFD_TIMER_CANCEL_ON_SET`.
 - **M13-R09** !Clock shall ignore an event that changes nothing and keep the tick it already asked for.
 - **M13-R10** !Clock shall show the time in 24-hour form as `HH:MM` and in 12-hour form as `H:MM am` or `H:MM pm`, with hours 0 and 12 shown as 12.
@@ -439,7 +471,7 @@ The Wimp keeps the Display Manager's and Task Manager's icons at the right of th
 - **M13-R15** !CPUMon shall drop its baseline when the number of processors changes or the total time goes backwards.
 - **M13-R16** !CPUMon shall answer a help request for its icon bar icon with text built from the figures at that moment.
 - **M13-R17** A help request shall not delay !CPUMon's next sample.
-- **M13-R18** Select on !CPUMon's icon shall open the Task Manager's task display, and shall start the Task Manager with `--open` when it is not running.
+- **M13-R18** Adjust on !CPUMon's icon shall open the Task Manager's task display, and shall start the Task Manager with `--open` when it is not running. Select shall open the Performance window (PERFMON.md, PM-R1).
 - **M13-R19** !CPUMon shall accept only the rates 50, 100, 200 and 500 centiseconds from its Choices file, and shall use 100 for any other value.
 - **M13-R20** !Battery shall read no more than the last 4096 bytes of the battery record.
 - **M13-R21** !Battery shall work out the time left from the current only when the current exceeds 10000 µA.
@@ -453,6 +485,13 @@ The Wimp keeps the Display Manager's and Task Manager's icons at the right of th
 - **M13-R29** A Choices file shall be written to a `.new` file and renamed over the old one, keeping the lines whose keys the program does not know.
 - **M13-R30** roslin-init shall leave a gadget out of the default session only for an exact line `<Name> off` in `Choices/IconBar`, or, for !Battery, when the machine has no battery of its own.
 - **M13-R31** roslin-init shall wait 200 ms after starting each gadget.
+- **M13-R35** !Lights shall change a light only through roslin-init's socket, and shall open no file of `/sys`.
+- **M13-R36** !Lights shall show a slider only for a light that roslin-init's `get` lists.
+- **M13-R37** When a slider of !Lights is moved, !Lights shall send `set ID N` with N the slider's value in the device's units, and show the level roslin-init answers in per cent.
+- **M13-R38** While the window of !Lights is open, !Lights shall move a slider to its light's level within one tick of the level changing (a brightness key, the other light's program), and shall not move a slider whose light is at the level it shows.
+- **M13-R39** When !Lights starts, it shall put back each level kept in `Choices/Lights` whose MAX is the light's top, the keyboard's with `quiet`.
+- **M13-R40** When a light's level differs from the one in `Choices/Lights`, !Lights shall write the file, at the latest at its next tick.
+- **M13-R41** If roslin-init does not answer, or lists no light, then !Lights shall hide the sliders and say so in its window.
 
 ## 5. Interfaces
 
@@ -461,13 +500,14 @@ The Wimp keeps the Display Manager's and Task Manager's icons at the right of th
 | Program | Command | Installed as | Window id | Menu entry ids |
 |---|---|---|---|---|
 | !Clock | `clock [--open]` | `Apps/!Clock/!RunImage` | `clock` | `open`, `h24`, `seconds`, `date`, `analogue`, `weeks`, `startup`, `quit` |
-| !CPUMon | `cpumon` | `Apps/!CPUMon/!RunImage` | `cpumon` (never opened) | `tasks`, `style-history`, `style-bars`, `style-text`, `colour-accent`, `colour-green`, `colour-amber`, `colour-red`, `colour-blue`, `rate-50`, `rate-100`, `rate-200`, `rate-500`, `startup`, `quit` |
+| !CPUMon | `cpumon [--open]` | `Apps/!CPUMon/!RunImage` | `cpumon` (never opened), `performance` | `perf`, `tasks`, `style-history`, `style-bars`, `style-text`, `colour-accent`, `colour-green`, `colour-amber`, `colour-red`, `colour-blue`, `rate-50`, `rate-100`, `rate-200`, `rate-500`, `startup`, `quit` |
 | !Battery | `battery [--open]` | `Apps/!Battery/!RunImage` | `battery` | `open`, `louder`, `quieter`, `mute`, `quit` |
+| !Lights | `lights [--open]` | `Apps/!Lights/!RunImage` | `lights`, `info` | `info`, `quit` |
 
 The icon menus read as follows.
 
 - **!Clock:** Calendar..., 24 hour, Seconds, Date, Analogue, Week numbers, Start with desktop, Quit.
-- **!CPUMon:** Task display, History, Processors, Percentage, Colour (Theme's, Green, Amber, Red, Blue), Update (Half a second, A second, 2 seconds, 5 seconds), Start with desktop, Quit.
+- **!CPUMon:** Performance..., Task display, History, Processors, Percentage, Colour (Theme's, Green, Amber, Red, Blue), Update (Half a second, A second, 2 seconds, 5 seconds), Start with desktop, Quit.
 - **!Battery:** Battery..., Louder, Quieter, Mute, Quit. It has no Start with desktop entry.
 
 !Clock's icon help is fixed text in its spec, which Declaritive answers. !Battery's icon help is also fixed. Only !CPUMon answers help live.
@@ -516,9 +556,10 @@ Every Choices file that the bar kit reads or writes lies in `$ROSLIN_HOME/Choice
 
 | File | Lines | Defaults |
 |---|---|---|
-| `Choices/Clock` | `hours 24\|12`, `seconds on\|off`, `date on\|off`, `face digital\|analogue`, `weeks on\|off` | 24, off, off, digital, off |
+| `Choices/Clock` | `hours 24\|12`, `seconds on\|off`, `sweep on\|off`, `date on\|off`, `face digital\|analogue`, `weeks on\|off` | 24, off, on, off, digital, off |
 | `Choices/CPUMon` | `style history\|bars\|text`, `colour accent\|green\|amber\|red\|blue`, `rate 50\|100\|200\|500` (centiseconds) | history, accent, 100 |
-| `Choices/IconBar` | `Clock on\|off`, `CPUMon on\|off` | on |
+| `Choices/IconBar` | `Clock on\|off`, `CPUMon on\|off`, `Lights on\|off` | on |
+| `Choices/Lights` | `panel LEVEL MAX`, `keyboard LEVEL MAX`, in the device's units | none: the levels are left as they are |
 | `Choices/Time` | `zone NAME`, read by !Clock and written by !Network | `UTC` when the file exists without a known zone. `TZ` as given when the file is missing |
 
 The bar kit's `starts()` counts any value other than `off` in `Choices/IconBar` as on, and roslin-init likewise leaves a gadget out only for the exact line `<Name> off`. An unknown CPUMon style becomes `history`. An unknown colour is kept in the file but drawn in the theme's accent. Any value of `hours` other than `12` gives the 24-hour form. Any value of an on/off line other than `on` means off.
@@ -540,7 +581,7 @@ The environment variables are:
 | Variable | Program | Default | Meaning |
 |---|---|---|---|
 | `ROSLIN_HOME` | !Clock, !CPUMon | `$HOME/.roslin` | The user's ROSLIN directory. `rl_zone_follow()` follows `Choices/Time` only when it is set |
-| `ROSLIN_CLOCK_FAKE` | !Clock | not set | A file `SECONDS [ZONE]` that gives a made-up time. New text in it counts as the clock being set |
+| `ROSLIN_CLOCK_FAKE` | !Clock | not set | A file `SECONDS [ZONE]` that gives a made-up time, which stands still if the file has a line `stopped`. New text in it counts as the clock being set |
 | `ROSLIN_CLOCK_EVERY` | !Clock | 20 | How often, in centiseconds, the fake file is read |
 | `ROSLIN_CPUMON_EVERY` | !CPUMon | not set | A sampling interval, in centiseconds, that overrides the choice |
 | `ROSLIN_PROC_STAT`, `ROSLIN_PROC_MEMINFO`, `ROSLIN_PROC_LOADAVG`, `ROSLIN_HEAT` | !CPUMon | the real sources | Replacement figure files, read on any system |
@@ -548,6 +589,8 @@ The environment variables are:
 | `ROSLIN_POWER_SUPPLY` | !Battery | `/sys/class/power_supply` | The power supply directory |
 | `ROSLIN_BATTERY_EVERY` | !Battery | 500 | The tick, in centiseconds |
 | `ROSLIN_SOUNDD` | !Battery | `/tmp/roslin-soundd.sock` | soundd's socket |
+| `ROSLIN_LIGHTS` | !Lights | `/run/roslin/lights.sock` | roslin-init's lights socket |
+| `ROSLIN_LIGHTS_EVERY` | !Lights | 25 | The tick while the window is open, in centiseconds |
 | `TZ` | !Clock | | The zone when there is no `Choices/Time` |
 
 The build lists `apps/clock/clock`, `apps/cpumon/cpumon` and `apps/battery/battery` in the `Makefile`'s `PROGS`, and Battery, Clock and CPUMon in `APPDIRS`. The application directory rule copies each program to `!<Name>/!RunImage` through a `.new` file and a rename, copies the application's `!Sprites,ff9`, and runs `tools/appicons.py`. !Clock, !CPUMon and their tests depend on `barkit.h`, `sysfigures.h` and `tests/bar/bartest.h`. !Battery does not. `tools/mkbatterysprites.py` makes !Battery's sprites, but the `Makefile` does not run it. See [the build](../key/K20-build-test.md).
@@ -610,7 +653,7 @@ The suites are rows of `tests/suites.tab`. See [a row of the suites table](../ke
 
 | Suite | Host limit | Box limit | Tags | What it checks |
 |---|---|---|---|---|
-| `clocktest` | 120 s | 300 s | quick | Formats, the minute's roll-over, month and year ends, ISO weeks, zones and summer time, the clock set forwards and back, the icon's pixels in three themes, the bar laid out again, Choices files, wake counts on the real clock, a Linux clock set |
+| `clocktest` | 240 s | 400 s | quick | Formats, the minute's roll-over, month and year ends, ISO weeks, zones and summer time, the clock set forwards and back, the icon's pixels in three themes, the bar laid out again, Choices files, the second hand's angle, its rate and when it must not sweep, wake counts on the real clock, a Linux clock set |
 | `cpumontest` | 120 s | 300 s | quick | History column heights against readings, bars for 4, 8 and 28 processors, the percentage, the live help sentences, Select opening and starting the Task Manager, Choices, themes, its own processor time below 0.2% of one processor |
 | `batterytest` | 120 s | not run | | Icon colours by pixel counts, window texts, lamp states, the trend estimate, and the slider, Mute and Louder against soundd's `get` |
 

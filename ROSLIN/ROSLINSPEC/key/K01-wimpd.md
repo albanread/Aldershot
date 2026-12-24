@@ -21,6 +21,7 @@ wimpd is the program `wimpd/wimpd`. Its sources are these:
 | `wimpd/display_layers.cpp` | The layer-list back end for a presenter |
 | `wimpd/display_evdev.cpp` | Keyboard, mouse and touchpad input from evdev (Linux only) |
 | `wimpd/display_pad.h`, `wimpd/pad_input.h` | The touchpad rules and the evdev constants they need off Linux |
+| `wimpd/pads.cpp`, `wimpd/pad_map.h`, `wimpd/display_gamepad.h` | Game controllers, specified in [M34](../minor/M34-game-controllers.md) |
 | `wimpd/hourglass.h` | The Hourglass shape, its six frames and the percentage digits |
 | `wimpd/blanker.h` | The screen blanker's rule |
 
@@ -127,12 +128,18 @@ Each requirement traces to a requirement of [the high-level design](../01-high-l
 | K01-R27 | While the screen is locked, wimpd shall compose only the backdrop and the lock box, publish no task's surface, and give no input to any task. | HLD-R30 |
 | K01-R28 | wimpd shall unlock the screen only on the lock helper's `OK` after it has sent a PIN, and shall stay locked when the helper ends. | HLD-R30 |
 | K01-R29 | With `--unlock`, wimpd shall refuse `Wimp_StartTask` and shall end when its one task has gone. | HLD-R29 |
+| K01-R30 | wimpd shall give pixels of the screen only on the socket it made for the recorder it started itself, apart from control requests and the presenter's. | HLD-R33 |
+| K01-R31 | wimpd shall refuse a picture, and hold back a recording's frames, while the screen is locked and while any private window is open. | HLD-R33 |
+| K01-R32 | While a recording is made, wimpd shall draw a sign above every window, which no task can move or cover. | HLD-R33 |
+| K01-R33 | When a dialogue box that is a submenu closes with the caret in it, wimpd shall give the caret back to where it was before the box opened, if that window is still open. | |
+| K01-R35 | wimpd shall enlarge a part of the screen for one task at a time, shall give that task no pixels but the colour of one that the user pressed, and shall show nothing enlarged while the screen is locked. | HLD-R33 |
+| K01-R34 | Ctrl-Alt-A shall be wimpd's, and send `MSG_LAUNCH` to the task Launch, or to the Filer if there is none, whichever task has the caret. | |
 
 ## 5. Interfaces provided
 
 ### 5.1 The task socket
 
-The task socket is a Unix stream socket. Its path is `$ROSLIN_WIMPD`, or `/tmp/roslin-wimpd.sock` when the variable is unset (`wire::socket_path()`). wimpd unlinks any old file at the path, binds it and listens with a backlog of 64. The listening socket is close-on-exec. Each accepted connection is made non-blocking and close-on-exec, and is set not to raise SIGPIPE. wimpd unlinks the path on exit. A path too long for a Unix socket address ends wimpd with status 1.
+The task socket is a Unix stream socket. Its path is `$ROSLIN_WIMPD`, or `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) when the variable is unset (`wire::socket_path()`). wimpd unlinks any old file at the path, binds it and listens with a backlog of 64. The listening socket is close-on-exec. Each accepted connection is made non-blocking and close-on-exec, and is set not to raise SIGPIPE. wimpd unlinks the path on exit. A path too long for a Unix socket address ends wimpd with status 1.
 
 Each packet starts with the header `wd_hdr` and is at most `WD_MAX_PACKET` (64 KB). [The Wimp protocol](K02-wimp-protocol.md#5-interfaces-provided) specifies the header, the request structures and the reply rules.
 
@@ -151,6 +158,7 @@ Each packet starts with the header `wd_hdr` and is at most `WD_MAX_PACKET` (64 K
 | Look and sprites | `WD_SET_THEME`, `WD_SET_LOOK`, `WD_SET_BACKDROP`, `WD_ICONSPRITES`, `WD_ICONSPRITE_FILES`, `WD_AREA_SPRITES` |
 | Programs and variables | `WD_START_TASK`, `WD_SET_VAR`, `WD_READ_VAR`, `WD_ENUM_VARS` |
 | Screen | `WD_MODE`, `WD_HOURGLASS`, `WD_SET_BLANK`, `WD_GPU_LAYER`, `WD_GPU_WAKE` |
+| Pictures of the screen | `WD_CAPTURE_START`, `WD_PRIVATE`; and on the recorder's socket alone, `WD_CAP_PICK`, `WD_CAP_STILL`, `WD_CAP_RECORD`, `WD_CAP_CONTROL`, `WD_CAP_SOUND` |
 
 `WD_SYNC` has no effect of its own. Requests are handled in order, so its reply means that every earlier request is done.
 
@@ -173,7 +181,7 @@ Control requests have types from 100 upwards. They need no `WD_INITIALISE`. wimp
 | `WD_CTL_MENU` | Replies with a text dump of the open menus |
 | `WD_CTL_TITLES` | Replies with the window titles |
 | `WD_CTL_WINDOWS` | Replies with one text line per window: handle, task, box, scroll, flags, parent, caret, name and title |
-| `WD_CTL_WINDOW` | Sends the window's owner an Open_Window_Request to the front (op 1) or a Close_Window_Request with SELECT (op 2) |
+| `WD_CTL_WINDOW` | Sends the window's owner an Open_Window_Request to the front (op 1) or a Close_Window_Request with SELECT (op 2); op 3 replies `frames N at US`: how many of the window's buffers wimpd has shown (each `WD_REDRAW_DONE` of its owner) and when the last was, in `wire::now_us` microseconds, for a test that times how soon a change reaches the screen |
 | `WD_CTL_LAYERS` | Replies with one descriptor a presenter asks for: the layer table, the composed layer, the wake pipe, a window's surface, or a GPU layer's block, wake pipe or buffer |
 | `WD_CTL_QUIT` | Ends wimpd with exit status 0 |
 | `WD_CTL_LOCK` | Code 1 locks the screen, code 0 only asks. The reply is the lock's state. With a descriptor, it gives wimpd a test's stand-in for the lock helper, which wimpd refuses when roslin-init gave it one or with `--unlock` |
@@ -225,7 +233,7 @@ The screen size in Message_ModeChange is a ROSLIN extension. RISC OS sends no da
 wimpd [--theme NAME] [--res DIR] [--size WxH] [--panel WxH]
       [--display drm[:DEVICE]|mem|layers|layers:evdev] [--choices FILE]
       [--control] [--presenter SOCKET] [--blank MINUTES]
-      [--blank-state FILE] [--lock-state FILE] [--unlock] [--check-frames]
+      [--blank-state FILE] [--lock-state FILE] [--unlock] [--capture PROGRAM] [--check-frames]
 ```
 
 Any other argument prints the usage and ends wimpd with status 2. [Configuration](#11-configuration) explains each option.
@@ -481,8 +489,8 @@ The work area's click codes are these:
 | First SELECT or ADJUST click | `button << 8` |
 | Second click within 1 s and 32 OS units, same window and button | `button` |
 | Held and moved more than 16 OS units, or held for 0.8 s | `button << 4`, at the press point |
-| Release | `buttons | 0x10000` (`WD_CLICK_RELEASE`) |
-| Auto-repeat, after 320 ms and then every 80 ms | `buttons | 0x20000` (`WD_CLICK_REPEAT`) |
+| Release | `buttons \| 0x10000` (`WD_CLICK_RELEASE`) |
+| Auto-repeat, after 320 ms and then every 80 ms | `buttons \| 0x20000` (`WD_CLICK_REPEAT`) |
 | MENU | `2` |
 
 libriscos turns these codes into the click events that each icon's button type asks for.
@@ -562,6 +570,7 @@ The **hot key pass** offers a key to each shown window of a live task that has f
 | Key | Code | Default action |
 |---|---|---|
 | Shift-F12 | `0x1DC` | Brings the icon bar to the front, or sends it back |
+| Ctrl-Shift-V | `0x16` with Ctrl and Shift (not Alt) | Sends `MSG_CLIPBOARD_SHOW` (`0x53D73`) to the task named Clipboard, which opens its history (`docs/CLIPBOARD.md` 5). With no such task, nothing. A default action, not a hot key, so that !Terminal's paste keeps the key |
 | Print, F1 to F9 | `0x180` to `0x189` | Types `Key$0` to `Key$9` into the writable icon or menu item with the caret |
 | F10 to F12 | `0x1CA` to `0x1CC` | Types `Key$10` to `Key$12` in the same way |
 
@@ -569,7 +578,7 @@ A writable menu item is edited inside wimpd. Return chooses the item. Backspace 
 
 ### 8.10 Focus and caret
 
-`WD_SET_CARET` names -1 or an existing window of any task, as on RISC OS. It leaves the menu caret and calls `set_focus()`. When the focus window changes, the old owner gets `WR_LOSE_CARET` with the old caret and the new owner gets `WR_GAIN_CARET`. Entering a writable menu item sends Lose_Caret to the focus owner, and leaving it sends Gain_Caret.
+`WD_SET_CARET` names -1 or an existing window of any task, as on RISC OS. It leaves the menu caret and calls `set_focus()`. When the focus window changes, the old owner gets `WR_LOSE_CARET` with the old caret and the new owner gets `WR_GAIN_CARET`. Entering a writable menu item sends Lose_Caret to the focus owner, and leaving it sends Gain_Caret. `open_dialogue()` keeps the caret as it was, and `dialogue_close()` puts it back if the dialogue box has it when its level of the tree closes.
 
 When the caret's icon is -1 and there is no menu caret, the composer draws the Wimp's own caret, inverted and clipped to the work area. Caret flag bit 25 makes it invisible, and the low 16 bits of the flags give its height.
 
@@ -634,7 +643,7 @@ A RAMFetch sent to one task, with a length from 0 to 16 MB, grants that task per
 
 ### 8.14 Wimp_StartTask
 
-1. wimpd splits the command into words. A word in double quotes may hold spaces. A task may have 16 starts outstanding. A seventeenth is answered with 0 at once.
+1. wimpd splits the command into words. A word in double quotes may hold spaces, and in it `""` is one double quote, as libriscos's `words()` reads it (K04-R39). A task may have 16 starts outstanding. A seventeenth is answered with 0 at once.
 2. The child's environment is wimpd's, without any `ROSLIN_START_TOKEN` or `ROSLIN_WIMPD`, plus a new `ROSLIN_START_TOKEN` and `ROSLIN_WIMPD` set to the socket path. wimpd runs the command with `posix_spawnp`. A failure is answered with 0.
 3. The child's first `WD_POLLED` answers the parent with the child's handle.
 4. If the child process exits first, the parent gets the child's handle only if that task lives on in another process, and otherwise 0.
@@ -711,7 +720,7 @@ stateDiagram-v2
 
 1. The delay is set by `--blank`, or else `$ROSLIN_BLANK`. The choices file's `blank` line and `WD_SET_BLANK` replace it. It is clamped to 0 to 600 minutes, and 0 means never.
 2. Every input passes through the blanker first. Motion wakes the screen and is passed on. A waking button press is swallowed with everything until all buttons are up. A waking key is swallowed until it is released (10 s at most), or for 0.5 s for a key with no internal number. A waking wheel turn is swallowed.
-3. Once a second wimpd checks whether something draws moving pictures: a window with 10 or more redraws done, or a GPU layer that advanced 10 or more frames. While one does, the idle time is not counted, so the screen does not go dark. This does not light a screen that is already dark.
+3. Once a second wimpd checks whether something draws moving pictures: a window with 10 or more redraws done, each of 10,000 pixels or more (`SMALL_REDRAW_PX`), or a GPU layer that advanced 10 or more frames. While one does, the idle time is not counted, so the screen does not go dark. This does not light a screen that is already dark.
 4. When the state changes, wimpd calls the display's `blank()`. It returns 0 when the display cannot blank, 1 for a DPMS blank and 2 when the presenter was told. wimpd logs the result and writes the state file.
 
 ### 8.19.1 The lock screen
@@ -730,6 +739,31 @@ The lock (`wimpd/locker.h`) is a rule with no clock of its own, as the blanker i
 
 With `--unlock`, wimpd is the start-up prompt of a protected Home. It starts no task: `Wimp_StartTask` is refused. When its one task, `!Unlock`, has initialised and then gone, wimpd ends. [The hardware key](../minor/M17-hardkey.md#32-the-start-up-prompt) specifies the prompt.
 
+### 8.19.3 Pictures of the screen
+
+wimpd starts the recorder for `WD_CAPTURE_START`, which any connection may send, and for a hot key. It makes a socket pair and gives the recorder one end as descriptor 3, with an environment it writes out itself. The `WD_CAP_` requests are obeyed on that socket and on no other, and that socket has no other requests.
+
+1. **The hot keys** are Ctrl-Alt-C, Ctrl-Alt-R and Ctrl-Alt-P. They are taken before any task. One is not taken again until Ctrl or Alt has been let go. `Wimp_ProcessKey` cannot make one.
+2. **Choosing.** For `WD_CAP_PICK` wimpd outlines the window under the pointer, or the box dragged. No task is told of the pointer, the buttons or the keys until the choice is made, or given up by MENU or Escape.
+3. **A picture** is made by the compose thread, or by the presenter where there is one. A window is drawn on its own, whole though others lie over it, unless the GPU draws a part of it.
+4. **A recording** has shared memory with four pictures in it. Only what changed is written, after a frame, if the shortest interval has passed. With no picture free, the change is kept for a later frame.
+5. **A private window** is one with an icon whose validation string has the `D` command, or one that its task marked by `WD_PRIVATE`.
+6. **The sign** says "Recording", "Paused" or "Waiting". It is a layer of wimpd's own, above the windows and the menus, in a corner clear of what is recorded if there is one.
+7. **The sound.** For `WD_CAP_SOUND`, while it records, wimpd asks roslin-init's porter for `soundd-monitor`, a connection to soundd made for this. It makes the memory, gives it to soundd on that connection, and gives it to the recorder. It closes the connection when the recording ends, and soundd then writes no more. It waits for no answer from soundd.
+
+[!Capture](../minor/M30-capture.md) specifies the recorder.
+
+### 8.19.4 The enlarged part of the screen
+
+`WD_LENS` gives wimpd the **lens**: a window of the task's, a way, an enlargement and flags. [!CloseUp](../minor/M39-closeup.md) is the program that sends it, and any task may.
+
+1. One task has the lens. Another's `WD_LENS` is then refused with `WE_NO_ROOM`. It ends when its window closes or its task does.
+2. The main thread works out the place shown, one pixel of the desktop, from the pointer, the caret or the request. It is passed with the pointer, so that a move of the pointer makes no new list. In a window the place is kept from the screen's edges, unless the marker is on.
+3. With a presenter, the lens is the last layer of the list ([K11](K11-presenter-display.md#51-the-layer-list)), and wimpd draws nothing. Otherwise the compose thread keeps a copy of the part that is enlarged, without the lens and the pointer, repairs it where the screen changed, and scales it.
+4. The lock's scene has no lens.
+5. The keys Ctrl-Alt-Z and, while there is a lens, Ctrl-Alt-F and Ctrl-Alt with the wheel are wimpd's. It sends `MSG_CLOSEUP` to the task CloseUp, or to the Filer if there is none.
+6. A press of SELECT on the enlarged picture sends the pixel's place and colour, once, to the task that has the lens. The colour is refused where a picture of the screen would be ([8.19.3](#8193-pictures-of-the-screen)).
+
 ### 8.20 Themes, look and backdrop
 
 `set_theme()` loads a probe of the new look first. If that fails nothing changes. Otherwise wimpd loads the look, replays the `*IconSprites` files and the pool areas, publishes the mirror, broadcasts Message_WimpThemeChanged and invalidates every open window.
@@ -739,10 +773,10 @@ With `--unlock`, wimpd is the start-up prompt of a protected Home. It starts no 
 | `WD_SET_THEME`, `WD_CTL_THEME` | The name is a leaf of 1 to 63 characters with no `/` and no leading `.`, or `WE_BAD_PATH` |
 | `WD_SET_LOOK` | Takes the look override lines and the `shade on` line, then reloads the theme. A failure restores the old lines |
 | `WD_SET_BACKDROP` | The tile must be a plain regular file of at most 64 MB. The layout is tiled, centred or scaled |
-| `WD_ICONSPRITES` | The file is read once, at most 8 MB, without following a link, and its bytes are kept. Up to 256 files, 64 MB and 32M pixels in the pool |
+| `WD_ICONSPRITES` | The file is read once, at most 8 MB, without following a link, and its bytes are kept. Up to 2048 files, 64 MB and 32M pixels in the pool |
 | `WD_AREA_SPRITES` | One descriptor per slot, slots 0 to 7, 12 bytes to 16 MB, which must be anonymous shared memory. On Linux wimpd reads it with `pread` and does not map it. On macOS it maps it once to copy it. Its sprites count against the pool's 32M pixels |
 
-The choices file has the lines `theme NAME`, `controls NAME`, `backdrop &BBGGRR00 [TILE]`, `wallpaper tiled|centred|scaled` and `blank MINUTES`. Any other line is a look override. The theme and the controls are joined into one theme name. If that fails to load, wimpd falls back to the theme alone.
+The choices file has the lines `theme NAME`, `controls NAME`, `backdrop &BBGGRR00 [TILE]`, `wallpaper tiled|centred|scaled`, `moving snow|leaves|petals|seeds|fireflies|none` and `blank MINUTES`. Any other line is a look override. The theme and the controls are joined into one theme name. If that fails to load, wimpd falls back to the theme alone.
 
 ### 8.21 Screen mode change
 
@@ -784,7 +818,7 @@ sequenceDiagram
 ```
 
 1. The thread waits for a picture request, a change or a presented window. Pictures go first: it draws the whole scene to a raster and writes the PNG.
-2. It keeps frames at least 16 ms apart, and waits until the display is ready.
+2. It keeps frames at least 16 ms apart, and waits until the display is ready. A move of the pointer alone on a presenter's display is passed on at once and is no frame, so it does not hold back the frame that follows it. While the presenter is busy flipping, the next frame is made just before the presenter's next take is due, so the list carries what was drawn up to then. The presenter says when that is (`take_at`); one that does not say is learnt from its takes, and the frame is made 4 ms before. While input comes, wimpd keeps each processor's energy preference at "performance" (boost.h), and puts back what it found 250 ms after the last input: a processor that idles slowly (the Mac mini's at 800 MHz) otherwise did a move's few milliseconds of drawing at its idle speed, and a stroke's move took 26 ms to the panel there, not 10. A processor with no such preference (the M4 Macs', the 2013 Mac Pro's) has its least speed raised to two thirds of its greatest instead. The heat guard's ceiling is not touched, and while it holds the processor down nothing is raised.
 3. It applies a pending mode change.
 4. It asks the Wimp thread for a scene and waits up to 2 ms. With no answer it draws from the last scene and asks again later.
 5. It skips a scene whose size is not the display's.
@@ -807,9 +841,11 @@ The back ends are specified in [the presenter and the displays](K11-presenter-di
 
 ### 8.24 Input from evdev
 
-`display_evdev.cpp` classifies each device as a keyboard, an absolute pointer, a relative pointer or a touchpad. It watches `/dev/input` with inotify and rescans 100 ms after a change. Keys use a UK map with Shift, and Ctrl turns letters into control codes. Special keys get RISC OS's codes: F1 to F9 `0x181` to `0x189`, F10 to F12 `0x1CA` to `0x1CC`, Copy `0x18B`, Tab `0x18A`, Left `0x18C`, Right `0x18D`, Down `0x18E`, Up `0x18F`, Page Down `0x19E`, Page Up `0x19F` and Insert `0x1CD`. Shift adds `0x10` and Ctrl adds `0x20`. The modifier bits are 1 Shift, 2 Ctrl and 4 Alt.
+`display_evdev.cpp` classifies each device as a keyboard, an absolute pointer, a relative pointer or a touchpad. It watches `/dev/input` with inotify and rescans 100 ms after a change. A key goes to `wimpd/keyboard.h`, which makes it into what the layout in use types (the keyboards); with no choice that is the UK's. Special keys get RISC OS's codes: F1 to F9 `0x181` to `0x189`, F10 to F12 `0x1CA` to `0x1CC`, Copy `0x18B`, Tab `0x18A`, Left `0x18C`, Right `0x18D`, Down `0x18E`, Up `0x18F`, Page Down `0x19E`, Page Up `0x19F` and Insert `0x1CD`. Shift adds `0x10` and Ctrl adds `0x20`. The modifier bits are 1 Shift, 2 Ctrl and 4 Alt.
 
 The touchpad rules (`wimpd/display_pad.h`) turn finger counts into buttons, recognise a tap, a tap-and-a-half drag and a double tap, give a two-finger natural scroll and accelerate the pointer.
+
+A game controller is given to the hub in `wimpd/pads.cpp`, which programs read through shared memory. While no program reads the controllers, wimpd makes keys of them for the window that has the input. [Game controllers](../minor/M34-game-controllers.md) specifies both.
 
 ### 8.25 Events and the overflow queue
 
@@ -834,7 +870,7 @@ The touchpad rules (`wimpd/display_pad.h`) turn finger counts into buttons, reco
 | `WD_ENUM_TASKS` | Replies with the handle, process id, name and "not reading" state of each live task, as many as fit in one packet |
 | `WD_SET_VAR`, `WD_READ_VAR` | Set or read one system variable. A set with no value deletes the variable. A name over 255 characters, or a total over 1 MB, gives `WE_NO_ROOM`. A missing variable gives `WE_BAD_PATH` |
 | `WD_ENUM_VARS` | Replies with the variables whose names match a pattern, from after a given name, as many as fit in one packet. `*` matches any run of characters and `#` any one character, without regard to case |
-| `WD_ICONSPRITE_FILES` | Replies with the paths of the `*IconSprites` files in the pool, so that a task can load them into its own look |
+| `WD_ICONSPRITE_FILES` | Replies with the paths of the `*IconSprites` files in the pool, a packet's worth, so that a task can load them into its own look. With a path in the request it begins after that one |
 | `WD_MOVE_POINTER` | Moves the pointer as input does, with the buttons left as they are |
 | `WD_POINTER_ZONES` | Sets up to 64 pointer zones on the task's own window. Each zone has a box, a sprite name of printing characters and a hot spot below 64 in each direction |
 | `WD_ICONBAR_DELETE` | Removes the task's own icon, or gives `WE_BAD_HANDLE` |
@@ -917,6 +953,7 @@ A failure to load the theme, open the display, make a socket or make shared memo
 | `--blank-state FILE` | `$ROSLIN_BLANK_STATE` | The blank state file |
 | `--lock-state FILE` | `$ROSLIN_LOCK_STATE` | The lock's state file |
 | `--unlock` | off | Be the start-up prompt of a protected Home |
+| `--capture PROGRAM` | `$ROSLIN_CAPTURE_BIN` | The recorder, the one program that may take pictures of the screen |
 | `--check-frames` | off | Compare every frame with a whole composition |
 
 roslin-init passes `--theme`, `--display` and `--choices $ROSLIN_HOME/Choices/Appearance`. On a disc boot with a presenter it also passes `--size`, `--panel` and `--presenter /run/roslin/present.sock`. It passes `--control` when `roslin.control` is on the kernel command line or developer mode is on.
@@ -970,6 +1007,7 @@ wimpd treats every task as untrusted.
 - Surface header fields are read once and checked, and the task's damage box is cut to the buffer.
 - The layer table's counts are never read back from the table, which the presenter can write.
 - Every descriptor is close-on-exec, so started programs inherit none.
+- Pixels of the screen go to the recorder alone (K01-R30). As an ordinary user wimpd starts it only if its file cannot be read by that user, so that no other program of the user's can trace it.
 - Control requests need `--control` (K01-R14). The presenter socket is mode 0600, checks the peer's user id and obeys only `WD_CTL_LAYERS` (K01-R21).
 - A message reference cannot claim another task's low 12 bits. A RAMFetch write needs a grant.
 - Shutdown and mode changes are allowed by task name (K01-R22). A name is not proof of identity.
@@ -998,7 +1036,7 @@ These are open to any task, as on RISC OS: running any command with Wimp_StartTa
 | Start timeouts | 8 s with no task, 30 s with no poll |
 | System variables | 1 MB in all, names up to 255 characters |
 | Redraw rectangles | 2048 per event |
-| `*IconSprites` | 256 files, 8 MB each, 64 MB in all, 32M pixels in the pool |
+| `*IconSprites` | 2048 files, 8 MB each, 64 MB in all, 32M pixels in the pool |
 | Backdrop tile | 64 MB of file, 32M pixels |
 | Sprite areas | 8 slots per task, 16 MB each |
 | Pointer zones | 64 per window |
@@ -1030,7 +1068,7 @@ The suites are named in `tests/suites.tab` (see [build and test](K20-build-test.
 | Test | What it checks | Requirements |
 |---|---|---|
 | `tests/wimptest.cpp` (suites `wimptest`, `wimptest-pinned`) | Two tasks: StartTask returns at the first poll, windows are drawn, a title click gives an Open_Window_Request, recorded messages are answered or bounce, broadcasts bounce, keys arrive | K01-R07, K01-R09, K01-R10, K01-R23 |
-| `tests/menutest.cpp` | Left and right icon bar icons, clicks on -2, menus, submenus by arrow, SELECT and ADJUST choices, MenuWarning, dialogue boxes | |
+| `tests/menutest.cpp` | Left and right icon bar icons, clicks on -2, menus, submenus by arrow, SELECT and ADJUST choices, MenuWarning, dialogue boxes and the caret they give back | K01-R33 |
 | `tests/keytest.cpp` | The keyboard buffer, writable icons and menu items, hot key windows, Wimp_ProcessKey chaining | K01-R08 |
 | `tests/dragtest.cpp` | DragASprite, RAMFetch and RAMTransmit, `Wimp$Scrap`, the clipboard between processes | K01-R15 |
 | `tests/surftest.cpp` | No half-drawn redraw is shown, partial redraws, late errors | K01-R18 |
@@ -1041,6 +1079,7 @@ The suites are named in `tests/suites.tab` (see [build and test](K20-build-test.
 | `tests/composebench.cpp` | Compose cost, and proof that composing delays no task | K01-R12, K01-R25 |
 | `tests/blanktest.cpp` | The blanker rule with made-up times | |
 | `tests/padrules.cpp` | The touchpad rules with made-up events | |
+| `tests/gamepadrules.cpp`, `padstest.cpp`, `gamepadstest.cpp` | Game controllers ([M34](../minor/M34-game-controllers.md), section 8) | |
 | `tests/wimpcmp/` | The same scripted scenes on RISC OS 5.30 and on wimpd, with the logs compared | K01-R07, K01-R16 |
 | `make tsan`, `tests/run-tsan.sh` | The thread sanitizer on wimpd and its suites | K01-R11, K01-R12 |
 | `make check-wimpd`, `tests/run-fuzz.sh` | wimpd under the address and undefined-behaviour sanitizers with the fuzzer | K01-R05 |
@@ -1061,7 +1100,7 @@ The suites are named in `tests/suites.tab` (see [build and test](K20-build-test.
 - The rights of the Task Manager and the Display Manager rest on task names, which any task can choose.
 - Without a `layers` display, `WD_GPU_LAYER` is refused. Without any display, no pointer is drawn into pictures.
 - The DRM back end uses only the first connected connector, modes no larger than the preferred one, and whole-number scales.
-- The keyboard map is UK only.
+- There is no input method, and writable icons hold Latin-1 only.
 - On macOS there is no DRM, no evdev and no sealing of shared memory.
 - The double-click pointer shows for 0.5 s, but a double click is accepted for 1 s.
 

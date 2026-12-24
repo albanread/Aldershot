@@ -23,7 +23,7 @@ The component covers these files:
 | File | Contents |
 |---|---|
 | `apps/basic/basengine.c` | The engine: the main loop, the engine protocol, drawing, keys, the mouse, the supervisor-prompt sequence, the alone mode, temporary directories, fault reports and printing |
-| `apps/basic/swi_bridge.c`, `apps/basic/swi_bridge.h` | The native runtime modules that carry the Wimp, Hourglass, Declaritive and Synth SWIs and ROSLIN's `*` commands, the register bridge, HostFS disc mounting, the Choices directory and the redraw-to-sprite hooks |
+| `apps/basic/swi_bridge.c`, `apps/basic/swi_bridge.h` | The native runtime modules that carry the Wimp, Hourglass, Declaritive, Synth, GamePane, Gamepad and Joystick SWIs and ROSLIN's `*` commands, the register bridge, HostFS disc mounting, the Choices directory and the redraw-to-sprite hooks |
 | `apps/basic/audio_ring.c`, `apps/basic/audio_ring.h` | The runtime's audio sink, which writes an [ASND ring](../glossary.md#a) |
 | `apps/basic/mouse_read.c` | The wrapper around the runtime's OS_Mouse that tells the engine which buttons the program read |
 | `apps/basic/cfsi_add.c`, `apps/basic/cfsi_jmem.c` | The addition of the CFSI, ZLib and CompressPNG modules for ChangeFSI, and libjpeg-turbo's memory manager for CFSI, in the box engines only |
@@ -107,7 +107,7 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K15-R05 | The engine shall show neither the supervisor prompt's `*` nor the line it types to start BASIC or a program. | |
 | K15-R06 | When a program is opened while BASIC or another program has the keyboard, the engine shall send Escape and type `QUIT` 10 ticks later, and shall start the new program only at the supervisor's prompt. | |
 | K15-R07 | When an opened program ends, the engine shall leave its screen as the program left it, and shall start BASIC only when the next key arrives. | |
-| K15-R08 | A program that lies directly inside an application directory shall run in place, with `<App>$Dir` and `<App>$Path` set to that directory. | |
+| K15-R08 | A program that lies directly inside an application directory shall run in place, with `<App>$Dir` and `<App>$Path` set to that directory. Any program `Prog` shall have the directory it was opened from in `<Prog>$Dir`, if its name is letters, digits and `_` and not a library application's, also where it is run from a copy. | |
 | K15-R09 | A program outside an application directory whose leaf ends in `,fd1` or `,fff` shall run from a copy whose name has no type suffix. | HLD-R26 |
 | K15-R10 | The engine shall turn the Wimp key codes &180 to &1AF into BASIC's codes &80 to &AF. | |
 | K15-R11 | The engine shall store each `held` bitmap in the runtime's host key state, so that `INKEY(-n)` reads it. | |
@@ -134,6 +134,46 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K15-R32 | `bastxt` shall map the BASIC ROM image read-only at its ROM address without replacing any existing mapping, and shall raise error &1E7 when it cannot. | HLD-R15 |
 | K15-R33 | `basengine` shall build as a static musl program for `aarch64` and `x86_64` Linux, and as a host program for the Mac. | HLD-R27 |
 | K15-R34 | The `aarch64` and `x86_64` engines shall carry the CFSI, ZLib and CompressPNG modules. | |
+| K15-R35 | Every `SYS` call to the GamePane chunk (&C0280 to &C0297) shall be answered through libriscos's typed SWI table, as for the chunks of K15-R15. | HLD-R14 |
+| K15-R36 | The sprite file named in `GamePane_LoadSprites`' R1 shall reach libriscos as a Linux path. | HLD-R26 |
+| K15-R37 | In alone mode with `ROSLIN_TARGET` set to `gamepane`, the engine shall set its own `GamePane$Dir` to the desktop's, in its own form, before it runs the program. | HLD-R26 |
+| K15-R38 | The bridge shall answer `GamePane_Tiles` with reason 0 or 6 through libriscos's typed game pane calls, with R2 (reason 0) or R4 (reason 6) made a host pointer into BASIC's memory, since the typed table holds those registers as 32-bit numbers. | HLD-R14 |
+| K15-R39 | In alone mode, unless `ROSLIN_TARGET` is `gamepane`, when the program calls `OS_Byte` 129 with R2 = &FF and R1 from &80 to &FF (`INKEY(-1)` to `INKEY(-128)`), the engine shall answer whether internal key (R1 EOR &FF) is held from wimpd's keys held (libriscos's `os_keys_held`), read when the call is made. | HLD-R14 |
+| K15-R40 | While a program redraws a window (from `Wimp_RedrawWindow` or `Wimp_UpdateWindow` to the last `Wimp_GetRectangle`), each character it writes shall go to the VDU drivers alone, drawn in the window, and not to the engine's standard output. | HLD-R14 |
+| K15-R41 | When a program calls `Wimp_CreateMenu` with R1 one of its own windows (a dialogue box opened as a menu), the bridge shall pass R1 to libriscos as the window's handle, not as an address in BASIC's memory. | HLD-R14 |
+| K15-R42 | Every Linux name that the engine or the bridge gives the runtime shall spell a space as a hard space (&A0) and a Latin-1 character as its one byte, as the runtime's HostFS spells a host's names, and every name it gives back to libriscos shall spell them as Linux does; a Linux name with a space that it puts in a command for libriscos shall be in double quotes. | HLD-R26 |
+| K15-R43 | When BASIC starts and before each program, the engine shall mount every disc the Filer shows (libriscos `ro_disc_names()`: Home, the mounted filing systems, the shares and the sticks), except Linux's root, as a HostFS disc of the same name, so that `HostFS::Home.$.x` is the same file in `!BASIC` as everywhere else. | HLD-R26 |
+| K15-R44 | When the shell is started with a program and further words (`!BASIC FILE ARGS`, as `Alias$@RunType_FFB` gives them), it shall send `args ARGS` before `open FILE`, or pass them after the file on a line of their own to a copy already running, and the program shall find them after its name in `OS_GetEnv`. | HLD-R14 |
+| K15-R45 | In editor mode (section 8.16), the engine shall report the program's start, each error with its number and line, each return to the `>` prompt, and the program BASIC holds there, so that `!BASIC`'s editor can follow them; an error with neither a number nor a line shall not be reported. | HLD-R14 |
+| K15-R46 | While the editor's debugger is on (`debug 1`), the engine shall stop a program at the start of each line that has a breakpoint, and at the next line after `step`, report the line, and wait until `go` or `step`, with the screen and the keys working; Escape while stopped shall stop the program as Escape does. While it is off the interpreter shall behave as before, its output byte for byte the same. | HLD-R14 |
+| K15-R47 | While a program is stopped, `vars NAMES` shall report each named variable's value as BASIC holds it at that moment (an integer, a real, a string), or that it has none yet. | HLD-R14 |
+| K15-R48 | While a program is stopped by the debugger, the engine shall report the `PROC`s and `FN`s it is in, the innermost first, each with the line it was called from; a call that has returned, by `ENDPROC`, `=` or an error, shall not be reported. | HLD-R14 |
+| K15-R49 | While the debugger is on, the engine shall stop a program at the start of the line after a line that changed a watched variable's value (its making included), and report the variable, its value before and after, and the line that changed it. | HLD-R14 |
+| K15-R50 | A breakpoint with a condition shall stop a program only when the condition holds as the line starts: the variable named compared with the number or string given; a variable not made yet shall not hold it. | HLD-R14 |
+| K15-R51 | While a program is stopped by the debugger, `set NAME VALUE` shall set a variable the program has made: an integer to a whole number, a real to a number, a string to one no longer than it is; anything else shall be refused with the reason, and the variable left as it was. | HLD-R14 |
+| K15-R52 | When BASIC, started at the window's prompt, ends by `QUIT`, the engine shall end the run as for a program that has ended: the supervisor's `*` prompt shall not be shown, the status shall be `Finished`, and the next key shall start BASIC again. | HLD-R14 |
+| K15-R53 | Where a program holds `REM {DIALECT WIMP}`, or `rosbas` is given `--dialect wimp`, ROSBAS shall compile the desktop dialect's statements and properties (WIMPBASIC.md); otherwise it shall compile BBC BASIC as before, to the same C. | HLD-R14 |
+| K15-R54 | With the dialect on, ROSBAS shall compile a program that BBC BASIC accepts without an error or a warning to the same C as with it off, names spelt like the dialect's words included. | HLD-R14 |
+| K15-R55 | When a control that has a handler is clicked, `EVENTS` shall call the handler's procedure; when the last window has closed or the desktop has asked the task to quit, `EVENTS` shall return. | HLD-R14 |
+| K15-R56 | If an error reaches no handler in a program that has made a window or used `TASK`, then the program shall show the error and its line in the Wimp's error box before it ends as K15-R30 says. | HLD-R14 |
+| K15-R57 | When ROSBAS compiles `LOAD WINDOW`, it shall take the window from the file of layouts into the program, so that the program runs without the file. If the file or the window is not there, or the file is damaged, then it shall refuse the program and say where. | HLD-R14 |
+| K15-R58 | When a control or menu item of a window made by `LOAD WINDOW` gives an event that the layout names, `EVENTS` shall call `PROCwindow_event`, unless the program gave that control a procedure with `ON CLICK` or `ON CHANGE`. ROSBAS shall warn of each such event that has no procedure. | HLD-R14 |
+| K15-R59 | When the user closes a window, chooses Quit, or the desktop asks the task to quit, `EVENTS` shall call the procedure that `ON CLOSE`, `ON CLOSE TASK` or the layout's `quit` event gives it. If the procedure uses `CANCEL EVENT`, or an error stops it, then the window shall open again, or the program shall go on, except after Message_Quit, when it shall end. | HLD-R14 |
+| K15-R60 | `TEXT$(` shall give the first 255 characters of a control's text and `LENGTH(` the number of all of them, `PART$(` shall give any 255 of them, and `TEXT$(` with `+=` shall add to a text of any length without losing any of it. | HLD-R14 |
+| K15-R61 | While a window's `UNSAVED(` is `TRUE`, the program shall object to Message_PreQuit until its procedure has agreed to quit. | HLD-R14 |
+| K15-R62 | When an item of a window's `MENU` or of `ICONBAR`'s menu is chosen, or the icon is clicked, `EVENTS` shall call its procedure. The item called `quit` shall end the program as Quit does (K15-R59). | HLD-R14 |
+| K15-R63 | When a `SAVEBOX` gives a file to write, `EVENTS` shall call its procedure with the name, and when the procedure returns it shall tell the receiver that the file is there. If the procedure uses `CANCEL EVENT`, or an error stops it, then the receiver shall not be told. | HLD-R14 |
+| K15-R64 | When a file is let go over a window or the icon that has an `ON DROP`, `EVENTS` shall call its procedure with the file's name and type. If the data came by memory transfer, then the runtime shall put it in a file first, and delete that file when the procedure returns. | HLD-R14 |
+| K15-R65 | `LOAD TEXT` and `SAVE TEXT` shall move a text of any length between a file and a text area without losing any of it. A file loaded as Latin-1 or as UTF-8 shall be saved as it was. If the file has a zero byte, then `LOAD TEXT` shall raise an error and leave the text as it was. | HLD-R14 |
+| K15-R66 | If a program names a procedure for typing in a layout's field, and the layout does not say whether the field is `live`, then ROSBAS shall warn that typing does not call it. | HLD-R14 |
+| K15-R67 | When a window with a `CANVAS` has been made, and after each `REDRAW` of it, `EVENTS` and `POLL` shall call its procedure once, with what the procedure plots and prints going to a picture of the canvas and with the origin at its bottom left. The window shall show that picture in every redraw without calling the program. | HLD-R14 |
+| K15-R68 | If an error stops a `CANVAS`'s procedure, then the program's output shall go back to where it went before, at the next `EVENTS`. | HLD-R14 |
+| K15-R69 | When the pointer is pressed on a `CANVAS`, `EVENTS` shall call the procedure of `ON CLICK`, and when it moves with a button held or is let go, the procedure of `ON DRAG`, with its place from the canvas's bottom left in `EVENT("x")` and `EVENT("y")`. | HLD-R14 |
+| K15-R70 | While `ON TIME n` is in force, `EVENTS` shall call its procedure every `n` centiseconds, shall take the Wimp's events between two calls, and shall not make up for times that were missed. | HLD-R14 |
+| K15-R71 | When a key comes to a window of the program and no field takes it, `EVENTS` shall call the procedure that `ON KEY` names for its code, and shall give the key to Wimp_ProcessKey if there is none. | HLD-R14 |
+| K15-R72 | `POLL` shall deal with the events that are waiting and return, with the event of the procedure that called it as it was. A `POLL` inside a procedure that a `POLL` called shall do nothing. | HLD-R14 |
+| K15-R73 | When `GRAPHTASK` runs outside a GraphTask window, the runtime shall start `!GraphTask` with the program as its file and end the program; inside one, it shall give the window the title. `FRAME` shall show the bank drawn in, wait for the next fiftieth of a second, and draw in the other. | HLD-R14 |
+| K15-R74 | Every `SYS` call to the Gamepad and Joystick chunks shall be answered through libriscos's typed SWI table, and `ADVAL` 0 to 4 (`OS_Byte` 128) from the game controllers ([M34](../minor/M34-game-controllers.md)). | HLD-R14 |
 
 ## 5. Interfaces provided
 
@@ -144,7 +184,7 @@ The shell writes lines ending in LF on descriptor 3. The engine reads them into 
 | Line | Meaning |
 |---|---|
 | `new`, `sample` | Nothing is done. BASIC's prompt is there from the start. |
-| `open PATH[\|name]` | Run the program at the Linux path `PATH`. Anything after `|` is ignored. |
+| `open PATH[\|name]` | Run the program at the Linux path `PATH`. Anything after `\|` is ignored. |
 | `key CODE` | A key typed, as a Wimp key code. |
 | `held A B C D` | The keys held, as four hexadecimal words of a bitmap indexed by RISC OS internal key number. |
 | `press X Y M`, `dclick X Y M` | A button pressed at page pixel (X, Y). Bit 3 of M (value 8) means ADJUST. Otherwise it is SELECT. |
@@ -216,7 +256,7 @@ The application directory holds `!RunImage` (the shell), `Engine-macos`, `Engine
 
 ### 5.6 SWIs and commands added to the runtime
 
-`bas_swi_bridge()` adds six native modules to the runtime. On the box builds `bas_cfsi_add()` adds three more.
+`bas_swi_bridge()` adds nine native modules to the runtime. On the box builds `bas_cfsi_add()` adds three more.
 
 | Module | SWI chunk | SWIs | Commands | Name and version in the help string |
 |---|---|---|---|---|
@@ -225,6 +265,9 @@ The application directory holds `!RunImage` (the shell), `Engine-macos`, `Engine
 | Declaritive | &C0380, prefix `Declaritive` | 16 | none | `Declaritive 0.11 (11-Nov-26)` |
 | ROSLINFiler | none | none | `*Filer_Run`, `*Filer_OpenDir`, `*Filer_CloseDir`, `*Filer_Boot` | `ROSLINFiler 2.00 (13-Nov-26)` |
 | Synth | &C03C0, prefix `Synth` | 16 | `*PlayABC`, `*PlayMIDI`, `*MusicStop`, `*MusicStatus`, `*MusicEngine`, `*SoundFont`, `*MusicRender` | `Synth 1.00 (14-Nov-26)` |
+| GamePane | &C0280, prefix `GamePane` | 24 | none | `GamePane 1.00 (26-Nov-26)` |
+| Gamepad | &C04C0, prefix `Gamepad` | 6 | none | `Gamepad 1.00 (22-Dec-26)` |
+| Joystick | &43F40, prefix `Joystick` | 3 | none | `Joystick 1.00 (22-Dec-26)` |
 | ROSLINCommands | none | none | `*TaskWindow`, `*WimpTask`, `*IconSprites`, `*WimpTheme`, `*MachineInfo`, `*Printers`, `*PrintTo`, `*RosBas`, `*RosBasRun`, `*Mojo` | `ROSLINCommands 1.00 (16-Nov-26)` |
 | CFSI (boxes only) | &C0140 | `CFSI_Readers`, `CFSI_Devious`, `CFSI_Generate` | none | BOX's |
 | ZLib, CompressPNG (boxes only) | BOX's, CompressPNG at &59E00 | BOX's | none | BOX's |
@@ -239,7 +282,7 @@ The ROSLINCommands module takes each command's syntax and help from libriscos's 
 
 | Function | Effect | Result |
 |---|---|---|
-| `int bas_swi_bridge(void)` | Installs the six modules, the pointer hook, the low area, the redraw hooks and the colour hook | 0, or -1 if any part failed |
+| `int bas_swi_bridge(void)` | Installs the nine modules, the pointer hook, the low area, the redraw hooks and the colour hook | 0, or -1 if any part failed |
 | `int bas_mount_top(const char *name)` | Mounts `/name` as the HostFS disc `name` | 0 or -1 |
 | `int bas_mount_as(const char *name, const char *root)` | Mounts the Linux directory `root` as the HostFS disc `name`, and remembers it | 0 or -1 |
 | `int bas_choices_dir(char *ro, size_t n)` | Gives the user's Choices directory in the runtime's form | 1, or 0 if there is none |
@@ -258,7 +301,7 @@ void bastxt_tokenise(char **output_buffer, char **input_buffer, int *line_number
 
 ### 5.9 The ROSBAS operating-system layer
 
-`apps/rosbas/rb_os_roslin.c` implements the ROSBAS runtime's `rb_os.h` layer: `rb_main()`, `rb_os_swi()`, `rb_os_swi_number()`, `rb_os_memory()`, `rb_os_scratch()`, `rb_os_stack_low()`, `rb_os_code()`, `rb_os_error_exit()`, `rb_os_exit()`, `rb_wrch()`, `rb_newline()`, `rb_poll()`, which does nothing, and the variables `rb_escape_flag` and `rb_poll_word`. `rb_poll_word` stays null, because a compiled program has no system poll word. It is built into `librb.a` with the ROSBAS runtime and the BASIC assembler's encoders. `tools/build-sdk.sh` puts the compiler in the SDK as `usr/bin/rosbas`, the headers in `roslin/rosbas/include` and `librb.a` in `roslin/lib`. It also writes the SDK's link file `roslin/lib/rosbas.rsp`, which links a compiled program statically with `lowmem.o`, `librb.a`, Mojo's modules, libriscos and the graphics libraries that libriscos needs.
+`apps/rosbas/rb_os_roslin.c` implements the ROSBAS runtime's `rb_os.h` layer: `rb_main()`, `rb_os_swi()`, `rb_os_swi_number()`, `rb_os_memory()`, `rb_os_scratch()`, `rb_os_grow()`, `rb_os_stack_low()`, `rb_os_code()`, `rb_os_error_exit()`, `rb_os_exit()`, `rb_wrch()`, `rb_newline()`, `rb_poll()`, which does nothing, and the variables `rb_escape_flag` and `rb_poll_word`. `rb_poll_word` stays null, because a compiled program has no system poll word. It is built into `librb.a` with the ROSBAS runtime and the BASIC assembler's encoders. `tools/build-sdk.sh` puts the compiler in the SDK as `usr/bin/rosbas`, the headers in `roslin/rosbas/include` and `librb.a` in `roslin/lib`. It also writes the SDK's link file `roslin/lib/rosbas.rsp`, which links a compiled program statically with `lowmem.o`, `librb.a`, Mojo's modules, libriscos and the graphics libraries that libriscos needs.
 
 `*RosBas <source> [-o prog] [-L dir]... [--quirk n]... [--quirks all]` and `*RosBasRun` with the same arguments and `--no-run` are libriscos's commands (`libriscos/boxtools.cpp`). Each runs `rosbas compile` to make `OUT.rosbas.c`, then the SDK's `clang` with `-w -std=gnu11 -O2 -fno-PIE -funsigned-char -ffp-contract=off -fno-strict-aliasing -Dmain=ro_main`, then links with `@roslin/lib/rosbas.rsp`. The intermediate C and object files are removed afterwards. Without `-o`, `*RosBas` names the program after a source called `bas.<name>` or `<name>/bas`, and fails for any other source name. Without `-o`, `*RosBasRun` writes a scrap image to `<Wimp$ScrapDir>/RosBasRun`, or beside the source as its name without the type suffix followed by `_jit`, runs it and removes it. An image named by `-o` is run and kept. `--no-run` only compiles.
 
@@ -335,7 +378,7 @@ Each start writes `Go,feb` in the session directory, which the runtime sees as `
 
 ### 7.6 The HostFS discs
 
-`tops[16]` in `swi_bridge.c` records the discs the bridge made: each entry has a disc name of up to 64 bytes and a Linux root of up to 300 bytes. `linux_name()` reads it to turn a runtime name back into a Linux path. A disc mounted beyond the sixteenth is mounted but not recorded.
+`tops[48]` in `swi_bridge.c` records the discs the bridge made: each entry has a disc name of up to 64 bytes and a Linux root of up to 300 bytes. `linux_name()` reads it to turn a runtime name back into a Linux path. A disc mounted beyond the forty-eighth is mounted but not recorded. (Sixteen until rr17, when the Filer's discs were added, K15-R43.)
 
 ### 7.7 The runtime modules
 
@@ -394,8 +437,10 @@ stateDiagram-v2
     Quitting --> Prompt : Escape, then QUIT
     Running --> Rested : prompt reading again
     Rested --> Starting : key typed or program opened
-    InBasic --> Prompt : QUIT typed by user
+    InBasic --> Rested : QUIT typed by user
 ```
+
+BASIC started for the window (`want_basic`, the flag `in_basic`) ends the run when the prompt reads again, as a program does: its `QUIT`, the user's, makes the engine set `rested`, so the prompt's `*` is taken off, the status is `Finished`, and a key starts BASIC again (K15-R52). The `QUIT` the engine types to make way for an opened program comes to the same state, and the program then starts from it.
 
 To start something, `start()` follows these steps:
 
@@ -529,10 +574,11 @@ The shell hands `!GraphTask -cmd BASIC -quit FILE` (or `BASIC64`) to `!BASIC` as
 
 BOX's HostFS refuses every name on a disc rooted at `/`. The engine therefore mounts each top-level Linux directory as a disc of its own.
 
-- `ro_root_path()` takes a Linux path `/X/a/b.c`. It mounts `/X` as the HostFS disc `X`. When X is `host` in any case, the disc is named X followed by `Top`, such as `hostTop`, because the runtime already has a disc called `Host`. The result is `HostFS::X.$.a.b/c`. Each `/` becomes `.`, each `.` becomes `/`, and a trailing four-character `,xxx` suffix is dropped.
-- `linux_name()` reverses this for a name on a disc the bridge mounted. It resolves the name with the runtime's FileSwitch (`fsw_resolve()`), which also handles path variables and the current directory. A name on any other disc or filing system is returned unchanged.
-- `to_disc_name()` handles a name that arrives from another task. libriscos has already turned the Linux path into its canonical RISC OS name, such as `HostFS::Host.$.a.b.c`. `to_disc_name()` turns that into a Linux path with `ro_host_path()`, then into `$.a.b.c` with `ro_riscos_name()`, mounts the disc `a` and gives `HostFS::a.$.b.c`.
-- `bas_choices_dir()` reads `Choices$Write`, which wimpd sets to a Linux path, and gives it in the runtime's form, mounting its top directory.
+- `ro_root_path()` takes a Linux path `/X/a/b.c`. It mounts `/X` as the HostFS disc `X`. When X is `host` in any case, the disc is named X followed by `Top`, such as `hostTop`, because the runtime already has a disc called `Host`. The result is `HostFS::X.$.a.b/c`. Each `/` becomes `.`, each `.` becomes `/`, each space becomes a hard space (&A0), a Latin-1 character in UTF-8 becomes its one byte, and a trailing four-character `,xxx` suffix is dropped (`bas_guest_names()` in `swi_bridge.c`). A RISC OS name cannot hold a space: `BASICVFP -quit HostFS::home.$.Apps.My Things.!Hello.Main` stopped at it ("File 'HostFS::home.$.Apps.My' not found"), and in quotes it gave "String not recognised". The runtime's HostFS (BBCBASICVforMac's `hostfs.c`) spells a host's space as a hard space both ways, as RISC OS's HostFS and LanManFS do, so `/home/Apps/My Things/!Hello/Main` is `HostFS::home.$.Apps.My\xA0Things.!Hello.Main` and the program's `<Hello$Dir>` names files beside it (K15-R42).
+- `linux_name()` reverses this for a name on a disc the bridge mounted, a hard space becoming a space and a Latin-1 byte UTF-8. It resolves the name with the runtime's FileSwitch (`fsw_resolve()`), which also handles path variables and the current directory. A name on any other disc or filing system is returned unchanged. The Filer's, Synth's and ROSLIN's own commands put a Linux name with a space in double quotes before they give it to libriscos's command line.
+- `to_disc_name()` handles a name that arrives from another task. libriscos has already turned the Linux path into its canonical RISC OS name, such as `HostFS::Host.$.a.b.c`. `to_disc_name()` turns that into a Linux path with `ro_host_path()`, then into `$.a.b.c` with `ro_riscos_name()`, mounts the disc `a` and gives `HostFS::a.$.b.c`, its spaces hard spaces.
+- `mount_discs()` in `basengine.c` mounts the Filer's discs (K15-R43): `ro_disc_names()` gives them as `Name=/path` lines, and each, except one rooted at `/` and one called `Host` or `Root`, is mounted by `bas_mount_as()`. It runs when BASIC starts and at each `chain`, and does nothing while the list is as it was. A disc is never taken away: BOX's HostFS has no call for it, so a stick that has gone stays a disc until the engine ends.
+- `bas_choices_dir()` reads `Choices$Write`, which wimpd sets to a Linux path, and gives it in the runtime's form, mounting its top directory, as `ro_root_path()` spells it.
 
 The [OS layer specification](K04-libriscos-os.md) describes libriscos's own naming. The [high-level design](../01-high-level-design.md#112-risc-os-names-on-linux-files) describes RISC OS names on Linux files.
 
@@ -679,6 +725,51 @@ On first use, `rom_mapped()` maps an anonymous region at `BASTXT_ROM_BASE` with 
 4. `*tokeniser` receives MATCH's state.
 
 These follow RISC_OSLib's ARM `bastxt` line by line, with RISC OS's quirks kept.
+
+### 8.16 The editor's lines
+
+`!BASIC`'s window has a menu of the application's own, **Program** (AppConfig's `menu_names`), whose entries reach the engine as `menu 3 0` and `menu 3 1`. The engine starts the editor, `Editor` beside its own binary (found by `_NSGetExecutablePath` or `/proc/self/exe`, so `<BASIC$Dir>` is not needed), by `ro_run_as` as a Linux program: with no file for **New program in the editor**, and with the file it last opened for **Edit this program**, whatever that file's type. With no file opened, or no editor, it says why by `note`.
+
+`!BASIC`'s editor (`apps/basicedit`, docs/BASIC-EDITOR.md) starts its own engine and sends `editor` first. In editor mode the engine takes these lines besides the shell's:
+
+| Line | What it does |
+|---|---|
+| `editor` | Editor mode: the reports below are sent. |
+| `fit 1` | The screen is scaled to fit the surface it is shown in, keeping its aspect. |
+| `args TEXT` | The next program's arguments, each Linux path in the runtime's form, as alone mode gives them (K15-R44). |
+| `chain PATH` or `chain PATH\|AS` | Run PATH, as `open` does, but by `CHAIN` at the prompt, so the program's variables stay at the `>` prompt when it ends. With AS, PATH is the editor's copy of the file AS: the title, `<X$Dir>` and the program's own name are AS's. |
+| `load PATH` | At the next prompt, `LOAD` PATH: the editor's text replaces BASIC's program without running it, so that `LIST` and `RUN` typed at the prompt are of the editor's program. |
+| `debug 1`, `debug 0` | The debugger on or off (K15-R46). Off, a program stopped by it goes on. |
+| `break N N ...` | The lines, by BASIC's numbers, with breakpoints; `break` alone, none. It may be sent while a program runs. |
+| `set NAME VALUE` | Stopped: set the variable NAME, which the program has made, to VALUE, a number, or a string in double quotes no longer than the one it has (K15-R51). |
+| `cond N NAME OP VALUE` | After `break`: line N's breakpoint stops only when NAME compares by OP (`=` `<>` `<` `>` `<=` `>=`) with VALUE, a number, or a string in double quotes for a `$` variable (K15-R50). `cond` alone forgets every condition. |
+| `watch NAME NAME ...` | The variables watched (16 at most; `watch` alone, none). It may be sent while a program runs; a watch kept keeps the value it had (K15-R49). |
+| `step` | Stopped: run to the start of the next line, and stop there. Before a run: stop at its first line. |
+| `go` | Stopped: go on, to the next breakpoint. |
+| `vars NAME NAME ...` | The variables' values (K15-R47). Names are as BASIC writes them: `a%`, `x`, `name$`; an array (`a(`) is said to be one. |
+
+It reports:
+
+| Line | When |
+|---|---|
+| `basic running` | A program has started. |
+| `basic error N LINE\|TEXT` | A program stopped with error N at LINE (0 for none), TEXT being BASIC's message (K15-R45). |
+| `basic prompt` | BASIC is at its `>` prompt, reading a line. |
+| `basic program PATH` | After the prompt has obeyed a line: PATH is BASIC's program, saved, for the editor to compare with its own (a numbered line typed there changes it). |
+| `basic calls NAME@LINE\|NAME@LINE...` | Just before `basic stopped`: the `PROC`s and `FN`s the program is in, the innermost first, each with the line (BASIC's number) it was called from (K15-R48). Empty in the program's main part. Calls deeper than 64 are said as one, `(N calls deeper)@0`. |
+| `basic changed NAME\|OLD\|NEW\|LINE` | Just before `basic calls` and `basic stopped`: the watched variable NAME changed from OLD to NEW at LINE (BASIC's number), as `vars` writes values (K15-R49). |
+| `basic stopped N` | The debugger has stopped the program at the start of line N (BASIC's number). |
+| `basic set NAME`, `basic notset NAME\|WHY` | The answer to `set`: done, or why not (not stopped, not made yet, not a number, a fraction for an integer, a longer string). |
+| `basic vars NAME=VALUE\|NAME=VALUE...` | The answer to `vars`: a string in double quotes, `(not yet)` for a variable not made yet. A `\|` in a string is shown as `.`. |
+| `loaded` and `error WHY` | The answer to `load`. |
+
+The prompt is known by `basic_prompt_reading()` (`vendor/units/clrstk.c`): BASIC's immediate loop sets it around `INLINE`, and the engine reads it each tick. This is a change in the interpreter's translated code and is gated by the seven-suite and Rosetta goldens (K15-R13).
+
+The debugger (K15-R46) uses TRACE's own way into every line. BASIC goes to DOEXCEPTION at a line break when ESCWORD (ARGP-112) is not zero, and TRACE ON makes it so by TRCFLG, its second byte. In the hand units (`vendor/units/basic_stmt.c`) the calls to DOEXCEPTION go through `basicvfp_hand_DOEXCEPTION`, which first calls `basic_line_hook` when it is set and LINE is at the start of a program's line (a CR four bytes back, a length of four or more, and the next line's CR where the length says). While the hook is set, CRLINE keeps TRCFLG &80; TRACE's number (TRCNUM) stays 0, so DOTRACE prints nothing. The hook, in `basengine.c`, reads the line's number from the two bytes at LINE-3, and to stop it says `basic stopped N`, gives up the runtime's lock and waits on a condition until `go`, `step`, `debug 0` or Escape. A program's own `TRACE` still works; `TRACE OFF` puts TRCFLG to 0, and CRLINE sets it again at the next line it carries. `debug 0` clears TRCFLG unless TRCNUM is set. When the hook is not set the hand units call DOEXCEPTION as before, so the change is gated by the seven-suite and Rosetta goldens like the prompt's (K15-R13).
+
+The calls (K15-R48) come from a second hook, `basic_call_hook`, which `basicvfp_hand_FNBODY` (`vendor/units/funct_call.c`) calls first when it is set: every `PROC`, `FN` and `ON ... PROC` comes in there, with AELINE (R11) at the name and the token (&F2 `PROC`, else `FN`) before it. The engine keeps the name, the line the line hook last came to, and SP (R13). Both hooks drop the calls whose SP the stack is back up to, since such a call has returned by `ENDPROC`, `=` or an error's unwinding. Unset, the hook is not called and nothing changes.
+
+`vars` reads BASIC's variable lists (VARPTR, ARGP-&200, a list for each first letter, as `basic_lookup.c` walks them) under the runtime's lock: an entry is a link word, the name after its first letter, a zero, then the value. An integer (4 bytes) and a real (VFP's 8 bytes) start at the next word, as CREALP aligns them; a string's address and length (5 bytes) follow the zero straight away. In a PROC, a LOCAL or a parameter is the one BASIC holds, as BASIC's names are dynamic.
 
 ## 9. Concurrency and resources
 
@@ -844,13 +935,22 @@ The suites are named in `tests/suites.tab` (HLD-R28). Most run in `rosappstest` 
 | `rosapps-basic`, part `basic` | `!BASIC` starts and reaches `Ready` with exactly two text lines in the window and no engine command shown. A dropped program in MODE 27 draws a red rectangle and a green circle, checked by pixel, makes sound that soundd plays, and reports its title and `Running`. Keys end it, the status becomes `Finished`, the screen stays, and a further key brings BASIC back. `SYS "Synth_Note"` plays. | K15-R01 to K15-R07, K15-R09, K15-R10, K15-R23, K15-R24 |
 | `rosapps-basic`, part `basic`, desktop programs | Declaritive's `Hello` and `Tree` examples. `tests/WimpTest,fd1`: a window from a block, a writable icon, a menu, a submenu by MenuWarning, Wimp_DecodeMenu, a user message. `tests/WimpDraw,fd1`: redraw pixels in red, blue and white. A template loaded with Wimp_LoadTemplate. RISC OS's own `!Chars`, unchanged. Message_Quit ends `!BASIC` and leaves no engine. | K15-R08, K15-R15, K15-R18, K15-R21 |
 | `rosapps-basic`, part `basic`, alone mode | `!RunImage -run Alone,fd1` with standard input from `/dev/null` prints its line and exits with status 0. No session directory of a dead engine remains. | K15-R13, K15-R25 |
+| `basiceditor` | `!BASIC`'s editor worked by keys: a program opened without its numbers and saved unchanged; arguments kept and given; an error at its line; a line typed at the prompt in the editor and undone; saved as text; the views; Escape; the debugger's breakpoint, step, variables, going on and Escape while stopped. | K15-R44, K15-R45, K15-R46, K15-R47 |
+| `basprog` | Every BASIC program in the build opened, saved unchanged and edited by the editor's own reader and writer. | |
+| `filestest-basic`, the disc cases | A name on a disc of the Filer's list, whatever its case, is found by a BASIC program. | K15-R43 |
+| `rosapps-basic`, part `basic`, a folder with a space | `!Hello` in `My Things`, run as the filer runs it: its `!Run` runs `Main` by its type in `!BASIC`'s window, and `Main` reads `<Hello$Dir>.Data` and writes `<Hello$Dir>.Out`. `My letter` in `My Things` run by its type: `!Reader`'s `!Run` runs `Main` alone, and `Main` reads the document named in its command line. Both failed before K15-R42. `My note` run by its type: `!Writer`'s `!Run` runs `Main` by its type in `!BASIC`'s window, and `Main` reads the document named last in its command line; before K15-R44 it had none. | K15-R08, K15-R13, K15-R42, K15-R44 |
 | `rosapps-basic`, part `rqbasic` | With `run_quits`, `!BASIC` started for a program ends when its window closes, and started bare it stays. | K15-R01 |
 | `classic-menus-basic` | Every menu item, submenu and dialogue box of `!BASIC`, on a new document and on each sample. | K15-R01, K15-R06 |
 | `ports-games` | A probe reads `INKEY(-n)` for held and released keys and `MOUSE` with SELECT. Each of BOX's BASIC games is double-clicked from the filer, and held keys, clicks and scores are checked. | K15-R11, K15-R12 |
 | `ports-changefsi` | ChangeFSI starts as the filer starts it, as a task with no `!BASIC` window, in an alone engine with CFSI. JPEG and PNG images dropped on it are converted, checked within an error of 24, and saved from its save box. | K15-R13, K15-R19, K15-R22, K15-R34 |
 | `taskwindow` | `BASIC -quit` on a program that reads a line, in a task window. | K15-R13, K15-R14 |
+| `samples-basic` | The BBC BASIC samples, each started from `!Code` as a double-click starts it (`samples/basic`). Meteors, a Wimp task run alone: Z held turns the ship ("Z held: the ship turns"), which it reads with `INKEY(-98)`; without K15-R39 nothing is held and the check fails. Meteors run alone with its standard output kept: its score, redrawn as VDU 5 text, is not there ("the score it draws in its redraws is not on its standard output"). Mines, Reversi and Doodle, Wimp tasks of `SYS` calls; Doodle's save box, opened by F3 as a menu ("F3 opens the save box"); Calc in a task window. | K15-R13, K15-R39, K15-R40, K15-R41 |
+| `rosapps-gpbasic` | Worm and Copper (BOX's) given to `!GamePane`: titled by the program, drawn frame after frame, run by `!BASIC`'s engine below the pane's child, and ended by Q held, read through `GamePane_Input`. | K15-R35, K15-R36, K15-R37, K15-R38 |
 | `cli` | ROSLIN's own commands run from BASIC's `OSCLI`. | K15-R15 |
-| `ports-strongedlang` | StrongED's BASIC mode runs a program by `BASIC -quit`. `*RosBasRun` compiles and runs one, `*RosBas` compiles one to a program, a program draws in GraphTask and on the interpreter's screen, and an error is reported with its line. | K15-R13, K15-R28 to K15-R30 |
+| `gamepads`, part `languages`, and `tests/gamepadlangs.sh` | A program reads a made-up controller by `SYS` and `ADVAL`. | K15-R74 |
+| `ports-strongedlang` | StrongED's BASIC mode runs a program by `BASIC -quit`. `*RosBasRun` compiles and runs one, `*RosBas` compiles one to a program, a program draws in GraphTask and on the interpreter's screen, and an error is reported with its line. A program in the desktop dialect opens its window, a press of its button changes its text and loads a window from a layout, whose event calls its procedure, a form is filled in, a text area holds 600 characters, a menu's item and the icon bar icon call their procedures, a text is saved by the save box and a dropped file loaded, a quit is refused, and it quits. A canvas is drawn, and drawn again after a key, a timer calls its procedure, and a program that asks for a GraphTask window gets one. | K15-R13, K15-R28 to K15-R30, K15-R53, K15-R55, K15-R57 to K15-R60, K15-R62 to K15-R65, K15-R67, K15-R70, K15-R71, K15-R73 |
+| ROSBAS's `tests/wimp/run.py`, on the Mac | The desktop dialect against a stand-in for the Wimp: specs (read by Declaritive's own reader), clicks, closing, quitting, errors, refusals, and plain BASIC's names and phrases. Every file of layouts in ROSLIN compiles, and its events are those that `!Glazier` finds. | K15-R53 to K15-R73 |
+| ROSBAS's `tests/wimp/desktop.py`, on the Mac | Programs in the desktop dialect on ROSLIN's own Declaritive and `wimpd`, in a desktop in memory: every control worked with the pointer, the keys and `decl_press`, a text of 3000 characters, a close and a quit refused and agreed to, a menu opened, and a text saved by dragging the save box's icon back to the program's window, a canvas drawn, clicked and dragged on, a timer, and keys; and a program with `GRAPHTASK` in `!GraphTask`'s own engine. | K15-R55, K15-R58 to K15-R60, K15-R62 to K15-R65, K15-R67, K15-R69 to K15-R71, K15-R73 |
 | `ports-manuals` | F1 in StrongED's BASIC mode opens a keyword's page. | |
 | `rosapps-edittools`, Edit's BASIC mode | `bastxt` detokenises and tokenises six programs, with and without line numbers, and an edited text. The bytes are compared with RISC OS 5.30's output from the farm (`tests/editbasic/`, `tests/rosappstest_editbasic.inc`). | K15-R31, K15-R32 |
 | `wimpcmp-basic` | wimpd's Wimp compared with RISC OS 5.30's, driven by a BASIC player through the register layer. | K15-R15, K15-R16 |
@@ -861,7 +961,8 @@ The build of each target checks K15-R33. No suite forces a fault in the engine, 
 
 - The screen is scaled by nearest neighbour into the page, and every change reports the whole page as damaged.
 - The screen is printed only as a bitmap sprite, never as vectors.
-- On every target the library has no JIT for BASIC's assembled code, and its PNG writer is a stub, so `bbc_app_dump_png()` fails. The shell saves the screen instead.
+- `CALL` and `USR` run code that BASIC's assembler made for the machine's own processor, x86-64 or AArch64. ARM code does not run.
+- On every target the library's PNG writer is a stub, so `bbc_app_dump_png()` fails. The shell saves the screen instead.
 - On the Mac, Wimp_SlotSize does not resize the slot, the CFSI module is absent, and ChangeFSI does not run.
 - Wimp_ReadSysInfo is refused, so a program that asks whether the desktop is running gets an error.
 - Wimp_ReadPixTrans gives an identity colour table and scale factors from eigen factors only.
@@ -873,7 +974,8 @@ The build of each target checks K15-R33. No suite forces a fault in the engine, 
 - If the engine is killed by a signal, files that a program wrote in the session's `$` stay in `/tmp`.
 - Escape typed while a start line is being obeyed is dropped.
 - In alone mode the engine reads the keyboard only when `ROSLIN_TASKWINDOW` is set and, for a terminal, when the engine is in the foreground. Otherwise `INPUT` waits for ever.
-- `*BASIC -quit FILE` passes only FILE to the program, because `Alias$BASIC` uses only its second parameter.
+- `*BASIC -quit FILE` passes only FILE to the program, because `Alias$BASIC` uses only its second parameter. (A program run by its type in `!BASIC`'s window has its arguments since rr17, K15-R44.)
+- `!BASIC`'s FileSwitch keeps a disc that has gone (a stick taken out) until the engine ends, and a disc's name in it has no spaces (K15-R43).
 - A ROSBAS program refuses `CALL` and `USR`, and takes its keys from standard input rather than from the Wimp.
 - `bastxt` needs the ROM's address range to be free. When it is not, Edit's BASIC mode is not available.
 

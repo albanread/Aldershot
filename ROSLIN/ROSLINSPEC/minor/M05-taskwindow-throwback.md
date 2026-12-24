@@ -9,7 +9,7 @@ This document specifies how ROSLIN runs a [task window](../glossary.md#t) and ho
 The component covers these sources:
 
 - `apps/taskwindow/taskwindow.cpp`, the program behind `*TaskWindow`.
-- `apps/taskwindow/twterm.h`, the terminal model of the program's own window, which the line editor's tests also use.
+- `tests/twterm.h`, the terminal model of the program's own window until rr21, which the line editor's tests still use.
 - `apps/taskwindow/taskwindow.mk`, its make rules. The same file also holds the rules that build `!Python3` and `!Tcl`, the two languages that run in task windows.
 - `libriscos/riscos_taskwindow.h` and `libriscos/taskwindow.cpp`, the C calls that build and decode the TaskWindow messages.
 - `apps/throwback/throwback.cpp` and `apps/throwback/throwback.mk`, the program that wraps a compiler and broadcasts its errors.
@@ -70,10 +70,10 @@ The program takes two forms of command line:
 `main()` calls `shell()` when the first argument is `--shell`. Otherwise it ignores SIGPIPE and calls `task_window()`. The steps of `task_window()` are these.
 
 1. If there are exactly two arguments and both are eight hexadecimal digits, the line is the old form. The program sets the parent and txt from them, and then looks for a waiting copy (see [section 3.3](#33-an-editor-claims-the-task-window)).
-2. Otherwise it joins the arguments into one string, putting an argument that is empty or holds a space in double quotes. It parses the string with `os_read_args()` and the template `,wimpslot,name,display/S,quit/S,ctrl/S,task/K/E,txt/K/E,nice`. It keeps the command, the name, `-quit`, and the numbers given by `-task` and `-txt`.
+2. Otherwise it joins the arguments into one string, putting an argument that is empty or holds a space or a double quote in double quotes, with each double quote in it written `""`. It parses the string with `os_read_args()` and the template `,wimpslot,name,display/S,quit/S,ctrl/S,task/K/E,txt/K/E,nice`. It keeps the command, the name, `-quit`, and the numbers given by `-task` and `-txt`.
 3. It calls `wimp_initialise()` with the name, which is `TaskWindow` by default.
 4. If no parent was named, it calls `find_parent()`.
-5. If it has a parent, it sends Ego with the txt handle. If not, it opens its own window.
+5. If it has a parent, it sends Ego with the txt handle. If not, it gives its command to a session of !TaskWin's and ends (see [section 3.10](#310-no-editor-a-session-of-taskwins)).
 6. It finds its own path from `/proc/self/exe`, or else from `realpath(argv[0])`, and starts the pty child (see [section 3.5](#35-the-pty-child)).
 7. It runs its event loop until the child ends or it is told to end.
 
@@ -83,15 +83,13 @@ stateDiagram-v2
     Initialised --> FindingParent : no -task
     Initialised --> WithParent : -task given
     FindingParent --> WithParent : TaskWindow$Parent_ set
-    FindingParent --> OwnWindow : NewTask bounced, or 20 s
+    FindingParent --> ToSession : NewTask bounced, or 20 s
+    ToSession --> [*] : !TaskWin -session started
     WithParent --> Running : Ego sent, child started
-    OwnWindow --> Running : child started
     Running --> Suspended : Suspend
     Suspended --> Running : Resume
-    Running --> Finished : child ended, own window, no -quit
-    Running --> [*] : child ended, with parent or -quit
-    Finished --> [*] : close icon or Message_Quit
-    Running --> [*] : Morite, close icon, Message_Quit
+    Running --> [*] : child ended (Morio)
+    Running --> [*] : Morite, Message_Quit
 ```
 
 ### 3.2 Finding a parent
@@ -104,7 +102,7 @@ When no parent is named, `find_parent()` asks the desktop for one, as the RISC O
 4. It polls up to 400 times with `wimp_poll_idle()` and a 50 ms timeout, which is 20 s at most. It stops when the broadcast comes back unclaimed as reason 19 (`WR_MESSAGE_ACK`) with its own reference. It also stops if `wimp_poll_idle()` returns an error. It exits at once, with status 0, on Message_Quit (action 0). After each event it reads `TaskWindow$Parent_<handle>`. When that starts with a hexadecimal number, it takes it as the parent handle, takes a second hexadecimal number as the txt handle (0 if there is none), and stops.
 5. It clears `TaskWindow$Parent_<handle>`, and clears `TaskWindow$Waiting` if that still starts with its own handle.
 
-If no parent was found, the program opens its own window.
+If no parent was found, the program gives its command to !TaskWin (see [section 3.10](#310-no-editor-a-session-of-taskwins)).
 
 ### 3.3 An editor claims the task window
 
@@ -149,7 +147,7 @@ The child sees `-task`, skips `find_parent()`, and sends Ego at once. The parent
 |---|---|
 | `ROSLIN_TASKWINDOW` | `1` |
 | `ROSLIN_START_TOKEN` | Removed, so that no program run here can present itself as the task wimpd started (see [start token](../glossary.md#s)) |
-| `TERM` | `vt100` with an own window, `dumb` with an editor as parent |
+| `TERM` | `dumb`: an editor is the parent |
 | `PYTHON_BASIC_REPL` | `1`, only if it is not already set |
 | `COLUMNS`, `LINES` | The terminal's columns and rows |
 
@@ -164,24 +162,19 @@ The loop polls with `wimp_poll_idle()`. The timeout is 250 ms, or 20 ms while ty
 | Event | Action |
 |---|---|
 | Null | Writes waiting typed bytes. Checks with `waitpid(WNOHANG)` whether the child has ended (see [section 3.8](#38-the-end-of-the-child)). |
-| Poll word | Clears the word. Passes the waiting output on: to the terminal model and the window, or to the parent as Output. Then calls `ended()` if the child has ended. |
-| Redraw | Draws the window with `paint()`. |
-| Open | Opens the window, and for its own window calls `fit_terminal()`. |
-| Close | For its own window, calls `finish()`. |
-| Mouse click | For its own window, takes the caret back. |
-| Key | For its own window, passes a function key back to the desktop with `wimp_process_key()` and sends any other key to the child. |
+| Poll word | Clears the word. Passes the waiting output on to the parent as Output. Then calls `ended()` if the child has ended. |
 | Message | Message_Quit calls `finish()`. The TaskWindow messages are obeyed as the table below says. |
 
-The function keys passed back are F1 to F9 (&181 to &189) and F10 to F12 (&1CA to &1CC), each also with Shift (add &10), Ctrl (add &20) or both (add &30).
+The program has no window of its own (since rr21), so it has no redraw, open, close, click or key events.
 
 The program obeys the TaskWindow messages under these rules.
 
 | Message | Accepted from | Effect |
 |---|---|---|
-| Input | The parent only, and only when there is no own window | The bytes are sent to the child |
-| Morite | The parent, or any task when the window is its own | `finish()` |
-| Suspend | The parent, or any task when the window is its own | SIGSTOP to the child's process group and to the child |
-| Resume | The parent, or any task when the window is its own | SIGCONT to the child's process group and to the child |
+| Input | The parent only | The bytes are sent to the child |
+| Morite | The parent only | `finish()` |
+| Suspend | The parent only | SIGSTOP to the child's process group and to the child |
+| Resume | The parent only | SIGCONT to the child's process group and to the child |
 | NewTask and others | Ignored | None |
 
 ### 3.7 Typed bytes
@@ -195,9 +188,9 @@ The program obeys the TaskWindow messages under these rules.
 5. Byte 27, while the terminal has signals on (`ISIG`), is sent as its interrupt character (`VINTR`). Escape therefore interrupts a program, as it does on RISC OS.
 6. Every other byte is sent unchanged.
 
-The **edit keys** are a private terminal mode that a program turns on with `ESC [ ? 7530 h` and off with `ESC [ ? 7530 l`. ROSLIN's line editor turns it on. The mode counts only in the program's own window.
+The **edit keys** are a private terminal mode that a program turns on with `ESC [ ? 7530 h` and off with `ESC [ ? 7530 l`. ROSLIN's line editor turns it on. The mode counted only in the program's own window, which rr21 removed; `tests/twterm.h` keeps it for the line editor's tests.
 
-`term_key()` in `twterm.h` takes `key = code & 0x1CF` and the modifier `mod = (code >> 4) & 3`, where 1 is Shift and 2 is Ctrl.
+`term_key()` in `tests/twterm.h` takes `key = code & 0x1CF` and the modifier `mod = (code >> 4) & 3`, where 1 is Shift and 2 is Ctrl.
 
 | Key | Without edit keys | With edit keys |
 |---|---|---|
@@ -220,11 +213,9 @@ At the next poll word the remaining output is passed on first. Then `ended()` ru
 
 1. It waits for the child if it has not been reaped.
 2. It stops watching the pty and closes it.
-3. With a parent, it sends Morio, calls `wimp_sync()` and `wimp_close_down()`, and exits.
-4. With its own window and `-quit`, it closes down and exits.
-5. With its own window and no `-quit`, it adds ` (finished)` to the title and leaves the window open.
+3. It sends Morio to the parent, calls `wimp_sync()` and `wimp_close_down()`, and exits.
 
-`finish()` ends the task window at any time. It is run by Morite, by the close icon and by Message_Quit.
+`finish()` ends the task window at any time. It is run by Morite and by Message_Quit.
 
 1. It sends SIGHUP to the child's process group and to the child.
 2. It waits up to 20 times 25 ms (0.5 s) for the child to end.
@@ -258,25 +249,25 @@ At the next poll word the remaining output is passed on first. Then `ended()` ru
 
 `*Quit` is a command-table entry with the `OS_CMD_PROMPT` flag, which marks a command that a task window's prompt answers itself. At the prompt, `*Quit` is caught by the rule in step 7 and ends the command line, so the pty child ends as [section 3.8](#38-the-end-of-the-child) describes. In the program's own window without `-quit`, the window then stays open, so that its text can be read. Run anywhere else, the entry's handler `cmd_quit()` fails with the error `*Quit ends a task window's command line: there is none here`.
 
-### 3.10 The program's own window
+### 3.10 No editor: a session of !TaskWin's
 
-`open_own_window()` makes a window for the terminal when no editor is the parent.
+Until rr21 a task window that no editor claimed showed its text in a window of its own. That window is gone (stage 6 of the Task window's design, `docs/TASKWINDOW.md` section 3.5). `to_session()` now gives the command to the Task window, !TaskWin.
 
-1. It finds the font `Corpus.Medium` at 12 point (12 × 16 sixteenths). A character's width is the width of ten letters `M`, divided by 10 and rounded up. If the font is not found, the desktop font is used and the width is that of one `M`.
-2. A line is 36 [OS units](../glossary.md#o) high. The window is 80 by 25 cells, plus a margin of 8 OS units on each side, centred on the screen.
-3. It creates and opens the window with the properties in [section 6](#6-configuration-and-files), and sets an invisible caret in it.
-4. It sets the terminal's bell to `sound_beep()` from [sound](../key/K16-sound.md).
-5. It reads `TaskWindow$Dump` once and writes the text there.
+1. If `TaskWin$Dir` is not set, it writes `taskwindow: the Task window (!TaskWin) has not been seen` to standard error, closes down and exits with status 1.
+2. Otherwise it obeys `Run <TaskWin$Dir>.!Run [-quit] [-name NAME] [-command COMMAND]` through `os_cli()`. `-quit` is there when it was given, `-name` when a name other than `TaskWindow` was given, and `-command` when there is a command. The name and the command are each one quoted word, a double quote in them written `""`.
+3. It closes down and exits, with status 1 if the command failed and 0 otherwise.
 
-`show_changes()` runs whenever the text changes. It sets the work area's extent. The height is the larger of the rows and the lines held, times the line height, plus 16 OS units. The width is the columns times the character width, plus 16 OS units, and at least the screen's width, so that the window can be made wider than the terminal. It then scrolls so that the cursor's line is just inside the bottom of the window, forces a redraw and writes the dump file.
+!TaskWin's `!Run` starts its shell with `-session` and these words. The shell (`apps/rosapp/rosapp.cpp`) reads `-quit`, `-name` and `-command` before any other word. When it finds any of them:
 
-`paint()` draws only the lines in or next to the visible part, in black, with the font chosen. While the child runs it draws the cursor as a bar one character wide, 4 OS units high, under the place where the next character goes.
+- its task has the name `-name` gave, so the Task Manager shows the name the old window's task had;
+- it ends when its last window closes (`for_task`), so each such command has a copy of !TaskWin of its own;
+- it tells its engine `sessionname NAME` and `sessionquit`, then `session COMMAND`.
 
-`fit_terminal()` runs when the window is opened at a size. It computes the columns as `(width − 16) / cw`, clamped to 20 to 400, and the rows as `(height − 16) / lh`, clamped to 2 to 200. If either changed, it resizes the terminal model, tells the pty with `ioctl(TIOCSWINSZ)`, and calls `show_changes()`. The kernel then sends SIGWINCH to the pty's foreground process group. Text already printed keeps its old wrapping.
+The engine titles the window `NAME: <the current folder>`. A block done, it writes `ESC _ROSLIN;sync ESC \` on the shell's input; the shell reads up to it and says what came before, keys typed while the block ran and left unread, as `ahead;text=KEYS` (M05-R47). With `sessionquit` it says `closewin` when the first block ends. What the session runs has `ROSLIN_TASKWINDOW=1` and, unless it is set already, `PYTHON_BASIC_REPL=1`. `TaskWindow$Dump` names the session's dump file, as it named the own window's text.
 
 ### 3.11 The terminal model
 
-`struct Term` in `twterm.h` holds the text of the program's own window. It keeps at most 2000 lines. The screen is the last `rows` of them. The cursor's row is an index into the lines, not a row of the screen. Its escape parser has three states: normal, after ESC, and inside `ESC [`.
+`struct Term` in `tests/twterm.h` held the text of the program's own window until rr21. It is kept for `lineedittest` and `outkindtest`, as the plainest terminal of lines. It keeps at most 2000 lines. The screen is the last `rows` of them. The cursor's row is an index into the lines, not a row of the screen. Its escape parser has five states: normal, after ESC, inside `ESC [`, inside a string sequence (`ESC _`, `ESC ]`, `ESC P`, `ESC ^`), and after an ESC inside one. A string sequence is dropped whole at `ESC \` or the bell, so the session's markers (`libriscos/outkind.h`) and GamePane calls are never shown as text.
 
 | Input | Effect |
 |---|---|
@@ -359,12 +350,12 @@ Every message goes to destination 0, the broadcast, as an unrecorded message. A 
 | M05-R08 | A task window shall send Morio to its parent when its child ends or when it is told to end. | HLD-R01 |
 | M05-R09 | Morite shall end the child with SIGHUP and, if it is still alive after 0.5 s, with SIGKILL. | HLD-R04 |
 | M05-R10 | Suspend and Resume shall send SIGSTOP and SIGCONT to the child's process group and to the child. | HLD-R01 |
-| M05-R11 | A task window that no editor claims shall show its child's text in a terminal window of its own. | HLD-R08 |
-| M05-R12 | The own window shall set the pseudo-terminal's size to the columns and rows it shows whenever that number changes. | HLD-R01 |
-| M05-R13 | The own window shall pass the function keys F1 to F12, with or without Shift and Ctrl, back to the desktop. | HLD-R01 |
+| M05-R11 | A task window that no editor claims shall give its command to a session of !TaskWin's (`Run <TaskWin$Dir>.!Run` with `-quit`, `-name` and `-command` as given) and end. (Until rr21 it showed the text in a window of its own.) | HLD-R08, TW-R4 |
+| M05-R12 | Withdrawn in rr21 with the own window: the session's terminal is the window's size (docs/TERMINAL.md). | HLD-R01 |
+| M05-R13 | Withdrawn in rr21 with the own window: the function keys are the session's (docs/TASKWINDOW.md 3.3). | HLD-R01 |
 | M05-R14 | Escape typed into a task window shall be sent as the terminal's interrupt character while the terminal has signals on. | HLD-R01 |
 | M05-R15 | Typed bytes that the pseudo-terminal does not take at once shall be kept and written when it has room, until the child ends. | HLD-R06 |
-| M05-R16 | The own window shall stay open with " (finished)" added to its title when the child ends, unless `-quit` was given. | HLD-R01 |
+| M05-R16 | Withdrawn in rr21 with the own window: without `-quit` the session stays at its prompt when the command ends (M05-R44). | HLD-R01 |
 | M05-R17 | The pty child's environment shall hold `ROSLIN_TASKWINDOW=1` and shall not hold `ROSLIN_START_TOKEN`. | HLD-R01 |
 | M05-R18 | The `--shell` prompt shall obey a line through `os_cli()` and, when the first word is not a command, alias or file, shall run that word as a Linux program found on `PATH`. | HLD-R01 |
 | M05-R19 | A program run from the `--shell` prompt shall leave its exit status, or 128 plus its signal number, in `Sys$ReturnCode`. | HLD-R01 |
@@ -378,6 +369,24 @@ Every message goes to destination 0, the broadcast, as an unrecorded message. A 
 | M05-R27 | The `throwback` program shall exit with its command's exit status, or 128 plus the signal number. | HLD-R01 |
 | M05-R28 | The `throwback` program shall send its messages as unrecorded broadcasts. | HLD-R06 |
 | M05-R29 | The `throwback` program shall send no message when its command's output reports no place. | HLD-R01 |
+| M05-R30 | A program that writes VDU codes to standard output shall write `ESC _ ROSLIN;output=vdu ESC \` once, before the first of them, with its terminal's output processing off, when and only when `ROSLIN_OUTPUT_KINDS` is set and not empty (`outkind_vdu()`, `libriscos/outkind.h`; docs/TASKWINDOW.md 4.2). | TW-R5 |
+| M05-R31 | `*VDUOutput On` and `Off` shall write `ESC _ ROSLIN;vduoutput=on ESC \` (or `off`) when `ROSLIN_OUTPUT_KINDS` is set, and fail with an error that says there is no session otherwise. | TW-R5 |
+| M05-R32 | Withdrawn in rr21 with the own window; the terminal of lines that `lineedittest` and `outkindtest` use (`tests/twterm.h`) still drops every string sequence whole. | TW-R1 |
+| M05-R33 | `taskwindow --shell --session` shall write `ESC _ ROSLIN;ready;dir=NAME ESC \` before it reads each line, `ESC _ ROSLIN;run ESC \` before it obeys it, and `ESC _ ROSLIN;done;ok=O;rc=N ESC \` after, O being 0 when the line failed and N `Sys$ReturnCode`; it shall read the line with its terminal's echo off and give the echo back to a program that it runs. | TW-R1 |
+| M05-R34 | `*TaskWindow` with no command, when no editor claims it and `TaskWin$Dir` is set, shall run `<TaskWin$Dir>.!Run` and end; when `TaskWin$Dir` is not set it shall say that !TaskWin has not been seen and end with status 1. | TW-R4 |
+| M05-R35 | !TaskWin shall write each line given as a block's first line, linked (OSC 8) to `roslin-block:N`, and show at its right the time it took, from one second, and whether it failed. | TW-R1 |
+| M05-R36 | !TaskWin shall keep the lines given in `Choices.TaskWindow.History`, mode 600 in a folder of mode 700, at most 1,000, leaving out a line that starts with a space and a line the same as the one before. | TW-R9 |
+| M05-R37 | While a block runs, !TaskWin shall send Escape to its program as Ctrl-C, or as Escape while the program has its own screen, and shall tell the shell the document is modified, so that closing the window asks first. | TW-R6 |
+| M05-R38 | !TaskWin shall hold at most 20,000 lines of the session's text. | TW-R8 |
+| M05-R39 | The programs the session's shell runs shall have `ROSLIN_TARGET` set to `graphtask`, so that a program linked with libriscos writes its VDU stream whole after the mark `output=vdu`; the shell's own output shall stay text (`ROSLIN_OUTKIND_SHELL`). | TW-R5 |
+| M05-R40 | !TaskWin shall show a block's VDU codes as text until the first code that is the screen's alone (MODE, CLS, CLG, GCOL, PLOT, VDU 19, 5, 23, 24, 28, 29, 30, 31) or a GamePane call, and from there shall draw the block's codes from its first with !GraphTask's drivers into rows kept in the block, at the screen's own shape; the last picture shall stay when the program ends. | TW-R5 |
+| M05-R41 | While a program that writes VDU codes runs, !TaskWin shall send it a key's RISC OS code, a function or cursor key's less &100; Shift-F11 shall make the last screen fill the window and put the text back. | TW-R5 |
+| M05-R42 | In a session, `*BASIC`, `*BASIC64` and a BASIC program (&FFB, &FD1) run by its name shall be run by !BASIC's own engine with its screen in the block, once `BASIC$Dir` is set; the shell shall wait for `basicdone ok=O rc=N` and put N in `Sys$ReturnCode`. | TW-R5 |
+| M05-R43 | At !TaskWin's prompt the session shall ask the shell, by the line `ESC _ROSLIN;ask;id=N;at=C;line=TEXT ESC \`, and the shell shall answer with the mark `answer;id=N;from=F;help=H;items=I` and run nothing: commands and aliases for the first word, variables after `<`, files otherwise, ordered by `apps/ideshell/complete.hpp`. Tab shall put the chosen item in; the foot shall show the command's syntax. | TW-R2, TW-R3 |
+| M05-R44 | !TaskWin started with `-session` and any of `-quit`, `-name NAME` and `-command COMMAND` before other words shall be a task named NAME that ends with its last window; its session's first block shall be COMMAND, its title NAME and, with `-quit`, its window shall close when that block ends. | HLD-R08, TW-R4 |
+| M05-R45 | What a session runs shall have `ROSLIN_TASKWINDOW=1`, and `PYTHON_BASIC_REPL=1` unless that is set. | HLD-R01 |
+| M05-R46 | Completion's answer shall give the names that start with the word first, then those with a word inside that does, and the others only when there are none of those; a command or alias shall carry its own line of help, which the foot shall show while it is the one chosen; a folder shall be put in with its `.`; Tab shall open the list though no letter of the word is typed; a first word that nothing fits shall have a line of help that says so. | TW-R2 |
+| M05-R47 | Keys typed while a block runs and left unread by it shall not be lost or obeyed out of place: the session shall write `ESC _ROSLIN;sync ESC \` on the shell's input when the block is done and keep later keys (and those typed while it starts) for its prompt; the shell shall hand back what came before the sync, or before a question on the same line, as `ahead;text=KEYS`, whose whole lines the session gives next and whose rest begins its line. | TW-R1 |
 
 ## 5. Interfaces
 
@@ -388,6 +397,8 @@ Every message goes to destination 0, the broadcast, as an unrecorded message. A 
 | `*TaskWindow [<command>] [-name <task name>] [-quit] [-wimpslot <n>K] [-ctrl] [-display] [-task &h] [-txt &h] [-nice n]` | Opens a task window. Only the command, `-name`, `-quit`, `-task` and `-txt` have an effect. The other options are read and ignored. |
 | `taskwindow <task> <txt>` | The old form that Edit and StrongED start |
 | `taskwindow --shell [<command>...]` | The command line that runs on the pty. With arguments it obeys them as one line and exits. With none it gives a `*` prompt until end of file, `quit` or `exit`. The Makefile also runs it without a desktop to make the manuals, as `taskwindow --shell 'Commands -table'`. |
+| `taskwindow --shell --session` | The command line of !TaskWin's session: no line editor and no prompt; the marks `ready`, `run` and `done` around each line (M05-R33; docs/TASKWINDOW.md 3.3) |
+| `!TaskWin -session [<command>]` | The Task window's session (`apps/taskwin`), the command its first block. Ctrl-F12, the Task Manager's New task window and `*TaskWindow` with no command open it once its `!Boot` has set `TaskWin$Dir` (M05-R34) |
 | `*Quit` | Ends a task window's command line. The window stays. |
 | `throwback COMMAND [ARGS...]` | Installed in the SDK as `usr/bin/throwback` |
 | `cc -throwback`, `clang -throwback` | Run the compile under the SDK's `throwback` |
@@ -502,7 +513,10 @@ The ROSAPPS shell passes throwback to its engine as text lines: `throwback start
 | Item | Meaning |
 |---|---|
 | `TaskWindow$RunImage` | The path of the task window program. If it is unset, `taskwindow` is found on `PATH`. |
-| `TaskWindow$Dump` | Read once, when the own window opens. It names a file that receives the whole terminal text whenever it changes. The text is written to `<file>.new` and then renamed. It exists for tests. |
+| `TaskWindow$Dump` | For tests: it names a file that receives a session's whole text. !TaskWin's shell gives it to the engine as `TASKWIN_DUMP`; the engine writes it after each block and, while one runs, ten times a second at most: `--- blocks` and a line for each: its number, `ok`, `failed` or `running`, `rc=N`, `vdu=0` or `1`, and its line; `--- prompt` while a line is typed; then `--- text` and the text, which so grows at the file's end. |
+| `TaskWin$Dir` | Set by !TaskWin's `!Boot`. Ctrl-F12 and `*TaskWindow` with no command open !TaskWin when it is set |
+| `Choices.TaskWindow.History` | !TaskWin's lines given (M05-R36) |
+| `ROSLIN_OUTKIND_SHELL` | Set by the session's shell to its process number: its own output is text, its programs' VDU codes are passed whole (M05-R39) |
 | `TaskWindow$Waiting` | Internal. The waiting copy's task handle in eight hexadecimal digits and its process number. |
 | `TaskWindow$Parent_<HEX8>` | Internal. The parent and txt handles in hexadecimal, given by the old-form copy. |
 | `DDEUtils$ThrowbackTask` | The registered throwback editor's task handle in hexadecimal |
@@ -510,20 +524,7 @@ The ROSAPPS shell passes throwback to its engine as text lines: `throwback start
 | `PATH` | Used by the shell to find Linux programs. The default is `/bin:/usr/bin`. An empty entry means the current directory. |
 | The child's environment | See [section 3.5](#35-the-pty-child) |
 
-The own window has these properties.
-
-| Property | Value |
-|---|---|
-| Window flags | `0xBF000002`: moveable, with back, close, title, toggle size, vertical scroll and adjust size icons, and bit 31 set for the new format |
-| Colours | 7, 2, 7, 0, 3, 1, 12, 0 |
-| Title flags | `0x13D`, indirected |
-| Work area button type | 10 |
-| Minimum size | 200 × 120 OS units |
-| Title | The task's name, or `Task window` when the name is `TaskWindow` |
-| Position | Centred: x0 = max(0, (screen width − w) / 2), y1 = max(h + 100, (screen height + h) / 2), width at most screen width − 100 |
-| Caret | Height flag bit 25 set, so it is invisible. The window draws its own cursor. |
-
-`out/<target>/taskwindow` is staged as `RL/apps/taskwindow` in box images by `tests/run-box.sh`. `out/<target>/throwback` is copied into the SDK as `usr/bin/throwback` by `tools/build-sdk.sh`. `twterm.h` is a dependency of both `taskwindow` and `lineedittest`.
+`out/<target>/taskwindow` is staged as `RL/apps/taskwindow` in box images by `tests/run-box.sh`. `out/<target>/throwback` is copied into the SDK as `usr/bin/throwback` by `tools/build-sdk.sh`. `tests/twterm.h` is a dependency of `lineedittest` and `outkindtest`.
 
 ## 7. Errors and limits
 
@@ -533,8 +534,8 @@ The own window has these properties.
 |---|---|---|
 | `taskwindow` | `os_read_args()` fails | Prints `taskwindow: <error>` and exits with status 1 |
 | `taskwindow` | `wimp_initialise()` fails | Prints `taskwindow: <error>` and exits with status 1 |
-| `taskwindow` | The own window cannot be made | Prints `taskwindow: cannot open its window: <error>` and exits with status 1 |
-| `taskwindow` | `forkpty()` fails | Shows `taskwindow: cannot make a pseudo-terminal` in the own window, or sends it as Output followed by Morio to the parent and exits with status 1 |
+| `taskwindow` | No editor claims the task and `TaskWin$Dir` is not set | Prints `taskwindow: the Task window (!TaskWin) has not been seen` and exits with status 1 |
+| `taskwindow` | `forkpty()` fails | Sends `taskwindow: cannot make a pseudo-terminal` as Output followed by Morio to the parent and exits with status 1 |
 | Pty child | `execv()` fails | Prints `taskwindow: cannot run its command line (<reason>)` and exits with status 127 |
 | `--shell` | A line is no command and not on `PATH` | Prints the command line's error, such as `File 'X' not found` |
 | `--shell` | `fork()` fails | `Cannot start <name>` |
@@ -601,23 +602,22 @@ The suites below are defined in `tests/suites.tab` and run by `tests/gate.sh`, a
 
 | Suite | Code | What it checks |
 |---|---|---|
-| `taskwindow` | `tests/rosappstest_tw.inc`, part `taskwindow` | The own window shows a command's output and stays after it. A `*` prompt with no command. Typed text reaches the child, and Backspace erases. An unknown command reports `not found`. The line editor's keys, history, a wrapped line, Escape, type-ahead and a narrower window. `*Quit` keeps the window. The close icon and Message_Quit end it. Large cursor movements stay in bounds. `Sys$ReturnCode` and `Sys$RCLimit`. The test as parent: Ego, Output, Input, Morite and Morio, and no own window. 200000 bytes of Input to a child that is not reading are all delivered. BASIC with `-quit` and `INPUT`. |
+| `taskwindow` | `tests/rosappstest_tw.inc`, part `taskwindow` | Completion's answers (M05-R46). With no editor, a command becomes a session's first block, drawn, and stays; `-quit` closes it. A `*` prompt with no command. Typed text reaches the child. An unknown command reports `not found`. `*Quit` keeps the window. The close icon and Message_Quit end it. `Sys$ReturnCode` and `Sys$RCLimit`. The test as parent: Ego, Output, Input, Morite and Morio, and no own window. 200000 bytes of Input to a child that is not reading are all delivered. BASIC's `INPUT` with the test as parent. |
 | `taskwindow-edit` | Parts `edittw` and `strongedtw` | RISC OS's Edit and StrongED claim NewTask. The prompt is drawn in the editor, and typed text reaches the child. Edit's Suspend, Resume and Kill. `*Quit`. A second task window is claimed again. |
-| `lineedittest` | `tests/lineedittest.cpp` | The line editor against `twterm.h`'s `Term`. The output of `term_key()` for each key. `lineedit_read()` on a real pty. |
+| `lineedittest` | `tests/lineedittest.cpp` | The line editor against `tests/twterm.h`'s `Term`. The output of `term_key()` for each key. `lineedit_read()` on a real pty. |
 | `ports-python` and `ports-tcl` | `tests/rosappstest.cpp`, parts `python` and `tcl` | Python 3 and Tcl in task windows: a command's answer, an interactive line, and each application's `!Run` |
 | `cli-tools` | `tests/rosappstest_tools.inc` | `throwback` passes output through, throws an error back at the right line, names the compiled file in ProcessingFile, and handles a final line without a newline. `*CC` on a broken file sends ErrorsIn and the error's line to a registered task. |
 | `ports-stronged` | `tests/rosappstest.cpp`, `stronged_throwback()` | StrongED registers. A session opens StrongED's throwback window, and a click opens the file at the line. |
 | `ports-strongedlang` | `tests/rosappstest_strongedlang.inc` | Compile errors from F10 and from `cc -throwback` appear in StrongED's throwback window under the RISC OS file name |
 | `rosapps-code` | `tests/rosappstest_code.inc` | `cc -throwback` and compiles under `make` reach `!Code` |
-| `taskmgrtest` | `tests/taskmgrtest.cpp` | Ctrl-F12 and the menu entry start a task window |
+| `taskmgrtest` | `tests/taskmgrtest.cpp` | Ctrl-F12 and the menu entry start !TaskWin, its window and a `*` prompt |
+| `rosapps-taskwin` | `tests/rosappstest_taskwin.inc` | !TaskWin's sessions: blocks, history, screens, BASIC, the Obey editor; on the Mac too |
 
 ## 9. Known limitations
 
 - `-wimpslot`, `-display`, `-ctrl` and `-nice` are parsed and have no effect.
 - Only one task window can wait for a parent at a time.
-- Suspend and Resume change nothing visible in the own window.
-- The terminal obeys a small VT100 subset. Colours and other sequences are ignored. Text already printed is not rewrapped when the window is resized.
-- The terminal treats each byte as one Latin-1 character, so a UTF-8 sequence takes several columns.
+- `tests/twterm.h`'s terminal obeys a small VT100 subset and treats each byte as one Latin-1 character; it is the tests' alone.
 - With an editor as parent the child gets `TERM=dumb`, and its pty keeps the size of 80 × 25.
 - The old-form copy relies on `kill(pid, 0)` to see whether the waiting copy is alive. A reused process number could misdirect the handover.
 - The `throwback` program broadcasts instead of sending to `DDEUtils$ThrowbackTask`. It sends Linux paths, not RISC OS names. It never sends InfoForFile or InfoDetails, it drops `note:` lines, and its choice of the compiled file is a heuristic.

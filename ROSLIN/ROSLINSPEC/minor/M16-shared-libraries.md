@@ -1,6 +1,6 @@
 # M16 Shared libraries: cells, workers, archives, spelling, automation
 
-This component is a set of small libraries inside libriscos that ROSLIN programs link in. Each one does work that, on RISC OS or on [BOX](../glossary.md#b), a shared module or a kernel facility does. Cells start a program in a sandbox. Workers give a process a pool of compute threads. Archives make a Zip, Tar or other packed file act as a directory. Spelling answers ImpressionSpell's calls. Automation names the socket through which a script reaches an open document. The fault identifier writes a program's build ID into its fault lines. Each library runs inside the program that links it, and none of them is a service process.
+This component is a set of small libraries inside libriscos that ROSLIN programs link in. Each one does work that, on RISC OS or on [BOX](../glossary.md#b), a shared module or a kernel facility does. Cells start a program in a sandbox. Workers give a process a pool of compute threads. Archives make a Zip, Tar or other packed file act as a directory. Spelling answers ImpressionSpell's calls. Automation names the socket through which a script reaches an open document. The fault identifier writes a program's build ID into its fault lines. Each library runs inside the program that links it, and none of them is a service process. The archive library is the one that starts a helper: an archive is read in a cell.
 
 ## 1. Purpose
 
@@ -8,8 +8,8 @@ This document specifies the six libraries and the interfaces they give other com
 
 - Cells: `libriscos/riscos_cell.h`, `libriscos/cell.c` and `libriscos/cell_helpers.c`.
 - Workers: `libriscos/riscos_workers.h`, `libriscos/workers.cpp` and the SWI veneer `libriscos/swix_workers.c`.
-- Archives: `libriscos/riscos_archive.h`, the dispatch in `libriscos/os.cpp`, `libriscos/sparkbox.c`, the headers in `rlib/sparkbox/`, and the archive paths in `libriscos/swix_fs.c`.
-- Spelling: `libriscos/riscos_spell.h`, `libriscos/swix_spell.c` and `libriscos/spell_engine.c`.
+- Archives: `libriscos/riscos_archive.h`, the dispatch in `libriscos/os.cpp`, the program's side `libriscos/arccell.c`, the archive reader `roslin-archive` (`libriscos/arcengine.c`, `libriscos/sparkbox.c`), what they say to each other `libriscos/arcwire.h`, the headers in `rlib/sparkbox/`, and the archive paths in `libriscos/swix_fs.c`.
+- Spelling: `libriscos/riscos_spell.h` and `libriscos/swix_spell.c`.
 - Automation: `libriscos/riscos_automate.h`, with its server in `apps/rosapp/automate.inc` and its client in `apps/tcl/roshost.cpp`.
 - The fault identifier: `libriscos/faultid.h`.
 
@@ -30,7 +30,8 @@ flowchart LR
     workers -->|"pollword, pipe"| poll["Wimp_Poll in libriscos"]
     filer["Filer"] -->|"ro_archive calls"| arch["Archive dispatch"]
     fs["FileSwitch SWIs"] -->|"ro_archive calls"| arch
-    arch --> spark["sparkbox and SparkFS"]
+    arch --> cellside["arccell.c"]
+    cellside -->|"socket, archive descriptor"| spark["roslin-archive in a cell: SparkFS"]
     stronged["StrongED"] -->|"Spell SWIs"| spell["Spelling"]
     tcl["Tcl rosapps package"] -->|"Unix socket"| auto["Automation server in the shell"]
     wimp["wimp_initialise, wimpd"] -->|"faultid_install"| fid["Fault identifier"]
@@ -136,18 +137,18 @@ The filter is a classic BPF program of at most 128 instructions. To "end" the ce
 
 #### 3.1.5 Granting a folder
 
-`riscos_cell_grant()` shows one of the starter's folders in a running cell at `/granted/NAME`. PID is the process number that `riscos_cell_spawn()` returned. The cell must have been made with `RISCOS_CELL_GRANTS`, so that its `/granted` is a writable tmpfs, and the starter must be root. The steps are:
+`riscos_cell_grant()` shows one of the starter's folders in a running cell at `/granted/NAME`. PID is the process number that `riscos_cell_spawn()` returned. The cell must have been made with `RISCOS_CELL_GRANTS`, so that its `/granted` is a writable tmpfs, and the starter must be root or the user that made the cell. The steps are:
 
 1. The starter checks the name. It must be non-empty, contain no `/` and not start with `.`.
 2. The starter makes a close-on-exec error pipe and forks a child. The child does steps 3 to 7, so that the starter's own mount namespace is unchanged.
-3. The child clones the folder's mount tree with `open_tree()` and `OPEN_TREE_CLONE|AT_RECURSIVE`.
-4. It makes the clone read-only, `nosuid` and `nodev` with `mount_setattr()`.
-5. It enters the cell's mount namespace with `setns()` on `/proc/PID/ns/mnt`.
+3. The child opens `/proc/PID/ns/mnt`. If it is not root, it also enters the cell's user namespace (`setns()` on `/proc/PID/ns/user`), which that user made and so has every capability in, and makes a copy of its own mounts there with `unshare(CLONE_NEWNS)`. The copy ends with the child.
+4. It clones the folder's mount tree with `open_tree()` and `OPEN_TREE_CLONE|AT_RECURSIVE`, and makes the clone read-only, `nosuid`, `nodev`, `noexec` and private with `mount_setattr()`.
+5. It enters the cell's mount namespace with `setns()`.
 6. It makes the directory `/granted/NAME`, mode 0755, if it does not exist.
 7. It attaches the clone there with `move_mount()` and `MOVE_MOUNT_F_EMPTY_PATH`, and exits with 0.
 8. The starter reads the error pipe and reaps the child. A fault record, or an exit status other than 0, makes the call return -1.
 
-A cell made by an ordinary user lives in another user namespace, and `setns()` into its mount namespace fails. Its starter hands it single files as descriptors instead.
+The cell can read all of the folder, and every folder in it, until the cell ends: a grant is not taken back. A symbolic link that leads out of the folder leads nowhere in the cell. `/granted` itself belongs to the cell's maker, so a cell that an ordinary user made can add names to that tmpfs, which nothing outside the cell sees.
 
 #### 3.1.6 Without cells
 
@@ -169,7 +170,7 @@ On a system other than Linux there are no cells. `riscos_cell_kind()` returns 0,
 
 #### 3.1.8 Other cells
 
-- **ROSAPPS engines.** When an application's `AppConfig` sets `cell`, the shell (`apps/rosapp/rosapp.cpp`) binds the application's directory at `/app`, adds the name-lookup binds if `cell_net` is set, and gives the environment `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp` and `ROSLIN_HOME=/tmp`. The flags are `RISCOS_CELL_GRANTS`, with `RISCOS_CELL_NET` when the network is asked for. The cell's `/tmp` is 256 MB. `rosapps_open_cell()` hands the engine's socket on 3, its page buffer on 4, descriptor 1 on 1 and a stderr pipe on 2. When the user opens a file beside a document, `rosapps_grant()` grants its folder as `/granted/N`, where N counts from 1 and is reused for the same folder. [ROSAPPS](../key/K14-rosapps.md#810-files-for-a-celled-engine) specifies this use.
+- **ROSAPPS engines.** When an application's `AppConfig` sets `cell`, the shell (`apps/rosapp/rosapp.cpp`) binds the application's directory at `/app` and the system's font set read-only at `/res/Fonts`, adds the name-lookup binds if `cell_net` is set, and gives the environment `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`. The flags are `RISCOS_CELL_GRANTS`, with `RISCOS_CELL_NET` when the network is asked for. The cell's `/tmp` is 256 MB. `rosapps_open_cell()` hands the engine's socket on 3, its page buffer on 4, descriptor 1 on 1 and a stderr pipe on 2. When the user opens a file beside a document, `rosapps_grant()` grants its folder as `/granted/N`, where N counts from 1 and is reused for the same folder. [ROSAPPS](../key/K14-rosapps.md#810-files-for-a-celled-engine) specifies this use.
 - **The media helper.** `apps/rosapp/roslin-media.cpp` starts the media helper of !Movies in a `RISCOS_CELL_BOUND` cell whose root is the Mesa root (`$ROSLIN_GL_ROOT` or `/roslin/gl`). It needs cells, the helper, the Mesa root and a render node from `/dev/dri/renderD128` to `renderD135`. As root it makes a private copy of the node, owned by 200:200, in a folder under `/run`. As an ordinary user it uses the node, or `$ROSLIN_MEDIA_NODE` if that has the same device number. It binds the node as a device, an empty folder over `/run`, `/home` and `/root`, and `/host` optionally. It hands over descriptors 0 and 2, and gives an environment of its own in which `HOME`, `TMPDIR`, the caches and GStreamer's registry all lie in `/tmp`. The cell has no network, and its `/tmp` is 64 MB.
 
 #### 3.1.9 The life of a cell
@@ -279,7 +280,7 @@ Each pool thread has its own jump buffer, which is armed only while a kernel run
 
 #### 3.2.5 The Worker SWIs
 
-`libriscos/swix_workers.c` answers BOX's Worker SWIs for 32-bit-clean RISC OS C programs, and registers them from a constructor with `swix_register()`.
+`libriscos/swix_workers.c` answers BOX's Worker SWIs. It is in `lib.a`, and the list of `libriscos/swix_tables.c` registers them with `swix_register()` in every program, static or on `libroslin.so`.
 
 | SWI | Number | Entry | Exit |
 |---|---|---|---|
@@ -297,11 +298,11 @@ Worker_Info and Worker_ShareMemory with any other reason give `WORKER_E_BADREASO
 
 ### 3.3 Archives
 
-On RISC OS an image filing system makes an archive file look like a directory. FileSwitch, RISC OS's file switch, calls into it through its image entries: Open, GetBytes, Close, File and Func. On ROSLIN the archive library does this work inside the program. A path that passes through an archive file is split into the archive's path and an inner name. The inner name is the RISC OS form of the object's name inside the archive, such as `docs.big/bin`. An empty inner name means the archive's root.
+On RISC OS an image filing system makes an archive file look like a directory. FileSwitch, RISC OS's file switch, calls into it through its image entries: Open, GetBytes, Close, File and Func. On ROSLIN the archive library does this work, with a reader in a cell. A path that passes through an archive file is split into the archive's path and an inner name. The inner name is the RISC OS form of the object's name inside the archive, such as `docs.big/bin`. An empty inner name means the archive's root.
 
 #### 3.3.1 The dispatch
 
-`libriscos/os.cpp` holds one pointer to a registered library. `sparkbox.c` registers its eight functions from a constructor when the program starts. Without a registered library every call fails with `This program has no archive library`, or on the Mac with `Archives are not read on the Mac: the archive library needs memory below 2 GB`.
+`libriscos/os.cpp` holds one pointer to a registered library. `arccell.c` registers its eight functions from a constructor when the program starts. Without a registered library every call fails with `This program has no archive library`, or on the Mac with `Archives are not read on the Mac: the archive library needs memory below 2 GB`.
 
 `ro_archive_split()` splits a path in these steps.
 
@@ -310,11 +311,25 @@ On RISC OS an image filing system makes an archive file look like a directory. F
 3. The first prefix that is not a directory must be a regular file whose file type the library accepts as an archive.
 4. The rest of the path is the inner name. Its trailing `/` is removed, and `/` and `.` are swapped, so that Linux separators become RISC OS separators.
 
-#### 3.3.2 SparkFS inside the program
+#### 3.3.2 The archive reader
 
-SparkFS is David Pilling's image filing system for RISC OS, with ten codecs: Zip, Tar, Spark, Lzh, ARJ, Cabinet, CPIO, Zoo, StuffIt and PackDir. Zip and Tar are read and written. Spark and PK arc, ArcFS, LHA, ARJ, Zoo, StuffIt, Cabinet, cpio and PackDir are read only. The build stages its C sources, which were written for 32-bit RISC OS, with `tools/sparkfs-stage.py`, and compiles them into an LP64 program. Each source is compiled with `rlib/sparkbox/prefix.h` included first. That header makes `long` an `int`, packs structures to 4 bytes and defines RISC OS's compiler macros in place of Linux's. [Build and test](../key/K20-build-test.md) describes the staging.
+An archive is a stranger's file and SparkFS is C of the 1990s, so no program that uses archives runs it. `libriscos/arccell.c`, which the Filer and `!Ferry` link, starts `roslin-archive` for each archive in use, in a [cell](#31-cells) with no network, an empty root and no Home (`RISCOS_CELL_BOUND`, no binds, 768 MB of address space). It opens the archive itself, as the user, and hands over that descriptor (4) and a socket (3); for writing only when something is to be written. `libriscos/arcwire.h` gives the messages: a greeting with the archive's leaf name, type and date, then questions and answers. The reader is looked for beside the program and in `/roslin/bin`, never along PATH.
 
-SparkFS keeps pointers in `int` and expects RISC OS's memory. Its static data lies in the program's image, which a static Linux program has at 16 MB. `sparkbox.c` gives it the rest of its memory below 2 GB, mapped with `MAP_FIXED_NOREPLACE|MAP_NORESERVE` on the first archive call:
+Up to 8 readers run at once; the one longest unused makes way. A reader is stopped and another started when the archive's modification time, inode, device or size has changed.
+
+The program's side takes the reader to be the stranger's:
+
+- An answer's kind, count and length must be what the question may have.
+- A name in a list must be one leaf in RISC OS form that stays in the directory it is copied to. `//` (Linux's `..`), `/`, `^`, `$`, a name with a `.` in it (Linux's `/`) or a control character, and an empty name are left out of the list.
+- A file may not be longer than its entry said, as programs make room by the entry.
+- A long job must say once a second that it goes on. A reader silent for 30 s, or working for 600 s, is stopped.
+- A reader that dies or lies gives an error on that question. One that had ended since its last answer is started again, once, for a question that changes nothing.
+
+The Filer and `!Ferry` check each name again before they write a file, and open it so that a link is not followed.
+
+SparkFS is David Pilling's image filing system for RISC OS, with ten codecs: Zip, Tar, Spark, Lzh, ARJ, Cabinet, CPIO, Zoo, StuffIt and PackDir. Zip and Tar are read and written. Spark and PK arc, ArcFS, LHA, ARJ, Zoo, StuffIt, Cabinet, cpio and PackDir are read only. The build stages its C sources, which were written for 32-bit RISC OS, with `tools/sparkfs-stage.py`, which also applies our mends, `rlib/sparkbox/patches/hardening.patch`: the published sources trust an archive's lengths, offsets and tables, and `tests/arcfuzz` found where. The sources in `third_party` stay as published. Each source is compiled with `rlib/sparkbox/prefix.h` included first. That header makes `long` an `int`, packs structures to 4 bytes and defines RISC OS's compiler macros in place of Linux's. [Build and test](../key/K20-build-test.md) describes the staging.
+
+SparkFS keeps pointers in `int` and expects RISC OS's memory. Its static data lies in the program's image, which a static Linux program has at 16 MB. `sparkbox.c` gives it the rest of its memory below 2 GB, mapped with `MAP_FIXED_NOREPLACE|MAP_NORESERVE` when the reader starts:
 
 | Region | Address | Size |
 |---|---|---|
@@ -322,49 +337,48 @@ SparkFS keeps pointers in `int` and expects RISC OS's memory. Its static data li
 | Stack of the low thread | 0x6C000000 | 4 MB, with a 64 KB no-access guard at the bottom |
 | Dynamic area | 0x70000000 | at most 128 MB |
 
-The heap of `libriscos/lowmem.c` ends at 0x60000000. If any mapping fails, or the low thread cannot be started, every archive call fails with `no memory below 2 GB for the archive library`. Names and buffers that the caller passes in are copied into the low heap, and results are copied out.
+If any mapping fails the reader ends, and the program's call fails.
 
 The heap is a first-fit allocator with an address-ordered free list and a 16-byte header. A block is split when at least 64 bytes remain, and free blocks are joined. The build renames SparkFS's `malloc()`, `free()`, `calloc()` and `realloc()` to these functions. `sbx_malloc()` refuses a request larger than the heap, `sbx_calloc()` checks for overflow, and `sbx_realloc()` never shrinks a block.
 
-All SparkFS code runs on one low thread, whose stack lies in the low region. A mutex lets one calling thread in at a time. The caller posts a job to the low thread and waits for it. A call made on the low thread itself runs in place. SparkFS's static data is therefore used by one thread only.
+The whole reader runs on one thread, whose stack lies in the low region. In the program a mutex lets one calling thread in at a time.
 
 #### 3.3.3 Opening an archive
 
 ```mermaid
 sequenceDiagram
     participant C as Caller
-    participant D as os.cpp dispatch
-    participant L as Low thread
+    participant A as arccell.c
+    participant R as roslin-archive, in a cell
     participant S as SparkFS
-    C->>D: ro_archive_list
-    D->>L: post the job, wait
-    L->>S: initialise on first use
-    L->>L: find the image in the cache
-    L->>L: OS_Find on the archive file
-    L->>S: Func 21, a new image
-    L->>S: Func 15, repeatedly
-    S-->>L: entry records
-    L-->>D: entries
-    D-->>C: entries, caller frees them
+    C->>A: ro_archive_list
+    A->>A: find the archive's reader, or open the archive and start one
+    A->>R: greeting, then the question
+    R->>S: Func 21, a new image, the first time
+    R->>S: Func 15, repeatedly
+    S-->>R: entry records
+    R-->>A: answer
+    A->>A: check it, leave out names that do not stay
+    A-->>C: entries, caller frees them
 ```
 
-1. On first use the library initialises SparkFS. It runs the commands `SparkFSImage 1`, `SparkFSTruncate 255`, `SparkFSBuffers 32` and `SparkFSMemory 0K 32768K`, initialises each codec, and sets StuffIt to read the data fork. Codec errors are logged only under `ROSLIN_SWI_TRACE`.
-2. The archive must be a regular file. Otherwise the error is 0xD6, `Archive '%s' not found`.
-3. The library looks in its cache of 8 open images. A cached image is reopened when the file's modification time, inode or size has changed, or when a write is needed and the image was opened read-only. When no slot is free, the least recently used image is closed.
-4. To open an image, the library maps the Linux path to a RISC OS name, so that `/tmp/a.zip` becomes `$.tmp.a/zip`. It opens the file through libriscos's OS_Find, with &CF for update when the call writes or the file is writable by the user, and with &4F for reading otherwise. It then calls image entry Func 21 with the file handle and a buffer size of 1024. The image handle comes back in R1.
-5. After any write, directory creation or deletion, the library closes the image with Func 22 and then OS_Find 0. The archive on disc is complete when the call returns.
+1. The reader first initialises SparkFS. It runs the commands `SparkFSImage 1`, `SparkFSTruncate 255`, `SparkFSBuffers 32` and `SparkFSMemory 0K 32768K`, initialises each codec, and sets StuffIt to read the data fork. Codec errors are logged only under `ROSLIN_SWI_TRACE`.
+2. The archive must be a regular file of at most 4 GB. Otherwise the error is `Archive '%s' not found`, or that it is too large.
+3. The reader calls image entry Func 21 with a handle for the archive's file and a buffer size of 1024. The image handle comes back in R1.
+4. A question that writes needs the archive open for writing. A reader that has it for reading only is stopped, and another is started.
+5. After any write, directory creation or deletion, the reader closes the image with Func 22 before it answers. The archive on disc is complete when the call returns.
 
 A directory listing calls image entry Func 15 repeatedly. R1 holds the name, R2 a 16 KB buffer, R3 the count of 32 entries, R4 the position, R5 the buffer size and R6 the image handle. Each record is five words (load, exec, length, attributes and type) followed by the name, ended by a zero byte and padded to 4 bytes. The calls go on until the position comes back as -1, or until a call returns no entries and leaves the position unchanged.
 
 To read one catalogue entry (`ro_archive_info()`), the library calls image entry File 5. An object type of 0 gives 0xD6, `'%s' not found in the archive`. The entry's name is the leaf of the inner name.
 
-To read a file, the library asks image entry File 5 for the object's catalogue entry, which must report type 1, a file. It opens the object with R0 0, R1 the name and R3 200, which returns a handle, a buffer unit (1024 by default) and an extent. It reads whole units in parts of up to 64 KB into the low heap, closes the object, and copies the bytes into an ordinary `malloc()` buffer for the caller. A failed allocation gives 0x101, `No room for ...`.
+To read a file, the library asks image entry File 5 for the object's catalogue entry, which must report type 1, a file. It opens the object with R0 0, R1 the name and R3 200, which returns a handle, a buffer unit (1024 by default) and an extent. It reads whole units in parts of up to 64 KB into the low heap, closes the object, and answers with the bytes, which the program's side puts in an ordinary `malloc()` buffer for the caller. A failed allocation gives an error that says so.
 
 To write a file, the library copies the bytes into the low heap and calls image entry File 0 with the name, the load and exec words, and the start and end of the bytes. To make a directory it calls File 8, and to delete an object it calls File 6. Each of the three then closes the image, as step 5 describes, whether or not the entry gave an error.
 
 #### 3.3.4 SWIs that SparkFS makes
 
-SparkFS makes RISC OS SWIs. The build renames `_swix()`, `_swi()`, `_kernel_swi()`, `_kernel_osfile()`, `_kernel_oswrch()` and `_kernel_last_oserror()` to functions in `sparkbox.c`, which answer them as follows.
+SparkFS makes RISC OS SWIs. No other file, directory or program can be reached by them. The build renames `_swix()`, `_swi()`, `_kernel_swi()`, `_kernel_osfile()`, `_kernel_oswrch()` and `_kernel_last_oserror()` to functions in `sparkbox.c`, which answer them as follows.
 
 | SWI | Answer |
 |---|---|
@@ -382,8 +396,11 @@ SparkFS makes RISC OS SWIs. The build renames `_swix()`, `_swi()`, `_kernel_swi(
 | OS_ChangeDynamicArea | Area 256 only, and any other area gives 0x1E6. Growing past the maximum gives 0x1C0, `Unable to move memory` |
 | OS_AddCallBack, OS_RemoveCallBack | Up to 16 callbacks, run after each image entry |
 | OS_Claim, OS_Release, OS_CallEvery, OS_RemoveTickerEvent, OS_ServiceCall | Do nothing |
-| MimeMap_Translate (&50B00) with R0 = 3, R2 = 0 | Maps an extension to a file type through `ro_type_of_leaf()`, else 0x1E6 `No mapping` |
-| Anything else | Passed to `swix_regs32()` |
+| MimeMap_Translate (&50B00) with R0 = 3, R2 = 0 | Maps an extension to a file type through the table in `libriscos/exttypes.h`, else 0x1E6 `No mapping` |
+| OS_Find, OS_GBPB, OS_File 5 and 17, the other OS_Args | On the archive's own file, by its descriptor. Any other name is not found |
+| OS_Word 14,3, OS_ConvertDateAndTime | The time in UTC, and a date's parts |
+| MessageTrans_ErrorLookup | A plain sentence for the code's error number |
+| Anything else | 0x1E6 `SWI &... is not in the archive reader` |
 
 `sbx_swix()` supports input registers only, and a register mask above 0x3FF gives an error. `sbx_swi()` aborts the program.
 
@@ -408,28 +425,24 @@ R0 holds the object type, 1 for a file and 2 for a directory. R2 to R5 hold the 
 
 ### 3.4 Spelling
 
-The spelling library answers the SWIs of ImpressionSpell, the RISC OS spelling module, which StrongED calls. It checks words and gives suggestions with SymSpell, a symmetric-delete spelling engine. `libriscos/spell_engine.c` compiles symspell-c99's `src/symspell.c` unchanged, with its allocation functions renamed to `ss_*`.
+The spelling library answers the SWIs of ImpressionSpell, the RISC OS spelling module, which StrongED calls. It checks words and gives suggestions with roslin-lang, the checker that every ROSLIN program uses ([K04](../key/K04-libriscos-os.md) 8.15). SymSpell, the engine used before rr17, is no longer built.
 
-#### 3.4.1 Loading the word list
+#### 3.4.1 The word list
 
-`ro_spell_ready()` loads the word list once, on first use.
-
-1. The list's path is the system variable `Spell$Dictionary`, converted with `ro_host_path()`, or `$ROSLIN_RES/Dictionaries/frequency_en_82765.txt`. The resource root defaults to `res` unless the build sets `ROSLIN_DEFAULT_RES`.
-2. It calls `symspell_create(1, 7)`: maximum edit distance 1 and prefix length 7.
-3. It adds each line `word frequency` with `symspell_add_pair()`, with a frequency of at least 1.
-
-Blocks of 1 MB or more are mapped with `mmap()`, in up to 32 slots. This spares the low heap of a 32-bit-clean program, and only touched pages count.
+The word list is roslin-lang's, for the English chosen in `Choices.Language`. `ro_spell_ready()` asks roslin-lang for one common word, and returns -1 when there are no word lists.
 
 #### 3.4.2 Checking and suggesting
 
-A word is known when it is in the ignore list, or in one of the user dictionaries 1 to 8, or when its lower-case form (up to 128 bytes) has a SymSpell result at distance 0. All comparisons ignore case.
+A word is known when it is in the ignore list, or in one of the user dictionaries 1 to 8, or when roslin-lang knows it. The ignore list and the dictionaries are compared without regard to case.
 
 `ro_spell_suggest()` has two modes.
 
-- **Typo** (Spell_Typo) looks the word up at distance 1 and keeps the distance-1 results.
-- **Fuzzy** (Spell_Fuzzy) forms every single edit of the word: each deletion, each swap of neighbours, each change to a letter a-z and each insertion of a letter a-z. It does this only for words under 60 characters. It looks each edit up at distance 1, leaves out the word itself and the distance-1 set, and marks the rest distance 2.
+- **Typo** (Spell_Typo) gives roslin-lang's suggestions, best first.
+- **Fuzzy** (Spell_Fuzzy) gives the same list without its first word.
 
-Candidates are kept in an array of 48. When it is full, a better candidate replaces the worst. They are sorted by distance, then by frequency, highest first, then by name. Up to 16 are written to the caller's buffer, each ended by the given terminator, which is CR for the SWIs. The call returns the number of bytes used.
+Up to 16 are written to the caller's buffer, as many as fit, each ended by the given terminator, which is CR for the SWIs. The call returns the number of bytes used.
+
+A word added with Spell_AddWord, and every word of a dictionary that is loaded, is also learnt by roslin-lang, so every program knows it. A word given to Spell_AddToIgnore is ignored by roslin-lang too, until the program ends.
 
 #### 3.4.3 User dictionaries
 
@@ -473,7 +486,7 @@ Automation lets a script reach a document that someone has open in a ROSAPPS she
 
 #### 3.5.1 Names
 
-- The automation directory is the wimpd socket path with `.auto` added. The wimpd socket path is `$ROSLIN_WIMPD`, or `/tmp/roslin-wimpd.sock` when that is unset or empty.
+- The automation directory is the wimpd socket path with `.auto` added. The wimpd socket path is `$ROSLIN_WIMPD`, or `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) when that is unset or empty.
 - `automate_dir()` names the directory, and makes it with mode 0700 when asked. It accepts the directory only when `lstat()` shows a directory, not a link, owned by the effective user, with no group or other permission bits.
 - `automate_socket()` names a shell's socket `<dir>/<pid>.sock`. The name must be shorter than 100 bytes, because a socket name must fit `sockaddr_un`, which holds 104 bytes on the Mac.
 
@@ -564,7 +577,7 @@ An example of the identifier's part of a line is `build 40f76ce046708973ea394374
 - **M16-R14** When the cell cannot be made, `riscos_cell_spawn()` shall return -1 with `errno` set, shall not run the program, and `riscos_cell_why()` shall name the failed step.
 - **M16-R15** A cell with `RISCOS_CELL_BOUND` shall end when its starter ends.
 - **M16-R16** Killing the process that `riscos_cell_spawn()` returned shall end every process in the cell.
-- **M16-R17** `riscos_cell_grant()` shall attach the folder read-only, `nosuid` and `nodev` at `/granted/NAME`, and shall refuse a name that is empty, holds `/` or starts with `.`.
+- **M16-R17** `riscos_cell_grant()` shall attach the folder read-only, `nosuid`, `nodev` and `noexec` at `/granted/NAME`, for root and for the ordinary user that made the cell, and shall refuse a name that is empty, holds `/` or starts with `.`.
 - **M16-R18** `riscos_cell_helper()` shall give the helper only the CA bundle at `/ca-bundle.txt` and, with the network, the name-lookup files.
 - **M16-R19** On a system without cells, `riscos_cell_kind()` shall return 0 and `riscos_cell_spawn()` shall start the program with the same descriptors and environment.
 
@@ -583,18 +596,20 @@ An example of the identifier's part of a line is `build 40f76ce046708973ea394374
 ### 4.3 Archives
 
 - **M16-R29** `ro_archive_split()` shall split an absolute path at the first part that is a regular file of an archive type, and shall give the rest as a RISC OS name.
-- **M16-R30** All SparkFS code shall run on the one low thread, with one calling thread admitted at a time.
+- **M16-R30** SparkFS shall run only in `roslin-archive`, on its one thread, in a cell with no network and no files but the archive, given as a descriptor. One reader shall read one archive.
 - **M16-R31** SparkFS's heap, stack and dynamic area shall lie below 2 GB, and every call shall fail with an error when they cannot be mapped.
+- **M16-R51** The program's side shall believe nothing the reader says beyond [the checks](#332-the-archive-reader): it shall leave out of a list any name that is not one leaf that stays in its directory, and shall refuse a file longer than its entry.
+- **M16-R52** A reader that dies, lies or is silent shall cost the program an error, never a fault or an endless wait.
 - **M16-R32** After an archive write, directory creation or deletion returns, the archive file on disc shall hold the change.
-- **M16-R33** A cached image shall be reopened when its file's modification time, inode or size has changed.
+- **M16-R33** A reader shall be started again, and its image opened again, when its file's modification time, inode or size has changed.
 - **M16-R34** OS_Find on an archive member shall open it for reading only.
 - **M16-R35** An OS_File reason not listed in [the archive reasons](#335-archives-from-risc-os-programs) shall fail with error 0x1E6 on a name inside an archive.
 
 ### 4.4 Spelling
 
-- **M16-R36** The spelling library shall load the word list at most once per process.
-- **M16-R37** `ro_spell_check()` shall accept a word in the ignore list, in a user dictionary or in the word list, whatever its case.
-- **M16-R38** `ro_spell_suggest()` shall give at most 16 suggestions, sorted by distance, then frequency, then name.
+- **M16-R36** The spelling library shall take its word list and its suggestions from roslin-lang.
+- **M16-R37** `ro_spell_check()` shall accept a word in the ignore list, in a user dictionary or in roslin-lang's word list, whatever its case.
+- **M16-R38** `ro_spell_suggest()` shall give at most 16 suggestions, best first.
 - **M16-R39** Saving a user dictionary that was loaded from an ImpressionSpell file shall give the same file, byte for byte.
 - **M16-R40** A saved user dictionary shall be a multiple of 8192 bytes, with `ForeignUDict` at offset 16.
 
@@ -712,7 +727,7 @@ The calls return 0, or -1 with the error text in the caller's buffer. An `ro_arc
 
 | Interface | Kind | Description |
 |---|---|---|
-| `ro_spell_ready()` | C function | Loads the word list. Returns 0 or -1 |
+| `ro_spell_ready()` | C function | Returns 0 if there is a word list, or -1 |
 | `ro_spell_check()`, `ro_spell_suggest()` | C functions | Check a word, and give suggestions |
 | `ro_spell_create_user()`, `ro_spell_user_name()`, `ro_spell_add_word()`, `ro_spell_ignore()` | C functions | Manage user dictionaries and the ignore list |
 | `ro_spell_load_user()`, `ro_spell_save_user()` | C functions | Read and write &D84 files |
@@ -742,8 +757,8 @@ The calls return 0, or -1 with the error text in the caller's buffer. An `ro_arc
 | [The OS layer](../key/K04-libriscos-os.md) | `ro_file_type()`, `ro_type_of_leaf()`, `ro_host_path()`, `ro_file_path()`, `ro_canonical_name()` and `os_read_var()` |
 | [System SWIs](../key/K08-swi-system.md) | FileSwitch in `libriscos/swix_fs.c`, which routes archive names. URL_GetURL and AcornSSL, which start the helpers |
 | [ROSAPPS](../key/K14-rosapps.md) | `rosapps_open_cell()`, `rosapps_grant()`, `rosapps_on_send()`, `rosapps_info()` and `rosapps_last()` |
-| [Build and test](../key/K20-build-test.md) | SparkFS staging, symbol localising, build IDs at link time, split debugging data and `tools/symbolise.sh` |
-| Third parties | symspell-c99 (MIT) and the English frequency list. David Pilling's SparkFS, SparkLib and codecs. NetSurf's CA bundle |
+| [Build and test](../key/K20-build-test.md) | SparkFS staging and mending, symbol localising, build IDs at link time, split debugging data and `tools/symbolise.sh` |
+| Third parties | roslin-lang, whose English lists are made with the help of SymSpell's frequency list (MIT). David Pilling's SparkFS, SparkLib and codecs. NetSurf's CA bundle |
 
 ## 6. Configuration and files
 
@@ -754,9 +769,9 @@ The calls return 0, or -1 with the error text in the caller's buffer. An `ro_arc
 | `PATH` | Searched for a bare helper name. The default is `/roslin/bin:/bin` |
 | `ROSLIN_GL_ROOT`, `ROSLIN_MEDIA_NODE`, `ROSLIN_MEDIA_LOG` | Read by roslin-media to build its cell |
 | `AppConfig` fields `cell`, `cell_net`, `cell_env` | Whether a ROSAPPS engine runs in a cell, with what network and environment. See [ROSAPPS](../key/K14-rosapps.md#111-appconfig-fields) |
-| `ROSLIN_SWI_TRACE` | sparkbox traces every SWI and image entry, prints SparkFS's character output, and installs a fault printer |
-| `Spell$Dictionary` | A RISC OS system variable that overrides the word list's path |
-| `ROSLIN_RES` | The resource root that holds `Dictionaries/frequency_en_82765.txt`. Its built-in default is `ROSLIN_DEFAULT_RES`, `res` |
+| `ROSLIN_SWI_TRACE` | `roslin-archive` traces every SWI and image entry and prints SparkFS's character output, on the program's own error output |
+| `ROSLIN_ARCHIVE` | The archive reader's path. Without it: beside the program, then `/roslin/bin/roslin-archive`; never along PATH |
+| `ROSLIN_RES` | The resource root that holds roslin-lang's word lists, `Language/en`. Its built-in default is `ROSLIN_DEFAULT_RES`, `res` |
 | `ROSLIN_WIMPD` | The wimpd socket's path. The automation directory is this path with `.auto` added |
 | `ROSLIN_DEBUG` | How the build keeps debugging data. The default is `split` |
 | `ROSLIN_DEBUG_OUT`, `ROSLIN_DEBUG_STORE`, `ROSLIN_DEBUG_PATH` | Where `tools/symbolise.sh` looks for debugging data: the build's `out` directory (default `out`), a store (default BOX's `caches/roslin-debug`), and a colon-separated list of further directories, each holding `.build-id` |
@@ -766,7 +781,7 @@ Files used:
 
 - `/roslin/Apps/!NetSurf/Resources/ca-bundle.txt`, the default CA bundle.
 - `/etc/resolv.conf` and `/etc/hosts`, bound into cells that have the network.
-- `res/Dictionaries/frequency_en_82765.txt`, the English word list.
+- roslin-lang's word lists, `$ROSLIN_RES/Language/en`.
 - User dictionary files of type &D84.
 - `<ROSLIN_WIMPD>.auto/<pid>.sock`, one automation socket per shell.
 - `out/<cpu>/debug/.build-id/<first two hex digits>/<rest>.debug`, where build and test keeps debugging data by build ID. `tools/symbolise.sh` also looks in the debug store and in each directory of `ROSLIN_DEBUG_PATH`.
@@ -777,7 +792,7 @@ Files used:
 
 - **Cells.** Every failure while a cell is made is sent as an error number and a step down the close-on-exec pipe. The starter turns it into the text `cell NAME: STEP: strerror`. Steps include `private mounts`, `open PATH`, `a tmpfs for the root`, `namespaces`, `write /proc/self/uid_map`, `drop privileges`, `not dumpable`, `the filter`, `descriptors`, `chdir`, `exec PROG` and `move the root`. A grant reports `grant: a bad name`, `grant: open_tree`, a failure to make the tree read-only or to enter the cell's mounts, `move_mount`, or `grant: it did not finish`. Inside a cell a forbidden call raises `SIGSYS`, or gives `EPERM` with `RISCOS_CELL_QUIET`. A setup failure in A or B exits with 127.
 - **Workers.** Calls return `WORKER_ERRBASE` plus a code. The SWI veneer turns a non-zero code into `swix_fail(code, worker_error_message(code))`. A fault in a kernel gives `Worker job failed: abort on data transfer`. A code outside the range gives `Worker error`.
-- **Archives.** Calls return -1 with a text such as `Archive '%s' not found`, `'%s' not found in the archive`, `No room for '%s'`, `no memory below 2 GB for the archive library`, `This program has no archive library` or, on the Mac, `Archives are not read on the Mac: the archive library needs memory below 2 GB`. SparkFS's own error text is copied out, because SparkFS reuses its error blocks. `libriscos/swix_fs.c` turns these into RISC OS errors.
+- **Archives.** Calls return -1 with a text such as `Archive '%s' not found`, `'%s' not found in the archive`, `There is not enough memory for '%s'`, `The archive reader could not be started`, `The archive could not be read`, `The archive is damaged`, `The archive is write-protected`, `This program has no archive library` or, on the Mac, `Archives are not read on the Mac: the archive library needs memory below 2 GB`. SparkFS's own error text is copied out, because SparkFS reuses its error blocks. `libriscos/swix_fs.c` turns these into RISC OS errors.
 
 | Number | Meaning |
 |---|---|
@@ -794,7 +809,7 @@ Files used:
 
 OS_File with a reason not in [the archive reasons](#335-archives-from-risc-os-programs) gives 0x1E6 `OS_File %d is not done in an archive on ROSLIN`. OS_File loading at the file's own address gives `Loading '%s' at its own address is not on ROSLIN`. OS_File loading a member that is not found gives 0xD6 `File '%s' not found`. OS_Find for anything but reading gives `'%s' is in an archive: it is opened for reading only`.
 
-- **Spelling.** When the word list cannot be loaded, `ro_spell_ready()` returns -1 without a message. Every word is then unknown and there are no suggestions. The SWIs use error number 0 with the texts `No such user dictionary`, `Too many user dictionaries`, `Cannot load the dictionary %s` and `Cannot save the dictionary to %s`.
+- **Spelling.** When there is no word list, `ro_spell_ready()` returns -1 without a message. Every word is then unknown and there are no suggestions. The SWIs use error number 0 with the texts `No such user dictionary`, `Too many user dictionaries`, `Cannot load the dictionary %s` and `Cannot save the dictionary to %s`.
 - **Automation.** Protocol errors are answered `error TEXT` or `none`. The Tcl client gives 0x1E6 `ROSApps: the document is not open any more`, or `ROSApps_Command: <answer>`.
 - **The fault identifier.** On Linux it always writes a line, with `build none` when there is no build ID, and then the program ends by the same signal. On the Mac it installs no handler.
 
@@ -816,15 +831,16 @@ OS_File with a reason not in [the archive reasons](#335-archives-from-risc-os-pr
 | Workers | `mandel_row` width, most iterations | 16384, 2^20 |
 | Workers | Cancel check | every 64 pixels |
 | Archives | Heap, stack, dynamic area | 192 MB, 4 MB, 128 MB (SparkFS asks for at most 32768 KB) |
-| Archives | Cached images, image types, callbacks | 8, 64, 16 |
+| Archives | Readers running, image types, callbacks | 8, 64, 16 |
+| Archives | A reader's address space, files | 768 MB, 64 |
+| Archives | Objects in a directory, a file's length | 262144, 192 MB |
+| Archives | A silent reader, a working one | stopped after 30 s, after 600 s |
 | Archives | Paths, entry names | 1024 bytes, 256 bytes |
 | Archives | Directory read per call | 16 KB, 32 entries |
 | Archives | Read part | 64 KB |
 | Archives | Open files from OS_Find | 63 at once, shared with ordinary files (handles 1 to 63) |
-| Spelling | Word list | 82,765 words |
 | Spelling | User dictionaries | 8, names of 64 bytes (12 in the file) |
-| Spelling | Suggestions | 16 given, from 48 candidates |
-| Spelling | Word length | Lower-cased into 128 bytes to check and 64 bytes to suggest (the word is cut to fit), Fuzzy edits only under 60 characters |
+| Spelling | Suggestions | 16 |
 | Spelling | Dictionary file | read up to 1 MB, written in multiples of 8192 bytes |
 | Automation | Socket name | under 100 bytes |
 | Automation | Clients, backlog | 8, 4 |
@@ -842,9 +858,11 @@ The suites are run by the test system that [build and test](../key/K20-build-tes
 |---|---|---|
 | privtest | `tests/privtest.c` | Each property of a cell from inside it, once in a root-made cell and once as user 1000 through user namespaces. It checks the root's exact contents, that the machine's directories are absent, the read-only and writable places, the bind kinds, `/proc`, signals and `ptrace` towards the starter, capabilities, `no_new_privs`, the seccomp mode, the user, the network with and without `RISCOS_CELL_NET`, ending and quiet calls, `clone3`, descriptors, the environment, exit status and signal, killing from outside, `RISCOS_CELL_BOUND`, failure reasons, optional binds and the two helpers. On the Mac it checks `riscos_cell_kind()` and a plain start |
 | rosapps-lowmem | `tests/lowtest.c`, `worker_faults()` | A `mandel_row` job with buffer 0xF0000000 fails with `WORKER_E_FAULT`, and the next job with a valid buffer finishes |
-| spelltest | `tests/spelltest.cpp` | Loading the list, case, Typo and Fuzzy suggestions, the round trip of RISC OS 5.30's dictionary files in `tests/data/spell` byte for byte, and a new dictionary of 8192 bytes |
+| spelltest | `tests/spelltest.cpp` | Known and unknown words, case, Typo and Fuzzy suggestions, the round trip of RISC OS 5.30's dictionary files in `tests/data/spell` byte for byte, and a new dictionary of 8192 bytes |
 | ports-stronged | `tests/rosappstest.cpp` | StrongED's spelling window offers `definitely` for `definately`, and inserts it |
 | stage4-archives | `tests/stage4test.cpp`, `tests/arcswi.c` | Archive types, listing and reading of fixtures, splitting, writing, directories and deletion in a Zip with its load and exec words kept, the Mac's error text, the FileSwitch SWIs on archive names from a RISC OS program, and the Filer opening an archive |
+| arccelltest | `tests/arccelltest.c` | The program's side against a reader that lies: names that climb out, counts and lengths that are too great, a file that grows, silence, death. In a box also the true reader: what its cell can reach, and how long opening an archive takes |
+| arcfuzz | `tests/arcfuzz` | On the Mac: the reader built for WebAssembly under the address sanitizer, given every packing method and then damaged archives |
 | tcl-shell, tcl-workflow | `tests/rosappstest_tclshell.inc` | The shell's socket exists while it runs and is gone when it ends, and scripts drive !Workflows through Enumerate, Command, Tap and Record |
 | debugtest | `tests/debugtest.cpp`, `tests/debug-check.sh` | Build IDs in every debug mode, debugging data stored by ID, and `tools/symbolise.sh` resolving an ID and offset, a fault line from a log, and an address outside the image |
 
@@ -855,11 +873,12 @@ The requirements are covered as follows.
 | M16-R01 to M16-R19 | privtest |
 | M16-R25 | rosapps-lowmem |
 | M16-R29, M16-R32, M16-R34, M16-R35 | stage4-archives |
+| M16-R30, M16-R33, M16-R51, M16-R52 | arccelltest, arcfuzz |
 | M16-R36 to M16-R40 | spelltest, ports-stronged |
 | M16-R41 to M16-R47 | tcl-shell, tcl-workflow |
 | M16-R48 to M16-R50 | debugtest |
 
-No suite checks M16-R20 to M16-R24, M16-R26 to M16-R28, M16-R30, M16-R31 or M16-R33 directly. These rest on review of the code.
+No suite checks M16-R20 to M16-R24, M16-R26 to M16-R28 or M16-R31 directly. These rest on review of the code.
 
 ## 9. Known limitations
 
@@ -871,14 +890,14 @@ No suite checks M16-R20 to M16-R24, M16-R26 to M16-R28, M16-R30, M16-R31 or M16-
 - The `mandel_row` kernel needs a 32-bit-clean caller, because its buffer and palette are 32-bit addresses.
 - Job handles wrap at 2^32 without a check for a handle still in use, so a long-lived job's entry could be overwritten.
 - The archive library runs only on Linux, because it needs fixed mappings from 0x60000000 to 0x78000000. There are no archives on the Mac.
-- SparkFS runs inside the calling program's process (the Filer, stage4test and arcswi), not in a cell.
-- Only one SparkFS call runs at a time in a process.
+- Only one archive call runs at a time in a process, though each archive has a reader of its own.
+- A single byte changed in an archive may still give wrong data where the format has no checksum; the reader is safe with a damaged archive, not able to mend it.
 - Inside archives, OS_Find opens files for reading only and loads the whole file into memory. Loading at a file's own address is refused.
 - `sbx_swix()` supports input registers only, and `sbx_swi()` aborts.
 - The spelling library is not thread-safe, and its user dictionary slots are never freed.
 - ImpressionSpell leaves out of a user dictionary any word its own list knows and any word under three letters. The spelling library adds any non-empty word that is not already present.
 - Spell_GetDictionaryName's address is valid only in a 32-bit-clean program. Spell_ImpressionInfo does nothing.
-- Spelling covers English only. Distance 2 is found from distance-1 lookups of each single edit, not by a full distance-2 search.
+- Spelling covers English only.
 - Automation works within one user only. A shell takes at most 8 scripts, and Tcl's remote session numbers belong to one tclsh process.
 - The fault identifier gives no build ID on the Mac. On x86_64 it records only the program counter, with no caller address.
 

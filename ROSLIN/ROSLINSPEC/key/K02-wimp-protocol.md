@@ -105,12 +105,15 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K02-R26 | While a presenter is attached, wimpd shall not publish a new layer list until the presenter has acknowledged the last one, and shall give the presenter up after 250 ms without an acknowledgement. | HLD-R10, HLD-R11 |
 | K02-R27 | When the socket to wimpd closes, libriscos shall end the task with exit status 71, unless the program has set a handler for the loss of the desktop. | HLD-R16 |
 | K02-R28 | Every send on a task socket shall return an error rather than raise `SIGPIPE` when the peer has gone. | HLD-R04 |
+| K02-R29 | A task that claims the clipboard through libriscos shall broadcast Message_ClipboardOffer (&53D70) after its Message_ClaimEntity, listing every format it offers, best first, and whether the data is secret. | `docs/CLIPBOARD.md` CB-R2, CB-R7 |
+| K02-R30 | !Clipboard shall keep a copy of what a holder offers, except a secret offer, and when the holder's Message_TaskCloseDown comes shall claim the clipboard with that copy, offering it with the flag `RO_CLIP_RESTORED`; it shall answer Message_ClipboardQuery (&53D71) with Message_ClipboardReply (&53D72) to the sender, its your_ref the query's my_ref; Clear all shall forget every item, the pinned ones and their files too, only after the user confirms. wimpd shall send Message_ClipboardShow (&53D73) to !Clipboard for Ctrl-Shift-V that no task took. Covered by `clipboardtest`. | `docs/CLIPBOARD.md` CB-R5, CB-R6, CB-R7 |
+| K02-R31 | An item dragged from !Clipboard's history to a window shall be offered there with Message_Dragging, then with Message_DataSave to a task that does not claim it, and files with Message_DataLoad; what no task takes shall be put on the clipboard. The drag shall not otherwise change the clipboard. Covered by `clipboardtest`. | `docs/CLIPBOARD.md` 5.1, 6 |
 
 ## 5. Interfaces provided
 
 ### 5.1 The task socket
 
-The task socket is an `AF_UNIX` `SOCK_STREAM` socket. Its path is the value of `ROSLIN_WIMPD`, or `/tmp/roslin-wimpd.sock` when that variable is unset or empty (`wire::socket_path()`). roslin-init sets `ROSLIN_WIMPD=/tmp/roslin-wimpd.sock`. wimpd unlinks the path before it binds and again when it exits, and listens with a backlog of 64.
+The task socket is an `AF_UNIX` `SOCK_STREAM` socket. Its path is the value of `ROSLIN_WIMPD`, or `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) when that variable is unset or empty (`wire::socket_path()`). roslin-init sets `ROSLIN_WIMPD=/run/roslin/wimp/sock`. wimpd unlinks the path before it binds and again when it exits, and listens with a backlog of 64.
 
 Each connection is either one task or one control connection. A task is a connection that has sent `WD_INITIALISE`. A control connection sends only control requests and is never a task (see the [glossary](../glossary.md)).
 
@@ -189,13 +192,27 @@ The table lists every request that a task sends. "fd" means a descriptor passed 
 | 56 | `WD_AUTOSCROLL` | `wd_autoscroll` | `wd_autoscroll` |
 | 57 | `WD_MODE` | `wd_mode_request` | `wd_modes` |
 | 58 | `WD_ICONBAR_SET` | `wd_iconbar_set` | — |
-| 59 | `WD_ICONSPRITE_FILES` | — | text: paths, each NUL-ended |
+| 59 | `WD_ICONSPRITE_FILES` | — or text: the last path received | text: paths, each NUL-ended, at most a packet of them |
 | 60 | `WD_MOVE_POINTER` | `wd_ctl_pointer`; buttons unused | — |
 | 61 | `WD_SET_LOOK` | text: lines of the user's look | — |
 | 62 | `WD_MENU_ADD` | `wd_menu_tree`, nodes, items | — |
 | 63 | `WD_AREA_SPRITES` | `wd_area_sprites`, fd: shared memory | — |
 | 64 | `WD_ENUM_VARS` | text: pattern, NUL, name to start after, NUL | text: name, NUL, value, NUL, repeated |
 | 65 | `WD_SET_BLANK` | `wd_handle`: the delay in minutes, 0 for never | — |
+| 67 | `WD_KEYBOARD` | `wd_keyboard_request`: an operation (`WKB_`), two numbers, a text | `wd_keyboard`: the layout, the locks, a waiting accent, the choices |
+| 78 | `WD_CAPTURE_START` | — | — |
+| 79 | `WD_PRIVATE` | `wd_private`: the window, and 1 or 0 | — |
+| 80 | `WD_CAP_PICK` | `wd_handle`: 1 a window, 2 an area | `wd_cap_picked`, when the user has chosen |
+| 81 | `WD_CAP_STILL` | `wd_cap_still` | `wd_cap_picture`, fd: the pixels |
+| 82 | `WD_CAP_RECORD` | `wd_cap_record` | `wd_cap_stream`, fd: the frames' memory (`struct wl_stream`) |
+| 83 | `WD_CAP_CONTROL` | `wd_handle`: `WCC_STOP`, `WCC_PAUSE` or `WCC_GO` | — |
+| 84 | `WD_CAP_EVENT` | wimpd to the recorder: `wd_cap_event` | none |
+| 85 | `WD_CAP_SOUND` | — | fd: what the machine plays (`struct smon`, `proto/soundmon.h`), until the recording ends |
+| 86 | `WD_TRACK` | `wd_handle`: 1 to be woken when the pointer moves or a button changes, 0 to stop | — |
+| 87 | `WD_LENS` | `wd_lens`: the window (0 to end it), the way (`WLENS_`), the enlargement in hundredths (100 to 3200), the flags, the glass's size, the place | `wd_lens`, as it was made |
+| 88 | `WD_LENS_PICK` | — | — (the user drags out an area, and `MSG_CLOSEUP` has it) |
+
+Requests 80 to 85 are the recorder's socket's alone ([wimpd](K01-wimpd.md#8193-pictures-of-the-screen)). On any other connection the reply is `WE_NO_CAPTURE`.
 
 A dash in the reply column means an empty reply when one is wanted. Most of these requests are sent with `WD_NOREPLY` (see [the request without a reply](#83-a-request-without-a-reply)).
 
@@ -218,7 +235,7 @@ Control requests drive the desktop for tests and tools. They need no `WD_INITIAL
 | 110 | `WD_CTL_MENU` | — | text: the open menus |
 | 111 | `WD_CTL_TITLES` | — | text: the open windows' titles |
 | 112 | `WD_CTL_WINDOWS` | — | text: a line per open window, front first |
-| 113 | `WD_CTL_WINDOW` | `wd_ctl_window`: op 1 to the front, 2 close | — |
+| 113 | `WD_CTL_WINDOW` | `wd_ctl_window`: op 1 to the front, 2 close, 3 its frames | op 3: text `frames N at US` |
 
 Each line of `WD_CTL_WINDOWS` has the form `window H task T box X0 Y0 X1 Y1 scroll SX SY flags F parent P caret C name N title ...`. `N` is the task's name with each space made `_`.
 
@@ -237,6 +254,12 @@ Each line of `WD_CTL_WINDOWS` has the form `window H task T box X0 Y0 X1 Y1 scro
 | 8 | `WE_BAD_TASK` | A task handle that was never a task's |
 | 9 | `WE_NO_CONTROL` | A control request that wimpd does not obey |
 | 10 | `WE_NO_GPU` | A GPU layer without a layers display |
+| 11 | `WE_NO_CAPTURE` | A picture of the screen, asked for by a program that is not the recorder, or with no recorder to start |
+| 12 | `WE_LOCKED` | The screen is locked |
+| 13 | `WE_PRIVATE` | A private window is open; the reply has its task's name |
+| 14 | `WE_CANCELLED` | The user gave up choosing |
+| 15 | `WE_NOT_DRAWN` | The presenter did not draw the picture |
+| 16 | `WE_NO_SOUND` | soundd cannot be asked for what it plays: it is root, or older, or not there |
 | 20 | `WE_TRANSFER_RANGE` | A transfer outside its grant |
 | 21 | `WE_AMBIGUOUS` | Ambiguous shutdown flags |
 
@@ -289,6 +312,15 @@ ROSLIN also adds fields and bits to RISC OS's events:
 | `MSG_TASK_CLOSEDOWN` | `0x400C3` | A task ended |
 | `MSG_MENUS_DELETED` | `0x400C9` | The menus closed |
 | `MSG_TASKMANAGER_OPEN` | `0x53D41` | ROSLIN's own. Ctrl-Alt-Escape was pressed. Sent from task 0 to the task called "Task Manager" |
+| `MSG_LANGUAGE_CHANGED` | `0x53D45` | ROSLIN's own (`RO_MSG_LANGUAGE_CHANGED` in `riscos_lang.h`). `Choices.Language` or the user's words changed: broadcast by `ro_lang_set()` and by !Language. No data. libriscos's poll passes it to roslin-lang at once, before the program sees it; a program then asks `ro_lang_changed()` whether to check its text again (docs/LANGUAGE.md) |
+| `MSG_CLIPBOARD_OFFER` | `0x53D70` | ROSLIN's own, broadcast by a task just after its ClaimEntity for the clipboard. Data: flags (bit 0 secret, bit 1 not for the history, bit 2 !Clipboard's restored item), the number of types n (at most 40), n clip types best first, then the program's name ended by a zero. A clip type is a file type, or from `0x10000` one of ROSLIN's own formats (`docs/CLIPBOARD.md` 3) |
+| `MSG_CLIPBOARD_QUERY` | `0x53D71` | ROSLIN's own, to !Clipboard: texts each ended by a zero (tests and the history viewer, `docs/CLIPBOARD.md` 5). The first text is the query: `state`, `item N`, `restore N`, `pin N`, `unpin N`, `delete N`, `clear` or `clear all`; N counts from 1, the newest |
+| `MSG_CLIPBOARD_REPLY` | `0x53D72` | !Clipboard's answer, the same shape |
+| Dragging, DragClaim | `17`, `18` | RISC OS's own, between tasks. At the end of a tile's drag !Clipboard sends Dragging, recorded; a task that wants the data answers DragClaim, and the DataSave that follows has its `your_ref` (`docs/CLIPBOARD.md` 6) |
+| `MSG_CLIPBOARD_SHOW` | `0x53D73` | ROSLIN's own, from wimpd to the task named Clipboard: open the history window. Sent as the Wimp's default action for Ctrl-Shift-V that no task took (`docs/CLIPBOARD.md` 5). No data |
+| `MSG_CLOSEUP` | `0x53D61` | ROSLIN's own, from wimpd to the task named CloseUp, or for the key to the Filer if there is none. The first word is `WLM_KEY` (0, Ctrl-Alt-Z), `WLM_HOLD` (1), `WLM_ZOOM` (2), `WLM_PICKED` (3, an area) or `WLM_PIXEL` (4, a place and its colour). `WLM_SHOW` (5) is from a second copy of the program to the first |
+
+A clip type of `0x10000` or more is sent in a DataRequest's list, and in the DataSave that answers it, only between programs that both know it: a holder chooses one only when the requester listed it, so no RISC OS program sees one. `0x10001` is UTF-8 text, `0x10002` UTF-8 CSV and `0x10003` a list of files (`text/uri-list`); text of file type `0xFFF` is RISC OS Latin-1.
 
 An open menu level has a window handle, as RISC OS's menus are windows. Level n is window `WD_MENU_HANDLE + n`, where `WD_MENU_HANDLE` is `0x7E000000`. `WD_IS_MENU_HANDLE(h)` covers 8 levels. A message sent to a menu handle goes to the menu's owner.
 
@@ -325,7 +357,7 @@ wimpd ends with a status that tells its parent what to do next. On a machine, [r
 | `shm_map(fd, size, writable)` | Maps it shared, read-only or read-write |
 | `shm_no_more_writers(fd)` | Adds `F_SEAL_FUTURE_WRITE` on Linux; false elsewhere |
 | `shm_is(fd)` | True if the descriptor is shared memory |
-| `socket_path()` | `$ROSLIN_WIMPD`, else `/tmp/roslin-wimpd.sock` |
+| `socket_path()` | `$ROSLIN_WIMPD`, else `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) |
 | `connect_to(path)` | Connects a stream socket, close-on-exec, with `SIGPIPE` suppressed; returns -1 on failure or for a path too long for `sun_path` |
 | `pin_desktop_cpu()` | Pins the calling thread to `$ROSLIN_DESKTOP_CPU` on Linux; returns the CPU, or -1 if the variable is unset, the number is out of range or the pin fails |
 | `now_us()` | The monotonic clock in microseconds |
@@ -459,6 +491,19 @@ The mirror (`wd_mirror`) is shared memory that wimpd writes and every task maps 
 
 A `wd_mwin` holds `handle`, `task` (0 for a free slot), `vis`, `scx`, `scy`, `extent`, `flags` (bit 16 `WF_OPEN` while open, bit 18 at full size), `stack` (0 for the front window and -1 when closed, with a child taking its top-level parent's value), `outline` and `parent` (0 if none).
 
+#### The pointer's trail
+
+The mirror's memory is a `wd_mirror_all`: the `wd_mirror`, then a `wd_trail`. The trail is outside `wd_mirror` because that struct's size is part of the shared library's recorded interface. A task finds it from the mapping's size, so a task given a shorter mirror has no trail.
+
+| Field | Meaning |
+|---|---|
+| `n` | How many places have been written since wimpd started. The newest is `point[(n - 1) % 512]` |
+| `point[512]` | `x`, `y`, `buttons` and `ms`: where the pointer went, in the order it went there, each with the buttons held then and wimpd's clock |
+
+wimpd writes a point whenever the pointer's place or its buttons change, then raises `n`. A reader takes points up to `n`, reads `n` again, and starts again if wimpd has come round to what it was reading. So a program that draws as the pointer moves can join every place, however long it was busy. While the screen is locked the pointer's moves are not written.
+
+wimpd wakes a task that has sent `WD_TRACK` with 1 and sleeps in Wimp_Poll whenever a point is written. Nothing is put in its ring.
+
 ### 7.6 The event ring
 
 Each task has one event ring (`wd_ring`). wimpd writes records at `head`, and the task reads them at `tail`.
@@ -541,6 +586,8 @@ The pointer (`wl_pointer`) has its own `seq`, which is odd while wimpd writes it
 | `WL_FD_TABLE` (0) | The layer list |
 | `WL_FD_COMPOSED` (1) | The composed layer's pixels |
 | `WL_FD_WAKE` (2) | The read end of the pipe that wimpd writes a byte to after each list, each move of the pointer and each change of `blank` |
+| `WL_FD_CAPTURE` (16), `WL_FD_CAPTURE_PIX` (17), `WL_FD_CAPTURE_DONE` (18) | What is to be captured (`struct wl_capture`), the pixels to write, and the pipe that says they are written |
+| `WL_FD_STREAM` (19) | The memory of the recording being made |
 | a window handle | That window's surface |
 | `WL_FD_GPU(id, k)` = `0x40000000 \| (k << 24) \| id` | For GPU layer `id`, a window handle below 2^24: k 0 the block, 1 the wake pipe's read end, 2 + n buffer n |
 
@@ -879,7 +926,7 @@ Every other task carries on (HLD-R07).
 
 | Setting | Where | Effect |
 |---|---|---|
-| `ROSLIN_WIMPD` | environment, both sides | The socket's path; default `/tmp/roslin-wimpd.sock` |
+| `ROSLIN_WIMPD` | environment, both sides | The socket's path; default `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) |
 | `ROSLIN_DESKTOP_CPU` | environment, both sides | The CPU to pin wimpd and every Wimp thread to; Linux only |
 | `ROSLIN_START_TOKEN` | environment of a Wimp_StartTask child | Sent in `wd_init.start_token` |
 | `ROSLIN_RES` | environment, both sides | The resource directory for Themes, Wimp and Fonts. libriscos defaults to the build's `ROSLIN_DEFAULT_RES`, which is `res` unless set. wimpd's `--res` takes precedence over it |

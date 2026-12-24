@@ -20,7 +20,7 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Application directory.** A directory whose name starts with `!`. It holds a program, its `!Boot` and `!Run` files and its `!Sprites`. The desktop shows it as one object. See [the high-level design](01-high-level-design.md#113-application-directories).
 
-**Archive.** A Zip, Tar or other packed file that the filer and FileSwitch show as a directory, through SparkFS running inside the program. See [shared libraries](minor/M16-shared-libraries.md).
+**Archive.** A Zip, Tar or other packed file that the filer and FileSwitch show as a directory, through SparkFS, which runs in a cell of its own, `roslin-archive`. See [shared libraries](minor/M16-shared-libraries.md).
 
 **ArtworksRenderer.** The module that draws ArtWorks pictures for other programs. runarm32 and runarm26 answer its SWIs natively and never load its ARM code. See [runarm32](minor/M14-runarm32.md#312-native-artworksrenderer-and-gdraw).
 
@@ -30,6 +30,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Backdrop window.** A window with flag bit 11 (`WF_BACK`) set. wimpd keeps it behind every other window. The Pinboard owns one. See [wimpd](key/K01-wimpd.md).
 
+**Bank.** One of !Ferry's two directory panes. The active bank takes the keys, and the far bank is where Copy and Move send things. See [system utilities](minor/M25-system-utilities.md#37-ferry).
+
 **BBC BASIC.** RISC OS's built-in BASIC language. ROSLIN runs RISC OS 5's own interpreter, translated to C. See [BBC BASIC](key/K15-bbc-basic.md).
 
 **BEAM.** Erlang's virtual machine, which runs Erlang, Elixir and Gleam programs. ROSLIN's own services run on it. See [services and the firewall](key/K21-services.md).
@@ -38,19 +40,31 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **!Boot.** An Obey file inside an application directory that the filer runs when it first shows the application. It sets the application's variables and file types. See [the Filer](key/K18-filer.md).
 
+**Boot entry.** A boot loader entry file on the EFI partition that starts ROSLIN with its own kernel command line. !GPU chooses which one the next start uses. See [system utilities](minor/M25-system-utilities.md).
+
 **BOX.** A sister project that runs RISC OS, translated to C, as one Linux process. ROSLIN reads BOX's themes, sprites and fonts and compiles some of its sources unchanged. See [the high-level design](01-high-level-design.md#4-system-context).
 
 **Box.** A QEMU virtual machine in which ROSLIN's Linux programs are tested, on Arm or Intel. See [build and test](key/K20-build-test.md).
 
 **Build ID.** The GNU ELF note added to every Linux program at link time. It names the build whose debugging data can explain a fault. See [shared libraries](minor/M16-shared-libraries.md).
 
+**Build layer.** One of the seven stages of the repository's layered build, `build/layer0.sh` to `build/layer6.sh`, each made from the tree and the layers below it. See [the layered build](key/K22-layered-build.md).
+
+**Builder.** The Linux virtual machine, with no network, in which the layered build runs. See [the layered build](key/K22-layered-build.md#85-the-builder).
+
 **BXVI.** BOX's vector icon file, of type &A6F, holding named HVIF icons. See [the look](key/K10-gfx-look.md).
 
 ## C
 
+**Capability.** One of the pieces into which Linux divides root's power, such as `CAP_NET_ADMIN` or `CAP_SYS_TIME`. roslin-init starts each network-facing program as a user other than root with only the capabilities it needs. See [who runs as whom](01-high-level-design.md#102-who-runs-as-whom).
+
 **Caret.** The text cursor of the Wimp. The window that holds it has the input focus. See [wimpd](key/K01-wimpd.md).
 
+**Catalogue.** The file `install/catalogue` on an installer disc, which lists every item !Install offers, with its group, default, needs, size and paths. See [system utilities](minor/M25-system-utilities.md#33-the-catalogue).
+
 **Cell.** A sandboxed process with its own Linux namespaces, a read-only root of its own, no capabilities, a seccomp filter and only the descriptors its starter hands it. Programs that read untrusted data run in cells. See [shared libraries](minor/M16-shared-libraries.md).
+
+**Cell user.** User 200, as which a cell made by root runs its program, with no capabilities. See [shared libraries](minor/M16-shared-libraries.md#31-cells).
 
 **ChangeFSI.** RISC OS's image converter, which turns pictures of other formats into sprites. ROSLIN carries it as one of [RISC OS's applications](minor/M10-riscos-apps.md).
 
@@ -72,7 +86,13 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Data transfer.** The Wimp messages by which one task saves data into another: DataSave (1), DataSaveAck (2), DataLoad (3) and DataLoadAck (4), with RAMFetch (6) and RAMTransmit (7) when the data passes through memory instead of a file. See [the Wimp client](key/K03-libriscos-wimp.md#810-memory-data-transfer).
 
+**Debug channel.** A Unix socket on which every ROSLIN program that a starter launches reports its start, its Wimp task, its errors, its faults and its end. See [starting programs and the debug channel](minor/M28-spawn-debug.md).
+
 **Declaritive.** ROSLIN's widget library. A program describes a window as JSON, and Declaritive lays it out, makes its icons and turns Wimp events into named events. See [Declaritive](key/K13-declaritive.md).
+
+**Desk group.** Group 113, which the desktop's user holds. It is given the unprivileged echo socket that `*Ping` uses, and the files that roslin-init shares with the desktop. See [the machine's commands](minor/M27-machine-commands.md).
+
+**Developer mode.** A state of a machine in which wimpd obeys control requests: moving the pointer, typing keys and taking pictures of the screen. `ros developer on` in the control shell turns it on, with a root-owned file on the system partition. See [ROSLIN security](02-security.md#53-the-control-shell-and-developer-mode).
 
 **Direct display.** A display back end that shows the windows' own pixels itself, so wimpd composes only the rest. The `layers` back end is one. See [the presenter and the displays](key/K11-presenter-display.md).
 
@@ -100,9 +120,13 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Event ring.** A task's 256 KiB ring of event records in shared memory. wimpd writes it and the task reads it without a system call. See [the Wimp protocol](key/K02-wimp-protocol.md).
 
+**Evil maid.** An attack by someone who has the machine for a while, changes its boot files so that they keep the PIN or the key's answer, and gives it back. ROSLIN does not answer it. See [ROSLIN security](02-security.md#73-what-stays-plain-and-the-boot-chain).
+
 **Extent.** The size of a window's whole work area, in OS units. The visible area is the part of the extent that the window shows. See [wimpd](key/K01-wimpd.md).
 
 ## F
+
+**Fail open.** What the firewall does when it cannot be loaded: the network comes up without it, and the console, `ros firewall`, `*Firewall` and `!Services` say so. See [ROSLIN security](02-security.md#52-the-inbound-firewall).
 
 **Farm.** RISC OS 5.30 running on emulated Raspberry Pi 4 machines. Its output is the reference that VDU, graphics and BASIC tests are compared against. See [build and test](key/K20-build-test.md).
 
@@ -114,7 +138,11 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Firewall.** `roslin-fw`, the inbound filter that refuses every connection from another machine that no rule lets in. roslin-init loads it before the network comes up. See [services and the firewall](key/K21-services.md).
 
+**Fireworkz.** An integrated spreadsheet and word processor for RISC OS, built from its C source as a 32-bit-clean program. See [office applications](minor/M24-office-ports.md).
+
 **Font Manager.** The RISC OS module that draws outline fonts. A RISC OS outline font is a pair of files: `Outlines`, which holds the glyph shapes, and `IntMetrics`, which holds the advances and kerns. See [graphics SWIs](key/K07-swi-graphics.md#56-the-font-manager).
+
+**Front end.** The Wimp task of an application built in two processes, such as !Nvim, !NZap or !Lem. It owns the windows, menus and dialogues, while its engine owns the text. See [editors](minor/M23-editors.md).
 
 **Furniture.** The parts of a window's frame: the title bar, scroll bars, back, close, toggle-size and adjust-size icons. wimpd draws them. See [the look](key/K10-gfx-look.md).
 
@@ -140,6 +168,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **GSTrans.** RISC OS's string translation, which expands `<Var>`, `|M` control characters and other escapes. See [the OS layer](key/K04-libriscos-os.md).
 
+**GTP.** The Go Text Protocol, version 2: the line protocol on a pipe that !Go uses to speak to GNU Go. See [board games](minor/M21-board-games.md).
+
 ## H
 
 **!HardKey.** The desktop application that enrols a hardware key, changes its PIN, makes a new recovery code and removes a key. See [the hardware key](minor/M17-hardkey.md#36-hardkey).
@@ -149,6 +179,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 **Heat guard.** BOX's thread that keeps the processor package at or below its temperature limit and runs the fans. roslin-init starts it first. See [roslin-init](key/K12-init.md).
 
 **Hole.** A part of the screen that shows only one window's own pixels and that wimpd does not compose. See [the presenter and the displays](key/K11-presenter-display.md).
+
+**Host channel.** Two rings of text lines in a region of guest memory, by which ROSLIN in our QEMU on a Mac asks the Mac's WebKit to show web pages over its window. See [QEMU and the Raspberry Pi](minor/M29-qemu-and-pi.md#32-the-host-channel).
 
 **HostFS.** BOX's filing system for host files. ROSLIN follows its conventions for file types and names. See [the OS layer](key/K04-libriscos-os.md).
 
@@ -165,6 +197,10 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 **Icon bar.** The strip along the bottom of the screen that holds the discs on the left and the running applications on the right. wimpd keeps it. See [wimpd](key/K01-wimpd.md).
 
 **Indirected.** An icon or title whose text or validation string is held in the program's memory, named by an address in the icon's data words. See [the Wimp and VDU on RISC OS blocks](key/K06-swi-wimp-vdu.md).
+
+**InetRes.** RISC OS's Internet tools, such as `*Ping`, `*IfConfig`, `*Route` and `*InetStat`, which ROSLIN answers from Linux and never lets change the network. See [the machine's commands](minor/M27-machine-commands.md).
+
+**Installer disc.** A ROSLIN disc on an external drive, from which a Mac is started to install ROSLIN on its internal disc with !Install. See [system utilities](minor/M25-system-utilities.md).
 
 **Interactive help.** RISC OS's protocol by which `!Help` sends Message_HelpRequest (&502) to the owner of what is under the pointer, and the owner answers with Message_HelpReply (&503), which carries a text. See [help](minor/M04-help.md).
 
@@ -199,6 +235,12 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 **LUKS2.** Linux's format for an encrypted volume, with keyslots that each unlock the volume key. A protected Home is one. See [the hardware key](minor/M17-hardkey.md).
 
 ## M
+
+**Maestro.** RISC OS's music editor, a BBC BASIC program that !BASIC's engine runs. It is taken from a private input. See [office applications](minor/M24-office-ports.md).
+
+**Manifest.** The file `manifest.txt` at the repository's root, which names every entry of the tree, its kind and where it came from. See [the layered build](key/K22-layered-build.md#71-the-manifest-and-its-kinds).
+
+**Map tile.** A 256 by 256 pixel square of a map at one zoom, named `z/x/y` in the Web Mercator scheme, which !Maps fetches, caches and draws. See [Chat, Maps, ViewHelp](minor/M26-chat-maps-viewhelp.md).
 
 **Menu.** A Wimp pop-up list opened by the middle mouse button (MENU). wimpd keeps the open menu tree, up to 8 levels. See [wimpd](key/K01-wimpd.md).
 
@@ -256,15 +298,21 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **PDriver.** RISC OS's printer driver interface. A program prints a page by drawing each rectangle that PDriver asks for. See [printing](key/K19-printing.md).
 
+**PGN.** Portable Game Notation: the text format in which !Chess saves and loads a game. See [board games](minor/M21-board-games.md).
+
 **Pinboard.** The task that owns the backdrop window and holds files pinned to it. See [Task Manager, Free, Pinboard and the Hourglass](minor/M01-desktop-tasks.md).
 
 **PipeDream.** A RISC OS spreadsheet and word processor. ROSLIN carries it as one of [RISC OS's applications](minor/M10-riscos-apps.md).
+
+**PMTiles.** A single-file archive of map tiles that !Maps reads as an offline map. See [Chat, Maps, ViewHelp](minor/M26-chat-maps-viewhelp.md).
 
 **Poll word.** A word in a task's memory that makes Wimp_Poll return as soon as it is non-zero. libriscos can also watch a descriptor with it. See [the Wimp client](key/K03-libriscos-wimp.md).
 
 **Pool.** The Wimp's sprite namespace: theme sprites, `*IconSprites` files and tasks' own sprite areas. See [the look](key/K10-gfx-look.md).
 
 **Presenter.** `roslin-present`, a separate process that shows wimpd's layer list on the panel with the GPU and is the DRM master. See [the presenter and the displays](key/K11-presenter-display.md).
+
+**Private input.** A file that is ours to use but never in git or published, such as a Mac's firmware or the control shell's keys. The user supplies it, and the build runs without it. See [the layered build](key/K22-layered-build.md).
 
 **Process 1.** The first user process of the kernel, which reaps every orphan. On a ROSLIN machine it is roslin-init. See [roslin-init](key/K12-init.md).
 
@@ -285,6 +333,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 **Redraw.** The Wimp event that asks a task to draw part of a window's work area. In ROSLIN it carries all its rectangles at once. See [wimpd](key/K01-wimpd.md).
 
 **Register layer.** The part of libriscos that answers SWIs with RISC OS's register and block layouts and turns them into typed calls. It is a veneer and holds no window state of its own. See [the SWI layer](key/K05-swi-layer.md).
+
+**Release.** The name in the file `RELEASE`, such as `rr1`, that layer 5 writes into each image. A release is the commit at which its gates passed. See [the layered build](key/K22-layered-build.md#89-releases).
 
 **Removable disc.** A USB stick or card that the mount service mounts and the filer shows as a disc with Eject. See [netd and networking](key/K17-netd.md#816-removable-discs).
 
@@ -314,6 +364,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Scope.** Who may reach a service's port: `machine` (loopback only), `network` (the local network) or `anywhere`. See [services and the firewall](key/K21-services.md).
 
+**Seccomp filter.** A list of system calls that the kernel refuses a process. Every cell has one. See [shared libraries](minor/M16-shared-libraries.md#314-the-seccomp-filter).
+
 **Seqlock.** A guard in which the writer makes a counter odd while it writes and even when it has done. A reader copies the data and retries if the counter was odd or changed. See [the Wimp protocol](key/K02-wimp-protocol.md).
 
 **Service.** A background program in a service directory, `System.Services` or `Home.Services`, with a description that the service manager reads. See [services and the firewall](key/K21-services.md).
@@ -322,9 +374,15 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Session.** The programs roslin-init starts once wimpd is ready: the command in `roslin.run`, the lines of the file `Session`, or the default desktop tasks. See [roslin-init](key/K12-init.md). In ROSAPPS, a session is one engine process with its socket and buffer. See [ROSAPPS](key/K14-rosapps.md).
 
+**SGF.** Smart Game Format: the text format in which !Go saves and loads a game. See [board games](minor/M21-board-games.md).
+
+**Shelf.** ROSLINLANG's list of language manuals, which the image copies with each manual's site into `Home.Documents.ROSLINLANG`. See [Chat, Maps, ViewHelp](minor/M26-chat-maps-viewhelp.md).
+
 **Shell.** `apps/rosapp`, the single program that is the `!RunImage` of every ROSAPPS application and owns its windows. See [ROSAPPS](key/K14-rosapps.md).
 
 **Skia.** Google's open-source 2D graphics library. ROSLIN draws with Skia m157, using its CPU raster back end. See [the look](key/K10-gfx-look.md).
+
+**Slotted session.** A ROSAPPS engine link whose page has 16 slots, one picture for each of the program's windows. !NZap uses one for its views. See [editors](minor/M23-editors.md).
 
 **softfido.** A software FIDO2 key on the kernel's uhid device, used by the tests in place of a real key. See [the hardware key](minor/M17-hardkey.md#8-verification).
 
@@ -335,6 +393,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 **Stalled.** A task that has left events unread in its ring for 0.5 s with its tail unmoved. wimpd shows the hourglass over it. See [wimpd](key/K01-wimpd.md).
 
 **Start token.** The value of `$ROSLIN_START_TOKEN` given to a program started by Wimp_StartTask. It links the child's Wimp_Initialise to the waiting parent. See [wimpd](key/K01-wimpd.md).
+
+**Step.** One run of a build script that makes one output folder, keyed by the SHA-256 of what it is built from, and kept in a local or a shared cache. See [the layered build](key/K22-layered-build.md#86-steps-and-the-caches).
 
 **StrongED.** A RISC OS programmer's text editor. Its F1 key asks StrongHelp about the word at the caret. See [RISC OS's applications](minor/M10-riscos-apps.md).
 
@@ -362,9 +422,13 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Territory.** The RISC OS module that gives a country's language, date formats and character rules. ROSLIN's territory is the UK only. See [system SWIs](key/K08-swi-system.md#54-territory-dates-and-os_heap).
 
+**Test box.** The virtual machine that `tests/run-box.sh` boots to run the suites, made by the layered build from the tree alone. See [the layered build](key/K22-layered-build.md#87-the-test-box).
+
 **Theme.** A directory under `res/Themes` that sets the look of the whole desktop. See [the look](key/K10-gfx-look.md).
 
 **32-bit-clean process.** A 64-bit Linux process whose image, heap, stack and arguments all lie below 2 GB, so that any address fits in a 32-bit `int`. RISC OS's own C programs run in one. See [the SWI layer](key/K05-swi-layer.md).
+
+**Threat model.** What ROSLIN protects, from whom, and what it leaves out. See [ROSLIN security](02-security.md#3-the-threat-model).
 
 **Throwback.** The DDEUtils protocol that sends compiler errors to an editor. See [TaskWindow and Throwback](minor/M05-taskwindow-throwback.md).
 
@@ -376,6 +440,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Toolbox.** RISC OS's library of ready-made window objects, such as dialogue boxes and menus, which a program loads from a resource file. ROSLIN hosts its modules inside the program. See [system SWIs](key/K08-swi-system.md#55-the-toolbox-host).
 
+**Trust boundary.** A line between parts of the system that trust each other differently, at which a guard checks what crosses: the firewall, a Linux user, a cell, a socket's peer check or the encryption of Home. See [ROSLIN security](02-security.md#33-trust-boundaries).
+
 **Trusted root.** A directory under which the filer runs an application's `!Boot`. See [the OS layer](key/K04-libriscos-os.md).
 
 **Twin.** A processor re-implementation of a GPU drawer, used as the fallback and the pixel reference. See [games and scene presenters](minor/M15-games-scenes.md).
@@ -383,6 +449,8 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 **Typed calls.** libriscos's C API with LP64 structures, such as `wimp_poll()`, used by ROSLIN's own programs. See [the Wimp client](key/K03-libriscos-wimp.md).
 
 ## U
+
+**UCI.** The Universal Chess Interface: the line protocol on a pipe that !Chess uses to speak to Stockfish. See [board games](minor/M21-board-games.md).
 
 **!Unlock.** The start-up prompt's one task, which asks for a protected Home's PIN on `wimpd --unlock`. See [the hardware key](minor/M17-hardkey.md#32-the-start-up-prompt).
 

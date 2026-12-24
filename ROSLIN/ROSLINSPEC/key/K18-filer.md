@@ -18,7 +18,7 @@ The component consists of these files:
 | `apps/filer_action/filer_action.cpp` | The whole Filer_Action task: the job protocol, the tree walk, the operation steps, the progress window, its buttons, its Options menu and its replies to test queries |
 | `apps/filer_action/fileraction.h` | The protocol that both programs share: the message numbers, the `ACT_` operation codes and the `OPT_` option bits |
 
-The `Makefile` lists `apps/filer/filer`, `apps/filer_action/filer_action`, `tests/filertest` and `tests/actiontest` in `PROGS`. The variable `EXTRA_<arch>_apps/filer/filer` links the SparkFS objects (`sparkfs_objs`) into the Linux builds of the filer only.
+The `Makefile` lists `apps/filer/filer`, `apps/filer_action/filer_action`, `tests/filertest` and `tests/actiontest` in `PROGS`. The variable `EXTRA_<arch>_apps/filer/filer` links the archive library (`archive_objs`: `libriscos/arccell.c`) into the Linux builds of the filer only. The reader itself is another program, `roslin-archive`, in a cell.
 
 The filer depends on the [Wimp client library](K03-libriscos-wimp.md) for its windows, menus and messages, and on the [OS layer](K04-libriscos-os.md) for file types, names, access attributes, running files and booting applications. It reads archives through the archive library described in [the shared libraries](../minor/M16-shared-libraries.md). [roslin-init](K12-init.md) starts it as part of the default session.
 
@@ -30,7 +30,7 @@ flowchart LR
     Action["filer_action: task Filer Action Window"]
     Others["Other tasks: editors, Pinboard, Task Manager"]
     Lib["libriscos: Wimp client and OS layer"]
-    Arc["Archive library: SparkFS"]
+    Arc["Archive library: roslin-archive in a cell"]
     FS["Linux file system and mounts"]
     Init["roslin-init"]
     User -- "clicks, drags, keys" --> Wimpd
@@ -54,7 +54,9 @@ The filer has these responsibilities:
 
 - It finds the discs and puts an icon on the icon bar for each one.
 - It adds and removes a disc for each SMB share that is mounted or unmounted under `/run/roslin-shares/`, and for each removable disc mounted or let go under `/run/roslin-discs/`.
-- It boots the applications in each disc's `Apps` directory at start, and each application the first time a viewer shows it.
+- It boots the applications in each `Apps` directory and its folders at start, those put into Home's while the desktop runs, and each other application the first time a viewer shows it.
+- The viewer of the system's `Apps` (beside `$ROSLIN_RES`) also shows the applications in Home's `Apps` (`$HOME/Apps`), the user's own; where both have one of a name, in Home's `Apps` or a folder of it, the user's is shown and the system's is not. What is dropped on that viewer, saved to it or made in it goes into Home's `Apps`, which is made when it is not there: that is how a user installs an application. Each object is acted on in its own directory. `--apps SYSTEM HOME` names the two in place of the ones found (the tests).
+- It looks at its viewers' directories once a second on any event, not only on a null one, so that a steady stream of messages does not put the look off.
 - It opens, lays out, draws, reads again and closes directory viewers, in three display modes and four sort orders.
 - It keeps the selection in each viewer, made with clicks, a dragged box and keys.
 - It opens directories, applications and archives as viewers, and offers other files to the tasks that load them, or runs them by their type.
@@ -109,6 +111,16 @@ Each requirement below refines the high-level requirement named in its last colu
 | K18-R24 | Filer_Action shall end when no job has arrived within 30 s of its start. | |
 | K18-R25 | Both programs shall answer Message_FilerQuery with Message_FilerReply. | |
 | K18-R26 | The filer shall show each mount directly under `/run/roslin-discs/` as a disc with Eject in its menu, and shall remove it within 2 s of its going. | |
+| K18-R27 | The filer shall boot every application in an Apps as it starts: the system's, then those of the discs it starts with, then Home's, each directly in Apps and then in its folders, one level deep, by name. | |
+| K18-R28 | A `!Boot` that ends its process, or takes more than 2 seconds, shall stop no other application from being booted, nor the filer. One box shall say which went wrong, and it shall not be tried again until it changes. | |
+| K18-R29 | While the desktop runs, an application put into Home's Apps or a folder of it shall be booted within 6 seconds of being whole, and one whose `!Boot` or sprites change booted again. | |
+| K18-R30 | When an application is taken out of Home's Apps, every system variable that names its directory shall be removed. If one was a file type's action, each other application whose `!Boot` has that type in it, or obeys another file, shall be booted again, so that the type goes back to one that has it. So shall the system's of the same name. | |
+| K18-R31 | The viewer of the system's Apps shall show an application of the system's in the folder that `Apps/.folders` gives it, or Home's `Apps/.folders` before that, and at the top if it has no line or there is no such folder. The application shall stay where it is on the disc. | |
+| K18-R32 | A folder's viewer shall show the system's applications of that folder and those in Home's folder of the same name together, and a folder with neither shall not be shown. An application of the user's, in Home's Apps or a folder of it, shall hide the system's of the same name wherever the tables put that. | |
+| K18-R33 | An application of the system's dragged to another viewer of the Apps shall be shown there from then on, by a line in Home's table, and not be copied. One of Home's shall be moved. | |
+| K18-R34 | Started with no arguments, as roslin-init starts it, the filer shall start !Launch once the applications are booted, unless Home's `Choices/Launch` has `start off`. `RO_MSG_LAUNCH` shall start it at any time. | |
+| K18-R35 | An application that is run from a viewer or by `*Filer_Run` shall be the first of those in Home's `Choices/AppsUsed`, which holds twelve. | |
+| K18-R36 | `ro_app_list`, and so !Launch, shall give the applications by name, but one that a `#beside` line of the system's `Apps/.folders` puts beside another shall come straight after that one when both are shown in one folder. | |
 
 ## 5. Interfaces provided
 
@@ -116,7 +128,7 @@ Each requirement below refines the high-level requirement named in its last colu
 
 | Program | Usage | Task name | Notes |
 |---|---|---|---|
-| `filer` | `filer [--discs "Name=path;Name=path"]` | `Filer` | `--discs` sets `ROSLIN_DISCS`. If `wimp_initialise()` fails, the program prints `filer: no wimpd` and exits with status 1. |
+| `filer` | `filer [--discs "Name=path;Name=path"] [--apps SYSTEM HOME]` | `Filer` | `--discs` sets `ROSLIN_DISCS`, and the applications booted are then those in the discs' own Apps and in Home's. `--apps` names the system's Apps and Home's, in place of the machine's. Tests use both. If `wimp_initialise()` fails, the program prints `filer: no wimpd` and exits with status 1. |
 | `filer_action` | `filer_action` (no arguments) | `Filer Action Window` | The filer starts it with Wimp_StartTask. It exits after 30 s if no Message_FilerAction has arrived. If `wimp_initialise()` fails, it prints `filer_action: no wimpd` and exits with status 1. |
 
 ### 5.2 The job messages
@@ -196,7 +208,7 @@ A recorded Message_DataOpen that no task acknowledges returns to the filer as ev
 |---|---|---|
 | Message_DataOpen | 5 | Broadcast as a [recorded message](../glossary.md#r). Words: the viewer's window, -1, the screen x and y of the object's centre, 0 and the file type. The path starts at byte 24. With Shift held, the type is &FFF, so the file opens as text. |
 | Message_DataLoad | 3 | Sent, recorded, to the window or icon an object is dragged to. Words: window, icon, x, y, size (no more than &7FFFFFFF) and type. The path starts at byte 24. |
-| Message_HelpReply | &503 | The help text, in RISC OS Filer help-token form (`\T`, `\S`, `\A`, `\D`, `\R`, `\G` and `|M` for a new line). |
+| Message_HelpReply | &503 | The help text, in RISC OS Filer help-token form (`\T`, `\S`, `\A`, `\D`, `\R`, `\G` and `\|M` for a new line). |
 
 ### 5.6 The test query
 
@@ -237,7 +249,7 @@ Filer_Action parses at most 4 fields and answers these queries:
 | [The Wimp client library](K03-libriscos-wimp.md) | Task start and end, `wimp_poll()` and `wimp_poll_idle()`, windows and icons, `wimp_redraw()` with a paint callback, sprite and text painting, menus and their state, `wimp_send_message()`, `wimp_start_task()`, icon bar icons, `wimp_drag_box()`, `dragasprite_start()`, `wimp_solid_drags()`, `wimp_get_pointer_info()`, `wimp_report_error()` and `wimp_process_key()` |
 | [The Wimp protocol](K02-wimp-protocol.md) | `struct wd_message` with 236 bytes of data, the event reasons, the message numbers for menus, help and mode changes, and the [mirror](../glossary.md#m): the modifier keys, the icon bar and the windows' owners |
 | [wimpd](K01-wimpd.md) | The routing of messages, broadcasts and returned recorded messages; mouse events for button type 10 (click, drag and double-click); drag boxes of types 5 and 6; starting tasks; the icon bar; the system variables |
-| [The OS layer](K04-libriscos-os.md) | `ro_file_type()`, `ro_leaf_name()`, `ro_type_name()`, `ro_type_from_name()`, `ro_type_sprite()`, `ro_set_type()`, `ro_save_path()`, `ro_access()`, `ro_set_access()`, `ro_access_text()`, `ro_run()`, `ro_run_as()`, `ro_boot()`, `ro_booted()`, `ro_download_refused()`, `ro_host_path()`, `os_read_var()` and `os_cli()` |
+| [The OS layer](K04-libriscos-os.md) | `ro_file_type()`, `ro_leaf_name()`, `ro_type_name()`, `ro_type_from_name()`, `ro_type_sprite()`, `ro_set_type()`, `ro_save_path()`, `ro_access()`, `ro_set_access()`, `ro_access_text()`, `ro_run()`, `ro_run_as()`, `ro_boot()`, `ro_canonical_name()`, `ro_download_refused()`, `ro_host_path()`, `os_read_var()` and `os_cli()` |
 | [The shared libraries](../minor/M16-shared-libraries.md) | The archive library (`libriscos/riscos_archive.h`): `ro_archive_type()`, `ro_archive_split()`, and the list, info, read, write, mkdir and close calls. Only the Linux filer links it. |
 | [The look](K10-gfx-look.md) | `build_menu()`, to work out where menu items lie for the menu query, and the sprites `harddisc`, `directory`, `application`, `file_xxx`, `small_xxx`, `package`, `radiooff`, `radioon`, `optoff`, `opton` and `error` |
 | [roslin-init](K12-init.md) | Starting the filer in the default session, and the mounting of SMB shares under `/run/roslin-shares/` |
@@ -337,7 +349,7 @@ The progress runs from 0 to 1. Each top-level object gets an equal share of the 
 6. It loads the SparkFS sprites from `Resources:$.SparkFS.Sprites`, if they can be read.
 7. It empties the scratch directory.
 8. It finds the discs and makes an icon bar icon for each one, with the sprite `harddisc` and the disc's name cut to 15 characters.
-9. It boots each application `!*` in each disc's `Apps` directory, in sorted order, unless it is already booted.
+9. It boots every application of each Apps (`boot_apps()`, K18-R27).
 10. It makes its dialogue boxes, titled `Copy as`, `Rename to`, `Name:`, `Set type` and `Find file`, and its Info, Access details and Free windows.
 11. It polls with `wimp_poll_idle(0, &ev, 1000)`.
 
@@ -347,7 +359,7 @@ The discs come from `$ROSLIN_DISCS`, a list of `Name=path` pairs separated by `;
 
 On a null event, at most once in each wall-clock second, the filer does this:
 
-1. On an even second, it calls `look_at_shares()`. This reads `/proc/mounts` for cifs and smb3 mounts directly under `/run/roslin-shares/`, and for mounts of any type directly under `/run/roslin-discs/`, removes the icons and discs that have gone, and adds a disc for each new one, with the `harddisc` sprite.
+1. On an even second, it calls `look_at_shares()`. This reads `/proc/mounts` for cifs and smb3 mounts directly under `/run/roslin-shares/`, and for mounts of any type directly under `/run/roslin-discs/`, removes the icons and discs that have gone, and adds a disc for each new one, with the `harddisc` sprite. libriscos gives the disc's name, so that a viewer's title is a name every program can open: the mount's leaf, with a number after it where another disc has that name. Eject uses the mount's own leaf.
 2. For each viewer, it calls `stat()` on the directory, or on the archive file for a viewer inside an archive. If the call fails, it closes the viewer and ends the tick. If the modification time differs from `seen`, it reads the directory again.
 
 ### 8.3 Opening a viewer
@@ -355,7 +367,7 @@ On a null event, at most once in each wall-clock second, the filer does this:
 1. If a viewer of the path is open, the filer brings it to the front.
 2. If the path is neither a directory nor a directory inside an archive, it reports `'path' is not a directory`.
 3. It makes the title.
-4. It reads the directory with `scan()`. Dot-files are left out. An archive is listed with the archive library. Applications not yet booted are booted. Each item's type, sprite, name width, type name, size text and date text are worked out, then the items are sorted and measured.
+4. It reads the directory with `scan()`. Dot-files are left out. An archive is listed with the archive library. Applications not yet booted are booted, all together. Each item's type, sprite, name width, type name, size text and date text are worked out, then the items are sorted and measured.
 5. It sizes the window at 3 to 5 columns for large icons, or 3 for the other modes, no wider than the screen less 200 units, and from 280 to 900 units high.
 6. It places the window, starting at (160, screen height - 160) and moving 48 units for each further viewer, back to the start after 8.
 7. It creates and opens the window, with flags &BF000002 (move, back, close, title, toggle size, vertical scroll bar and adjust size), a work area of button type 10 and a minimum size of 200 x 160.
@@ -454,7 +466,7 @@ The Info box shows five lines for the one selected object: `Name:`, `Type:`, `Si
 - SELECT or ADJUST on a disc opens a viewer of its root.
 - MENU opens the menu `HostFS`, with Open, Free and Quit, 64 units left of the pointer and just above the icon bar. A removable disc's menu has Eject before Quit.
 - Eject sends `eject NAME` to the mount service on `$ROSLIN_MOUNT_SOCK` or `/run/roslin/mount/sock`, or runs `roslin-shares eject NAME` when no service answers ([removable discs](K17-netd.md#816-removable-discs)). A refusal is shown as "The disc NAME cannot be ejected: " and the service's words.
-- Free reads `statvfs()` and shows the disc's Size, Free and Used in a window called `Free on <disc>`, in the centre of the screen.
+- Free reads `statvfs()` and shows the disc's Size, Free and Used in a window called `Free on <disc>`, in the centre of the screen. The window is opened on its own, not from a menu, so it has a back icon and a close icon; a click on the close icon closes it.
 - Quit ends the poll loop, empties the scratch directory and closes the task.
 
 ### 8.8 Drags
@@ -635,7 +647,11 @@ The filer reports errors with `report()`, which opens an error box titled `Error
 
 Questions use a box titled `Message from Filer` with OK and Cancel, such as `'x' already exists. Replace it?`.
 
-Failures to boot an application or to list an archive go only to standard error, as lines beginning `filer:`. A directory that cannot be read gives an empty viewer. A viewer whose directory has gone closes on a later tick, with no message.
+A command that fails in a `!Boot`, and an archive that cannot be listed, go only to standard error, as lines beginning `filer:`. An application whose `!Boot` ends its process or does not end is named in a box too (`tell_bad()`).
+
+**Booting is done by a process of its own**, this program started as `filer --boot`. It reads the applications' paths, each ended by a NUL, and writes `b` before and `e` after each on descriptor 3. The filer waits for that. If the process ends inside one, or 2 seconds go by with nothing said, that application is the fault, and another process goes on after it. What a `!Boot` sets is kept by wimpd, so it outlives the process. Every two seconds `look_at_apps()` reads Home's Apps and its folders. An application is known by its `!Boot`'s and its sprites' times and sizes, and one that is new or changed is booted when two looks agree, since the first may see half of a copy.
+
+ A directory that cannot be read gives an empty viewer. A viewer whose directory has gone closes on a later tick, with no message.
 
 Filer_Action shows its errors inside its own window, which grows to 636 units high. A read or write fault during a copy gets the buttons of `kRestart`. Other faults get `kNoRestart`. The task then waits for the user. A locked object gives the text `This item is locked to stop changes being made to it`. A directory copied or moved into itself gives `'x' cannot be copied into itself` or `'x' cannot be moved into itself`. Only a failure of Run and a path too long for Message_FilerOpenDir use an error box, titled `Error from Filer Action Window`. The text for the long path is `The path is too long to pass to the filer`.
 

@@ -320,14 +320,14 @@ Skia is built by `gfx/skia/build-host.sh` for the Mac and by `gfx/skia/build-box
 
 | Path | Contents |
 |---|---|
-| `res/Themes/` | 22 directories: AcornFlat, Agate, Archimedes, Cube, Granite, Graphite, Harbour, HighContrast, Icons, Iyonix, Lattice, Mica, Morris4, Nord, Paper, Pewter, PewterTeal, Pinstripe, Slab, Sovereign, Ursula and Win2K. A theme directory may hold `Theme,fff`, `Sprites,ff9` (also `SpritesA2`, `Sprites22` or `Sprites11`), `SpritesV,a6f` and `Tools,ff9`. The sprite themes Iyonix, Morris4, Sovereign and Ursula have no `Theme,fff`. `Icons` is not a theme but an icon set (`SpritesA2,ff9` and `SpritesV,a6f`) that other themes name in `Theme.Icons`. |
+| `res/Themes/` | 24 directories: AcornFlat, Agate, Archimedes, Cube, Facet, Granite, Graphite, Harbour, HighContrast, Icons, Iyonix, Lattice, Mica, Morris4, Nord, Paper, Pewter, PewterTeal, Pinstripe, Slab, Sovereign, Ursula, Weft and Win2K. A theme directory may hold `Theme,fff`, `Sprites,ff9` (also `SpritesA2`, `Sprites22` or `Sprites11`), `SpritesV,a6f` and `Tools,ff9`. The sprite themes Iyonix, Morris4, Sovereign and Ursula have no `Theme,fff`. `Icons` is not a theme but an icon set (`SpritesA2,ff9` and `SpritesV,a6f`) that other themes name in `Theme.Icons`. |
 | `res/Wimp` | The Wimp's own `Sprites,ff9`, `SpritesV,a6f`, `Tools,ff9`, `Templates,fec` and `Messages` |
 | `res/Fonts/` | Corpus, Homerton, Trinity, Pinpoint, WIMPSymbol, `Messages1` and `Encodings`, and ROSLIN's own `System/Pixel` |
 | `res/AppIcons/SpritesV,a6f` | ROSLIN applications' vector icons |
 | `res/TypeSprites/` | File-type sprites for the ROSAPPS applications |
 | `res/Wallpapers` | Backdrop tiles |
 
-Most of these are symbolic links into the BOX checkout. ROSLIN's own themes (AcornFlat, Agate, Archimedes, Harbour, Lattice, Mica and Slab), the `System.Pixel` font, `res/AppIcons` and `res/TypeSprites` are real files. `tools/mkacornlook.py` generates `System.Pixel` and the `Tools` and `Sprites` files of the Archimedes and AcornFlat themes. `tools/mktypesprites.py` (its `pick` form) generates the files in `res/TypeSprites`.
+Most of these are symbolic links into the BOX checkout. ROSLIN's own themes (AcornFlat, Agate, Archimedes, Facet, Harbour, Lattice, Mica, Pinstripe, Slab and Weft), the `System.Pixel` font, `res/AppIcons` and `res/TypeSprites` are real files, except that Pinstripe's `SpritesV,a6f` is a link to BOX's. `tools/mkacornlook.py` generates `System.Pixel` and the `Tools` and `Sprites` files of the Archimedes and AcornFlat themes. `tools/mktypesprites.py` (its `pick` form) generates the files in `res/TypeSprites`.
 
 ## 7. Data structures
 
@@ -339,9 +339,9 @@ Most of these are symbolic links into the BOX checkout. ROSLIN's own themes (Aco
 |---|---|
 | `Chrome` | Style (`painted` makes a painted theme), TitleHeight, ScrollWidth, BorderWidth, Radius, Shadow, RoundBottom, Bevel, BevelLight, BevelDark, Focus |
 | `Title`, `Title.Focus`, `Title.Unfocused` | fills, text colours, bevel, font, alignment |
-| `Buttons` | Set (glyphs, dots, boxes, platinum, raised), Layout, Face, Colour, HideUnfocused, PressedGlyph, Iconise |
+| `Buttons` | Set (glyphs, dots, boxes, platinum, raised, outlined), Layout, Face, Colour, ColourUnfocused (the marks in a window without the input), HideUnfocused, PressedGlyph, Iconise |
 | `Buttons.Action` | the shape (acorn, raised, flat, rounded, platinum, capsule), edge, ring, default button colours, pressed and border colours |
-| `Scroll` | Style (classic, slim, channel, platinum, elevator), track, thumb, grip and arrow colours, HideUnfocused |
+| `Scroll` | Style (classic, slim, channel, platinum, elevator, boxed), track, thumb, grip and arrow colours, ThumbUnfocused, ArrowUnfocused, HideUnfocused |
 | `Window` | outline, frame, well, FrameMoves, ResizeBar, Tile, VisualFlags, Borders |
 | `Menus` | background, text, highlight, separators, bevel, title colours, cells, font |
 | `Iconbar` | background and text |
@@ -354,7 +354,7 @@ The terms used in the table are:
 
 - A **painted theme** draws its furniture by code from the style's colours and finishes. A **sprite theme** draws its furniture from a Tools sprite file, as RISC OS 5.30's own looks (Classic, Iyonix, Morris4, Sovereign and Ursula) do.
 - The **controls** are the window furniture, buttons, writable fields and option, radio, adjuster and pop-up icons.
-- A **fill** is a plain colour, `gradient A B`, `stripes A B`, `across A B` or `ridges A B LIGHT`, optionally followed by `texture NAME` and `profile ...` clauses.
+- A **fill** is a plain colour, `gradient A B`, `stripes A B`, `across A B`, `hatch A B` or `ridges A B LIGHT`, optionally followed by `texture NAME` and `profile ...` clauses.
 - A **finish** is a texture name and a shading profile applied to one part (focused title, unfocused title, menu title, button, arrow, track, thumb, pressed thumb, frame, action button). A profile is a list of up to 8 stops, each a position in per cent and a light offset. The profile names are flat, raised, sunken, rod, groove, channel and halves.
 - The **tint** (`Theme.Tint &RRGGBB [amount%]`, default 35%, or `Theme.Tint none`) pulls every listed colour towards one hue while keeping its light and shade.
 - The **accent ramp** (`Theme.Accent`) is seven colours from light to dark, or one colour expanded to seven. Colours may name `accent0` to `accent6`, `accent` (which is `accent3`) and `highlight`.
@@ -734,7 +734,7 @@ In wimpd a failed theme load leaves the desktop unchanged, because the theme is 
 
 | Setting | Effect |
 |---|---|
-| `SKIA` make variable | The Skia build to link; default `/Volumes/xc/BOX/caches/shared/skia-m157` |
+| `SKIA` make variable | The Skia build to link; default `BOX/caches/shared/skia-m157` |
 | `ROSGD`, `DECL` make variables | The BOX and Declaritive checkouts for the tools in `gfx/look`, `gfx/rofont` and `gfx/hvif` |
 | `FONTS`, `DISC`, `TTF`, `TTF2` | Font directories for `make check` in `gfx/rofont` |
 | `HAIKU` | Haiku's icon sources for `make haiku` in `gfx/hvif` |
@@ -802,8 +802,8 @@ Load and redraw times on the Arm box are recorded in `gfx/look/timing-arm-box.tx
 
 | Test | What it checks | Requirements |
 |---|---|---|
-| Suite themetest (`tests/themetest.cpp`) | Two windows with scroll bars, a dialogue's controls, a menu with its submenu and the icon bar, drawn under every theme in `res/Themes` and compared with `tests/themes/ref/<Theme>.png`. At most 200 pixels (`ONE_LEVEL_MOST`) may differ by one level, and none by more. It also runs in the box. | K10-R01, K10-R04, K10-R07, K10-R08, K10-R18, K10-R20, K10-R21 |
-| Suite platinumtest (`tests/platinumtest.cpp`) | The Pinstripe theme's furniture active and inactive, controls, menus, icon bar and shaded window on a 1280 by 800 screen, compared with BOX's pictures in `tests/platinum/ref` | K10-R08, K10-R21 |
+| Suite themetest (`tests/themetest.cpp`) | Two windows with scroll bars, a dialogue's controls, a menu with its submenu and the icon bar, drawn under every theme in `res/Themes` and compared with `tests/themes/ref/<Theme>.png`. At most 200 pixels (`ONE_LEVEL_MOST`) may differ by one level, and none by more. It also drags Cube's size icon and resize bar. It also runs in the box. | K10-R01, K10-R04, K10-R07, K10-R08, K10-R18, K10-R20, K10-R21 |
+| Suite platinumtest (`tests/platinumtest.cpp`) | The Pinstripe theme's furniture active and inactive, controls, menus, icon bar and shaded window on a 1280 by 800 screen, compared with the pictures in `tests/platinum/ref` (BOX's, with the parts ROSLIN draws differently replaced), and the accent in the active title's ridges | K10-R08, K10-R21 |
 | Suite decltest (`tests/decltest.cpp`) | `preview_desktop()` and `preview_controls()` for every theme | K10-R22 |
 | Suite robusttest (`tests/robusttest.cpp`) | `*IconSprites` of a file that becomes a pipe, of a symbolic link, and of a file past the size limit, each refused without wimpd waiting or failing; a theme change after the file has gone | K10-R11, K10-R12 |
 | `gfx/look`: `make run`, `make compare` | lookdemo draws every theme with timings, and lookcmp compares the pictures with BOX's screenshots in `gfx/look/boxshots` | K10-R02, K10-R05 |

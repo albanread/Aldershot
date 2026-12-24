@@ -28,6 +28,8 @@ The component covers these files:
 | `libriscos/swix_url.c` | URL_Fetcher's SWIs, and AcornHTTP's on the same handlers |
 | `libriscos/swix_ssl.c` | AcornSSL's SWIs |
 | `libriscos/mdns.c`, `libriscos/mdns.h` | The printer search by DNS-SD over mDNS |
+| `libriscos/mdnsfind.c` | `roslin-printers`: the search as a program, which runs in a cell |
+| `libriscos/mdnscell.c` | `mdns_find_printers()`: starts `roslin-printers` and checks its list |
 | `proto/time_choices.h` | The time Choices file, its zones, and `rl_zone_follow()` |
 
 The SWI numbers are bound to their handlers in the SWI table in `libriscos/swix.c`, which the [SWI layer specification](K05-swi-layer.md) describes. The starting of netd, the DHCP client and the SNTP client belong to [roslin-init](K12-init.md). The panel that the user sees, `!Network`, and the keyring belong to [Network settings and the Keyring](../minor/M03-network-keyring.md).
@@ -48,7 +50,7 @@ flowchart LR
     LR -- "cell with network" --> F["roslin-fetch"]
     LR -- "cell without network" --> T["roslin-tls"]
     LR -- "sockets" --> K
-    PR["printing system"] -- "mdns_find_printers()" --> MD["mdns.c"]
+    PR["printing system"] -- "mdns_find_printers()" --> MD["roslin-printers in a cell: mdns.c"]
 ```
 
 ## 3. Responsibilities
@@ -64,7 +66,7 @@ The component has these responsibilities:
 7. libriscos provides URL_Fetcher's SWIs, and AcornHTTP's on the same handlers, by running `roslin-fetch` in a [cell](../glossary.md#c) for each fetch.
 8. libriscos provides AcornSSL's SWIs, as AcornSSL 1.09, by running `roslin-tls` in a cell with no network for each session. It asks the user about a certificate that fails the check, and keeps the certificate exceptions file.
 9. `roslin-shares` mounts, unmounts and lists SMB shares, with the password taken from standard input or from the keyring and never from the command line.
-10. `libriscos/mdns.c` finds driverless IPP printers for the [printing system](K19-printing.md).
+10. `roslin-printers` (`libriscos/mdns.c`), in a cell, finds driverless IPP printers for the [printing system](K19-printing.md).
 11. `proto/time_choices.h` defines the time Choices file and its 18 named zones, and lets every program's local time follow a change of zone.
 
 ## 4. Requirements
@@ -110,7 +112,7 @@ The requirements trace to the high-level requirements in [the high-level design]
 - **K17-R32** `roslin-shares` shall refuse a user, server or share name that holds a comma, and shall double each comma in a password, so that the kernel's option string cannot be extended.
 - **K17-R33** `roslin-shares` shall mount every share with `MS_NOSUID` and `MS_NODEV`.
 - **K17-R34** `roslin-shares` shall accept only disc names of 1 to 15 characters from `A`-`Z`, `a`-`z`, `0`-`9`, `_` and `-`.
-- **K17-R35** `mdns_find_printers()` shall use no global state, so that any thread may call it.
+- **K17-R35** `mdns_find_printers()` shall use no global state, so that any thread may call it. mDNS answers shall be read only by `roslin-printers`, in a cell with the network and no files, and the caller shall take from its list only what [section 8.14](#814-finding-printers-by-mdns) allows.
 - **K17-R36** `rl_zone_follow()` shall look at the time Choices file at most once a second.
 - **K17-R37** The mount service shall mount only a partition of a disc that the kernel marks removable or that is on USB, and never one of a disc any of whose partitions is in use by the machine.
 - **K17-R38** The mount service shall mount only ext2, ext3, ext4, FAT and exFAT file systems, as it reads them from the partition, and always with `nosuid` and `nodev`.
@@ -188,12 +190,13 @@ Both forms accept these options:
 
 ### 5.4 roslin-fetch
 
-`roslin-fetch METHOD URL [USER-AGENT]` makes one fetch with libcurl.
+`roslin-fetch METHOD URL [USER-AGENT [FROM]]` makes one fetch with libcurl.
 
 - `METHOD` is `GET`, `HEAD`, `POST`, `PUT`, `DELETE` or `OPTIONS`. `HEAD` asks for no body. Any `METHOD` word other than `GET`, `HEAD`, `POST` and `PUT` is given to curl as the request's method by name.
 - A `URL` of `-` means that the URL is the first line of standard input. The line may hold at most 8191 bytes, its newline included, and must end in a newline. The rest of standard input is the data of a `POST` or `PUT`, which the helper reads whole into memory before it sends anything.
 - A `URL` other than `-` is taken from the argument itself.
 - `USER-AGENT` is sent as the `User-Agent` header. When it is missing or empty, the helper sends `ROSLIN URL_Fetcher`.
+- `FROM` is a number of bytes. The helper asks for what comes after them, with a `Range` header, to carry on a transfer that broke. The server may still send all of it: the status, 206 or 200, tells which. [`roslin-getdata`](../minor/M35-big-data.md) uses it. A `FROM` that is not a number of at most 18 digits is a bad argument.
 - Standard output carries the status line and the headers as the server sent them, a blank line, and the body. This is the form that AcornHTTP gives. Redirects are not followed.
 - The exit status is 0 on success, curl's `CURLcode` on a failed fetch with `curl_easy_strerror()`'s words on standard error, 3 for a missing or over-long URL line, and 2 for bad arguments or no memory.
 
@@ -296,7 +299,7 @@ AcornSSL_Version returns 109. Two socket options at level &FFFF are AcornSSL's o
 
 ### 5.11 The printer finder
 
-`unsigned mdns_find_printers(struct mdns_printer *out, unsigned max, unsigned ms)` searches the local network and fills at most `max` entries. It listens for `ms` milliseconds in its first round, and for `ms/2+1` milliseconds in each of up to two further rounds. It returns the number of printers found. The [printing system](K19-printing.md) calls it with `MDNS_MAX` (32) entries and 1500 ms.
+`unsigned mdns_find_printers(struct mdns_printer *out, unsigned max, unsigned ms)` searches the local network and fills at most `max` entries. It listens for `ms` milliseconds in its first round, and for `ms/2+1` milliseconds in each of up to two further rounds. It returns the number of printers found: none, with a line in the log, if the finder cannot be started or gives no list by `2 * ms + 2000` milliseconds. The [printing system](K19-printing.md) calls it with `MDNS_MAX` (32) entries and 1500 ms.
 
 ### 5.12 The time Choices
 
@@ -647,10 +650,15 @@ sequenceDiagram
 
 The search uses legacy unicast mDNS: a query sent from an ordinary port to 224.0.0.251:5353 is answered straight back, so no multicast group is joined.
 
-1. `mdns_find_printers()` opens a UDP socket with a multicast TTL of 255. It sends PTR questions for `_ipp._tcp.local` and `_ipps._tcp.local` out of each IPv4 interface that is up, multicast and not loopback. With no such interface it sends once on the default interface. It collects answers for `ms` milliseconds in a 9000-byte buffer.
+`mdns_find_printers()` (`libriscos/mdnscell.c`) starts `roslin-printers MS` in a cell with the network, an empty root and no Home (`RISCOS_CELL_NET | RISCOS_CELL_BOUND`, 64 MB of address space). The program is `$ROSLIN_PRINTERS`, else the one beside the asking program, else `/roslin/bin/roslin-printers`; never one found along PATH. It searches as follows.
+
+1. `mdns_search()` opens a UDP socket with a multicast TTL of 255. It sends PTR questions for `_ipp._tcp.local` and `_ipps._tcp.local` out of each IPv4 interface that is up, multicast and not loopback. With no such interface it sends once on the default interface. It collects answers for `ms` milliseconds in a 9000-byte buffer.
 2. Each answer's sections are parsed. A PTR record to a printer service adds an instance. An SRV record gives the port and target host. A TXT record gives `rp`, `ty` and `note`. An A record maps a host name to an IPv4 address, and a 169.254 address never replaces a routable one. At most 32 instances and 32 hosts are kept, and name compression pointers are followed at most 32 times.
 3. A second round of `ms/2+1` milliseconds asks for SRV and TXT records that are missing, with up to 16 questions. A third round asks for A records of targets without an address.
 4. Each printer gets its shown name (the instance name before the service, with escapes removed), the URI `ipp://IP:PORT/RP` or `ipps://...`, where `RP` is `ipp/print` by default, the model from `ty` and the location from `note`. An `ipps` printer is listed only when no `ipp` printer has the same shown name.
+5. It writes a `struct mdns_answer` and the printers to descriptor 3, and ends.
+
+The caller refuses a list with the wrong first word or a count over 32. It leaves out any printer whose name is empty, whose text has no end, or whose address is not `ipp://` or `ipps://`, four numbers, a port from 1 to 65535 and a path of plain characters. The four numbers must be one machine's and not this one's: not 0, 127 or 224 and up. A control code, or a byte that is no part of UTF-8, becomes `?`.
 
 ### 8.15 Following the time zone
 
@@ -765,7 +773,7 @@ The component handles secrets and reads data from the network, so it follows the
 
 **Shares.** `roslin-shares` takes a password from standard input without buffering, or from the keyring, and never from its arguments. It wipes every buffer that held the password. Disc names are restricted, commas are refused in the user, host and share, and doubled in the password. Mounts are `nosuid` and `nodev`. Their files appear owned by root with modes 0666 and 0777 and `noperm`, because the desktop runs as root.
 
-**mDNS.** Text from mDNS answers passes through `pr_label_char()` before it is shown. The tables are bounded, and compression pointers are followed at most 32 times.
+**mDNS.** Answers are read in a cell with no files, and the list is checked ([section 8.14](#814-finding-printers-by-mdns)). Text from mDNS answers passes through `pr_label_char()` before it is shown. The tables are bounded, and compression pointers are followed at most 32 times.
 
 ## 13. Limits and performance
 
@@ -823,6 +831,7 @@ The suites are named in `tests/suites.tab`, as [build and test](K20-build-test.m
 | `tests/ssltest.c` with `tests/nstlsd.c` (suite `ssltest`) | AcornSSL_Version, and blocking sessions with a host name, Send, Recv and `MSG_PEEK`. A non-blocking session's `state -1` error, its data and `EWOULDBLOCK`. CreateSession leaving the socket open on Close. An unsigned certificate refused with the prompt flag 0, refused on deny, accepted on `always`, and then accepted from the exceptions file without a question | K17-R26 to R30 |
 | `tests/urltest.c` (suite `urltest`) | GET, HEAD and POST against the test's own HTTP server. HTTPS through `nstlsd` with a good CA, and an unsigned certificate refused. A closed port. HTTP_GetData on a URL session | K17-R23 to R25 |
 | `tests/sharestest.cpp` under `tests/run-vm.sh arm --shares` | A Samba server on the host, reached from a virtual machine: a wrong password refused with its reason, a share mounted as a disc whose Filer icon appears, a file read and written, and the icon gone on release. It then checks a share kept in the keyring and mounted by roslin-init at the next boot after the unlock | K17-R31 to R34 |
+| `tests/mdnstest.c` (suite `mdnstest`) | 300,000 searches with damaged answers, on the Mac under the address sanitizer; the check of the list; a finder that lies, dies or is silent; in a box, what the cell can reach | K17-R35 |
 | `tests/smalltest.c` (suite `smalltest`) | Compiles `libriscos/mdns.c` in and checks its name encoding and decoding | part of K17-R35 |
 | `tests/run-vm.sh arm --time`, and `apptest` | The SNTP client with the time Choices, and the Time and Shares boxes of `!Network` | K17-R36, in part |
 | `tests/disctest.c` (suite `discs`) | `netd/discs.h` on made-up sysfs trees and images: the file systems and their labels, the names, the options, which devices may be mounted. In a box, `roslin-shares serve` with its two capabilities: who may ask, refused requests, loop sticks mounted by label, an eject refused while a file is open, a sibling of the machine's disc refused | K17-R37 to R41 |

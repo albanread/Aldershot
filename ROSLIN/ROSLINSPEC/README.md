@@ -2,7 +2,7 @@
 
 ROSLINSPEC is the software design description (SDD) of ROSLIN. ROSLIN is the RISC OS desktop built as ordinary Linux programs. Each application is a Linux process. A window server, `wimpd`, plays the part of the RISC OS window manager. A library, `libriscos`, gives every program the RISC OS calls it expects.
 
-These documents describe the system as the code in this repository builds it. They state what each part does, what it offers to the other parts, what it uses, and the rules it keeps. They do not record how the system came to be, and they do not describe plans.
+These documents describe the system as ROSLIN rr31's code builds it. They state what each part does, what it offers to the other parts, what it uses, and the rules it keeps. They do not record how the system came to be, and they do not describe plans.
 
 ## 1. Who the documents are for
 
@@ -22,8 +22,6 @@ Then read the specification of the component you need. The key components are th
 
 Use the [glossary](glossary.md) whenever a term is not clear. Each entry links to the document that specifies the term.
 
-The same documents can be read as a local web site, laid out like a desktop help viewer. It has a Contents tree, a keyword Index, a full-text Search and drawn diagrams. Open `site/index.html` in a web browser; it needs no server and no network. The site is built from these Markdown files by `tools/build-site.mjs`: run `npm ci` and then `npm run build` in `tools/` after any document changes.
-
 ## 3. Conventions
 
 ### 3.1 Document identifiers
@@ -33,8 +31,8 @@ Each document has an identifier:
 | Identifier | Kind | Folder |
 |---|---|---|
 | HLD | the high-level design | this folder |
-| K01 to K21 | the specification of a key component | `key/` |
-| M01 to M20 | the specification of a minor component | `minor/` |
+| K01 to K22 | the specification of a key component | `key/` |
+| M01 to M46 | the specification of a minor component | `minor/` |
 
 ### 3.2 Requirements
 
@@ -48,7 +46,7 @@ Every reference to another document is a relative markdown link to the file, and
 
 ### 3.4 Code references
 
-- A file or folder of this repository is written as its path from the repository's root, in backticks: `wimpd/wimpd.cpp`, `libriscos/`.
+- A file or folder of ROSLIN's own source is written as its path from the source's root, in backticks: `wimpd/wimpd.cpp`, `libriscos/`, `docs/OLE.md`. These files are not published here.
 - A function is written with empty brackets, in backticks: `wimp_poll()`.
 - A constant, a type, a request or a variable is written in backticks as the code spells it: `WD_KICK`, `struct wd_ring`, `$ROSLIN_HOME`.
 - A file outside the repository is written as an absolute path, or as a path inside a named outside tree, for example "BOX's `platform/heat_linux.c`".
@@ -65,6 +63,7 @@ Diagrams are drawn in Mermaid. A flowchart shows structure, a sequence diagram s
 | Document | What it describes |
 |---|---|
 | [High-level design](01-high-level-design.md) | The purpose, principles, architecture, shared state, boot, security, file system, build and tests of ROSLIN, and the table of components |
+| [ROSLIN security](02-security.md) | The threat model, what ROSLIN does against attack from the network, hostile documents and theft, and what it leaves open |
 | [Glossary](glossary.md) | Every RISC OS and ROSLIN term used in these documents, with a link to where it is specified |
 
 ### 4.2 Key components
@@ -92,6 +91,7 @@ Diagrams are drawn in Mermaid. A flowchart shows structure, a sequence diagram s
 | K19 | [Printing](key/K19-printing.md) | The printer driver, the print queue and !Printers |
 | K20 | [Build, packaging and test system](key/K20-build-test.md) | The Makefile, the targets, disc images, machine updates and the test suites |
 | K21 | [Services, the firewall and the BEAM runtimes](key/K21-services.md) | The service manager, service descriptions, the inbound firewall, !Services, and Erlang, Elixir and Gleam as service languages |
+| K22 | [The layered build](key/K22-layered-build.md) | The whole of ROSLIN built from source in layers, the build machine, the step cache and the test box |
 
 ### 4.3 Minor components
 
@@ -117,3 +117,34 @@ Diagrams are drawn in Mermaid. A flowchart shows structure, a sequence diagram s
 | M18 | [Tk: the toolkit and its programs](minor/M18-tk.md) | Tk on the Wimp, wish, tkinter, Tk for Lua and Mojo, and !Wish, !Weather, !IDLE and !Turtle |
 | M19 | [runarm26](minor/M19-runarm26.md) | Running classic 26-bit ARM RISC OS programs |
 | M20 | [Livebook and Elixir](minor/M20-livebook.md) | !Elixir, the Livebook service and !Livebook |
+| M21 | [Board games](minor/M21-board-games.md) | !Chess and !Go: a window over Stockfish, and one over GNU Go |
+| M22 | [Arcade games](minor/M22-arcade-games.md) | !Reefhawk, !Hivebane, !Galaxigans, !Lamplighter, !Puttlewick and !Daredown |
+| M23 | [Editors as engines](minor/M23-editors.md) | !Nvim, !NZap and !Lem: a desktop window over an editor in a process of its own |
+| M24 | [Office applications from RISC OS](minor/M24-office-ports.md) | Fireworkz and Maestro, and how your own copies of Ovation Pro and Impression Style run. Those two are not distributed with ROSLIN |
+| M25 | [System utilities](minor/M25-system-utilities.md) | !Install, !GPU, !DiskUsage and !Ferry |
+| M26 | [Chat, Maps, ViewHelp and the manuals shelf](minor/M26-chat-maps-viewhelp.md) | Three network programs, and the shelf of manuals |
+| M27 | [The machine's commands](minor/M27-machine-commands.md) | The `*` commands for the network, Wi-Fi, shares, the desktop and sound |
+| M28 | [Starting programs and the debug channel](minor/M28-spawn-debug.md) | How one program starts another, and how a program reports its faults |
+| M29 | [ROSLIN in QEMU and on the Raspberry Pi](minor/M29-qemu-and-pi.md) | The virtual machines on a Mac, and the Raspberry Pi card |
+| M30 | [!Capture](minor/M30-capture.md) | Pictures and recordings of the screen |
+| M31 | [!Reel](minor/M31-reel.md) | The film player |
+| M32 | [FasterBASIC](minor/M32-fasterbasic.md) | The compiler, its runtime and its workers |
+| M33 | [BCPL](minor/M33-bcpl.md) | The compiler, its type inference, its classes and its memory |
+| M34 | [Game controllers](minor/M34-game-controllers.md) | Controllers by USB and Bluetooth, and how programs read them |
+| M35 | [An application's data](minor/M35-big-data.md) | Large data that is fetched when an application first needs it |
+| M36 | [The 3D view](minor/M36-3d-view.md) | OpenGL ES and ready-made scenes in a Declaritive window |
+| M37 | [!PageTurner](minor/M37-pageturner.md) | The reader of electronic books |
+| M38 | [!Purlin](minor/M38-purlin.md) | Engineering calculations, with a drawing and an explanation |
+| M39 | [!CloseUp](minor/M39-closeup.md) | The magnifier |
+| M40 | [!Cards](minor/M40-cards.md) | Card games, and the framework that they are written with |
+| M41 | [!Diorama](minor/M41-diorama.md) | The maker of 3D scenes |
+| M42 | [!Snazzy](minor/M42-snazzy.md) | Textures and text effects |
+| M43 | [!FlickBook](minor/M43-flickbook.md) | A pad of pages that move |
+| M44 | [!Trammel](minor/M44-trammel.md) | The diagram editor |
+| M44a | [!Trammel's stencils](minor/M44a-trammel-stencils.md) | The form of a stencil, and every symbol, with pictures |
+| M45 | [!ModulaIDE](minor/M45-modulaide.md) | Modula-2's IDE, language server and debug information |
+| M46 | [Lisp's classes for the desktop](minor/M46-lisp-classes.md) | Windows and events as objects of the Common Lisp Object System |
+
+## Licence
+
+MIT OR Apache-2.0 (SPDX `MIT OR Apache-2.0`).

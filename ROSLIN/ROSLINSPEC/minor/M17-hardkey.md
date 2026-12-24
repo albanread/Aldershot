@@ -91,7 +91,7 @@ These terms are used throughout the document:
 1. It starts `wimpd --unlock` with the Classic theme. That wimpd refuses `Wimp_StartTask`, starts nothing, and ends when its one task has gone.
 2. It makes a socket pair. It starts `!Unlock` with one end as descriptor 3 and `ROSLIN_UNLOCK_FD=3`, and `roslin-hardkey VERB DEV roslin-home --ui --keyring-to 3` on the other end, through musl's loader in `/roslin/lib`.
 3. `!Unlock` uses the descriptor only if its peer is process 1. Its box reads "Insert your key, type its PIN, and touch it." and has a PIN field, Recovery code, Power off and Open.
-4. The helper's lines are `SAY WORDS`, `ASK pin TEXT` or `ASK code TEXT`, `SHOW CODE`, `ASK copied TEXT` and `DONE STATUS`. `!Unlock` shows the words, passes each answer as a line and wipes its copy. A recovery code may be typed in the PIN's field; the helper knows one by its form.
+4. The helper's lines are `SAY WORDS`, `ASK pin TEXT` or `ASK code TEXT`, `SHOW CODE`, `ASK copied TEXT` and `DONE STATUS`. `!Unlock` shows the words, passes each answer as a line and wipes its copy. A recovery code may be typed in the PIN's field; the helper knows one by its form. What is typed in the Code field is always sent as a code.
 5. Power off ends `!Unlock` with status 3, and roslin-init powers the machine off.
 6. When wimpd or `!Unlock` is missing, or with `roslin.unlock=console`, the helper asks on the console.
 
@@ -107,6 +107,20 @@ Once Home is open, the helper writes one line on the `--keyring-to` pipe: `SECRE
 2. It offers a second key, or Later.
 3. It makes the recovery code and the recovery key, and shows the code with `SHOW` until the answer to `ASK copied`.
 4. It makes the LUKS2 volume with the code in keyslot 0 and the key in the next keyslot with its token, opens it as `/dev/mapper/NAME`, and makes an ext4 in it with `/roslin/bin/roslin-mke2fs`.
+
+### 3.3a Home made at install
+
+`roslin-hardkey install-enrol --make-fd FD` enrols the keys for an install that has not yet written the disc. `!Install` starts it at its step 5, and `roslin-install --hardkey` starts it for a scripted install ([system utilities](M25-system-utilities.md#31-installs-steps)):
+
+1. It reports the key plugged in, live (`KEY none`, `KEY found NAME`, `KEY bad WHY`), and waits for `next`.
+2. It asks for the PIN, setting one if the key has none, then makes the credential and its secrets with two touches.
+3. It offers a second key, or Later. A key that holds the first key's credential is not taken (`KEY other`).
+4. It makes the recovery code, and shows it with `SHOW` until the answer to `ASK copied`.
+5. It writes `READY N` on FD and waits, holding the secrets in its own memory.
+6. On `make DEV NAME`, it refuses a DEV that does not start with the line of a Home to be made. Otherwise it makes the LUKS2 volume as in section 3.3, with every key enrolled and the recovery key. It checks that each key's keyslot and the code's open, opens the volume as `/dev/mapper/NAME`, and answers `MADE /dev/mapper/NAME` or `FAIL WHY`.
+7. On `close NAME`, it closes the volume, answers `CLOSED` and ends.
+
+It ends, wiping what it holds, on `cancel`, when FD reaches its end, or once the volume is closed. `roslin-install` makes the ext4 inside the volume and copies Home to start with into it. If the volume cannot be made or filled, `roslin-install` zeroes Home's first 16 MiB and makes a plain ext4.
 
 ### 3.4 Protecting a Home in use
 
@@ -189,6 +203,7 @@ Every line `!HardKey` is told goes to the tasks log, except `SHOW`. A PIN goes t
 | `pin` | Changes the PIN of the key plugged in. The volume does not change |
 | `code DEV` | A new recovery code and recovery key; every older code's keyslot (one no token names) goes |
 | `first-start DEV NAME [--mke2fs PATH]` | Section 3.3 |
+| `install-enrol --make-fd FD` | Section 3.3a |
 | `backup-home HOME DIR`, `verify-backup HOME DIR` | Makes or checks a copy of Home with every file's SHA-256 |
 | `protect DEV` | Section 3.4, the desktop's part |
 | `encrypt-home DEV NAME` | Section 3.4, the restart's part |
@@ -197,7 +212,7 @@ Every line `!HardKey` is told goes to the tasks log, except `SHOW`. A PIN goes t
 | `slot-of DEV` | Which keyslot the line on the input opens, checked without opening (tests) |
 | `close NAME` | Closes a volume |
 
-The options are `--input FD`, `--tries N`, `--timeout MS` (a touch's wait, 30000 by default), `--ui`, `--keyring-to FD`, `--code-to FILE` (tests only), `--mark FILE`, `--home-dir DIR`, `--backup DIR`, `--make-backup`, `--no-restart`, `--e2fsck PATH` and `--resize2fs PATH`. The exit status is 0 when done, 1 when not done (said why) and 2 when used wrongly.
+The options are `--input FD`, `--tries N`, `--timeout MS` (a touch's wait, 30000 by default), `--ui`, `--keyring-to FD`, `--code-to FILE` (tests only), `--mark FILE`, `--home-dir DIR`, `--backup DIR`, `--make-backup`, `--no-restart`, `--e2fsck PATH`, `--resize2fs PATH` and `--make-fd FD`. The exit status is 0 when done, 1 when not done (said why) and 2 when used wrongly.
 
 ## 4. Requirements
 
@@ -219,6 +234,9 @@ The options are `--input FD`, `--tries N`, `--timeout MS` (a touch's wait, 30000
 - **M17-R16** A recovery code shall be shown until the user says it is copied, and shall not be written to any file except with the tests' `--code-to`.
 - **M17-R17** Each new recovery code shall replace the volume's recovery key and every older code's keyslot.
 - **M17-R18** The tests' hooks `roslin.testkey`, `roslin.testcode` and `roslin.vmhome` shall take effect only with `roslin.control` on the kernel's command line.
+- **M17-R19** `roslin-hardkey install-enrol` shall make a volume only on a partition that starts with the line of a Home to be made, and shall write the keys' secrets and the recovery code nowhere but into that volume's keyslots.
+- **M17-R20** A Home that `roslin-install` could not make encrypted for an enrolled key shall be left a plain ext4 with no LUKS2 header, and the install shall say so and why.
+- **M17-R21** Text that `hk_code_slip` (`apps/hardkey/hk_code.h`) takes for a mistyped recovery code shall be given to no key as a PIN, unless the same text is typed again at once.
 
 ## 5. Interfaces
 
@@ -252,6 +270,8 @@ The options are `--input FD`, `--tries N`, `--timeout MS` (a touch's wait, 30000
 |---|---|---|
 | `!Unlock` (`--ui`) | an answer, a line | `SAY`, `ASK pin\|code\|copied`, `SHOW`, `DONE` |
 | `!HardKey`, `!Keyring` (`serve`) | `info`, `wizard`, `pin-change`, `keys`, `enrol`, `remove N`, `pin`, `code`, then answers such as `pin PIN`, `next`, `retry`, `copied`, `copy DIR`, `restart` | `SAY`, `ASK`, `SHOW`, `KEY`, `INFO`, `STEP`, `FAIL`, `DISC`, `DONE` |
+| `!Install`, `roslin-install --hardkey` (`install-enrol`) | `next`, `back`, `cancel`, `retry`, `pin PIN`, `later`, `copied` | `SAY`, `ASK next\|newpin\|pin\|retry\|second\|copied`, `SHOW`, `KEY`, `INFO`, `PINSET`, `STEP`, `FAIL`, `DONE` |
+| `roslin-install` (`install-enrol`'s FD) | `make DEV NAME`, `close NAME` | `READY N`, `SAY`, `MADE PATH`, `FAIL WHY`, `CLOSED` |
 | wimpd (`lock`) | `unlock PIN`, `locked` | `READY N`, `OK`, `NO`, `SAY`, `REMOVED` |
 | The keeper (`lock --link`) | `secret`, `secret PIN`, `code CODE`, `slots`, `reckey` | `SECRET N B64 L`, `CODE CODE`, `NO`, `SAY`, `CODEOK 1\|0`, `SLOTS L`, `RECKEY ...`, `LOCK` |
 
@@ -340,7 +360,7 @@ The threat added is the theft or loss of the machine. A copy of the disc gives t
 - No workflow of `!HardKey` asks for a second key, although the volume and the keyring each hold a second key's slot and `roslin-hardkey enrol` adds one.
 - The lock box takes printable ASCII characters only.
 - Sleep is not handled: the kernel does not suspend.
-- Every desktop program runs as root, so the rule that only the helper talks to the key is a convention between programs.
+- The helper is root and the key's node is root's, so a desktop program reaches the key only through the helper. Where the desktop stays root (`roslin.priv=off`, a system on a USB disc), that is a convention between programs.
 - The boot chain, the kernel and the initrd are not measured or signed.
 
 ## 10. Related documents

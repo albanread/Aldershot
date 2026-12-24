@@ -83,7 +83,7 @@ Each requirement traces to a requirement of the [high-level design](../01-high-l
 
 | Id | Requirement | Traces to |
 |---|---|---|
-| K03-R01 | `wimp_initialise()` shall return `WE_NO_TASK` when no wimpd answers on the socket named by `$ROSLIN_WIMPD`, or on `/tmp/roslin-wimpd.sock` when that variable is unset. | HLD-R16 |
+| K03-R01 | `wimp_initialise()` shall return `WE_NO_TASK` when no wimpd answers on the socket named by `$ROSLIN_WIMPD`, or on `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) when that variable is unset. | HLD-R16 |
 | K03-R02 | The library shall map the mirror read-only. | HLD-R02 |
 | K03-R03 | The library shall read the mirror only under its sequence count, retrying a copy that a write overlapped. | HLD-R03 |
 | K03-R04 | A task's icons shall be held only in that task's process. | HLD-R08 |
@@ -112,6 +112,13 @@ Each requirement traces to a requirement of the [high-level design](../01-high-l
 | K03-R27 | `wimp_request_busy` shall be non-zero while bytes to wimpd are part sent or a request is unanswered. | HLD-R04 |
 | K03-R28 | The control connection shall work without `wimp_initialise()`, and shall reconnect once to a restarted wimpd before it reports `WE_NO_TASK`. | HLD-R12 |
 | K03-R29 | A theme change or mode change message shall be acted on only when its sender is 0, which is wimpd. | |
+| K03-R30 | The question about work that is not saved shall have the same words and buttons in every application: Return shall save, or cancel where nothing can be saved, and Escape shall always cancel. | `docs/UNSAVED.md` |
+| K03-R31 | While that question is shown, Message_PreQuit shall be objected to. | `docs/UNSAVED.md` |
+| K03-R33 | No task shall end at the desktop's shutdown before every task has agreed, and one answer of Cancel shall leave every task running with its work. | `docs/UNSAVED.md` |
+| K03-R34 | A holder that uses `riscos_clip.h` shall answer a clipboard DataRequest in the first type of the request's list that it holds or can convert to, else in its own first type, and shall serve several requesters at once, each from its own copy. | `docs/CLIPBOARD.md` CB-R2, CB-R4 |
+| K03-R35 | A paste through `riscos_clip.h` shall give the data in the first type of the requester's list it can be made into, whole (NULs included), up to 256 MB, by memory or else by a scrap file that only it named, which it removes. | `docs/CLIPBOARD.md` CB-R3, CB-R8 |
+| K03-R36 | A secret offer shall not be answered after its life (90 s unless the program sets another), and no message, however malformed, shall make the clipboard library read or write outside its buffers. | `docs/CLIPBOARD.md` CB-R7, CB-R11 |
+| K03-R32 | A quit that saves shall end the program only when every document is saved. A save that fails, or a save box put away, shall leave it running. | `docs/UNSAVED.md` |
 
 ## 5. Interfaces provided
 
@@ -157,6 +164,7 @@ Icons are kept by the library alone. A deleted icon is marked `IF_DELETED`, and 
 | `wimp_poll(mask, ev)` | The same as `wimp_poll_idle(mask, ev, 0)` |
 | `wimp_poll_idle(mask, ev, ms)` | Waits for an event, giving a null no sooner than `ms` milliseconds from the call. It rewrites file names in messages into Linux paths |
 | `wimp_poll_given(...)` | The poll without the file-name rewriting. The register layer uses it |
+| `wimp_draw_due(draw, ctx)` | Gives `draw` each redraw that is due, once wimpd has done what was asked before, and takes no other event. A redraw that `draw` answers 0 to is given by the next poll. It does at most 64. For a program that has long work to do before it polls |
 | `wimp_message_names_file(action)` | True for message actions 2 to 5 (DataSaveAck, DataLoad, DataLoadAck and DataOpen) and `0x80145` (PrintTypeOdd) |
 | `wimp_poll_word()` | Registers a poll word: a word that makes the poll return reason 13 when non-zero, with an optional descriptor and callback |
 | `wimp_pace_nulls()`, `wimp_null_counts()`, `wimp_bench_null_polls(n)` | Turn null pacing on or off, report the counts of nulls given and held, and time `n` null polls |
@@ -244,7 +252,7 @@ The `riscos::` namespace in `libriscos/riscos_wimp.h` serves [ROSAPPS engines](K
 
 | Call | Meaning |
 |---|---|
-| `connect()` | Opens the connection to `$ROSLIN_WIMPD`, or to `/tmp/roslin-wimpd.sock` when that variable is unset. It returns true if the connection is open |
+| `connect()` | Opens the connection to `$ROSLIN_WIMPD`, or to `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) when that variable is unset. It returns true if the connection is open |
 | `pointer(x, y, buttons)` | Moves the pointer with the buttons given |
 | `click(x, y, buttons)` | A press, then a release |
 | `drag(x0, y0, x1, y1, buttons, steps)` | A press, `steps` moves (8 by default) along the line, then a release |
@@ -259,7 +267,7 @@ The text replies have these forms. Coordinates are screen OS units.
 
 | Reply | Lines |
 |---|---|
-| `menus()` | `task T levels N`, then for each level `level L node N box x0 y0 x1 y1 title T` or `level L dialogue H`, then its items as `item L K y y0 y1 arrow AX flags F sub S window W shaded 0|1 text T` |
+| `menus()` | `task T levels N`, then for each level `level L node N box x0 y0 x1 y1 title T` or `level L dialogue H`, then its items as `item L K y y0 y1 arrow AX flags F sub S window W shaded 0\|1 text T` |
 | `titles()` | `window H task T title ...`, front first |
 | `windows()` | `window H task T box X0 Y0 X1 Y1 scroll SX SY flags F parent P caret C name N title ...`, front first. P is 0 for no parent. C is 1 if the caret is in the window. N is the task's name with `_` for each space |
 
@@ -276,7 +284,7 @@ The text replies have these forms. Coordinates are screen OS units.
 | Linux or macOS | `AF_UNIX` stream sockets with `SCM_RIGHTS`, `mmap` with `MAP_SHARED`, `poll(2)`, `ioctl(FIONREAD)`, `MSG_NOSIGNAL` (or `SO_NOSIGPIPE` on macOS), `sched_setaffinity`, `CLOCK_MONOTONIC`, and the resident set size from `/proc/<pid>/status` (or `proc_pidinfo` on macOS) |
 | faultid | `faultid_install(name)`, called by `wimp_initialise()`, so that a fault writes the program's build ID and the faulting offset |
 
-`proto/wire.cpp` gives the library `socket_path()` (`$ROSLIN_WIMPD`, else `/tmp/roslin-wimpd.sock`), `connect_to()`, packet send and receive with descriptors, `shm_make()` and `shm_map()` for shared memory, `pin_desktop_cpu()` and `now_us()`.
+`proto/wire.cpp` gives the library `socket_path()` (`$ROSLIN_WIMPD`, else `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`)), `connect_to()`, packet send and receive with descriptors, `shm_make()` and `shm_map()` for shared memory, `pin_desktop_cpu()` and `now_us()`.
 
 ## 7. Data structures
 
@@ -609,7 +617,24 @@ sequenceDiagram
 2. The sender calls `wimp_ram_transmit()`. The library clamps the count to the length asked, calls `wimp_transfer_block()`, which sends `WD_TRANSFER_BLOCK` in chunks of `WD_MAX_PACKET - 1024` bytes, and then sends RAMTransmit (message 7). The RAMTransmit is recorded when the data filled the buffer, because more may follow.
 3. Before the receiver sees the RAMTransmit, the library copies the bytes in with `WD_TRANSFER_TAKE`.
 
-### 8.11 The error box
+### 8.10a The clipboard (`riscos_clip.h`)
+
+`riscos_clip.h` (`libriscos/clip.c`, `libriscos/clipfmt.c`) does both halves of the clipboard protocol for a task, for any format (`docs/CLIPBOARD.md` 9). A task makes one `ro_clip` with its handle and gives it every message first (`ro_clip_message()`); it takes only messages that are its own: a DataRequest while it holds the clipboard, and the DataSave, RAMFetch, RAMTransmit, DataSaveAck and DataLoad whose references are its transfers'. Its sends go through `ro_clip_ops`, `wimp_send_message()`, `wimp_ram_fetch()` and `wimp_ram_transmit()` by default, so that `tests/cliptest.c` can give a message bus of its own.
+
+**Holding.** `ro_clip_offer()` (types made by a provider when asked), `ro_clip_offer_items()` (data copied) and `ro_clip_offer_text()` (UTF-8 text, offered as UTF8, Text, HTML, and CSV when it holds a tab) broadcast Message_ClaimEntity with flags 4 and Message_ClipboardOffer. Another task's ClaimEntity with bit 2 drops the offer. A DataRequest with flag bit 2 is answered by a DataSave named `Clipboard`, with the chosen type and the data's true length, in the first type of the request it holds or can convert to (`ro_clip_can_convert()`), else in its first type. The data is made then and kept in one of eight outgoing transfers, the oldest giving way; each RAMFetch is answered by `wimp_ram_transmit()` with the next part, and a part that does not fill the buffer is the last. A DataSaveAck has the data written to the path it names and is answered by a recorded DataLoad. A secret offer (`RO_CLIP_SECRET`) older than its life is dropped when a request comes, and the request is not answered.
+
+**Requesting.** `ro_clip_request()` broadcasts a recorded DataRequest with flags 4 and the types, best first, ended by -1. If the task holds the clipboard itself, the data is made at once instead. The DataSave that answers starts a RAMFetch into a buffer of the estimate plus one byte, or 4 KB without one; a RAMTransmit that fills it doubles the buffer, up to 256 MB, asking at most 16 MB at a time. If the first RAMFetch comes back, the library answers the DataSave with a DataSaveAck naming `$TMPDIR/roslin-clip-PID-N`, then reads and removes that file (and only that) on the DataLoad, which it acknowledges. A request that comes back, a later RAMFetch that comes back, or data too large, ends the paste with `ok` 0. The data is given to the `done` function in the first type of the request it can be made into.
+
+**Conversions.** `ro_clip_convert()` makes text of one kind from another through UTF-8: RISC OS Latin-1 (with &80-&9F as RISC OS has them) and UTF-8 both ways, line ends made LF; HTML, RTF, Markdown and a list of files to text; text to HTML; CSV to tab-separated text or an HTML table; tab-separated text to CSV. The result is malloc'd with a zero after it.
+
+### 8.11 The error box, and work that is not saved
+
+`wimp_ask_unsaved()` (`riscos_unsaved.h`) shows the question about work that is not saved in the same box: `"Letter" has changes that are not saved. Do you want to save them?`, or how many documents have. Its buttons from the right are Save (answer 3, the default), Cancel (2) and Discard (1); with `UNSAVED_NO_SAVE` there is no Save and Cancel is the default. Escape is Cancel, and so is a failed poll. A recorded Message_PreQuit that comes while it is up is acknowledged at once, where any other box keeps it: kept, it would go back unanswered and the Message_Quit after it would end the program.
+
+`libriscos/unsaved.c` has the rest of a quit, the `unsaved_quit` structure: the question, then the program's `save` for the first document not saved, again and again until its `count` is 0, then its `end`. A save may be done at once, be the engine's to report, or be waiting for a name in a Declaritive save box. `unsaved_check()`, called for each event, sees a save box that was put away, and gives the quit up. At the desktop's shutdown `end` is not called. `wimp_answer_shutdown(1)` notes that this task agrees and broadcasts MSG_SHUTDOWN_GO_ON (&53D44), and the Task Manager sends the PreQuit again. With 2 it broadcasts the same and agrees to nothing: all is saved, or the task is to be asked again. (RISC OS's Ctrl-Shift-F12 goes first to windows that want hot keys, which may use it.) A task that has agreed (`wimp_shutdown_agreed()`) does not object, and ends at Message_Quit. `wimp_answer_shutdown(0)`, for Cancel, broadcasts MSG_SHUTDOWN_STOPPED (&53D43): every agreement ends, a question that the shutdown raised goes as Cancel, and the Task Manager gives the shutdown up. An agreement also ends when the user clicks or types in the task, and after two minutes. Any other error box acknowledges the shutdown's PreQuit too, and broadcasts MSG_SHUTDOWN_GO_ON when it is answered. `WIMP_RE_ESC_CANCEL` makes Escape choose an extra button called Cancel: Tk's message boxes use it.
+
+The error box itself:
+
 
 `wimp_report_error_ex()` shows the Wimp's error box as a window of the task itself.
 
@@ -624,7 +649,7 @@ sequenceDiagram
 
 A text icon whose validation string has a `P` command names a pointer shape for the pointer while it is over the icon. The command's form is `P<sprite>[,x,y]`, where x and y are the active point. The library parses these commands from each live icon and sends them to wimpd as `WD_POINTER_ZONES`, at most 64 per window, only when they change. wimpd then changes the pointer's shape without asking the task.
 
-When an icon names a sprite that the look lacks, `pool_sync()` asks wimpd for the list of icon sprite files with `WD_ICONSPRITE_FILES` and loads the new files. It does this at most every 500 ms. `wimp_area_sprites()` adds an area to the task's own look only. `wimp_pool_area()` also sends the area to wimpd's pool, in one of the slots 0 to 7, as unnamed shared memory with `WD_AREA_SPRITES`. A slot outside 0 to 7, or an area shorter than 12 bytes or longer than `WD_AREA_MAX`, is refused, although the area is still added to the task's own look.
+When an icon names a sprite that the look lacks, `pool_sync()` asks wimpd for the list of icon sprite files with `WD_ICONSPRITE_FILES` and loads the new files. It asks again, from the last name, while a reply is nearly a full packet. It does this at most every 500 ms, or at once after `wimp_pool_changed()`. `wimp_area_sprites()` adds an area to the task's own look only. `wimp_pool_area()` also sends the area to wimpd's pool, in one of the slots 0 to 7, as unnamed shared memory with `WD_AREA_SPRITES`. A slot outside 0 to 7, or an area shorter than 12 bytes or longer than `WD_AREA_MAX`, is refused, although the area is still added to the task's own look.
 
 ### 8.13 When wimpd goes
 
@@ -701,7 +726,7 @@ Other failures:
 
 | Setting | Effect |
 |---|---|
-| `$ROSLIN_WIMPD` | The path of wimpd's socket, for the task and for the control connection. The default is `/tmp/roslin-wimpd.sock` |
+| `$ROSLIN_WIMPD` | The path of wimpd's socket, for the task and for the control connection. The default is `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`) |
 | `$ROSLIN_START_TOKEN` | A decimal token sent in `WD_INITIALISE` (0 if unset). wimpd uses it to match the child of a Wimp_StartTask |
 | `$ROSLIN_DESKTOP_CPU` | The processor to pin the Wimp thread to, on Linux only |
 | `$ROSLIN_RES` | The resource root holding `Themes`, `Wimp` and `Fonts`. When it is unset or empty, the compile-time macro `ROSLIN_DEFAULT_RES` is used. The source's fallback is `res`, and the host build sets the macro to the checkout's `res` directory |
@@ -774,7 +799,7 @@ The suites are named in `tests/suites.tab` (see [build, packaging and test](K20-
 | `tests/wirefuzz.cpp` (`wirefuzz`) | Bad packets to wimpd on raw connections, with an honest task beside them that keeps working | K03-R09 |
 | Application suites such as `decltest`, `filertest`, `helptest`, `taskmgrtest` and the `rosappstest` suites | Drive the desktop through `riscos::ctl` and read `$ROSLIN_REPORTS` | K03-R21, K03-R28 |
 
-K03-R02, K03-R07, K03-R22 and K03-R27 are covered by the suites above as a whole rather than by a check of their own.
+K03-R34 to K03-R36 are covered by `cliptest` (`tests/cliptest.c`, and `tests/clip-check.sh` for its hostile input) and by `dragtest`'s clipboard part. K03-R30 to K03-R33 are covered by the suite `rosapps-unsaved`, which asks every application to quit with work not saved. K03-R02, K03-R07, K03-R22 and K03-R27 are covered by the suites above as a whole rather than by a check of their own.
 
 ## 15. Known limitations
 

@@ -121,11 +121,11 @@ The glue is `libriscos/swix_draw.c`. A constructor, `draw_register()`, registers
 | Draw_StrokePath, Draw_StrokePathFP | &40706, &40707 | R0 to R6 | R0 |
 | Draw_FlattenPath, Draw_FlattenPathFP | &40708, &40709 | R0 to R2 | R0 |
 | Draw_TransformPath, Draw_TransformPathFP | &4070A, &4070B | R0 to R3 | R0 |
-| OS_ChangedBox | &5A | R0 | R0 = 0, R1 = a static box |
+| OS_ChangedBox | &5A | R0 | R0 = the state before, R1 = the box |
 | OS_RemoveCursors | &36 | none | none |
 | OS_RestoreCursors | &37 | none | none |
 
-The offset of a Draw SWI from &40700 is its reason. An odd reason is the FP form, whose numbers are floating-point. OS_ChangedBox always reports that change recording is disabled. The 5-word box that R1 points at is never updated. OS_RemoveCursors and OS_RestoreCursors do nothing.
+The offset of a Draw SWI from &40700 is its reason. An odd reason is the FP form, whose numbers are floating-point. OS_ChangedBox keeps RISC OS's state and box: R0 = 0 disables it, 1 enables it, 2 resets the box to null (&7FFFFFFF, &7FFFFFFF, &80000000, &80000000) and any other value only reads; R0 is returned as the state before. R1 points at the 5-word block: the state, then the box's left, bottom, right and top pixels, inclusive, from the bottom left of where output goes. While the box is enabled, the pixels of a sprite that output was switched to that differ from the sprite at the switch are merged into it, when output is switched away and when the box is read while output is still switched. RISC OS's Paint redraws that box after each dab of its brush (`swix_spriteplot.cpp`). Plots on the screen are not recorded. OS_RemoveCursors and OS_RestoreCursors do nothing.
 
 ### 5.2 DrawFile
 
@@ -139,7 +139,7 @@ The glue is `libriscos/swix_drawfile.c`. Each SWI calls the module's own handler
 
 ### 5.3 The typed DrawFile calls
 
-`libriscos/riscos_drawfile.h` declares two calls for ROSLIN's own LP64 programs. A program that uses them links `out/<target>/drawfile-typed.o`. A diagram is the bytes of a Draw file in memory.
+`libriscos/riscos_drawfile.h` declares two calls for ROSLIN's own LP64 programs. Their code is the object `out/<target>/drawfile-typed.o`, a member of `out/<target>/lib.a` (the SDK's `libroslin.a`), from which a program that uses them takes it. A diagram is the bytes of a Draw file in memory.
 
 | Call | Meaning |
 |---|---|
@@ -164,7 +164,7 @@ The glue is `libriscos/swix_colourtrans.c`. The 36 ColourTrans SWIs are &40740 +
 
 | SWI | Number | Behaviour |
 |---|---|---|
-| OS_SetColour | &61 | R0 bits 0 to 3 are the action, bit 4 selects the background, bit 5 a pattern, bit 6 the text colour and bit 7 a read. R1 is the colour number, &00BBGGRR at 16 million colours. A read returns R0 with bit 7 cleared and R1 = the current graphics colour (&BBGGRR00) shifted right by 8. A call with bit 5 or bit 6 set is ignored and returns success. Otherwise the graphics colour is set through the VDU, with the action taken from bits 0 to 2. |
+| OS_SetColour | &61 | R0 bits 0 to 3 are the action, bit 4 selects the background, bit 5 a pattern, bit 6 the text colour and bit 7 a read. R1 is the colour number, &00BBGGRR at 16 million colours. It is a number of the mode that OS_ReadModeVariable gives for where output is going: on the screen always &00BBGGRR, under `!GraphTask` too, where the colour then goes to the VDU stream as the nearest of 256 (`libriscos/swix_setcolour.h`); in a sprite, one of the sprite's. A read returns R0 with bit 7 cleared and R1 = the current graphics colour (&BBGGRR00) shifted right by 8. A call with bit 5 or bit 6 set is ignored and returns success. Otherwise the graphics colour is set through the VDU, with the action taken from bits 0 to 2. |
 | OS_ReadPalette | &2F | R0 is a logical colour. R2 and R3 both return &BBGGRR10. Above 8 bits per pixel the result is a grey ramp, *i* × &01010100. Otherwise it is the kernel's default palette for the current depth. |
 
 ### 5.6 The Font Manager
@@ -182,7 +182,7 @@ The Font Manager is `libriscos/swix_fontmgr.cpp`. Its table registers these SWIs
 | Font_Paint | &40086 | |
 | Font_ConverttoOS, Font_Converttopoints | &40088, &40089 | Divide or multiply by 400 |
 | Font_SetFont | &4008A | |
-| Font_CurrentFont, Font_FutureFont | &4008B, &4008C | One handler |
+| Font_CurrentFont, Font_FutureFont | &4008B, &4008C | The current font; the font after the last scan |
 | Font_FindCaret, Font_FindCaretJ | &4008D, &40096 | One handler |
 | Font_CharBBox | &4008E | |
 | Font_ReadScaleFactor | &4008F | 400, 400 |
@@ -197,7 +197,7 @@ The Font Manager is `libriscos/swix_fontmgr.cpp`. Its table registers these SWIs
 | Font_DecodeMenu | &400A0 | |
 | Font_ScanString | &400A1 | |
 | Font_SetColourTable | &400A2 | R0, when it is not 0, makes a font current. R2 and R3 are the background and foreground as &BBGGRR00, and R4 is the offset. |
-| Font_CurrentRGB, Font_FutureRGB | &400A3, &400A4 | One handler. R0 is the current font, R1 and R2 the background and foreground, and R3 the offset. |
+| Font_CurrentRGB, Font_FutureRGB | &400A3, &400A4 | R0 is the font, R1 and R2 the background and foreground, and R3 the offset: the current ones, or those after the last scan. |
 
 Font_ListFonts (&40091) is in `libriscos/swix_font.c`, which is part of the base libriscos, so every program has it. The low 16 bits of R2 are a counter. The counter is 0 for the first call, and the call sets it to -1 when there are no more names. The other bits of R2 are flags.
 
@@ -660,7 +660,7 @@ A staged module whose start fails prints `swix: <title> did not start: <message>
 
 The main configuration is what a program links. A program that does not link a set does not have its SWIs, and a call gives the dispatcher's "SWI &*X* not known" error. Font_ListFonts is the exception: it is in the base libriscos.
 
-The `rosc` set holds `libriscos/swix_rosshim.c`, `swix_modes.c`, `swix_colourtrans.c`, `swix_sprite.c`, `swix_misc.c`, `swix_territory.c`, `swix_ports.c`, `swix_workers.c`, `swix_dao.c`, `swix_fontmgr.cpp` and `swix_spriteplot.cpp`, with the staged ColourTrans files, `spr/sprite.c`, `sx/spriteextend.c` and BOX's `squash/fast.c`.
+The `rosc` set holds `libriscos/swix_rosshim.c`, `swix_modes.c`, `swix_colourtrans.c`, `swix_sprite.c`, `swix_misc.c`, `swix_ports.c`, `swix_dao.c`, `swix_fontmgr.cpp` and `swix_spriteplot.cpp`, with the staged ColourTrans files, `spr/sprite.c`, `sx/spriteextend.c` and BOX's `squash/fast.c`.
 
 ### 11.1 Staging
 
@@ -736,10 +736,10 @@ The suites are named in `tests/suites.tab` ([HLD-R28](../01-high-level-design.md
 - Sprite plots ignore the GCOL action and always store. Dithering (action bit 6) is not done. Scaling takes the nearest pixel.
 - The save area of SpriteOp 60 and 61 is not used, so the VDU state in a sprite starts afresh at each switch. A type-8 (24 bits packed) sprite cannot be an output target.
 - OS_SetColour ignores patterns and the text colour.
-- OS_ChangedBox is always disabled. OS_RemoveCursors and OS_RestoreCursors do nothing.
+- OS_ChangedBox records only plots into a sprite that output is switched to, as the pixels that changed, which can be fewer than the rectangles plotted; plots on the screen are not recorded. The Draw module's own call of it during a fill is told it is disabled. OS_RemoveCursors and OS_RestoreCursors do nothing.
 - `ros_vdu_hline()` ignores its colour argument and always uses the graphics foreground colour.
 - The Font Manager has no Font_MakeBitmap, gives no kern pairs from Font_ReadFontMetrics, uses only each font's own encoding and has no right-to-left text.
-- Font_FutureFont and Font_FutureRGB return the current values. The threshold SWIs, Font_SetScaleFactor and Font_SetFontMax do nothing.
+- Font_FutureFont and Font_FutureRGB give the font and colours where the last measuring call (Font_StringWidth, Font_ScanString, Font_StringBBox) ended. Setting the current font sets the future one. After Font_FindCaret they are the current ones. The threshold SWIs, Font_SetScaleFactor and Font_SetFontMax do nothing.
 - Font_FindCaret ignores y, and Font_FindCaretJ ignores the justification offsets.
 - Font_SetPalette ignores R6, and Font_SetColourTable ignores the table at R1.
 - The R6 matrix is not applied to paths output to a buffer, and underlines are not written to a buffer.

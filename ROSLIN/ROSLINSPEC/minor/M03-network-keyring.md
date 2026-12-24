@@ -64,7 +64,7 @@ These terms are used throughout the document:
 | Manager | A connection that may send every request. Process 1 is a manager, with the client name `riscos:CLI`. A socket handed to the keeper over its control socket is a manager, with the client name `manager`. |
 | Question | A record that a client not on an item's allowed list asked for it. `!Keyring` shows it to the user. |
 | Grant | A one-time permission from an "Allow once" answer that no waiting connection took. It lasts 60 s. |
-| Interpreter | A client whose path has a folder named `!BASIC`, `!LuaJIT`, `!Python3`, `!Tcl`, `!Lisp`, `!Scheme`, `!Smalltalk`, `!F66`, `!FasterBASIC`, `!BCPL` or `!Modula2` (in any case), or whose leaf name is `mojo`. Every program an interpreter runs would have the same client name, so the keeper serves none of them. |
+| Interpreter | A client whose path has a folder named `!BASIC`, `!LuaJIT`, `!Python3`, `!Tcl`, `!Lisp`, `!Scheme`, `!Smalltalk`, `!Forth`, `!FasterBASIC`, `!BCPL` or `!Modula2` (in any case), or whose leaf name is `mojo`. Every program an interpreter runs would have the same client name, so the keeper serves none of them. |
 | Reserved service | A service whose name starts with `wifi:`, which only roslin-netd may make, or with `smb:`, which only roslin-shares may make. The prefix is matched in any case. |
 | User net | uid 103 (`KR_UID_NET`), under which roslin-netd runs. |
 | SEQPACKET socket | A Unix-domain socket of type `SOCK_SEQPACKET`. It keeps the boundaries of each message, so one `send()` arrives as one whole packet. Every keyring socket is of this type. |
@@ -102,8 +102,8 @@ stateDiagram-v2
 2. It sets the umask to 077 and makes the store's folder with mode 0700.
 3. It ignores `SIGPIPE`. `SIGTERM`, `SIGINT` and `SIGHUP` ask it to stop.
 4. It records the folder of its own executable as `bindir`. It recognises roslin-netd and roslin-shares as the programs of those names in that folder.
-5. It makes the socket's folder with mode 0700. If the socket's path has no folder or does not fit in a socket address, the keeper logs that the path "cannot be the socket" and exits with status 1. The folder must be a directory owned by the keeper's effective user, or the keeper logs that it "is not a folder of the keeper's own" and exits with status 1. If the keeper runs as root, the folder is given owner 0, group 103 and mode 0710. Otherwise its mode is 0700.
-6. It removes any old socket, binds and listens with a backlog of 16. If binding or listening fails, it logs `cannot listen` and exits with status 1. If it runs as root, it gives the socket group 103 and mode 0660. If that fails, it logs a warning and goes on.
+5. It makes the socket's folder with mode 0700. If the socket's path has no folder or does not fit in a socket address, the keeper logs that the path "cannot be the socket" and exits with status 1. The folder must be a directory owned by the keeper's effective user, or the keeper logs that it "is not a folder of the keeper's own" and exits with status 1. If the keeper runs as root, the folder is given owner 0, group 103 and mode 0710, or 0711 when `ROSLIN_DESKTOP_UID` names a desktop's user other than root. Otherwise its mode is 0700.
+6. It removes any old socket, binds and listens with a backlog of 16. If binding or listening fails, it logs `cannot listen` and exits with status 1. If it runs as root, it gives the socket group 103 and mode 0660, or 0666 when the desktop is a user of its own: who is served is decided by the peer's user. If that fails, it logs a warning and goes on.
 7. It logs `keeping <path> (there)` or `keeping <path> (not made yet)`.
 8. It enters its loop. Each pass polls the listening socket, the control socket and every connection for up to 1000 ms. On each pass it locks the store if the lock time has passed, drops questions 60 s old, retries every waiting `GET`, and answers a waiting `GET` that is 60 s old with `ERR timeout`. It closes every connection that has been open for 5 s without sending a request, unless the connection is a kept manager connection or its `GET` is waiting.
 9. When asked to stop, it locks the store, removes the socket and logs `stopped; the keyring is locked`.
@@ -113,7 +113,7 @@ If the control socket's far end closes, the keeper closes its end. It then accep
 ### 3.3 Accepting a connection and naming its client
 
 1. The keeper accepts the connection into a free slot from 8 to 31. Slots 0 to 7 are kept for managers. If no slot is free, the connection is closed at once.
-2. It reads the peer's credentials with `SO_PEERCRED`, and closes the connection if it cannot read them. It accepts uid 0 and its own effective uid. When it runs as root it also accepts uid 103 and marks the connection as user net.
+2. It reads the peer's credentials with `SO_PEERCRED`, and closes the connection if it cannot read them. It accepts uid 0 and its own effective uid. When it runs as root it also accepts the desktop's user (`ROSLIN_DESKTOP_UID`), as it accepts root, and uid 103, marking that connection as user net.
 3. It names the client from `/proc/<pid>/exe`. It records the executable's device and inode numbers and the process's start time (field 22 of `/proc/<pid>/stat`). It refuses the connection if the process is being traced (`TracerPid` is not 0) or has gone.
 4. A connection from process 1 becomes a manager with the client name `riscos:CLI`.
 
@@ -122,6 +122,7 @@ If the control socket's far end closes, the keeper closes its end. It then accep
 1. Unless the connection is a kept manager connection, `peer_same()` checks that the process's executable name, device and inode, and start time still match those recorded. If they do not, the reply is `ERR denied` with the message for `changed`, and the connection is closed.
 2. The keeper parses the verb, cut to 31 bytes, and up to 10 fields. Fields after the tenth are ignored. A field that decodes to 4095 bytes or more gives `ERR long`, and the connection is closed unless it is a kept manager connection.
 3. A user net connection may send only `STATUS`, or `GET` and `PUT` on a `wifi:` service, and only from `<bindir>/roslin-netd`. Anything else gives `ERR denied` and closes the connection.
+   A service's connection, which `SERVICE` made, may send only `GET` and `PUT` of its own kind. Anything else gives `ERR denied`, and the connection stays open. Its `GET` is not asked of the user, and waits without limit while the store is locked.
 4. A `GET` or `PUT` from an interpreter gives `ERR interpreter`, and no question is raised. For a manager the check applies to the client the manager names.
 5. A non-manager may send only `GET`, `STATUS`, `MANAGE` and `PUT`. Any other verb gives `ERR box`. A `GET` with fewer than 3 fields, or a `PUT` with fewer than 6, gives `ERR args`.
 6. After replying, the keeper closes the connection unless it is a kept manager connection or its `GET` is waiting. It wipes the field buffers.
@@ -220,7 +221,7 @@ sequenceDiagram
 | `unlock` | One passphrase field, "Not now" and "Unlock" |
 | `ask` | The question, "Deny", "Allow once" and "Always" |
 
-On each tick, unless the question box is open, `!Keyring` sends `PENDING` and shows the first question as "<program> asks for the password of <service> (<label>).", with `linux:` removed from the program's name. Unless it was started with an option, it also rebuilds the main window from the keeper's state. Started with `--create` or `--unlock`, it ends when that box is done. Otherwise it ends when its main window is closed. Each field is emptied as soon as it is read.
+On each tick, unless the question box is open, `!Keyring` sends `PENDING` and shows the first question as "\<program\> asks for the password of \<service\> (\<label\>).", with `linux:` removed from the program's name. Unless it was started with an option, it also rebuilds the main window from the keeper's state. Started with `--create` or `--unlock`, it ends when that box is done. Otherwise it ends when its main window is closed. Each field is emptied as soon as it is read.
 
 ### 3.8 Unlocking at the desktop's start
 
@@ -297,8 +298,8 @@ In the Wi-Fi box, Return (13) joins, Escape (27) closes, Delete (0x7F) forgets, 
 2. "Connect" with the box ticked and no keyring starts `!Keyring --create` and says "Make the keyring, then Connect again."
 3. Otherwise `!Network` reads the fields and empties the password field at once. When the name is known in `Choices/Shares`, it fills in the address and the user from there wherever the form leaves them empty. An empty name or address shows "Give the disc a name and the share's address."
 4. It runs `roslin-shares mount NAME UNC [USER]`, and adds `--keep` only when the box is ticked, a user is named and the keyring is unlocked. The program is `$ROSLIN_SHARES_HELPER` if that is set, else `/roslin/bin/roslin-shares` if it can be run, else `roslin-shares` found on `PATH`. `!Network` writes the password and a line end to the helper's standard input, then wipes its copy.
-5. On exit status 0 it updates `Choices/Shares` and says "<name> is connected: its disc is on the icon bar." The [Filer](../key/K18-filer.md) shows the disc. Otherwise it shows the helper's message.
-6. "Disconnect" runs `roslin-shares umount NAME`. On success it says "<name> is let go."
+5. On exit status 0 it updates `Choices/Shares` and says "\<name\> is connected: its disc is on the icon bar." The [Filer](../key/K18-filer.md) shows the disc. Otherwise it shows the helper's message.
+6. "Disconnect" runs `roslin-shares umount NAME`. On success it says "\<name\> is let go." Run by the desktop's user, roslin-shares cannot mount or unmount: it reads the password, asks the mount service (`share`, `unshare` on `/run/roslin/mount/sock`) to do it, and itself keeps the password in the keyring.
 
 ### 3.13 Setting the time
 
@@ -322,7 +323,7 @@ A keeper becomes a key machine's when roslin-init gives it, over the control soc
 ### 4.1 The keeper
 
 - **M03-R01** The keeper shall make itself undumpable, set `no_new_privs`, and lock its memory before it reads any store.
-- **M03-R02** The keeper shall accept connections only from uid 0, from its own effective uid, and, when it runs as root, from uid 103.
+- **M03-R02** The keeper shall accept connections only from uid 0, from its own effective uid, and, when it runs as root, from uid 103 and from the desktop's user named by `ROSLIN_DESKTOP_UID`.
 - **M03-R03** The keeper shall name each client by the full path of the client's executable, prefixed with `linux:`.
 - **M03-R04** The keeper shall refuse a connection whose process is being traced.
 - **M03-R05** The keeper shall check before each request, and again before it sends a secret, that the connected process's executable and start time are those it recorded when the connection was accepted.
@@ -334,6 +335,7 @@ A keeper becomes a key machine's when roslin-init gives it, over the control soc
 - **M03-R11** The keeper shall never let a non-manager's `PUT` replace an item that the client is not allowed to read.
 - **M03-R12** The keeper shall give a secret to a non-manager only when the client is on the item's allowed list or the user has allowed the request.
 - **M03-R13** The keeper shall answer a waiting `GET` with `ERR timeout` 60 s after it arrived if it has not been answered before.
+- **M03-R44** The keeper shall give a service a connection only at the request of `<bindir>/roslin-services`, and shall serve on it only `GET` and `PUT` of items whose service begins with the one kind it was made for.
 - **M03-R14** The keeper shall lock the store when the lock time has passed since `last_use`, counted on `CLOCK_BOOTTIME`.
 - **M03-R15** The keeper shall lock the store and remove its socket when it receives `SIGTERM`, `SIGINT` or `SIGHUP`.
 - **M03-R16** The keeper shall wipe every buffer that has held a secret or a passphrase before it frees or reuses it.
@@ -394,6 +396,7 @@ A request is a verb and its fields, separated by tabs. A reply is `OK` and its f
 | `PUT <client> <kind> <service> <account> <label> <secret> [<allow>]` | Anyone | `OK <id>`. A manager names the client and may add a comma-separated allow list. |
 | `STATUS` | Anyone | `OK <state> <items> <minutes> <questions> <wanted> <client> <service>`, and on a key machine `key <slots> <held> <busy> <words> <recovery>` |
 | `MANAGE [create\|unlock]` | Anyone | `OK`, or `ERR failed` "Nobody is here to start !Keyring" when there is no control socket or the send fails. Any other mode is sent as empty. |
+| `SERVICE <kind>` | `roslin-services` beside the keeper | `OK`, with one end of a socket pair in `SCM_RIGHTS`: a connection that stays open and takes `GET` and `PUT` for items of that kind alone, with no question asked. `mail:` is the one kind |
 | `CREATE <pass>` | Manager | `OK` |
 | `UNLOCK <pass>` | Manager | `OK` |
 | `KEYUNLOCK <pin>` | Manager, key machine | `OK`; the outcome comes by `STATUS` |
@@ -661,7 +664,7 @@ The suites are named in `tests/suites.tab`. The [build and test specification](.
 - The keeper cannot tell apart two processes that hold one connection. An `exec` on a held connection is caught only by the executable check in `peer_same()`.
 - `MANAGE` requests inside the 2 s window get `OK` but start nothing.
 - `LIST` stops at the first line that does not fit in 64 KiB, and `!Keyring` shows at most 8192 bytes of it.
-- The threat model guards against mistakes and against programs that are not root. Every desktop program runs as root, so a desktop program could read the keeper's memory while the keyring is unlocked.
+- The threat model guards against mistakes and against programs that are not root. The desktop's programs are not root (from rr5), so they cannot read the keeper's memory; where the desktop stays root (`roslin.priv=off`, a system on a USB disc) they could while the keyring is unlocked.
 - `set_fixed()` works only on Linux and as root. It sets IPv4 only, and the setting does not survive a restart. There is no choice between DHCP and a fixed address.
 - `!Network` waits for roslin-shares with no timeout, so a mount that hangs freezes the panel.
 - The Wi-Fi row appears only when roslin-netd answers. With no netd, a radio is shown as a plain interface row.

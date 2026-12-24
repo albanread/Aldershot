@@ -125,6 +125,10 @@ The tools have these responsibilities:
 - **K12-R38** roslin-init shall give wimpd the lock screen's helper only when Home is protected, and never for the restart box (HLD-R30).
 - **K12-R39** roslin-init shall move a clock that starts earlier than the time kept on the EFI partition up to that time before anything of Home runs, and shall write that time only once the network time client has trusted the clock.
 - **K12-R40** roslin-init shall run the mount service as root with only `CAP_SYS_ADMIN` and `CAP_DAC_READ_SEARCH`, in its bounding set too, and with `no_new_privs`.
+- **K12-R41** roslin-init shall start `homemerge start` with each desktop of a disc boot, as the desktop's user, after wimpd is up.
+- **K12-R42** `homemerge` shall never change, move or remove a file in Home whose content is neither the one it recorded nor one an earlier release had, except a page of the manuals at a first merge, which it shall move to `Documents/KeptPages`.
+- **K12-R43** `homemerge` shall refuse every path that is not a plain path inside Home, and every path under `Choices`, `Apps`, `Downloads`, `Inbox`, `Services` or a name at Home's top that begins with a dot.
+- **K12-R44** After a power cut at any step of `homemerge`, every file shall be wholly old or wholly new, and the next run shall finish the merge.
 
 ## 5. Interfaces provided
 
@@ -220,10 +224,9 @@ Each record in `ROSLINCR.LOG` begins with a line `==== NAME, N bytes, saved YYYY
 | `PATH` | `$home/bin` |
 | `HOME`, `ROSLIN_HOME` | `$home`. On a disc boot both are `/home` |
 | `ROSLIN_RES` | `$home/res` |
-| `ROSLIN_WIMPD` | `/tmp/roslin-wimpd.sock` |
+| `ROSLIN_WIMPD` | `/run/roslin/wimp/sock`, in a folder of the desktop's user's alone (0700) |
 | `ROSLIN_SOUNDD` | `/tmp/roslin-soundd.sock` |
 | `ROSLIN_SOUND` | `roslin.sound`, or `choice` |
-| `ROSLIN_SOUND_START_LEVEL` | `0`, for the boot's first soundd only |
 | `ROSLIN_DISCS` | `Home=/home;System=/roslin`, on a disc boot with the system mounted |
 | `ROSLIN_DRM_SCALE` | The display scale, on a disc boot with a connected display found |
 | `ROSLIN_BLANK` | The blanker's delay in minutes |
@@ -308,7 +311,7 @@ Here `$home` is ROSLIN's own directory: `roslin.home`, or `/roslin` on a disc bo
 | The Linux kernel | devtmpfs, proc, sysfs, tmpfs, devpts, 9p over virtio, ext4, vfat, pstore, evdev, the DRM sysfs files, `finit_module`, capabilities with ambient sets, `PR_SET_NO_NEW_PRIVS`, `klogctl`, SysRq, and `reboot()` with `RB_POWER_OFF`, `RB_AUTOBOOT` and `RB_DISABLE_CAD` |
 | BOX's kernel initramfs | busybox `sh`, `/usr/sbin/sshd`, `/usr/bin/ssh-keygen` and the kernel modules |
 | BOX's platform files | `ros_heat_start()`, `ros_heat_alive()`, `bare_metal()`, `find_cards()` and `cpu_limit()` from `heat_linux.c`. `ros_module_load()`, `ros_modprobe_main()` and `ros_modprobe_link()` from `modload_linux.c`. `ros_gpu_module_load()` and `ros_pci_quiet_unused()` from `pci_quiet.c`. `ros_dhcp_start()` and `ros_net_internal()` from `dhcp_linux.c`. `ros_ntp_start()`, `ros_ntp_status()` and `ros_ntp_kick()` from `ntp_linux.c`. The Makefile compiles `dhcp_linux.c` with its call of `ros_ntp_kick()` renamed to `roslin_ntp_kick()` (`init/priv.c`) |
-| [wimpd](K01-wimpd.md) | `$home/bin/wimpd` with `--theme`, `--display`, `--choices`, and optionally `--size`, `--panel`, `--presenter` and `--control`. It listens on `/tmp/roslin-wimpd.sock`, ends with a `WD_EXIT_*` status, takes `SIGUSR1` (dark) and `SIGUSR2` (lit), and writes `/run/roslin/blank` |
+| [wimpd](K01-wimpd.md) | `$home/bin/wimpd` with `--theme`, `--display`, `--choices`, and optionally `--size`, `--panel`, `--presenter` and `--control`. It listens on `/run/roslin/wimp/sock`, ends with a `WD_EXIT_*` status, takes `SIGUSR1` (dark) and `SIGUSR2` (lit), and writes `/run/roslin/blank` |
 | [The Wimp protocol](K02-wimp-protocol.md) | The `WD_EXIT_*` values in `proto/wimpd_proto.h` |
 | [The Wimp client](K03-libriscos-wimp.md) | Each task ends when wimpd's socket closes (HLD-R16) |
 | [The presenter](K11-presenter-display.md) | `/roslin/gl/usr/bin/roslin-present` and wimpd's `layers:evdev` display |
@@ -348,6 +351,8 @@ The main loop keeps `mode`, either `DESKTOP` or `RESTART_BOX`, for the next star
 |---|---|---|---|
 | The DHCP client | `--dhcp` | 103 | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_NET_BIND_SERVICE` |
 | The SNTP client | `--sntp` | 104 | `CAP_SYS_TIME` |
+
+roslin-btd is not one of these: `init/bluetooth.c` starts it as user 107 where the kernel has Bluetooth, and starts it again when it ends ([M34](../minor/M34-game-controllers.md)).
 
 ### 7.2 Machine state
 
@@ -416,8 +421,8 @@ options roslin.sysuuid=U roslin.homeuuid=U OPTIONS EXTRA
 
 | Entry | Title | Extra words |
 |---|---|---|
-| `00-roslin` | ROSLIN | `roslin.gpu=intel`, and `roslin.present=on` when a Mesa root is staged |
-| `10-roslin-amd` | ROSLIN on the Radeon Pro 5300M | `roslin.gpu=amd` |
+| `00-roslin` | ROSLIN | `roslin.gpu=amd`, and `roslin.present=on` when a Mesa root is staged |
+| `10-roslin-intel` | ROSLIN on the Intel GPU | `roslin.gpu=intel`, and `roslin.present=on` when a Mesa root is staged |
 | `20-roslin-safe` | ROSLIN, no GPU driver (the firmware's framebuffer) | `roslin.gpu=none` |
 
 `build-image.sh` also copies `loader.conf` to `install/loader.conf` and the shared options to `install/options` on the system partition, for `roslin-install`.
@@ -505,8 +510,8 @@ Without `roslin.sysuuid`, `roslin_machine_setup()` does nothing unless `roslin.n
 
 ### 8.4 The services before the desktop
 
-1. roslin-init sets `ROSLIN_SOUNDD`, `ROSLIN_SOUND` and `ROSLIN_SOUND_START_LEVEL=0`.
-2. It starts soundd through its `Kept` record when `$home/bin/soundd` exists. It then removes `ROSLIN_SOUND_START_LEVEL`, so that a soundd started again keeps the user's level.
+1. roslin-init sets `ROSLIN_SOUNDD` and `ROSLIN_SOUND`. It does not set `ROSLIN_SOUND_START_LEVEL`: the level the user keeps in Choices/Sound holds across boots.
+2. It makes the desktop's places (`roslin_desktop_places()`), so that Home is the desktop's user's before `Choices/Sound` is opened as that user. It starts soundd through its `Kept` record when `$home/bin/soundd` exists, as user 102 with no capability (`roslin_soundd_start()`). It keeps one end of a socket pair with it (`ROSLIN_SOUNDD_CONTROL_FD`, descriptor 5 in soundd). When wimpd asks its porter for `soundd-monitor`, roslin-init makes a connection, sends soundd one end over that pair and gives wimpd the other. It makes `/tmp/roslin-soundd.sock`, mode 0600 and the desktop's user's, listens on it and keeps it from one soundd to the next. It hands soundd that socket (descriptor 3), `Choices/Sound` opened as the desktop's user (descriptor 0), and a porter that opens `/dev/snd/pcmCNDNp` and `/dev/snd/controlCN` and nothing else (descriptor 4). soundd is root, and does all of this itself, with `roslin.soundd=root` or `roslin.priv=off`, when its output is a file, and when the system's soundd is from before this.
 3. It starts the keeper through its `Kept` record. The start function makes `$ROSLIN_HOME/.roslin`, makes a `SOCK_SEQPACKET` socket pair, and starts `$home/bin/roslin-keyring serve $ROSLIN_HOME/.roslin/keyring --ctl 3` with one end as descriptor 3. It passes the other end to the keyring thread through the atomic `kr_ctl_new`, and closes an earlier end that the thread never took. When the socket pair cannot be made, the keeper is started without `--ctl`. When the start's prompt left a key answer, the keyring thread sends it to the first keeper over the control socket with `kr_ctl_give()` and wipes it. It sends the link to the lock screen's helper, `HARDKEY` with a descriptor, to each keeper, and keeps a copy to send again to a keeper started again.
 4. The keyring thread polls its end of the control socket every 300 ms. When it reads `START`, a tab and a mode, or when the main loop sets `kr_want_unlock`, it calls `kr_ctl_manager()` for a new connection. It starts `!Keyring/!RunImage` from `$home/Apps`, or else from `$home/bin`, with `--create` or `--unlock`, with that connection as descriptor 3 and `ROSLIN_KEYRING_FD=3`, and with a `roslin-hardkey serve` on a socket pair as descriptor 4 and `ROSLIN_HARDKEY_FD=4`.
 5. The shares thread asks the keeper for `STATUS` every 3 s, with a 2000 ms limit. When the keyring is unlocked and `/proc/net/route` has a default route, it runs `$home/bin/roslin-shares mount-all` once for that unlock.
@@ -529,7 +534,7 @@ sequenceDiagram
 
 Each turn of the main loop is one life of wimpd.
 
-1. roslin-init removes `/tmp/roslin-wimpd.sock`.
+1. roslin-init removes `/run/roslin/wimp/sock`.
 2. On a disc boot with a `drm` display, it calls `roslin_machine_display_now()`, which gives `layers:evdev` when the presenter is wanted.
 3. It builds wimpd's arguments: `$home/bin/wimpd --theme T --display D --choices $ROSLIN_HOME/Choices/Appearance`. With the presenter it adds `--size`, `--panel` and `--presenter /run/roslin/present.sock`. It adds `--control` with `roslin.control` or in developer mode.
 4. It sets `ROSLIN_BLANK`, `ROSLIN_BLANK_STATE` and `ROSLIN_LOCK_STATE` in the environment. Unless the mode is `RESTART_BOX`, when Home is protected it makes a socket pair for the keyring's link, starts `roslin-hardkey lock --home DEV --link 3` on a second socket pair, gives wimpd the helper's end as descriptor 3 with `ROSLIN_LOCK_FD=3`, and hands the link's other end to the keyring thread. They are not arguments, because a wimpd of an earlier build, which `roslin-update back` can put back, refuses arguments it does not know.
@@ -539,7 +544,7 @@ Each turn of the main loop is one life of wimpd.
 8. It starts the session:
    - In `RESTART_BOX` mode, only `!TaskManager/!RunImage --restart-box`.
    - With `roslin.run`, the command's words split at commas. A first word that does not start with `/` is taken from `$home/bin/`. This process is the runner.
-   - Otherwise, each line of `$home/Session` that is not empty and does not start with `#`, split at spaces, with the same rule for the first word.
+   - Otherwise, first `$home/bin/!Clipboard/!RunImage` (!Clipboard, `docs/CLIPBOARD.md` 5) if it exists, unless `Choices/Clipboard/Choices` has the line `manager off`; then each line of `$home/Session` that is not empty and does not start with `#`, split at spaces, with the same rule for the first word.
    - Otherwise, the default tasks: `!Pinboard`, `filer`, `!Display` and `!TaskManager` from `$home/bin`, then `!Clock` (unless `Clock off`), `!Battery` (when a battery whose scope is not `Device` exists) and `!CPUMon` (unless `CPUMon off`) from `$home/Apps`, 200 ms apart. Each is started only if its file exists.
 9. It reaps children with `wait()` until wimpd ends (section 8.9).
 10. It reaps for up to 2 s more (40 times 50 ms).
@@ -678,6 +683,7 @@ Process 1 inherits every orphan, so the main loop's `wait()` reaps the whole mac
 2. When 60 s have passed since the window's first start, it resets the count.
 3. With fewer than 5 starts in the window, it starts the program again at once.
 4. At 5 starts, it prints that the program ended five times in a minute, and starts a detached thread. The thread sleeps 60 s and then starts the program, unless `gen` changed or the program was started meanwhile.
+5. When a start other than the first fails, it writes `roslin-init: NAME could not be started: tried again in a minute` to the kernel's log and starts a detached thread. The thread sleeps 60 s and starts the program, unless `gen` changed or the program was started meanwhile, and does the same again while the start fails. A failed first start is a program that is not installed, and is left alone.
 
 `Kept::again()` resets the record and starts the program afresh. The main loop calls it after it has killed every process.
 
@@ -718,19 +724,32 @@ The scale is `roslin.scale`, or 2 when the width is above 2560 and 1 otherwise. 
 
 ### 8.13 The keys and the lid
 
-On a disc boot, `lights_thread()` opens each `/dev/input/event*` device that has `KEY_BRIGHTNESSUP`, `KEY_KBDILLUMUP`, `KEY_VOLUMEUP`, `KEY_PLAYPAUSE` or the switch `SW_LID`, up to 24 devices. It polls for 5 s and then looks for new devices. It closes a device that has gone.
+On a disc boot, `lights_thread()` opens each `/dev/input/event*` device that has `KEY_BRIGHTNESSUP`, `KEY_KBDILLUMUP`, `KEY_VOLUMEUP`, `KEY_PLAYPAUSE` or `KEY_A` (a keyboard), or the switch `SW_LID`, up to 24 devices. It polls for 5 s, or until the keyboard light is due to go out if sooner, and then looks for new devices. It closes a device that has gone.
 
 | Event | Action |
 |---|---|
 | Brightness up or down | Steps the first `/sys/class/backlight` entry not named `appletb` by a sixteenth of its range, never below one step |
-| Keyboard light up or down | Steps the `/sys/class/leds/*kbd_backlight*` LED by a sixteenth of its range, down to 0 |
+| Any other key, press or repeat | Lights the `*kbd_backlight*` LED to the keyboard's level (half its range, or the level last stepped to) if it is out, and starts its 10 s again; nothing when the level is 0 or the lid is shut |
+| No key for 10 s | Puts the keyboard light out |
+| Keyboard light up or down | Steps the `/sys/class/leds/*kbd_backlight*` LED by a sixteenth of its range, down to 0. The new level becomes the keyboard's level; 0 leaves the light out until it is stepped up |
 | Volume up or down, press or repeat | Sends `louder` or `quieter` to soundd |
 | Mute, press only | Sends `mute toggle` to soundd |
 | Play-pause, next, previous, stop, press only | Sends `toggle`, `next`, `previous` or `stop` to the music service |
 | Lid shut | Remembers and zeroes the panel and keyboard lights, and sends wimpd `SIGUSR1` |
-| Lid open | Restores the lights, and sends wimpd `SIGUSR2` |
+| Lid open | Restores the panel's light (the keyboard's comes on with the next key), and sends wimpd `SIGUSR2` |
 
 `wimpd_blank()` sends a signal only when wimpd's `SigCgt` mask has that signal's bit. The kernel cannot suspend, so the machine keeps running with the lid shut.
+
+The lights themselves, their state and their lock are in `init/lights.h`, which the keys above and the desktop's socket share. On every boot, disc or not, `roslin_machine_lights()` also listens on `/run/roslin/lights.sock` (root's, mode 0666) and answers one connection at a time on a thread of its own, up to 16 request lines each:
+
+| Request | Answer |
+|---|---|
+| `get` | `light ID LEVEL MAX LEAST NOW NAME` for each light the machine has (`panel`, `keyboard`), then `end`. The keyboard's LEVEL is the level a key lights it to; NOW is what the LED shows this moment |
+| `set panel N` | Sets the backlight to N, held to one step and the top; `ok LEVEL` |
+| `set keyboard N [quiet]` | Makes N the keyboard's level and, unless `quiet` or the lid is shut, lights it to N now for 10 s; `ok LEVEL` |
+| anything else, or no such light | `error WORDS` |
+
+The peer must be root or the desktop's user (`SO_PEERCRED`); any other gets one line of error. A level set there, as a key's, ends the start's 45 s of keeping the panel half lit. The client is !Lights (`apps/lights`, `docs/LIGHTS.md`).
 
 ### 8.14 The clean power-off
 
@@ -770,7 +789,7 @@ The caller is `signal_thread()`, `fallback_thread()` or the main loop. `fallback
 
 1. It requires `ROSLIN_SSH_KEYS`, unless `ROSLIN_STAGE_ONLY` is set. The file must exist, must not contain `PRIVATE KEY`, and must have a key line. `macmini2018` is accepted only with `ROSLIN_STAGE_ONLY`.
 2. It checks the kernel, the loader, `mke2fs`, roslin-init and wimpd, and requires the Linux build to be up to date.
-3. It stages the system tree: the programs in `bin`, the resources in `res`, the desktop's own tasks (`!Pinboard`, `!TaskManager`, `!Help`, `!Display` and `!Unlock`) in `bin`, other applications, `!Keyring` and `!HardKey` among them, in `Apps`, the hardware key's shared libraries and musl's loader in `lib`, the new-project templates in `share/templates`, the SDK in `sdk` (unless `ROSLIN_SDK=none`), `ssh/authorized_keys`, `NOTES`, `VERSION` and `install/`. When `roslin-present` is built it goes in `gl/usr/bin`. The Mesa root is unpacked into `gl` unless `ROSLIN_GL_ROOT=none` or `ROSLIN_STAGE_ONLY` is set.
+3. It stages the system tree: the programs in `bin`, the resources in `res`, the desktop's own tasks (`!Pinboard`, `!TaskManager`, `!Help`, `!Display`, `!Unlock` and `!Clipboard`) in `bin`, other applications, `!Keyring` and `!HardKey` among them, in `Apps`, the hardware key's shared libraries and musl's loader in `lib`, the new-project templates in `share/templates`, the SDK in `sdk` (unless `ROSLIN_SDK=none`), `ssh/authorized_keys`, `NOTES`, `VERSION` and `install/`. When `roslin-present` is built it goes in `gl/usr/bin`. The Mesa root is unpacked into `gl` unless `ROSLIN_GL_ROOT=none` or `ROSLIN_STAGE_ONLY` is set.
 4. It copies the installer's disc tools into `install/tools`, and stages home from `res/Home` and the samples. Unless `ROSLIN_STAGE_ONLY` is set, it makes the home file system.
 5. It writes the EFI files: the loader, the kernel, the initrd, `loader.conf` and the three entries.
 6. With `ROSLIN_STAGE_ONLY` it writes the checksums of the staged tree and stops.
@@ -787,7 +806,7 @@ The system partition has no orphan file because a partition with one that went d
 
 1. It requires `roslin.sysuuid`, the disc it started from, `/esp/roslin.efi`, `/esp/roslin.cpio.gz`, `/esp/EFI/BOOT/BOOTX64.EFI` and the install tools.
 2. It lists the discs and refuses each one that is the boot disc, is not NVMe, is removable, is not an `APPLE SSD` (or `QEMU NVMe` under a hypervisor), has sectors other than 512 or 4096 bytes, is smaller than 8 GiB, or has a mounted partition. Exactly one disc must pass, or the one named by `--disc`.
-3. It plans a GPT in the disc's sector size: a start at 1 MiB, a 1 GiB EFI partition, a system partition of the source's size rounded up to 256 MiB (at least 16 GiB on a disc of 64 GiB or more), and the rest as home, which must be at least 1 GiB.
+3. It plans a GPT in the disc's sector size: a start at 1 MiB, a 1 GiB EFI partition, a system partition of the source's size rounded up to 256 MiB (at least 32 GiB on a disc of 100 GiB or more, 16 GiB on one of 64 GiB or more), and the rest as home, which must be at least 1 GiB.
 4. It hashes every file it will copy, makes the new boot entries, reads the target's first sector, and builds the table twice to check that both builds agree. A `--dry-run` also reads and hashes the whole system partition. Without `--wipe-internal` it stops here.
 5. It opens the disc with `O_EXCL`. It zeroes the first and last 4 MiB of the disc and the first 1 MiB of each new partition. It writes the protective MBR, the first table and the backup table, and asks the kernel to read the table with `BLKRRPART`. It waits up to 10 s for the three partition devices.
 6. It makes a FAT32 labelled `ROSLIN` with the disc's sector size. It copies the kernel first, then the initrd, the loader and `loader.conf`, checking each copy's SHA-256. It writes the entries with the new partition UUIDs and a `NOTES.TXT`.
@@ -829,6 +848,18 @@ stateDiagram-v2
 
 `roslin-update back` forgets stale images, or refuses, and then puts back every file in `LIST`, with the kept list from before the update.
 
+### 8.18 Bringing Home up to date
+
+The release's Home is on the system partition as `/roslin/install/home`, with `home.list` (each file's SHA-256) and `home.history` (the contents that earlier releases had, by path). `homemerge start` runs with each desktop of a disc boot, as the desktop's user. It waits 20 s at the lowest priority and ends at once when its record names this release.
+
+1. It takes its lock in `/home/.roslin/HomeMerge`. If a journal is there, it finds which of its files were done and finishes that merge first.
+2. It compares each path's recorded sum, the sum of Home's file and the release's. A file as recorded is replaced, or taken out when the release has dropped it. A file the user changed is left, and a new version goes beside it as `Name-rrNN`. A file the user deleted stays deleted. With no record, a file whose sum is in `home.history` counts as the release's, and any other as the user's.
+3. It checks for room, with 256 MiB to spare. Without the room for copies of what it replaces it keeps none, and takes nothing out. Without the room for the new files it changes nothing.
+4. In batches of 64 files it writes the new files in its own folder, checks each sum, writes the journal and syncs. It then links each old file into `kept` and renames the new one over it, after reading the old one once more to see that the user has not just saved it.
+5. It writes the record last, then the report, and becomes `homemerge-window`, which shows the report's first lines.
+
+`homemerge undo` puts back the files that the last merge changed and the user has not changed since. `homemerge start` then leaves Home so until the next release, and `homemerge merge` merges the same release again. `homemerge bring NAME` puts back a file or folder of the release's that was deleted. The rules, the first merge and the tests are in `docs/HOME-MERGE.md`.
+
 ## 9. Concurrency and resources
 
 roslin-init has many threads in one process:
@@ -858,7 +889,7 @@ These guards apply:
 - `going_down`, `wimpd_pid`, `kr_ctl_new` and `kr_want_unlock` are atomics.
 - An atomic flag makes the power-off run once.
 - `ros_cmdline_value()` uses thread-local buffers, because the heat guard calls it twice a second.
-- Only the main thread changes the environment, with `setenv()` and `unsetenv()`. It removes `ROSLIN_SOUND_START_LEVEL` before it starts the keyring and shares threads. The threads that `init/machine.c` started are already running at that point, and the keys thread reads `ROSLIN_SOUNDD` with `getenv()`. The main loop also sets `ROSLIN_BLANK` and `ROSLIN_BLANK_STATE` at each start of wimpd while those threads run.
+- Only the main thread changes the environment, with `setenv()` and `unsetenv()`. The threads that `init/machine.c` started are already running at that point, and the keys thread reads `ROSLIN_SOUNDD` with `getenv()`. The main loop also sets `ROSLIN_BLANK` and `ROSLIN_BLANK_STATE` at each start of wimpd while those threads run.
 
 Every child of roslin-init is reaped by the main loop. A thread that watches a process (`keep()`, `wifi_thread()`, `present_watch()`) therefore tests for a zombie in `/proc/PID/stat`. `present_watch()` kills wimpd with `kill()` and does not call `system()`, which would wait for a child that the main loop might reap first.
 
@@ -900,6 +931,7 @@ roslin-init reports almost every failure on the console and in the kernel log, a
 | `roslin.display=SPEC` | wimpd's display | The found display on a disc boot, `drm` otherwise |
 | `roslin.run=CMD,ARG,...` | The session command | None |
 | `roslin.poweroff` | Power off when the session command ends | Off |
+| `roslin.soundd=root` | soundd runs as root, as it did before rr6 | user 102 |
 | `roslin.sound=OUT` | soundd's output: `choice`, `device`, `file:PATH` or `none` | `choice` |
 | `roslin.control` | Pass `--control` to wimpd | Off |
 | `roslin.sysuuid=UUID` | The system partition. It makes the boot a disc boot | None |
@@ -948,7 +980,7 @@ The `macbookpro16` image's entries add `rosgd.tempmax=78 rosgd.ntp roslin.sound=
 | `$ROSLIN_HOME/Choices/Time` | `TZ` |
 | `/home/Choices/Time` | `rosgd.ntp` when it is not on the command line |
 | `/home/.roslin/hibernate` | A recorded hibernation image |
-| `/home/.ssh/developer`, or `/root/.ssh/developer` when home is not on a disc | Developer mode |
+| `/roslin/ssh/developer`, on the read-only system partition (`ros developer on` makes the partition writable only while it writes it; the old `/home/.ssh/developer` is ignored and said so, since 26 November: [ROSLIN security](../02-security.md#53-the-control-shell-and-developer-mode)) | Developer mode |
 | `/roslin/ssh/authorized_keys` | The control shell's login keys |
 | `/home/.roslin/Firmware` | The radio's firmware |
 
@@ -960,14 +992,15 @@ The `macbookpro16` image's entries add `rosgd.tempmax=78 rosgd.ntp roslin.sound=
 
 The privilege model of the system is in [who runs as whom](../01-high-level-design.md#102-who-runs-as-whom).
 
-- Only the DHCP client (user 103), the SNTP client (user 104) and roslin-netd (user 103) run as users other than root. Each has exact ambient capabilities, a trimmed bounding set, `no_new_privs`, a null standard input and its standard error on the kernel log (HLD-R22).
+- The DHCP client (user 103), the SNTP client (user 104) and roslin-netd (user 103) run as users other than root. Each has exact ambient capabilities, a trimmed bounding set, `no_new_privs`, a null standard input and its standard error on the kernel log (HLD-R22).
+- wimpd, the session's programs, the restart box and `!Keyring` run as the desktop's user (`init/desktop.c`): 1000 on a disc boot, the owner of ROSLIN's folder in a virtual machine on a share, root with `roslin.priv=off`, `roslin.desktop=root`, a system on a USB disc, or a `/roslin/bin/wimpd` from before the porter (put back by `roslin-update back`). They have groups render and desk, no capabilities and `no_new_privs`. wimpd's input devices, card and the box's shared memory are opened by a porter thread of roslin-init and passed on descriptor 4 (`ROSLIN_PORTER_FD`); it opens only `/dev/input/eventN`, `/dev/dri/cardN` and `/dev/rosgd-shm`, checked by device number. Before each start of wimpd, roslin-init makes `/run/roslin/user` (`ROSLIN_RUN`) and `/run/roslin/wimp` the desktop's, with `/run/roslin/blank` and `/run/roslin/lock`; gives the render nodes group 112, mode 0660, and the processors' energy preference files (where there are none, their `scaling_min_freq`; never `scaling_max_freq`, by which the heat guard holds them) to the desktop's user; and on a disc boot gives Home's files to it (all of Home the first time, marked in `/home/.roslin/desktop-owner`; the top two levels after), with Home's top root's, group the desktop's, mode 1775. `.roslin`, `.ssh`, `.roslin-update` and `.roslin-previous` at Home's top must be root's folders or are moved aside (`roslin_home_keep`). `.roslin` is made 0755, and `.roslin/Python`, pip's user base, is made if it is not there and given to the desktop's user with what it holds (`state_folders`). The desktop's user is chosen once, and a thread that asks meanwhile waits (`roslin_desktop_uid`). Ctrl-S does not stop the text console, and roslin-init's writes to a screen never wait (`roslin_console_never_stops`). The control shell's `HOME` is `/root`, not Home, so that its root login runs no file of the user's.
 - A client never holds the console, so a compromised packet parser cannot read what is typed there.
-- wimpd, soundd, the keeper, the desktop's programs, the presenter and the control shell run as root. The presenter runs in the `/roslin/gl` chroot with `no_new_privs`.
+- The keeper, the presenter and the control shell run as root. soundd is user 102 with no capability (`roslin_soundd_start()`, `init/desktop.c`). The presenter runs in the `/roslin/gl` chroot with `no_new_privs`; its socket is `/run/roslin/wimp/present.sock`, in wimpd's folder.
 - The `protected_*` settings forbid a hard link to a file the user cannot write, and forbid following or writing through another user's link, file or FIFO in a sticky directory.
 - `roslin_service_folder()` makes `/home/.roslin` root's with mode 0755. It gives a service only the regular files in its folder that have one link, opened with `O_PATH | O_NOFOLLOW` and changed through the descriptor. A hostile service cannot get another file by making a hard link to it.
 - The tasks log is mode 0600 in a 0700 folder, and the presenter's log is in `/run/roslin`. No log has a fixed name in `/tmp`.
 - `/run/roslin` is mode 0700 at early boot and 0711 once a service starts.
-- The control shell accepts only keys. Its keys come only from the image's `ssh/authorized_keys` or the root-only spare copy. `build-image.sh` refuses a private key. The image carries login keys and BOX's kernel, so it is not for publishing.
+- The control shell accepts only keys. Its keys come only from the image's `ssh/authorized_keys` or the root-only spare copy. `build-image.sh` refuses a private key. An image for our own machines carries login keys, so it is not for publishing; one that may be handed on carries none (`docs/PUBLIC-IMAGE.md`).
 - Developer mode needs a root-owned regular file in a root-owned directory that has no group or other permission bits (HLD-R12). The boot word `roslin.control` also enables wimpd's control requests.
 - The keyring manager's connection is a socket pair passed only by roslin-init.
 - The kick file and the status files are written whole and renamed into place.
@@ -1007,7 +1040,7 @@ The privilege model of the system is in [who runs as whom](../01-high-level-desi
 | Bar tasks | 200 ms apart |
 | Fall-back | Checked every 5 s |
 | Image | EFI 512 MiB, home 1024 MiB by default |
-| Installer | EFI 1 GiB. System rounded up to 256 MiB, and at least 16 GiB on a disc of 64 GiB or more. Home at least 1 GiB. Disc at least 8 GiB, with 512 or 4096-byte sectors. 4 MiB copy blocks. 10 s wait for the new partitions |
+| Installer | EFI 1 GiB. System rounded up to 256 MiB, and at least 32 GiB on a disc of 100 GiB or more, 16 GiB on one of 64 GiB or more. Home at least 1 GiB. Disc at least 8 GiB, with 512 or 4096-byte sectors. 4 MiB copy blocks. 10 s wait for the new partitions |
 | Update | No removal when more than a quarter of the kept list would go |
 
 ## 14. Verification
@@ -1041,7 +1074,7 @@ The heat guard in `tests/run-image.sh live` runs blind, which is a different cas
 
 ## 15. Known limitations
 
-- Only the DHCP client, the SNTP client and roslin-netd are de-privileged. wimpd, soundd, the keeper, every desktop program and the presenter run as root. The machine's state is in `/home/.roslin`.
+- The keeper and the presenter still run as root. The machine's state is in `/home/.roslin`, guarded by its owner and Home's sticky top, not on a partition of its own.
 - `/etc/passwd` gives both `root` and `box` uid 0, and `sshd` runs with `StrictModes no`.
 - Hibernation is not implemented. `ros hibernate` reports the reasons it cannot be done. Only the forgetting of stale images exists.
 - The kernel cannot suspend. With the lid shut the machine keeps running with its lights off and wimpd blanked.

@@ -112,13 +112,15 @@ Requirements trace to the [design requirements](../01-high-level-design.md#3-des
 | K14-R16 | `tools/rosapp-config.py` shall fail on any statement in the application's `main()` that it does not understand. | |
 | K14-R17 | A file saved by the shell shall be given the file type of the save, carried in its Linux name. | HLD-R26 |
 | K14-R18 | A file saved for an engine's own save box with a bare leaf name shall go to the user's Downloads folder. | HLD-R24 |
-| K14-R19 | The shell shall object to Message_PreQuit while any document has unsaved changes. | |
+| K14-R19 | The shell shall object to Message_PreQuit while any document has unsaved changes, and shall ask about them. In a window of tabs each changed tab is a document. | K03-R30 |
 | K14-R20 | The automation socket shall accept only peers whose user id equals the shell's effective user id. | |
 | K14-R21 | A GPU presenter shall run chrooted in the Mesa root, with no descriptor above 4 except the close-on-exec descriptor 5 that holds its program. | HLD-R23 |
 | K14-R22 | The media helper of `!Movies` shall run in a cell without a network, whose only graphics device is the render node. | HLD-R23 |
 | K14-R23 | The shell shall cap the page count that an engine reports for printing at 5000. | |
 | K14-R24 | Every ROSAPPS test suite shall be named in `tests/suites.tab`. | HLD-R28 |
 | K14-R25 | A file that the shell creates for a celled engine shall have no execute permission. | HLD-R24 |
+| K14-R26 | Text shall go between an engine and the clipboard as UTF-8, never made Latin-1 by the shell, and an engine that names types in `claim` and `wantpaste` shall have its data in those types, binary data as base64. | `docs/CLIPBOARD.md` CB-R1, CB-R3 |
+| K14-R27 | In a window of tabs whose engine sends `tabmodified`, the window's title shall mark only the tab shown as changed, and closing the window shall still ask while any tab is changed. | K14-R19 |
 
 ## 5. Interfaces provided
 
@@ -154,7 +156,9 @@ Requirements trace to the [design requirements](../01-high-level-design.md#3-des
 | `rosapps_session_of(window, &slot)` | Returns the session bound to a window, or 0, and its slot (-1 for the page). | |
 | `rosapps_pixels(session, slot, &w, &h)` | Returns the page's R G B A pixels, for tests and for printing. | |
 | `rosapps_linux_path(name, out, n)` | Converts a RISC OS name to a Linux path with `ro_host_path()`. | |
-| `rosapps_grant(session, folder, out, n)` | Grants a folder read-only to a celled engine with `riscos_cell_grant()`. `out` receives `/granted/N`, where `N` counts the session's grants from 1. A folder that the session has already granted keeps the path it was given. | `WE_BAD_HANDLE` if the engine is not in a cell or has no process. `WE_BAD_PATH` if the grant fails. |
+| `rosapps_grant(session, folder, out, n)` | Grants a folder read-only to a celled engine with `riscos_cell_grant()`. `out` receives `/granted/N`, where `N` counts the session's grants from 1. A folder that the session has already granted keeps the path it was given. | `WE_BAD_HANDLE` if the engine is not in a cell or has no process, or, for one marked by `rosapps_own_cell()`, its program has not exactly one child. `WE_BAD_PATH` if the grant fails. |
+| `rosapps_granted(session, n)` | The folder that `/granted/N` is in the session's cell. | `NULL` if there is none. |
+| `rosapps_own_cell(session)` | Marks the session's engine as one whose program makes its own cell (`cell_own 1`: !Browser's hop). `rosapps_grant()` then grants to the program's one child, the cell. | None. |
 | `rosapps_buffer(session, &size)` | Returns the whole buffer, for a program that draws the page itself. | |
 | `rosapps_buffer_fd(session)` | Returns the buffer's descriptor, for a separate presenter, or -1. | |
 | `rosapps_drawn(session, x0, y0, x1, y1)` | Treats a box of page pixels as damage, so that it is shown. | `WE_BAD_HANDLE` if no page is bound |
@@ -172,11 +176,13 @@ The link itself handles these lines:
 | Direction | Line | Meaning |
 |---|---|---|
 | To engine | `page W H PPMM100 60` | The page is `W` by `H` pixels at this scale, and its pixels start at byte 60 |
-| To engine | `page W H PPMM100 OFFSET SLOT` | The same for one slot of a slotted session. `OFFSET` is `SLOT` × 16 MB + 60. |
+| To engine | `page W H PPMM100 OFFSET SLOT` | The same for one slot of a slotted session. `OFFSET` is `SLOT` × 16 MB + 60. A `ROSAPPS_SIDE` session has this for slot 1 only, its side window's picture, which is the last 32 MB of the shared memory; slot 0 is its page, without a slot number. |
 | To engine | `shown` or `shown SLOT` | The damage last sent has been painted |
 | To engine | `quit` | End the engine |
 | To engine | `gpu on` | The GPU layer exists. Two descriptors come with the line: the layer's block and its wake descriptor |
 | To engine | `gpu off WHY` | The GPU layer was refused. `WHY` is `bad line`, `no page` or `refused N` |
+| To engine | `density N` or `density N fixed` | The panel has `N` thousandths of a pixel to one of the page's, each way. Only to an engine that has said `dense`: at once, and before a `page` line when it has changed |
+| From engine | `dense NAME` | Its GPU layer can have more pixels than the page (docs/GPU-LAYER.md). `NAME` is for the switch of a trial |
 | From engine | `damage X0 Y0 X1 Y1 [SLOT]` | These page pixels changed. The box is in page pixels, y down, half open |
 | From engine | `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` | Show these `N` DMA-BUFs, sent with the line, over the page. `gpu 0` removes the layer |
 
@@ -190,42 +196,44 @@ The shell sends these lines, grouped by purpose:
 
 | Purpose | Lines |
 |---|---|
-| Files | `open PATH[\|RO\|TYPE]`, `drop PATH`, `save PATH[\|RO\|TYPE]`, `export EXT PATH`, `savedto ID PATH`, and for celled engines `openfd LEAF`, `savefd LEAF`, `exportfd EXT LEAF`, `savedfd ID LEAF` with a descriptor |
-| Commands | `action NAME`, `tool NAME`, `menu M I`, `menuat X Y`, `prop NAME [VALUE\|on\|off]`, `option NAME -\|+\|VALUE`, `geom X Y W H`, `colour RRGGBB`, `set TEXT`, `run TW\|COMMAND` |
+| Files | `open PATH[\|RO\|TYPE]`, `drop PATH` (`drop X Y PATH`, with the pointer's place as `press` gives it, when the pointer is over the page), `save PATH[\|RO\|TYPE]`, `export EXT PATH`, `savedto ID PATH`, and for celled engines `openfd LEAF`, `savefd LEAF`, `exportfd EXT LEAF`, `savedfd ID LEAF` with a descriptor |
+| Commands | `action NAME`, `tool NAME`, `menu M I`, `menuover [mM.I]` (the item the pointer is over in the window's open menu, or none), `submenu M I J` (item J of the submenu an engine gave item I of menu M with `subitems`), `menuat X Y`, `prop NAME [VALUE\|on\|off]`, `propend NAME` (the slider or strip of that name has been let go: what came since it was taken is one step of undo), `option NAME -\|+\|VALUE`, `geom X Y W H`, `colour RRGGBB`, `set TEXT`, `run TW\|COMMAND` |
 | Input | `press X Y M`, `drag X Y M`, `release X Y M`, `dclick X Y M`, `pointer X Y`, `key K M`, `held A B C D`, `wheel X Y DX DY` |
-| View | `view X Y`, `rulers on\|off`, `grid on\|off`, `guides on\|off`, `scale PPMM`, `room H`, `hidden`, `visible` |
+| View | `view X Y`, `rulers on\|off`, `grid on\|off`, `guides on\|off`, `scale PPMM`, `hidden`, `visible` |
 | Presenters | `tiles OFFSET`, `tower LIVE ART`, `scene3d LIVE PAGES 3`, `shown` after a tile map's block is taken, `film gpu\|cpu\|shown\|check N` |
-| Clipboard | `clipget`, `paste`, `pastechunk TEXT`, `pasteend` |
+| Clipboard | `clipget [TYPE]`, `paste`, `pastetype TYPE`, `pastechunk TEXT`, `pasteb BASE64`, `pasteend`; `dropat X Y` before them when the text was dropped |
 | Dialogues and jobs | `answer ID TEXT`, `popupchose ID N`, `jobstop N` |
 | Printing | `printstart W H`, `printpage N [DPI PATH]`, `printend` |
 | OLE | `olewrite H PATH`, `oleread H PATH`, `oleclosed H` |
+| Side window | `side view X Y`, `side press\|drag\|release\|dclick X Y M`, `side key CODE M`, `side button`, `side front 0\|1` (the keys are in the page's window, or in this one), `side closed` |
 | Task windows and throwback | `taskout N\|TEXT`, `taskend N`, `throwback start`, `throwback processing F`, `throwback file F`, `throwback error L S T`, `throwback end` |
-| New project | `newproj check TYPE\|NAME`, `newproj create TYPE\|NAME`, `newproj cancel` |
+| New project | Each has its number after `newproj`, 1 and on: `newproj #N check TYPE\|NAME\|TYPED`, `newproj #N create TYPE\|NAME\|TYPED` (TYPED is 1 if the user typed the name, 0 if it is the one offered), `newproj #N find TEXT` (the types or samples that have every word of it), `newproj #N samples` (the samples in place of the types), `newproj #N cancel` |
 | Other | `scrap PATH PREFIX`, `debugreply TEXT` |
 
-In the input lines `X Y` are page pixels and `M` is the modifier mask: Shift 1, Ctrl 2, Alt 4 and ADJUST 8. A character from &A0 to &FF is sent as `0x200000` or'd with its code point. `held` carries four words in hexadecimal. In it, internal key `k` is bit `k & 31` of word `k >> 5`. The four words are zero unless the caret is in the page's window or its parent. The shell sends `held` only to an engine that has said `keys`, and only when the words change. It sends `wheel` only to an engine that has said `wheel`, with the wheel's lines over the page at the pointer, up the page positive; otherwise the wheel scrolls the window. The `newproj` lines drive the shell's New project dialogue, whose content the engine decides ([new projects](../minor/M09-dev-tools.md#323-new-projects)). A `show` that answers a name the user has since changed is asked again. Declaritive's surface sends the pointer and key lines itself, as described in [Declaritive](K13-declaritive.md).
+In the input lines `X Y` are page pixels and `M` is the modifier mask: Shift 1, Ctrl 2, Alt 4 and ADJUST 8. A character from &A0 to &FF is sent as `0x200000` or'd with its code point. `held` carries four words in hexadecimal. In it, internal key `k` is bit `k & 31` of word `k >> 5`. The four words are zero unless the caret is in the page's window or its parent. The shell sends `held` only to an engine that has said `keys`, and only when the words change. It sends `wheel` only to an engine that has said `wheel`, with the wheel's lines over the page at the pointer, up the page positive; otherwise the wheel scrolls the window. It sends `menuover` only to an engine that has said `menuover`: at its null events it asks Declaritive which item of the window's open menu the pointer is over (`decl_menu_over()`), and each time that changes it sends the item's name as a choice of it would be named, or `menuover` alone when there is none, the menu having closed or the pointer left it. !Terminal shows a theme while the pointer is over it. The `newproj` lines drive the shell's New project dialogue, whose content the engine decides ([new projects](../minor/M09-dev-tools.md#323-new-projects)). A `show` that answers a name the user has since changed is asked again. Declaritive's surface sends the pointer and key lines itself, as described in [Declaritive](K13-declaritive.md).
 
 The shell handles these lines from the engine:
 
 | Purpose | Lines |
 |---|---|
-| Document | `doc PAGES PGW100 PGH100 DOCW100 DOCH100`, `title T`, `modified 0\|1`, `extent W H`, `zoom Z`, `tab TITLE\|FILE\|TYPE`, `closewin`, `ended`, `hello TEXT` |
+| Document | `doc PAGES PGW100 PGH100 DOCW100 DOCH100`, `title T`, `modified 0\|1`, `extent W H`, `zoom Z`, `tab TITLE\|FILE\|TYPE`, `tabmodified 0\|1`, `closewin`, `ended`, `hello TEXT` |
 | Caret and scrolling | `caret X Y H`, `scrollto X Y`, `centre X Y` |
-| Bars and panes | `inspect PAGE\|SEL\|X\|Y[\|W\|H]`, `options SPEC`, `props ROWS`, `propsmore ROWS`, `pressed N=0\|1 ...`, `shaded N=0\|1 ...`, `usetool N`, `fg RRGGBB`, `readout T`, `cell REF\|TEXT`, `type TEXT` |
-| Menus and help | `menustate M.I ...`, `tick M I S`, `setmenu M ITEMS`, `menuhelp M.I\|T`, `prophelp N\|T`, `prophelps`, `helpzone X0 Y0 X1 Y1\|T`, `helpzones` |
+| Bars and panes | `inspect PAGE\|SEL\|X\|Y[\|W\|H]`, `options SPEC`, `props ROWS`, `propsmore ROWS`, `showprops` (the properties pane shown, if the application has one and it is hidden), `hideprops` (hidden again), `pressed N=0\|1 ...`, `shaded N=0\|1 ...`, `usetool N`, `fg RRGGBB`, `readout T`, `cell REF\|TEXT`, `type TEXT` |
+| Menus and help | `menustate M.I ...`, `tick M I S`, `setmenu M ITEMS`, `menutext M.I TEXT` (item I of menu M named anew), `subitems M.I ITEMS` (a submenu for item I of menu M), `menuhelp M.I\|T`, `prophelp N\|T`, `prophelps`, `helpzone X0 Y0 X1 Y1\|T`, `helpzones` |
 | Dialogues | `question ID\|TITLE\|TEXT\|ACTS`, `unquestion`, `ask ID\|TITLE\|PROMPT[\|DEFAULT]`, `choose ID\|TITLE\|TEXT\|SUGG\|ACTS`, `unchoose`, `popup ID X Y\|ITEMS`, `note T`, `error T` |
-| Saving and jobs | `saved`, `saveheld`, `savefor ID\|TYPE\|LEAF`, `job N`, `jobat N PCT TEXT`, `jobdone N`, `jobfail N TEXT`, `load FILE` |
-| Clipboard | `claim`, `wantpaste`, `clip TEXT`, `clipend` |
+| Saving and jobs | `saved`, `saveheld`, `saveleft`, `savefor ID\|TYPE\|LEAF`, `job N`, `jobat N PCT TEXT`, `jobdone N`, `jobfail N TEXT`, `load FILE` |
+| Clipboard | `claim [secret] [TYPE ...]`, `wantpaste [TYPE ...]`, `clip TEXT`, `clipb BASE64`, `clipend` |
 | Printing | `printpages N`, `pr`, `pl`, `pt`, `pc`, `px`, `ps`, `pagedone`, and `printpage N PAGES` for a sprite page |
 | Sound | `sound PATH`, `audio OFFSET`, `tuneengine gm\|chip` |
 | Presenters | `tower`, `tiles`, `scene3d`, `film ...`, `fullscreen on\|off`, `thumbs ...` |
+| Side window | `side open NAME`, `side close`, `side extent W H`, `side scrollto X Y`, `side caret X Y H` (0 0 0 for none), `side foot TEXT`, `side button TEXT` (no TEXT: no button) |
 | Tasks | `task N\|CMD`, `ownedtask N\|APP\|CMD`, `taskstop N`, `taskin N\|TEXT`, `throwback on` |
 | OLE | `oleedit TYPE\|KIND\|PROG`, `oleshow H`, `oleopen H` |
-| Pointer and keys | `pointershape SPR AX AY`, `hourglass on\|off`, `keys`, `wheel` |
-| New project | `newproj type TYPE\|LANGUAGE\|SUMMARY`, `newproj open TYPE\|NAME`, `newproj show NAME\|FOLDER\|NOTE\|OK\|ERROR`, `newproj close` |
+| Pointer and keys | `pointershape SPR AX AY`, `hourglass on\|off`, `keys`, `wheel`, `menuover` |
+| New project | `newproj for N` (what follows answers request N; the shell takes the choice, the name and the folder only from the answers to its last request), `newproj type TYPE\|LANGUAGE\|SUMMARY`, `newproj open TYPE\|NAME\|LIST` (LIST is `templates` or `samples`), `newproj ask TYPE\|NAME\|SUMMARY` (the box that asks only for the name), `newproj found TYPE\|NAME` (after the `type` lines that Find has left), `newproj name NAME` (the name offered), `newproj show NAME\|FOLDER\|NOTE\|OK\|ERROR` (after `open` or `ask`, the box opens with it), `newproj close` |
 | Other | `debug ...`, `openwindow ADDR` (for `urls` applications only) |
 
-Some lines take effect only when `AppConfig` asks for them: `tab` needs `tabs`, `cell` and `type` need `formula_bar`, `readout` needs a `readout` width, and `tower`, `tiles` and `scene3d` need the shell to be drawing that kind of picture.
+Some lines take effect only when `AppConfig` asks for them: `side` needs `side_window` (a second window on the document, `apps/rosapp/sidewin.inc`; !Publish's text window), `tab` needs `tabs`, `cell` and `type` need `formula_bar`, `readout` needs a `readout` width, and `tower`, `tiles` and `scene3d` need the shell to be drawing that kind of picture.
 
 ### 5.4 The `AppConfig` file
 
@@ -254,6 +262,7 @@ The shell derives some settings from others:
 | `!RunImage FILE` | Opens `FILE`, as `Alias$@RunType_XXX` asks, when its type is one the application opens or imports, or is text. With `run_quits 1` the application ends with that document's window. |
 | `!RunImage URL` | For an application with `urls 1`, opens an address that contains `://` |
 | `!RunImage -run PROGRAM [ARGS]` | Replaces itself with `<dir>/.engine/Engine<arch>`, or else `<dir>/Engine<arch>`, run as `Engine -run PROGRAM ...` with `PROGRAM` converted to a Linux path, and with no window. `!BASIC` uses this form. |
+| `!TaskWin -session [-quit] [-name NAME] [-command COMMAND] [COMMAND]` | For an application with `session 1`, opens a document and sends `session COMMAND`, the command's words joined by spaces as they are given, with no quotes added (docs/TASKWINDOW.md 3.3). `-quit`, `-name` and `-command`, before any other word, are `*TaskWindow`'s (3.5): the task is named NAME and ends with its last window, the engine is told `sessionname NAME` and `sessionquit` first, and `-command` gives the command as one word |
 | `!GraphTask -cmd COMMAND` | Opens a document and sends `run TASKWINDOW\|COMMAND`, where `TASKWINDOW` is `TaskWindow$RunImage` or `taskwindow` |
 | `!GraphTask -cmd BASIC ... FILE` | When `BASIC$Dir` is set, hands the program to `!BASIC` with `WimpTask Run <BASIC$Dir>.!Run FILE` and exits. `BASIC64` is taken as `BASIC`. If that fails, the command runs as any other. |
 
@@ -263,7 +272,7 @@ The shell derives some settings from others:
 |---|---|---|
 | Message_DataOpen | 5 | From another task, claimed with Message_DataLoadAck (4) for the types in the `types` field, and the file opened |
 | Message_URL | &4AF80 | For `urls` applications, acknowledged and the address opened in the front document. The address `x-roslin:new-window`, which a second copy started without an address sends, opens a new document. The indirect form is ignored. |
-| Message_PreQuit | 8 | While any document is modified, acknowledged, which objects to the quit. The shell then asks whether to quit and lose the changes, and quits if the user agrees. |
+| Message_PreQuit | 8 | While any document is modified, acknowledged, which objects to the quit. The shell then asks about the documents as for Quit (section 8.9). |
 | Message_ClaimEntity | &F | With bit 2 set, the shell gives up the clipboard |
 | Message_OLEFileChanged | &80E1E | Client: sends `oleread`. Server: sent after a write-back. |
 | Message_OLEOpenSession | &80E21 | Client: broadcast to find a server. Server: answered for the shell's types. |
@@ -274,7 +283,7 @@ The shell derives some settings from others:
 
 ### 5.7 The automation socket
 
-Each shell listens on a Unix stream socket named `<wimpd socket>.auto/<pid>.sock`. The wimpd socket is `$ROSLIN_WIMPD`, or `/tmp/roslin-wimpd.sock`. Tcl's `rosapps` package, described in [language runtimes](../minor/M08-languages.md), connects to it.
+Each shell listens on a Unix stream socket named `<wimpd socket>.auto/<pid>.sock`. The wimpd socket is `$ROSLIN_WIMPD`, or `/run/roslin/wimp/sock` on Linux (`/tmp/roslin-wimpd.sock` on the Mac, which has no `/run`). Tcl's `rosapps` package, described in [language runtimes](../minor/M08-languages.md), connects to it.
 
 | Request | Reply |
 |---|---|
@@ -392,7 +401,7 @@ A properties row from the engine takes one of these forms:
 
 | Form | Widget |
 |---|---|
-| `*NAME` | A button (`*=NAME` is shaded) |
+| `*NAME` | A button (`*=NAME` is shaded). A well-known action (`PROP_ICONS` in `props_rows.inc`: Delete, To front, Group, Row above and the like) is a picture with its name in its help, if the Wimp's pool has the sprite and it is not in a row of tabs. Its id and what the engine is sent are the same |
 | `^NAME@WxH` | A picture button showing sprite `NAME`, `W` by `H` pixels, 56 by 80 by default (`^=NAME` is pressed in) |
 | `#TEXT` | A heading |
 | `NAME=VALUE` | A field |
@@ -400,8 +409,14 @@ A properties row from the engine takes one of these forms:
 | `NAME!on` | A tick box |
 | `NAME?NOW?A,B` | A choice |
 | `NAME~COLOUR` | A colour |
-| `NAME%V%LO%HI` | A slider |
+| `NAME@NOW?A,B` | A font: a field showing `NOW`, in which a name may be typed, and a "..." button that opens the shell's font chooser (`apps/rosapp/fontchooser.inc`) on the families `A`, `B` ... (the font set's, if none). The chooser shows each family and its styles in their own faces (the font set's `Catalogue` names them), and a sample. OK sends `prop NAME FAMILY`, as typing does, and a style chosen as `prop Style STYLE` where the pane has a Style choice offering it, else as `prop Bold on\|off` and `prop Italic on\|off` where it has those switches |
+| `NAME%V%LO%HI` | A slider, whole numbers from `LO` to `HI`, with a field beside it for the number (`f:NAME`). Either sends `prop NAME VALUE`, and `propend NAME` when the drag, or the typing, has ended |
+| `$NAME=N;PLACE RRGGBBAA;...` | A gradient's stops in a strip, `N` the one chosen (docs/DECL-CONTROLS.md, 12). It sends `prop NAME pick N`, `move N PLACE`, `add PLACE` or `remove N`, and `propend NAME` when a drag has ended |
 | `TEXT` | A label |
+
+A `NAME` with a `\` in it, as `Fill\Angle`, is shown as what follows the `\`, and everything else has it whole: so two fills in one pane can have rows of the same short names.
+
+The rows' ids, for scripts, are `b:`, `f:` (a font's too, and a slider's number), `s:`, `c:`, `k:`, `l:` and `g:` (button, field, tick box, choice, colour, slider, gradient) with the NAME, a text's NAME alone, and `h:1`, `h:2` and so on for the headings.
 
 ### 7.5 Shell constants
 
@@ -410,7 +425,7 @@ A properties row from the engine takes one of these forms:
 | Palette width | 72 OS units |
 | Inspector height | 100 OS units |
 | Ruler height and width | 44 and 56 OS units |
-| Properties pane width | 500 OS units |
+| Properties pane width | Declaritive's for the desktop's font (about 500 OS units in Homerton 12), or the user's, `propswidth` in Choices (200 to 4000) |
 | Page scale at 100% (`ACTUAL`) | 354 hundredths of a pixel per millimetre |
 | Desk margin round a page | 10 mm |
 | Largest page (`PAGE_BYTES`) | 90 MB; taller pages are cut |
@@ -532,7 +547,7 @@ stateDiagram-v2
 ### 8.6 Starting the shell
 
 1. The shell finds its directory from `argv[0]`.
-2. If `ANTIQ_DATA` is unset and `$ROSLIN_HOME/0AD` (default `/home/0AD`) has a `mods` directory, it sets `ANTIQ_DATA` to that directory.
+2. If `ANTIQ_DATA` is unset and `$ROSLIN_HOME/0AD` (default `/home/0AD`) has a `mods` directory, it sets `ANTIQ_DATA` to that directory. Whether the data there is whole is the engine's to find out. If it is not, or if there is none, the engine offers to fetch it: [an application's data](../minor/M35-big-data.md).
 3. A `-run PROGRAM` command line replaces the shell with the engine, as described in [the command line](#55-the-runimage-command-line).
 4. It reads `AppConfig`. On any error it prints the error on standard error, shows it in an error box titled `ROSAPPS` and exits with status 1.
 5. `!GraphTask -cmd BASIC` hands the program to `!BASIC` and ends.
@@ -547,13 +562,13 @@ stateDiagram-v2
 
 ### 8.7 The main loop
 
-1. While any document exists, the shell asks for null events every 50 ms, or at once while Declaritive follows a held button. Poll words are served before null events, so the shell makes a null event itself when one is due.
+1. While any document exists, the shell asks for null events every 50 ms, or at once while Declaritive follows a held button. While a key is held in a document whose engine asked for the keys held (`keys`), it asks every 16 ms, since a key let go makes no event and is told at the next null. Poll words are served before null events, so the shell makes a null event itself when one is due.
 2. While a slide show is on, the show's window is redrawn from the page, and its clicks and every key go to the show's engine as `key` lines. ADJUST sends key 8, SELECT key 32 and MENU key 27.
 3. A close request on a document window closes the document, asking first if it has unsaved changes.
 4. Messages go to the shell's own message handler first, and then to `decl_dispatch()`.
 5. After a key event the shell sends `held` to the documents that asked for keys. For viewports it sends `view` after every event except null and poll word events.
 6. On a poll word or null event it serves the automation socket and drains each document's lines, at most 256 per document.
-7. On a null event it does each open document's periodic work in `tick()`: the keys held, the view, the tile map's water, the hand tool's drag, the pointer's place for the rulers and the help zones, and the properties pane's height, sent as `room H`. It then runs each document's OLE timer, `ole_tick()`.
+7. On a null event it does each open document's periodic work in `tick()`: the keys held, the view, the tile map's water, the hand tool's drag, and the pointer's place for the rulers and the help zones. It saves the properties pane's width half a second after the last `props.width` event. It then runs each document's OLE timer, `ole_tick()`.
 8. Message_Quit ends the shell without asking.
 9. At exit it stops the automation socket, deletes every document and closes Declaritive.
 
@@ -562,7 +577,7 @@ stateDiagram-v2
 1. The shell takes the rulers, guides, grid, properties pane and zoom from Choices. A plain window is always at 100%.
 2. It sizes the window for an A4 width plus the desk margin at the zoom, limited by the screen less the properties pane. Each document is cascaded 48 OS units from the last.
 3. It creates the document window, the save box, an export box for each export, and the query, ask, choose, question and job boxes.
-4. It opens the engine, with the `ROSAPPS_SCENE` flag when `scene3d` is set. With `cell 1` the cell is named after the application, takes grants, binds the application directory at `/app`, adds network binds and the network flag when `cell_net 1`, and has the environment from `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp` and `ROSLIN_HOME=/tmp`, with a 256 MB `/tmp`. If the engine cannot start, the shell reports it and deletes the window.
+4. It opens the engine, with the `ROSAPPS_SCENE` flag when `scene3d` is set. With `cell 1` the cell is named after the application, takes grants, binds the application directory at `/app` and the system's font set (`$ROSLIN_RES/Fonts`, when it exists) read-only at `/res/Fonts`, adds network binds and the network flag when `cell_net 1`, and has the environment from `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`, with a 256 MB `/tmp`. If the engine cannot start, the shell reports it and deletes the window.
 5. It sends `scrap PATH t<session>_` when the application has `thumbs`, where `PATH` is `PubThumbs<session>` in the OLE scrap folder. For a viewport with `view_rulers` it sends `rulers on` or `rulers off`. It then sends the `grid` and `guides` lines, and last the `new_line` or `open` line, if any.
 6. The window opens when the first `doc` line arrives. The shell fits the zoom if `fit 1`, binds the page, places the window and gives it the caret. A plain window is centred.
 
@@ -592,11 +607,13 @@ A close event that Declaritive reports for a run's window closes it without aski
 3. It waits up to 10 s for `saved`, `error`, `saveheld` or `job`.
 4. On `error` it reports the text.
 5. On `job N`, for an export only, it opens a progress box and lets the export continue. `jobat`, `jobdone` and `jobfail` update it, and Cancel sends `jobstop N`.
-6. On `saveheld`, or after 10 s while the engine still runs, the save is held until a later `saved`.
+6. On `saveheld`, or after 10 s while the engine still runs, the save is held until a later `saved`. On `saveleft` the user has given it up: nothing is held, and a close or a quit that waited for the save is given up too.
 7. On `saved` it sets the file's type with `ro_set_type()` if the file does not have it already. The document takes the new name unless the save went to a scrap file or to memory.
 8. Any other reply is reported as "The engine did not save the document."
 
-Closing a modified document asks Discard, Cancel or Save. Choosing Save for a document without a path opens the save box, and the document closes once it is saved. Quit from the icon bar and Message_PreQuit ask about all modified documents together, with one OK or Cancel question: "Some documents have changes that are not saved. Quit and lose them?".
+Closing a modified document, Quit from the icon bar, Message_PreQuit, and a menu entry that replaces a modified document all ask the question of libriscos (K03, section 8.11): Discard, Cancel or Save. For a close it is about the one document, and for Quit and PreQuit about all that are modified. Save writes each to its file. One without a path has the save box, and its window is shown. The quit or the close goes on when the last is saved, and is given up if a save fails, a save box is put away, or the user saves or opens a save box for another reason. A save to another program (a scrap file or memory) is a copy, and does not count.
+
+For a window of tabs (`tabs`) the engine is asked. `unsaved TAB` asks how many tabs are not saved (0 for all, else one tab's number) and is answered `unsaved N|TITLE`. `unsavedtab TAB` brings the first of them to the front and is answered `unsavedtab TITLE|FILE|TYPE`. `closetab TAB` closes a tab without asking. The engine says `closeask TAB` when a changed tab is to be closed. Such an engine sends `tabmodified 0|1` for the tab shown as well as `modified` for them all: the title's `*` follows the first, and the question on closing the second (K14-R27).
 
 An entry of one of the menus listed in `replacing_menus` asks for confirmation before it is sent while the document is modified.
 
@@ -607,10 +624,19 @@ When an engine opens its own save box with `savefor ID|TYPE|LEAF`, the box offer
 A celled engine cannot see the user's files, so the shell changes each file line.
 
 1. A path given as a `file:///` address is treated as the file. A line whose path does not start with `/` is sent unchanged.
-2. For `open PATH` it grants the file's folder read-only with `rosapps_grant()` and sends `open /granted/N/LEAF`, keeping any `|` fields. If the grant fails it opens the file for reading and sends `openfd LEAF` with the descriptor.
+2. For `open PATH` it finds the file's real path and the folder to show for it, grants that folder read-only with `rosapps_grant()` and sends `open /granted/N/PLACE`, PLACE being the page's path in it, keeping any `|` fields.
+   - The folder is the page's own, except for the system's own pages (`cell_site()`), whose style sheets and pictures are in folders beside theirs. For a page in Home's `Documents.ROSLINLANG` or `Documents.ROSLINSPEC` it is that folder. For one in `/roslin` it is the folder above as long as that has an index page, and never one that holds an application. An index page elsewhere changes nothing. If the folder may not be shown, or the grant fails, it opens the file for reading and sends `openfd LEAF` with the descriptor.
+   - If the folder may not be shown, the page goes alone. These folders are never shown: Home's top and any folder that holds Home; `Choices` and what is in it; a folder at Home's top whose name begins with a dot, and what is in it; any folder directly in the machine's root, such as `/tmp`; and `/proc`, `/sys`, `/dev`, `/run`, `/etc` and `/state`.
+   - With `cell_own 1` the cell is not there until the engine says `hello`, so a file opened earlier waits for it.
 3. `save PATH` becomes `savefd LEAF`, `export EXT PATH` becomes `exportfd EXT LEAF`, and `savedto ID PATH` becomes `savedfd ID LEAF`, each with a descriptor.
 4. Files for writing are created with `O_NOFOLLOW` and truncated, with mode 0600 under the Downloads folder and 0644 elsewhere.
 5. If the file for `savedfd` cannot be opened, the plain `savedto ID PATH` is sent, so that the engine fails at once. Any other file that cannot be opened is reported as one that could not be opened or written.
+
+An engine in a cell reads what comes from anywhere, so the shell does no more for it than a browser needs.
+
+- The shell acts only on the lines that !Browser's and !NetSurf's engines say (`cell_may_say()`). It logs the first word of any other line and drops it. So it starts no command, opens no file, plays no sound and begins no OLE session for such an engine.
+- `openwindow ADDRESS` opens a file only if the address is in a folder already granted to that engine (`/granted/N/...`). The new engine is granted the same folder. Any other address is sent to the new engine unchanged, and can name only what that engine's own cell holds.
+- What such an engine can still do to the desktop: name its window, put up a message, a menu, a question or a save box, open another window of its own application, take the clipboard, and ask for what is on it.
 
 ### 8.11 Printing
 
@@ -647,6 +673,8 @@ As a client:
 3. The shell offers the session again every 2 s until a server takes it. After the first unanswered offer it starts a server once. When the engine named a program, the shell runs `Filer_Run <PROG$Dir>`. Otherwise it runs the `-R` command of `OLEServer$Type_XXX`. With neither, it reports that no program is known and drops the session. It gives up after 3 minutes, reporting "The program to edit the data did not start."
 4. Message_OLEOpenSessionAck records the server. Message_OLEFileChanged from the server sends `oleread H PATH`. Message_OLECloseSession from the server sends `oleclosed H` and deletes the scrap file. An engine's `oleshow H` brings the server's window forward by sending it Message_OLEOpenSession again.
 
+The size of the frame a drawing or a painting is in goes to its editor as the file's paper: the client's engine writes an SVG with the frame's `width`, `height` and `viewBox`, or a PNG with paper added to the frame's shape (`libs/picture/src/paper.rs`; `docs/OLE.md`, "The paper"). There is no message for it.
+
 As a server, the shell answers Message_OLEOpenSession for a type it opens or lists in `ole_types`, when the message names it or, if the message names no program, when `OLEServer$Type_XXX` names it. It acknowledges with Message_OLEOpenSessionAck and opens the file in its untouched first window or a new window. The window's title is `<Kind> from <client>`, where the kind is Data, Drawing, Picture or Part by file type. 0.8 s after the last change it saves the document back to the file, with `save` or the export of the client's type, waits up to 10 s for `saved`, and sends Message_OLEFileChanged. Message_OLECloseSession from the client deletes the document. Deleting a document ends each of its sessions with Message_OLECloseSession.
 
 ```mermaid
@@ -664,6 +692,18 @@ sequenceDiagram
     S->>C: Message_OLECloseSession
     C->>E: oleclosed H
 ```
+
+### 8.14a The clipboard
+
+The shell's clipboard is Declaritive's (`decl_clip()`, libriscos's `riscos_clip.h`, K03 8.10a), which answers other programs and converts between formats (`docs/CLIPBOARD.md` 9). Types in these lines are names as `ro_clip_name()` gives them (`UTF8`, `Text`, `HTML`, `RTF`, `CSV`, `CSVUTF8`, `PNG`, `Sprite`, `DrawFile`, ...), MIME types, or file types in hexadecimal.
+
+- `claim` alone: the shell sends `clipget`; the engine answers with `clip TEXT` lines (UTF-8, escaped as `pastechunk` is) and `clipend`. The text is offered as UTF8, `0xFFF`, HTML and, with a tab, CSV. It is no longer made Latin-1 first.
+- `claim TYPE ...`: the engine offers these types, best first, and nothing is fetched yet. When a program asks, the shell sends `clipget TYPE` for the one chosen, and the engine answers with `clip TEXT` or `clipb BASE64` lines, then `clipend`. The shell gives up after 0.5 s without a line, 1,000,000 lines or 64 MB. `secret` among the types marks the offer secret; `transient` keeps it from the history.
+- `wantpaste` alone: if this document holds the clipboard, `paste` (the engine's own). Otherwise the shell asks for UTF8, then `0xFFF`, and sends the text as UTF-8 in `pastechunk` lines and `pasteend`, or nothing when nobody holds the clipboard.
+- `wantpaste TYPE ...`: the same, asking for these types; the answer is `pastetype TYPE`, the data in `pastechunk` lines when the type is UTF-8 text (UTF8, CSVUTF8, HTML, Markdown, a list of files) or `pasteb BASE64` lines otherwise (576 bytes a line), then `pasteend`; `pasteend` alone means nothing came.
+- `dropat X Y`: text from another program was let go at `X Y` on the page, as `press` gives a place, and follows in `pastechunk` lines and `pasteend`. The engine moves its caret there first. An engine that does not know the line puts the text at its caret. It is not sent for text let go off the page, for a text file, or by !Terminal.
+
+In a program that saves documents, Ctrl-Shift-V is not sent as a `key`: it opens !Clipboard's history (`docs/CLIPBOARD.md` 5). !Terminal, a plain window and a browser keep it.
 
 ### 8.15 Towers, tile maps and scenes
 
@@ -710,7 +750,7 @@ If `/tmp/roslin-gl-check.<Name>`, or else `/tmp/roslin-gl-check`, exists, the sh
 
 ### 8.16 Films
 
-1. After the first `doc` line, if `Film-gl` lies beside `!RunImage`, the shell starts it. On `ready` it sends `film gpu` to the engine.
+1. After the first `doc` line, if `Film-gl` lies beside `!RunImage`, the shell starts it. If `Glass-gl` lies there instead, the shell starts it when the engine says `film want` (!Terminal, the first time a theme with glass is worn), and treats it as it treats `Film-gl`. An engine may name a helper of its own with `film want NAME`, where `NAME` is a plain name ending `-gl` (letters, digits, `-` and `_` only, no path) lying beside `!RunImage` (!Blightward's `Blightward-gl`); the shell starts it once in the same way, and a name of any other form is ignored. On `ready` it sends `film gpu` to the engine.
 2. The engine sends `film OFFSET N X0 Y0 X1 Y1`. If the presenter is not ready the shell answers `film cpu`. If the box is invalid it answers `film shown`. When the viewer moves it sends the presenter `page W H X Y PW`, and then `draw OFF N`.
 3. When the presenter sends `gpu`, the shell calls `rosapps_gpu_part()` over the viewer. On `drawn` it calls `rosapps_drawn()` for the viewer and sends `film shown`. On `posted` it sends `film shown`.
 4. `film off` removes the layer but keeps the presenter. `film failed` stops the presenter. If the presenter fails, the shell sends `film cpu`.
@@ -852,8 +892,11 @@ The optional fields and their values when absent:
 | `close_hides` | 0 | Close hides the window and sends `hidden` |
 | `thumbs` | 0 | The engine makes page thumbnails |
 | `run_quits` | 0 | An application started for one file ends when its last window closes |
+| `session` | 0 | With `terminal 1`: the window is the Task window's session (!TaskWin). `-session [COMMAND]` opens it; the engine is told `session COMMAND` and given `TASKWIN_PROGRAM` (`TaskWindow$RunImage`) and `TASKWIN_DUMP` (`TaskWindow$Dump`); there is no Connections menu |
+| `again` | `open` | The line that reads the document's file again in place of the document, when another program has written it (docs/UNSAVED.md) |
 | `urls` | 0 | The application takes Message_URL and keeps one copy |
 | `cell`, `cell_net`, `cell_env[]` | 0, 0, none | The engine runs in a cell, with a network, and with this environment |
+| `cell_own` | 0 | The engine's program makes its own cell (!Browser's hop): the shell starts it plainly, marks it with `rosapps_own_cell()`, and sends it files as it does to an engine in a cell (8.10) |
 | `prints` | 1 | Print is offered |
 | `tiles`, `tower`, `scene3d` | 0 | With `tiles` set, the shell draws a tile map, a tower or a scene, as described in [towers, tile maps and scenes](#815-towers-tile-maps-and-scenes) |
 | `tunes` | 0 | The shell renders tunes |
@@ -876,7 +919,8 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 
 ### 11.3 Files, variables and switches
 
-- Choices are kept in `<ROSLIN_HOME or HOME>/Choices/<Name>/Choices` as lines `rulers N`, `guides N`, `grid N`, `zoom N` and `props N`. The shell saves them whenever a document's rulers, guides, grid, properties pane or zoom changes, except a plain window's zoom and a zoom the engine asks for. It writes them to a `.new` file and renames it. The zoom is clamped to the zoom range on loading.
+- Choices are kept in `<ROSLIN_HOME or HOME>/Choices/<Name>/Choices` as lines `rulers N`, `guides N`, `grid N`, `zoom N`, `props N` and `propswidth N` (0 for the font's own). The shell saves them whenever a document's rulers, guides, grid, properties pane or zoom changes, except a plain window's zoom and a zoom the engine asks for. A pane made wider or narrower saves its width alone. It writes them to a `.new` file and renames it. The zoom is clamped to the zoom range on loading.
+- The styles and gradients that the user keeps are in `Choices.ROSAPPS.Styles`, a text file for each kind, a style a line; `Fills` is every application's. The engines read and write them (`libs/fill`, `Book`), not the shell. docs/FILLS-STYLES.md has the Style menu and the fill's rows.
 - The `Makefile` names the BOX checkout in `ROSAPPS` and the applications with their engines in `ROSAPPS_APPS`.
 - The shell reads these environment variables: `ROSLIN_HOME`, `HOME`, `ROSLIN_GL_ROOT` (default `/roslin/gl`), `ROSLIN_GPU_OFF`, `SYNTH_SF2`, `ROSLIN_RES`, `ROSGD_WPERUN`, `ANTIQ_DATA` and `ROSLIN_WIMPD`. It sets `ROSGD_WPERUN`, `ROSGD_MEDIA`, `ANTIQ_DATA` and `ANTIQ_WRITE` for its engine. `roslin-media` reads `ROSLIN_GL_ROOT`, `ROSLIN_MEDIA_LOG`, `ROSLIN_MEDIA_NODE` and `TMPDIR`.
 - The shell reads these system variables: `Wimp$ScrapDir`, `OLEServer$Type_XXX`, `<Server>$Dir`, `Choices$Write`, `BASIC$Dir` and `TaskWindow$RunImage`. The generated `!Boot` sets `<Name>$Dir` and `Alias$@RunType_XXX`.
@@ -885,7 +929,7 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 ## 12. Security
 
 - An engine started without a cell inherits only descriptors 0 (`/dev/null`), 1, 2 (the standard error pipe), 3 and 4. The wimpd socket and every other descriptor are closed in the child. `ROSLIN_START_TOKEN`, which identifies the shell to wimpd, is removed from the engine's environment.
-- An engine whose `AppConfig` sets `cell 1` runs in a cell. It sees its application directory at `/app`, has no Home folder, has a fixed environment and a 256 MB `/tmp`, and has a network only with `cell_net 1`. Files reach it only as folders the user chose, granted read-only at `/granted/N`, or as descriptors that the shell opened.
+- An engine whose `AppConfig` sets `cell 1` runs in a cell. It sees its application directory at `/app` and the system's font set read-only at `/res/Fonts`, has no Home folder, has a fixed environment and a 256 MB `/tmp`, and has a network only with `cell_net 1`. Files reach it only as the folder of a file the user opened, granted read-only at `/granted/N`, or as descriptors that the shell opened. The shell takes only a browser's lines from it ([8.10](#810-files-for-a-celled-engine)).
 - Files the shell creates for a celled engine are opened with `O_NOFOLLOW`, with mode 0600 under Downloads and 0644 elsewhere, and are never executable.
 - GPU presenters run chrooted in the Mesa root. They inherit the shell's descriptors 0 to 2, the socket as 3 and the buffer as 4, and descriptor 5, which holds the program, closes on exec. Every descriptor from 6 to 1023 is closed.
 - `roslin-media` confines the media helper, which reads untrusted film data, to a cell without a network whose only graphics device is the render node, with descriptors 0 and 2 alone. It makes a private device node rather than change `/dev`.
@@ -907,7 +951,7 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 | Write to an engine | 5 s without progress |
 | Partial line | 1 MB, for engines and automation clients |
 | Descriptors | 8 queued from an engine, 4 sent with a line, 4 GPU buffers |
-| Null events | Every 50 ms |
+| Null events | Every 50 ms; 16 ms while a key is held for an engine that asked for the keys held |
 | Lines drained per document per event | 256 |
 | OLE | Re-offer every 2 s, give up after 3 minutes, write back 0.8 s after the last change |
 | Single-instance hand-over | 3.5 s |
@@ -935,7 +979,9 @@ The suites are named in `tests/suites.tab` (K14-R24) and run as described in [bu
 | `rosappstest` part `ole`: `!Present` inserts a painting, which starts `!Canvas` by OLE. The edit is written back, and CloseSession closes `!Canvas`'s window. | `rosapps-ole` | K14-R02 |
 | `rosappstest` parts `scenery`, `metropole`, `metropolegl` and `moviesgl`: the scene presenter, the tile map at each view, the tile shaders against the processor's twin, and film frames from `Film-gl`. | `rosapps-scenery`, `rosapps-metropole`, `rosapps-metropole-gl`, `rosapps-movies-gl` | K14-R21 |
 | `rosappstest` part `bars`: each bar turned off by `AppConfig`. | `rosapps-bars` | K14-R15 |
+| `rosappstest` parts `pubui`, `olefit`, `oleparts`, `pubstory` and `roslinsamples`: `!Publish` by the keys and the pointer, its pictures' frames, OLE from its frames, its linked frames and text window (a text in three frames edited as one column beside the pages, saved and read back: PUBLISH-STORY.md) and the sample documents opened and printed. | `rosapps-pubui`, `rosapps-olefit`, `rosapps-oleparts`, `rosapps-pubstory`, `roslin-samples` | K14-R02, R13 |
 | `rosappstest` parts `graphtask`, `gamepane`, `basic` and `netsurf`: the applications with hand-written `AppConfig` files, including a celled engine with a network. | `rosapps-graphtask`, `rosapps-gamepane`, `rosapps-basic`, `rosapps-netsurf` | K14-R10, R11 |
+| `rosappstest` part `codebeef`: `!Code` with Beef's tabs, one changed and one not, the window's title following the tab shown. | `rosapps-codebeef` | K14-R27 |
 
 K14-R03, R05, R06, R08, R09, R16, R18, R20, R22, R23 and R25 are met by construction in the code paths described in [behaviour](#8-behaviour), [errors and failure](#10-errors-and-failure) and [security](#12-security). No suite tests them directly. K14-R24 is met by `tests/suites.tab` itself.
 
@@ -950,7 +996,7 @@ K14-R03, R05, R06, R08, R09, R16, R18, R20, R22, R23 and R25 are met by construc
 - An engine's `debug` line is answered `debugreply !ROSLIN has no box debugger`.
 - GPU presenters run only on Linux with a Mesa root and a render node. Elsewhere the processor draws.
 - A redraw that damage did not cause can briefly read pixels that the engine is still writing.
-- `!Antiquity`'s drawn scene needs the player's own 0 A.D. data, so the suites do not test it.
+- `!Antiquity`'s drawn scene needs 0 A.D.'s data, so the suites test it only where that is staged. How the data is offered and fetched is tested with made-up data (`rosapps-antiqdata`).
 - Only exports can run as long jobs. A document's own save cannot.
 
 ## 16. Related documents

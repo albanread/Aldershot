@@ -223,7 +223,7 @@ When no runtime has set hooks, `default_hooks()` installs `swix_vdu_begin_hook`,
 
 ### 5.6 The bank control code
 
-ROSLIN defines one VDU sequence of its own, `VDU 23,31,"R","L",op,value,0,0,0,0`. RISC OS leaves VDU 23,28 to 23,31 to programs, so the two letters mark the sequence as ROSLIN's. Op 1 selects the bank drawn in, op 2 the bank shown, and op 3 marks a WAIT, which the drivers ignore.
+ROSLIN defines one VDU sequence of its own, `VDU 23,31,"R","L",op,value,0,0,0,0`. RISC OS leaves VDU 23,28 to 23,31 to programs, so the two letters mark the sequence as ROSLIN's. Op 1 selects the bank drawn in, op 2 the bank shown, and op 3 marks a WAIT, which the drivers ignore. Ops 4 and 5 give the window a title, which ROSBAS's `GRAPHTASK` sends ([the stream extension](../minor/M06-graphtask.md#54-provided-the-stream-extension)).
 
 ## 6. Interfaces required
 
@@ -397,6 +397,8 @@ stateDiagram-v2
 When a program polls without finishing the loop, `swix_wimp_before_poll()` calls `wb_get_rectangle()` for the open redraw, so the picture is painted.
 
 Wimp_UpdateWindow and Wimp_BlockCopy force a redraw of their boxes. The program then redraws them through the loop above when it next polls.
+
+A program that calls `wimp_direct_updates(1)` (`libriscos/riscos_stroke.h`) is served differently, as !Paint is. Its Wimp_UpdateWindow gives one rectangle, the box within the visible area, cleared to the work area's colour. What it draws there is in the window's next frame when Wimp_GetRectangle ends the update, and no redraw event follows. If a redraw is already due, or the window has changed its size or scrolled since it was last drawn, the box is asked for as Wimp_ForceRedraw does and there is no rectangle. Its Wimp_RedrawWindow gives the box that needs drawing instead of the whole visible area. During either loop `wimp_get_picture()` gives the pixels, for a program that writes them itself.
 
 ### 8.2 The default VDU during a redraw
 

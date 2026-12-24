@@ -121,6 +121,7 @@ The component has these responsibilities:
 | Command | What it does |
 |---|---|
 | `tests/run-host.sh [WORD...]` | Runs the chosen suites on the host |
+| `tests/mac-compilers.sh` | On an Apple silicon Mac: compiles and runs a loop that subtracts, with clang, clang++ and cargo. LLVM 22 makes a program there that gives the wrong answer, so a wrong compiler is found before the tests it builds |
 | `tests/run-box.sh arm\|intel [WORD...]` | Stages the share, starts a box and runs the chosen suites in it |
 | `tests/box-suites.sh ARCH PORT ROWS LOGDIR [JOBS]` | Runs suites in a box that is already running, over SSH, `JOBS` at a time (1 by default) |
 | `tests/run-metal.sh mini\|macbook [WORD...]` | Runs suites on a real machine |
@@ -183,7 +184,7 @@ The Makefile calls these scripts for parts that are not built from the checkout'
 | Script | What it builds |
 |---|---|
 | `tools/build-basic.sh TARGET OUT` | BBC BASIC V's library, `OUT/libbbc.a`, from the `BBCBASICVforMac` checkout |
-| `tools/build-luajit.sh TARGET OUT` | 64-bit LuaJIT for `apps/lua`, as `OUT/lib/libluajit.a` and `OUT/include` |
+| `tools/build-luajit.sh TARGET OUT` | 64-bit LuaJIT for `apps/lua`, as `OUT/lib/libluajit.a` and `OUT/include`, with its `jit.*` modules in `OUT/jit`; the trace compiler on for every target |
 | `tools/build-tcl.sh` | Tcl 9.1 as a static Linux program, from BOX's pinned source |
 | `tools/get-tk.sh`, `tools/build-tk.sh` | Tk 9.1.0's pinned tarball, and Tk's libraries with ROSLIN's port in a copy under `out/gen`, each rename asserted |
 | `tools/build-hardkey-deps.sh host\|aarch64\|x86_64`, `tools/get-hardkey-src.sh` | The hardware key's libraries from the sources `tools/hardkey.pin` pins by SHA-256: libcbor, libfido2, json-c and libuuid static; libdevmapper and libcryptsetup shared beside musl's loader; e2fsprogs' programs static |
@@ -196,7 +197,7 @@ The Makefile calls these scripts for parts that are not built from the checkout'
 | `tools/build-present.sh [OUT]` | `presenter/roslin-present.c` for `x86_64` against the [Mesa root](../glossary.md#m)'s glibc, Mesa and libraries |
 | `tools/build-gl-presenters.sh`, `tools/build-gp-engine.sh`, `tools/build-gp-gates.sh` | The GPU drawing programs, the [game pane](../glossary.md#g)'s GPU engine and BOX's game pane checks, all for `x86_64` and glibc against the Mesa root |
 | `tools/build-media.sh`, `tools/build-wpe-engine.sh` | The media helper of !Movies and the WebKit engine of !Browser, against the Mesa root |
-| `tools/build-sdk.sh aarch64\|x86_64 [OUT]` | The SDK at `out/<cpu>/sdk`. It uses `tools/sdk/build-lldb.sh` and `tools/sdk/build-llvm-ar.sh` to build lldb and llvm-ar 22.1.2 as static musl programs, and `tools/sdk/port-make.py` and `tools/sdk/make-riscos.py` to make the SDK's `make` from BOX's `*Make` |
+| `tools/build-sdk.sh aarch64\|x86_64 [OUT]` | The SDK at `out/<cpu>/sdk`. It uses `tools/sdk/build-lldb.sh` and `tools/sdk/build-llvm-ar.sh` to build lldb and llvm-ar 22.1.2 as static musl programs, and `tools/sdk/port-make.py` and `tools/sdk/make-riscos.py` to make the SDK's `make` from BOX's `*Make`. Before it puts the SDK in place, `tools/sdk/header-links.py` links, for each header in `roslin/include` and `roslin/include/riscosc`, a program that refers to every function and object the header leaves to a library, with a desktop program's libraries from `roslin/lib`; a header that does not link stops the build with the names it lacks |
 | `tools/engines-from.sh CHECKOUT` | Copies what cargo built in another ROSLIN checkout, in place of `make engines` |
 | `tools/gp-stamp.sh` | Prints the game pane's 16-digit source stamp, `GP_STAMP` |
 | `tools/get-soundfont.sh`, `tools/get-mojo-host.sh` | Fetch the General MIDI SoundFont into a store outside the repository, and place the Mojo compiler. Mojo is the language in which BOX's ROSAPPS applications describe their configuration |
@@ -248,7 +249,7 @@ The generators write resources into `out/gen` or `res/`:
 | Sibling checkouts | `declaritive`, `BBCBASICVforMac`, `riscos-src`, `Antiquity`, `third_party` |
 | Toolchains | zig 0.15.2, Apple clang, cargo with rust-lld, Homebrew LLVM (`llvm-objcopy`, `llvm-readelf`, `llvm-symbolizer`, `llvm-strip`), Skia m157, `python3 -I`, perl |
 | macOS | e2fsprogs (`mke2fs`, `debugfs`), mtools, gptfdisk (`sgdisk`), `shasum`, `uuidgen`, ssh and scp, `cp -c`, `ippeveprinter`, QEMU with HVF |
-| Machines | The Mac Pro (`ssh macpro`) for Intel boxes and image tests. A real machine's control shell on port 2222 as user `box`. The lock directories under BOX's `pub/`. `/run/rosgd-heat`, the heat guard's heartbeat |
+| Machines | An Intel Mac build host (`INTEL_HOST`) for Intel boxes and image tests. A real machine's control shell on port 2222 as user `box`. The lock directories under BOX's `pub/`. `/run/rosgd-heat`, the heat guard's heartbeat |
 
 Perl is used only as a time-limit wrapper: `perl -e alarm` runs a command and kills it when the alarm fires.
 
@@ -301,11 +302,13 @@ A tree's hash is the SHA-256 of its sorted list of per-file SHA-256 sums, cut to
 
 ### 7.4 Sums, MANIFEST and SYSTEM
 
-The three lists share one format: one line a file, `<sha256>  <path>`, with 64 hexadecimal digits, two spaces and the path from column 67, sorted by path.
+The lists share one format: one line a file, `<sha256>  <path>`, with 64 hexadecimal digits, two spaces and the path from column 67, sorted by path.
 
 - **sums** lists every file of a staged tree.
 - **MANIFEST** lists the files one update sends. It may also hold special paths: `esp:roslin.cpio.gz` for a new initial RAM disc, `list:SYSTEM` for the full list of the system's files, and `gone:Apps/!Name` or `gone:bin/!Name`, with a sum of 64 zeros, for an application directory to take out.
 - **SYSTEM** lists every file the system should hold after the update. Once applied, it becomes the **kept list**, `/roslin/.manifest`.
+
+- **home.list** lists the files of the release's Home, `/roslin/install/home`, for `homemerge` ([roslin-init](K12-init.md#818-bringing-home-up-to-date)). Beside it, `home.history` is `tools/home-history.txt`: a line for each path a release has put in Home, a tab, and the first 32 hexadecimal digits of each content's SHA-256. `tools/home-history.py` adds a release's Home to it.
 
 ### 7.5 The machine's update state
 
@@ -443,7 +446,7 @@ stateDiagram-v2
 ### 8.5 A host run
 
 1. `tests/run-host.sh` selects the rows and deletes the old `test.log` and `result` of each chosen suite.
-2. It refuses with status 99 if no chosen suite runs on the host, if wimpd, soundd, wimpctl or a suite's program is missing, if `make -q` reports the default host build stale, or if `tools/applist.sh --stale` finds a leftover application directory.
+2. It refuses with status 99 if no chosen suite runs on the host, if wimpd, soundd, wimpctl or a suite's program is missing, if `make -q` reports the default host build stale, if `tests/mac-compilers.sh` finds a wrong compiler, or if `tools/applist.sh --stale` finds a leftover application directory.
 3. A suite that lacks one of the parts `suites_needs()` names is reported `NOT RUN` and counted.
 4. Up to `ROSLIN_JOBS` suites run at once. `run_one()` sets the suite's environment (section 11.3).
 5. It starts soundd with `ROSLIN_SOUND=file:<out>/sound.wav`, and wimpd with `--theme Classic --control`. It waits up to 10 s for wimpd's socket.
@@ -479,7 +482,7 @@ A refusal with status 99 can happen before any suite is selected for running.
 7. For `arm`, it takes a BOX slot with `tools/boxslot.sh take`, retrying every 30 s for up to `ROSLIN_SLOT_WAIT` seconds. Its EXIT trap kills QEMU and releases the slot.
 8. For `printtest`, it starts two `ippeveprinter` stand-ins on ports from 8640 + 2 × (slot letter − `A`). One accepts PDF and PWG raster, the other PWG only.
 9. It starts QEMU through BOX's `run/run-qemu.sh` with no display, no sound and no MIDI, the share and a WebKit root, and runs `tests/box-suites.sh arm` against the slot's SSH port.
-10. For `intel`, it takes a Mac Pro slot with `macpro-slot.sh`, writes `remote.sh`, copies the amd64 WebKit root when its size differs, and sends the share as a tar to `/tmp/roslin-wimptest-<slot>` on the Mac Pro. `remote.sh` takes a box slot there, starts QEMU through `run/run-x86_64.sh` and runs `box-suites.sh intel`. The runner runs `remote.sh` under an alarm of the sum of the limits plus 600 s, fetches the pictures and logs, removes the remote directory, and reports the Mac Pro's GATE line.
+10. For `intel`, it takes an Intel build host slot with `macpro-slot.sh`, writes `remote.sh`, copies the amd64 WebKit root when its size differs, and sends the share as a tar to `/tmp/roslin-wimptest-<slot>` on the Intel Mac. `remote.sh` takes a box slot there, starts QEMU through `run/run-x86_64.sh` and runs `box-suites.sh intel`. The runner runs `remote.sh` under an alarm of the sum of the limits plus 600 s, fetches the pictures and logs, removes the remote directory, and reports the Intel Mac's GATE line.
 
 `tests/box-suites.sh` drives the box once it is up:
 
@@ -539,13 +542,13 @@ sequenceDiagram
 1. `tools/build-image.sh` chooses the machine's options. For `macbookpro16` they are `rosgd.tempmax=78 rosgd.ntp roslin.sound=choice reserve_mem=4M:4096:oops ramoops.mem_name=oops ramoops.ecc=1 ramoops.record_size=0x40000`. `macmini2018` is stage-only, with `rosgd.ntp roslin.sound=choice`.
 2. It requires `ROSLIN_SSH_KEYS` unless it only stages: the file must exist, hold at least one key and contain no `PRIVATE KEY`. It requires the kernel, the loader, `mke2fs`, `roslin-init`, wimpd, mtools and gptfdisk, requires `make -q linux` to succeed, and reads the kernel's build number from the `rosgd-build` string in it.
 3. When it only stages, it computes a stamp over the checkout's head, status and diff and over every input: `out/x86_64` (without `sdkobj` and `debug`), `out/gen`, `res`, `tools`, `init`, the kernel, the loader, the keys, the SoundFont, BOX's caches, Skia, Declaritive's headers and the private corpus. `tools/updateplan.py stamp` counts each file by its name, size, time and mode, and adds the `ROSLIN_*` environment words except those that only say where an update goes. If the stamp matches and the staged tree and its sums exist, it reuses them and exits 0.
-4. It stages `sys/bin` with the system programs: wimpd, wimpctl, soundd, soundctl, filer, filer_action, taskwindow, runarm32, roslin-ipp, roslin-netd, roslin-shares, roslin-keyring, roslin-fetch, roslin-tls, roslin-install (when built), roslin-synth and roslin-media. It stages `sys/res` with the themes, Wimp sprites, fonts, wallpapers, dictionaries and sounds, and `res/Synth` with the General MIDI SoundFont and its licence when the store has them.
+4. It stages `sys/bin` with the system programs: wimpd, wimpctl, soundd, soundctl, filer, filer_action, taskwindow, runarm32, roslin-ipp, roslin-netd, roslin-shares, roslin-keyring, roslin-fetch, roslin-getdata, roslin-tls, roslin-archive, roslin-printers, roslin-install (when built), roslin-synth and roslin-media. It stages `sys/res` with the themes, Wimp sprites, fonts, wallpapers, dictionaries and sounds, and `res/Synth` with the General MIDI SoundFont and its licence when the store has them.
 5. It takes the application directories from `tools/applist.sh`. `!Pinboard`, `!TaskManager`, `!Help`, `!Display` and `!Unlock` go in `bin`, and the rest, `!Keyring` and `!HardKey` among them, in `Apps`. `project` goes in `bin` and its templates in `share/templates`. `roslin-hardkey` and the e2fsprogs programs go in `bin`, and the hardware key's shared libraries with musl's loader in `lib`. `tools/antiq-pair.sh` must pass.
 6. It builds the SDK into `sys/sdk`. It hard-links files that are identical: `make` into `bin`, the `clangd` and `mojo-lsp-server` copies, and every `!RunImage` in `Apps` that equals `rosapp`.
 7. When `roslin-present` is built, it unpacks the Mesa root into `sys/gl`, unless it only stages or `ROSLIN_GL_ROOT=none`, and then adds `roslin.present=on` to the default entry. It copies `roslin-present` into `gl/usr/bin`. It copies the public keys into `ssh/authorized_keys`, which is empty when it only stages.
 8. It writes `NOTES` and `VERSION`, copies the installer's glibc disc tools into `sys/install/tools`, and runs `debug-split.sh tree`, tolerating status 3. It makes `home` from `res/Home` and the samples gallery of `tools/mksamples.py`.
 9. It writes the ESP's files. `roslin.cpio.gz` is `gzip -9 -n` of the initial RAM disc with `usr/bin/ros` and `usr/bin/roslin-update` added. `loader.conf` is `default 00-roslin*`, `timeout 5`, `console-mode keep`, `editor no`. It also writes `loader.conf` and the kernel options to `sys/install`, for the installer.
-10. It writes three entries: `00-roslin` with `roslin.gpu=intel`, `10-roslin-amd` with `roslin.gpu=amd`, and `20-roslin-safe` with `roslin.gpu=none`.
+10. It writes three entries: `00-roslin` with `roslin.gpu=amd`, `10-roslin-intel` with `roslin.gpu=intel`, both with the presenter's word, and `20-roslin-safe` with `roslin.gpu=none`.
 11. When it only stages, it writes the sums with `updateplan.py`, then the stamp, and exits.
 12. Otherwise it sizes the system partition as the staged size in KiB × 1.15 / 1024 + 200 MiB, rounded up to a multiple of 256 MiB, or `ROSLIN_SYS_MIB` when that is larger. `mke2fs` makes it as ext4 with `-O ^orphan_file`, 4096-byte blocks, label `roslin-sys`, `-m 0`, `root_owner=0:0` and `-d` the staged tree. `debugfs` sets user and group 0 on every file. The home partition is made the same way with label `roslin-home`.
 13. `mformat` makes the ESP as FAT32 with the volume label `ROSLIN`, and the kernel is copied first so that it is not fragmented.
@@ -613,7 +616,7 @@ On the Mac mini, ROSLIN lives beside BOX. `tools/push-beside.sh` writes `ROSLIN/
 
 ### 8.13 Installing onto an internal disc
 
-`roslin-install` with no option, or with `--dry-run`, reports what it would do and writes nothing. It writes only with `--wipe-internal`, and only when exactly one disc is NVMe, not removable, has a model starting `APPLE SSD` (or is a QEMU NVMe disc under a hypervisor), is not the boot disc, has nothing mounted, has 512-byte or 4096-byte sectors, and holds at least 8 GiB. It makes a GPT in the disc's sector size with a new 1 GiB FAT32 ESP (kernel first), a system partition holding a whole copy of the running one, and a new ext4 home on the rest. The system partition is the source's size rounded up to 256 MiB, and at least 16 GiB on a disc of 64 GiB or more. It reads everything back and logs to `INSTALL.LOG` on the external ESP. `roslin-grow` uses the online ext4 resize ioctl to grow the system file system to fill the partition it was copied into.
+`roslin-install` with no option, or with `--dry-run`, reports what it would do and writes nothing. It writes only with `--wipe-internal`, and only when exactly one disc is NVMe, not removable, has a model starting `APPLE SSD` (or is a QEMU NVMe disc under a hypervisor), is not the boot disc, has nothing mounted, has 512-byte or 4096-byte sectors, and holds at least 8 GiB. It makes a GPT in the disc's sector size with a new 1 GiB FAT32 ESP (kernel first), a system partition holding a whole copy of the running one, and a new ext4 home on the rest. The system partition is the source's size rounded up to 256 MiB, and at least 32 GiB on a disc of 100 GiB or more, 16 GiB on one of 64 GiB or more. With `--hardkey` (or `--hardkey-fd FD` from !Install), Home is instead a LUKS2 volume that `roslin-hardkey install-enrol` makes for the keys enrolled before the disc was written, with the ext4 made inside it; if that fails, its header is zeroed and Home is a plain ext4, and the log says why ([the hardware key](../minor/M17-hardkey.md#33a-home-made-at-install)). It reads everything back and logs to `INSTALL.LOG` on the external ESP. `roslin-grow` uses the online ext4 resize ioctl to grow the system file system to fill the partition it was copied into.
 
 ## 9. Concurrency and resources
 
@@ -632,7 +635,7 @@ Each suite owns its wimpd and soundd. On the host their sockets live in the suit
 The rigs are shared, so access goes through locks:
 
 - BOX box slots A to D, taken and released with `tools/boxslot.sh`, and waited for in 30 s steps.
-- Mac Pro slots, taken with `tools/macpro-slot.sh`. Remote directories are named by slot, as `/tmp/roslin-wimptest-<slot>`.
+- Intel build host slots, taken with `tools/macpro-slot.sh`. Remote directories are named by slot, as `/tmp/roslin-wimptest-<slot>`.
 - Printer stand-in ports, derived from the slot letter.
 - Metal locks, made by `mkdir` under BOX's `pub/`.
 
@@ -664,9 +667,9 @@ A staging script that cannot apply one of its edits stops with an error rather t
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SKIA` | `/Volumes/xc/BOX/caches/shared/skia-m157` | Skia's prebuilt libraries |
-| `ROSAPPS` | `/Volumes/xc/BOX/src/A7232ToolChain/rosgd/ports/rosapps` | The ROSAPPS sources |
-| `DECL` | `/Volumes/xc/BOX/src/declaritive` | The Declaritive checkout |
+| `SKIA` | `BOX/caches/shared/skia-m157` | Skia's prebuilt libraries |
+| `ROSAPPS` | `BOX/src/A7232ToolChain/rosgd/ports/rosapps` | The ROSAPPS sources |
+| `DECL` | `BOX/src/declaritive` | The Declaritive checkout |
 | `ANTIQUITY` | `$(CURDIR)/../Antiquity` | The Antiquity checkout |
 | `BOXPLAT` | `../A7232ToolChain/rosgd/platform` | BOX's platform files |
 | `HOST`, `HOSTCC`, `HOSTCXX` | `host`, `clang`, `clang++` | The host target and compilers, which `check` and `tsan` override |
@@ -746,9 +749,9 @@ The helper scripts find their outside inputs through these variables. Each has a
 | Variable | Default | Meaning |
 |---|---|---|
 | `ROSLIN_CACHES` | BOX's `caches` | The caches that `build-sdk.sh` and `build-image.sh` read |
-| `ROSLIN_BOX_CACHES` | `/Volumes/xc/BOX/caches` | The caches that the Mesa-root builds read |
+| `ROSLIN_BOX_CACHES` | `BOX/caches` | The caches that the Mesa-root builds read |
 | `ROSLIN_GL_ROOT_TAR` | BOX's `caches/pc/wpe/wpe-root-amd64.tar` | The Mesa root that `build-media.sh` builds against |
-| `ROSLIN_WPE_ARM64` | `/Volumes/xb/roslin-out/wpe-arm64/wpe-root-arm64.tar` | The `arm64` WebKit root for `build-wpe-engine.sh` |
+| `ROSLIN_WPE_ARM64` | `out/wpe-arm64/wpe-root-arm64.tar` | The `arm64` WebKit root for `build-wpe-engine.sh` |
 | `ROSLIN_MEDIA_SRC` | BOX's `ports/media/rosgd-media.c` | The media helper's source |
 | `ROSLIN_BOX_GAMEPANE` | BOX's `ports/gamepane` | The game pane's sources |
 | `ROSLIN_BOX_INCLUDE` | BOX's `include/rosgd` | BOX's headers for the GPU drawing programs |

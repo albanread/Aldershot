@@ -33,7 +33,7 @@ The component covers these groups of SWIs, each in one source file:
 | Files | FileSwitch: OS_File, OS_Find, OS_BGet, OS_BPut, OS_GBPB 1-4, OS_Args | `libriscos/swix_fs.c` |
 | Kernel | System variables, GSTrans, expressions, OS_ReadArgs, VDU and mode variables, OS_Word, OS_Byte, the silent sound SWIs | `libriscos/swix_os.c` |
 | Messages | MessageTrans | `libriscos/swix_msgtrans.c` |
-| Time and heap | Territory Manager time calls, OS_ConvertDateAndTime, OS_Heap | `libriscos/swix_territory.c` |
+| Time and heap | Territory Manager time calls, OS_ConvertDateAndTime, OS_Heap | `libriscos/swix_territory.c`, `libriscos/swix_heap.c` |
 | Toolbox | The Toolbox modules, the Filter Manager, callbacks | `libriscos/swix_toolbox.c`, `rlib/toolbox/` |
 | Tasks and Squash | TaskManager_EnumerateTasks, Squash_Decompress | `libriscos/swix_ports.c` |
 | Drags | DragAnObject_Stop | `libriscos/swix_dao.c` |
@@ -90,7 +90,7 @@ The component is responsible for the following.
 - It hosts the Toolbox modules in the program: it starts them, routes their SWIs and service calls, keeps the Filter Manager's filters round Wimp_Poll, and runs callbacks.
 - It provides the Internet module's socket SWIs and the Resolver over Linux sockets, with BSD error numbers and 4.4BSD structure layouts.
 - It provides AcornSSL and URL_Fetcher, with the TLS and HTTP work done by helper programs in cells.
-- It provides ImpressionSpell over SymSpell, and reads and writes ImpressionSpell's user dictionary files.
+- It provides ImpressionSpell over roslin-lang, and reads and writes ImpressionSpell's user dictionary files.
 - It provides the Worker SWIs over the program's own thread pool.
 - It provides the PDriver SWIs and records each rectangle's drawing for the print system.
 
@@ -132,6 +132,7 @@ Each requirement is one testable statement. The last column names the high-level
 | K08-R30 | Drawing inside a print rectangle shall reach the print system as text and paths where Font_Paint and the Draw module drew it, and as pixels otherwise. | |
 | K08-R31 | A SWI or reason that is not provided shall return an error numbered &1E6 and shall be recorded in the SWI log. | |
 | K08-R32 | The Worker SWIs shall run each submitted job on a thread of the calling program's own pool, in the program's address space. | HLD-R01 |
+| K08-R33 | OS_Byte 127, with an open file's handle in R1, shall return R1 as 0 while there is more to read and 255 at the end of the file, and shall not move the file's pointer. | |
 
 ## 5. Interfaces provided
 
@@ -228,7 +229,10 @@ OS_Byte answers the reasons 0, 13, 14, 15, 19, 21, 71, 106, 112, 113, 117, 118, 
 | 112, 113 | The screen banks, through `swix_vdu_bank()`. |
 | 121, 129 | Keyboard scans against the held-keys bitmap in wimpd's mirror. INKEY(-256) gives 6. |
 | 124, 125, 126 | The Escape state. |
-| 128 | ADVAL. Channels 7 and 8 are the pointer from the mirror. Other channels give 0. A buffer count (R1 = 255 - n) gives 0 for the input buffers 0, 1, 2 and 9, and 255 free bytes for every other buffer. |
+| 16 | Sets how many of the joysticks' channels are sampled, at most 4. The number is only kept, and call 189 reads it. |
+| 17 | Does nothing: a conversion needs no starting. |
+| 127 | EOF: R1 is a file's handle. Gives R1 0 while there is more to read, 255 at the end. A handle that is not open is error &DE. BASIC's `EOF#` |
+| 128 | ADVAL. Channels 0 to 4 are the game controllers ([M34](../minor/M34-game-controllers.md)), and give an error between `Joystick_CalibrateTopRight` and `Joystick_CalibrateBottomLeft`. The last channel read of 1 to 4 is what call 188 reads. Channels 7 and 8 are the pointer from the mirror. Other channels give 0. A buffer count (R1 = 255 - n) gives 0 for the input buffers 0, 1, 2 and 9, and 255 free bytes for every other buffer. |
 | 130 | &FFFF. |
 | 131 | OSHWM, from the byte variable &B4. |
 | 132 | HIMEM, &8000. |
@@ -290,7 +294,7 @@ A control block is the program's 16-byte block. MessageTrans_OpenFile sets it to
 | Territory_ReadSymbols | &4305E | The UK's number and currency symbols. |
 | OS_ConvertStandardDateAndTime | &C0 | The standard format, in local time. |
 | OS_ConvertDateAndTime | &C1 | A format, in local time. |
-| OS_Heap | &1D | Reasons 0 to 6 on a heap in the program's memory. See the table below. |
+| OS_Heap | &1D | Reasons 0 to 8 on a heap in the program's memory. See the table below. |
 
 The standard formats are these:
 
@@ -304,17 +308,19 @@ A format understands the codes CS, SE, MI, 12, 24, AM, PM, WE, W3, WN, DY, ST, M
 
 Territory_ReadSymbols answers reasons 0 to 18. Reasons 0 to 9 give the strings ".", ",", the byte 3, "GBP ", the pound sign &A3, ".", ",", the byte 3, the empty string and "-". Reasons 10 to 17 give the numbers 2, 2, 1, 0, 1, 0, 1 and 1. Reason 18 gives ",". Any other reason gives &1E6.
 
-OS_Heap takes its reason in R0, the heap's address in R1, a block in R2 and a size in R3:
+OS_Heap works as RISC OS 5's kernel does. It takes its reason in R0, the heap's address in R1, a block in R2 and a size in R3:
 
 | Reason | Action |
 |---|---|
-| 0 | Initialise a heap of R3 bytes. The size must be at least 32 and a multiple of 4, or the call gives &181. |
+| 0 | Initialise a heap of R3 bytes. The size must be at least 24 and a multiple of 4, or the call gives &181. |
 | 1 | Describe the heap: R2 the largest block that can be claimed, R3 the total free space. |
 | 2 | Claim a block of R3 bytes, first fit from the free list and then from the unused part. R2 returns the block, or 0 with &184. |
 | 3 | Release the block at R2. |
-| 4 | Change the block at R2 by R3 bytes. A larger block may move, and R2 returns its new address. A block is never shrunk. A resulting size of 0 or less frees the block and gives R2 = -1. |
-| 5 | Change the heap's size by R3 bytes. The heap cannot shrink below its used part, or the call gives &187. |
-| 6 | Read the size of the block at R2 into R3. |
+| 4 | Change the block at R2 by R3 bytes. A larger block may move, and R2 returns its new address. A smaller one stays where it is, and the rest is freed. When no more than the size word would be left, the block is freed and R2 is -1. |
+| 5 | Change the heap's size by R3 bytes. R3 returns the change made. A heap asked to shrink below its used part shrinks as far as that, and the call gives &187. |
+| 6 | Read the size of the block at R2, its size word included, into R3. |
+| 7 | Claim a block of R3 bytes aligned to R2, a power of 2. When R4 is not 0, the block does not cross a multiple of R4. |
+| 8 | As 7, with the alignment measured from the address in R5. |
 
 Any other reason gives &180 "Bad reason code".
 
@@ -420,7 +426,7 @@ AcornSSL's SWIs are &50F80 to &50F8F: Creat, Ioctl, Connect, Shutdown, Close, Ge
 
 `libriscos/riscos_spell.h` is the C interface to the same code, for ROSLIN's own programs: `ro_spell_ready()`, `ro_spell_check()`, `ro_spell_suggest()`, `ro_spell_create_user()`, `ro_spell_user_name()`, `ro_spell_add_word()`, `ro_spell_ignore()`, `ro_spell_load_user()` and `ro_spell_save_user()`.
 
-The file also provides SymSpell's allocator, `ss_malloc()`, `ss_calloc()`, `ss_realloc()` and `ss_free()`. A block of 1 MB or more is mapped with `mmap()`, in up to 32 slots, so that large tables do not crowd the low heap.
+Since rr17 the words are roslin-lang's ([K04](K04-libriscos-os.md) 8.15, docs/LANGUAGE.md): the English chosen in `Choices.Language`, the user's words, and the words ignored are every program's. Spell_CheckWord looks at the words ignored, then the user dictionaries loaded, then roslin-lang. Spell_Typo gives roslin-lang's suggestions, best first, at most 16; Spell_Fuzzy the same without the first. A word added with Spell_AddWord, and every word of a dictionary loaded, is also learnt into `Choices.Language.Words`; Spell_AddToIgnore also ignores it in roslin-lang. ImpressionSpell's user dictionaries (&D84) are read and written as before. `Spell$Dictionary` names no word list: the lists are `$ROSLIN_RES/Language/en`. SymSpell is no longer used.
 
 ### 5.10 Workers
 
@@ -466,7 +472,7 @@ These C entry points serve the rest of libriscos:
 | [The graphics SWIs](K07-swi-graphics.md) | Font_Paint and the Draw module, which call the print hooks. |
 | [Printing](K19-printing.md) | The print system's job, page and rectangle calls in `riscos_pdriver.h`, and `riscos::print::draw_on_page()`. |
 | [netd and networking](K17-netd.md) | The helper programs `roslin-tls` (`netd/tls.c`) and `roslin-fetch` (`netd/fetch.c`). |
-| [The shared libraries](../minor/M16-shared-libraries.md) | `riscos_cell_helper()` to start a helper in a cell, the worker pool, the archive library, and SymSpell. |
+| [The shared libraries](../minor/M16-shared-libraries.md) | `riscos_cell_helper()` to start a helper in a cell, the worker pool and the archive library. |
 | [Build, packaging and test](K20-build-test.md) | The Makefile rules, `tools/toolbox-stage.py`, `tools/toolbox-build.sh` and `tools/elf-localize.py`. |
 | Linux | POSIX files, `mkstemp()`, `fsync()`, `rename()`, extended attributes, BSD sockets, `getaddrinfo()`, `socketpair()` with `SCM_RIGHTS`, `waitpid()`, `kill()`, `localtime_r()`, `clock_gettime()`, `mmap()` and `/proc/self/exe`. |
 | Skia | `SkPictureRecorder`, `SkCanvas`, raster images and paths for print rectangles. |
@@ -478,9 +484,9 @@ The callers of these SWIs are the programs written for RISC OS: [RISC_OSLib and 
 
 The objects reach a program by three routes, set in the `Makefile`.
 
-1. `swix_fs.c`, `swix_os.c`, `swix_msgtrans.c`, `swix_socket.c`, `swix_ssl.c` and `swix_url.c` are in every program's `lib.a`. Their handlers are named in `swix.c`'s built-in table. `swix_pdriver.cpp` is in `lib.a` too, but it registers its own table from a constructor, a function marked `__attribute__((constructor))` that runs before `main()`.
-2. `swix_territory.c`, `swix_ports.c`, `swix_workers.c` and `swix_dao.c` are built into `out/<target>/rosc/` and linked only into programs written for RISC OS. The first three each register their own table from a constructor. The handler in `swix_dao.c` is named in the table of `swix_misc.c`, which is built in the same set.
-3. `swix_spell.c` and the spelling engine are built as their own object set, for StrongED, and register their table from a constructor. The Toolbox objects are built from staged sources and linked only into Toolbox programs, with `swix_toolbox.c`, which registers the chunks, the filters and the callbacks from a constructor.
+1. `swix_fs.c`, `swix_os.c`, `swix_msgtrans.c`, `swix_socket.c`, `swix_ssl.c` and `swix_url.c` are in every program's `lib.a`. Their handlers are named in `swix.c`'s built-in table. `swix_pdriver.cpp`, `swix_territory.c`, `swix_heap.c` and `swix_workers.c` are in `lib.a` too, each with a table of its own. Each gives a function `swix_NAME_register()`, and the list of `libriscos/swix_tables.c`, which `swix.c` calls before its first search, registers them in every program. None of them uses a constructor, a function marked `__attribute__((constructor))` that runs before `main()`: a static link takes an archive's member only when something names one of its symbols, so a constructor alone left the table out (!Forth's f66 did not know OS_ConvertDateAndTime for that reason). `tools/swix-tables.py` fails the build when a file of `lib.a` falls back into that (K05-R25).
+2. `swix_ports.c` and `swix_dao.c` are built into `out/<target>/rosc/` and linked only into programs written for RISC OS, as objects, which a link takes whole. `swix_ports.c` registers its table from a constructor. The handler in `swix_dao.c` is named in the table of `swix_misc.c`, which is built in the same set.
+3. `swix_spell.c` is built as an object of its own, for StrongED, and registers its table from a constructor. The same object is in `lib.a`, where a program takes it, and its table, only when it calls `riscos_spell.h`, because it needs roslin-lang, which only such programs link. The Toolbox objects are built from staged sources and linked only into Toolbox programs, with `swix_toolbox.c`, which registers the chunks, the filters and the callbacks from a constructor.
 
 A table registered by `swix_register()` is searched before the built-in table, so a library's handler wins over the built-in one. Two libraries that register the same number are reported once on standard error.
 
@@ -493,7 +499,7 @@ All of these are static arrays in the program's own memory.
 | `files[64]`, `filemem[64]`, `filename[64]` | `libriscos/swix_fs.c` | The `FILE *` for each handle, the bytes of an archive member held in memory, and the canonical RISC OS name for OS_Args 7. Slot 0 is unused. |
 | `files[64]` of `msgfile` | `libriscos/swix_msgtrans.c` | Each open messages file: its text, its length, whether libriscos allocated it, and the program's buffer. Slot 0 is unused. |
 | `byte_vars[0x58]` | `libriscos/swix_os.c` | The OS_Byte variables &A8 to &FF, copied from RISC OS 5.30's initial table. |
-| `struct heap` | `libriscos/swix_territory.c` | An OS_Heap header. |
+| `hp`, `hv` | `libriscos/swix_heap.c` | The heap being worked on: its address, and that address's low 31 bits. One pair to a thread. |
 | `mods[]`, `private_word[]`, `alive[]` | `libriscos/swix_toolbox.c` | The linked `tbmodule` records in start order, each module's private word, and whether its start succeeded. |
 | `pending[32]` | `libriscos/swix_toolbox.c` | Callbacks, each {code, R12}. |
 | `pre[16]`, `post[16]` | `libriscos/swix_toolbox.c` | Filters, each {code, R12, task, mask}. |
@@ -518,16 +524,16 @@ A file's load and execution addresses are made from its type and its modificatio
 
 ### 7.2 The OS_Heap header
 
-A heap starts with four words, each an offset from the heap's start:
+A heap starts with four words. The last three are offsets:
 
 | Offset | Field | Meaning |
 |---|---|---|
 | 0 | magic | &70616548, "Heap" |
-| 4 | free | The first free block, or 0 |
-| 8 | base | The end of the used part |
-| 12 | end | The end of the heap |
+| 4 | free | The first free block, as an offset from this word, or 0 |
+| 8 | base | The end of the used part, from the heap's start |
+| 12 | end | The end of the heap, from its start |
 
-Each block is preceded by a four-byte size word, and sizes include that word and are rounded up to 8. A free block holds {link, size}. The free list is kept in address order and neighbouring free blocks are joined.
+Each block is preceded by a four-byte size word. Sizes include that word, go in steps of 4 bytes and are at least 8. A free block holds {link, size}, and its link is the offset from it to the next free block, or 0. The free list is kept in address order and neighbouring free blocks are joined.
 
 ### 7.3 The Toolbox module record
 
@@ -646,11 +652,12 @@ sequenceDiagram
 ### 8.3 Opening, reading and closing a file
 
 1. `fs_find()` first offers the name to `swix_pdriver_find()`. A `printer:` name becomes a print handle (see [section 8.11](#811-the-print-rectangle-loop)).
-2. A close with R1 = 0 closes all 63 slots.
+2. A close always frees the handle. If bytes written could not be kept, at the close or at an earlier call, the close gives the error. A close with R1 = 0 closes all 63 slots and gives the first error.
 3. A directory gives handle 0, or the error &A8 when R0 bit 2 is set.
 4. Reason &8x on a missing file creates it as type &FFD through `save_path()`.
 5. The first free slot from 1 to 63 is taken, or the call gives &C0 "Too many open files". The canonical name is kept for OS_Args 7. If `fopen()` fails, the call gives &D6 when R0 bit 3 is set, and handle 0 otherwise.
-6. OS_BGet, OS_BPut, OS_GBPB and OS_Args then work on the slot's `FILE *`. A handle is read from its register as 32 bits.
+6. OS_BGet, OS_BPut, OS_GBPB and OS_Args then work on the slot's `FILE *`. A handle is read from its register as 32 bits. OS_BPut and a writing OS_GBPB on a handle opened for reading give &C1.
+7. Bytes written wait in the `FILE *`'s buffer, so a full disc is often seen only when they are flushed. OS_Args 1 to 6 and 255 flush first and report it, and so does the close. OS_Args 255 with handle 0 flushes every file. The error is &C6 `'<name>' could not be written: the disc is full`, or &C1 for any other reason.
 
 OS_GBPB 1 to 4 return R2 advanced past the bytes moved, R3 the bytes not moved, and R4 the new pointer. The C flag is set when fewer bytes than asked were moved. A position in R4 that cannot be reached gives &B7 "Outside the file". On a `printer:` handle, reasons 1 and 2 add the bytes to the job's raw text and report them all moved.
 
@@ -846,20 +853,11 @@ stateDiagram-v2
 
 ### 8.12 Spelling
 
-1. The first check or suggestion loads the word list. The list is the file named by the system variable `Spell$Dictionary`, or `$ROSLIN_RES/Dictionaries/frequency_en_82765.txt`. Each line is a word and its frequency. The list is put into `symspell_create(1, 7)`: maximum edit distance 1, prefix length 7. Loading is tried once only.
-2. A check looks in the ignore list, then in user dictionaries 1 to 8 without regard to case, then for the word at distance 0 in the list.
-3. Spell_Typo gives the words at distance 1. Spell_Fuzzy makes each single edit of the word (delete, swap, change and insert, over a to z) and looks each up at distance 1, keeping words not already found.
-4. Suggestions are ranked by distance, then frequency, then name. At most 48 are collected and 16 given. In the SWIs each is ended by CR.
+1. The word list is roslin-lang's, for the English chosen in `Choices.Language` ([K04](K04-libriscos-os.md) 8.15).
+2. A check looks in the ignore list, then in user dictionaries 1 to 8 without regard to case, then asks roslin-lang.
+3. Spell_Typo gives roslin-lang's suggestions, best first. Spell_Fuzzy gives the same list without its first word.
+4. At most 16 suggestions are given, and only those that fit the caller's buffer. In the SWIs each is ended by CR.
 5. Spell_LoadUser reads a &D84 file and rebuilds the order of its letters from their offsets, highest first. Spell_SaveDictionaryWithPath writes the file in that order from the end of a block whose size is a multiple of 8192 bytes, and adds `,d84` if the leaf has no suffix.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Untried
-    Untried --> Loaded : first check, list read
-    Untried --> Failed : first check, list missing
-```
-
-A failed load is never tried again.
 
 ## 9. Concurrency and resources
 
@@ -886,10 +884,10 @@ A handler returns a RISC OS error block made by `swix_fail()`. The SWI layer ret
 
 | Group | Error numbers |
 |---|---|
-| FileSwitch | &D6 not found, &A8 is a directory, &41C is a file, &C1 could not be written, &C3 could not be deleted, &CB end below start, &CC bad file name, &DE channel not open, &B7 outside the file, &C0 too many open files, &C5 a printer opened for reading |
+| FileSwitch | &D4 disc not known, &C6 the disc is full, &D6 not found, &A8 is a directory, &41C is a file, &C1 could not be written, &C3 could not be deleted, &CB end below start, &CC bad file name, &DE channel not open, &B7 outside the file, &C0 too many open files, &C5 a printer opened for reading |
 | Variables and strings | &124 variable not found, &1E4 buffer overflow, &FD string not recognised, &161 to &169 expression errors |
 | MessageTrans | &D6 messages file not found, &AC2 token not found, &1E4 buffer overflow |
-| OS_Heap | &180 bad reason, &181 bad size, &182 bad heap, &183 bad block, &184 heap full, &187 cannot shrink |
+| OS_Heap | &180 bad reason, &181 cannot initialise, &182 bad heap, &183 heap corrupted, &184 heap full, &185 not a heap block, &186 cannot extend the heap, &187 cannot shrink |
 | OS_Module | &101 no memory, &102 module not found |
 | Squash | &921, &922, &924 |
 | Sockets | The BSD error number, with its text |
@@ -922,8 +920,7 @@ A SWI answered only in part is recorded by `swix_part()` in the program's SWI lo
 | Setting | Effect |
 |---|---|
 | `$ROSLIN_HOME` | The user's home. AcornSSL's exceptions file is `$ROSLIN_HOME/Choices/WWW/AcornSSL/CertExcept`. The time zone follows `$ROSLIN_HOME/Choices/Time`. |
-| `$ROSLIN_RES` | The resources directory: the Toolbox's `Resources/<Module>` files and the spelling list. The default is set at build time by `ROSLIN_DEFAULT_RES`. |
-| `Spell$Dictionary` | A system variable naming another word list. |
+| `$ROSLIN_RES` | The resources directory: the Toolbox's `Resources/<Module>` files and roslin-lang's word lists. The default is set at build time by `ROSLIN_DEFAULT_RES`. |
 | `$ROSLIN_TLS`, `$ROSLIN_FETCH` | The helper programs' paths. |
 | `$ROSLIN_CA_BUNDLE` | The certificate bundle given to the helpers. Without it, `/roslin/Apps/!NetSurf/Resources/ca-bundle.txt` is used when it can be read. |
 | `$ROSLIN_SSL_TESTING`, `$ROSLIN_SSL_CONFIRM` | For tests only. With `ROSLIN_SSL_TESTING=1`, `ROSLIN_SSL_CONFIRM` (`once`, `always` or `deny`) answers the certificate question in place of the user, and a line on standard error says so. |
@@ -982,13 +979,9 @@ These rules refine [the security model](../01-high-level-design.md#10-security-a
 | URL unread data | Reading stops at 1 MB, read chunk 16 KB, first buffer 64 KB doubled as needed |
 | Printer handles | 64 (&C0 to &FF) |
 | Raw printer text | 64 MB per handle |
-| Spelling list | 82,765 words, loaded at first use |
-| Spelling suggestions | 48 collected, 16 given |
+| Spelling suggestions | 16 |
 | User dictionaries | 8 |
-| Spelling load buffer | 1 MB |
-| SymSpell large blocks | 1 MB and over, in 32 mapped slots |
-
-Building the spelling index takes about half a second, once, at the first check.
+| User dictionary file | read up to 1 MB |
 
 ## 14. Verification
 
@@ -997,6 +990,7 @@ Building the spelling index takes about half a second, once, at the first check.
 | `tests/stage4test.cpp` part `toolbox`, with `tests/tbtest.c` (suite `stage4-toolbox`) | A Toolbox program written for RISC OS, clicked | K08-R19, K08-R20, K08-R21 |
 | `tests/stage4test.cpp` parts `toolbox-help` and `toolbox-calc` (suite `stage4-toolbox`) | RISC OS's own !Help and !TboxCalc, unchanged | K08-R20, K08-R21 |
 | `tests/stage4test.cpp` part `toolbox-calc-faults` (suite `stage4-tbfaults`) | !TboxCalc's faults, with the error boxes compared against RISC OS 5.30's | K08-R02 |
+| `tests/filestest.cpp`, with the cases of `tests/files/cases.inc` (suite `filestest`) | OS_File, OS_Find, OS_Args, OS_BPut, OS_BGet, OS_GBPB, OS_FSControl and the * commands on real files: a full disc, an unknown disc, shares and sticks, the forms of a name | K08-R03 |
 | `tests/stage4test.cpp` part `archives`, with `tests/arcswi.c` (suite `stage4-archives`) | OS_File 17, 16, 10 and 23, OS_GBPB 10 and 4, OS_Find, OS_Args 2 and OS_BGet inside a Zip file | K08-R03, K08-R10 |
 | `tests/socktest.c` (suite `socktest`) | TCP, a non-blocking connect and Select, SO_ERROR, FIONREAD, UDP with the old `sockaddr`, Sendmsg and Recvmsg, MSG_TRUNC, Readv and Writev, Gettsize, Sysctl, ECONNREFUSED and the Resolver | K08-R22 |
 | `tests/ssltest.c` (suite `ssltest`) | Version, a blocking session with SNI, MSG_PEEK, a non-blocking handshake, CreateSession, an unsigned certificate refused, denied, accepted always and then accepted from the exceptions file | K08-R23, K08-R27 |
@@ -1020,6 +1014,7 @@ No test is dedicated to K08-R05, K08-R06, K08-R07, K08-R08 or K08-R09. They are 
 - OS_File never loads a file at its own load address.
 - OS_GBPB 5 to 8 are not provided, and OS_FSControl does not keep a current directory or library.
 - OS_Args 0 and 254 give filing system number &15, while OS_FSControl 21 gives &99.
+- One set of rules for names, types and errors, for every caller, is designed and not built: `docs/FILES.md`.
 - Files inside archives are read-only, and OS_File inside an archive supports only some reasons. Archives are not available on the Mac host.
 
 ### 15.2 Kernel
@@ -1034,7 +1029,6 @@ No test is dedicated to K08-R05, K08-R06, K08-R07, K08-R08 or K08-R09. They are 
 - MessageTrans_GSLookup does not apply GSTrans.
 - MessageTrans_MakeMenus does not reduce its room count as it writes items.
 - The territory is the UK only. Territory_ReadTimeZones always gives GMT and BST.
-- OS_Heap reason 4 never shrinks a block. A resulting size of 0 or less frees the block and gives R2 = -1. Reasons above 6 are not provided.
 
 ### 15.4 Toolbox and others
 

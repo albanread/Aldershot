@@ -6,7 +6,7 @@ This document specifies two small desktop programs that set how the desktop look
 
 The desktop's look and size belong to [wimpd](../key/K01-wimpd.md), the window server. wimpd loads the theme, lays the backdrop, runs the screen blanker and owns the screen mode. These two programs give the user a window in which to change those settings, and they keep the user's choices in files that wimpd reads when it next starts.
 
-`!Appearance` has one window with eight sections: Themes, Controls, Wallpaper, Colours, Icons, Fonts, Sound and Screen. Every choice takes effect at once. There is no Apply or OK button.
+`!Appearance` has one window with ten sections: Themes, Controls, Wallpaper, Scenes, Embossed, Colours, Icons, Fonts, Sound and Screen. Every choice takes effect at once. There is no Apply or OK button.
 
 `!Display` lists the screen's modes as picture cards. When the user picks one, it sets the mode, then asks for 10 seconds whether to keep it. If the user does not answer, it goes back to the mode in use before. Only a kept mode is saved.
 
@@ -80,7 +80,7 @@ The pictures on `!Appearance`'s cards are drawn by the look library `rolook`, de
 
 ### 3.3 The Appearance window
 
-The window has no padding and fits its content. Its body is a row: a list of the eight sections on the left, and a stack on the right that holds one page for each section. Closing the window leaves the icon bar icon in place.
+The window has no padding and fits its content. Its body is a row: a list of the ten sections on the left, and a stack on the right that holds one page for each section. Closing the window leaves the icon bar icon in place.
 
 | Section | What it sets | Request to wimpd or soundd |
 |---|---|---|
@@ -255,6 +255,14 @@ On Message_ModeChange (&400C1), a Wimp [message](../glossary.md#m) sent normally
 
 On QUIT, or the menu entry Quit, the program goes back first, so that a mode that has not been kept does not outlive the program. It then calls `decl_closedown()`. When the program stops after more than 20 `decl_poll()` errors in a row, it does not go back.
 
+### 3.12a The colour depth
+
+Under the modes (and the scales) is a row of six colour depths: 16 million colours, 64K colours, 256 colours, 16 colours, 256 shades of grey and 16 shades of grey (`docs/DEPTH.md` in ROSLIN's source). Each card's picture, drawn by the painter `colours`, is a band of hues and a grey ramp as that depth shows them (`wd_depth_pixel`, `proto/wimpd_depth.h`). The card of the depth in use is marked. A click sends `wimp_screen_depth()` (WD_MODE's `WM_DEPTH`) and the desktop is shown in that depth from the next frame. No box asks whether to keep it, for the screen stays visible. The display's mode, the screen's size and every program's pixels stay as they are, and no Message_ModeChange is sent. The depth is written to `Choices/Display` at once (section 6.4). If wimpd refuses it, an error box says so and the marked card is put back.
+
+### 3.12b The night light
+
+At the foot of the window are a switch, Night light, and a slider, 10 to 100, for its strength (`docs/NIGHT.md` in ROSLIN's source). The icon's menu has the entry Night light, ticked while it is on. A change sends `wimp_night_light()` (WD_MODE's `WM_NIGHT`), and the whole screen is shaded from the next frame. It is a filter on the way to the panel, after the colour depth. Moving the slider turns the light on. Another program asks for it with `MSG_NIGHT_WANTED` (&53D47), one word, the strength or 0; `!Display` does as it is asked, keeping the strength within 1 to 100. wimpd broadcasts `MSG_NIGHT_LIGHT` (&53D46) at each change, and `!Display` shows it.
+
 ### 3.13 The server side of a mode change
 
 wimpd's `set_mode()` is specified in [wimpd](../key/K01-wimpd.md#8-behaviour). In outline:
@@ -271,7 +279,7 @@ wimpd's `set_mode()` is specified in [wimpd](../key/K01-wimpd.md#8-behaviour). I
 ### 4.1 Appearance
 
 - M02-R01: `!Appearance` shall register as a Wimp task named "Appearance" with an icon bar icon whose menu holds Open and Quit.
-- M02-R02: `!Appearance` shall show its choices in one window with eight sections: Themes, Controls, Wallpaper, Colours, Icons, Fonts, Sound and Screen.
+- M02-R02: `!Appearance` shall show its choices in one window with ten sections: Themes, Controls, Wallpaper, Scenes, Embossed, Colours, Icons, Fonts, Sound and Screen.
 - M02-R03: `!Appearance` shall send each choice to wimpd or soundd as soon as the user makes it.
 - M02-R04: `!Appearance` shall set the theme with `wimp_set_theme()`, naming the controls' theme after a `+` when the controls come from another theme.
 - M02-R05: When wimpd refuses a theme, `!Appearance` shall mark the card of the theme still in use.
@@ -314,6 +322,13 @@ wimpd's `set_mode()` is specified in [wimpd](../key/K01-wimpd.md#8-behaviour). I
 - M02-R36: Each program shall exit with status 1, after printing its name and the error, when `decl_initialise()` or `decl_create()` fails.
 - M02-R37: Each program shall stop after more than 20 errors in a row from `decl_poll()`.
 - M02-R38: Each window, icon bar icon, menu entry and control that the user can click or drag, or each of its cards, shall carry help text for [!Help](M04-help.md).
+- M02-R39: `!Display` shall offer the six colour depths of `docs/DEPTH.md` in ROSLIN's source under the modes, mark the one in use, and set the one the user chooses at once, with no question.
+- M02-R40: When the user chooses a colour depth, `!Display` shall write it to `Choices/Display` as the line `colours WORD`, keeping the file's other lines.
+- M02-R41: wimpd shall read the first `colours WORD` line of `Choices/Display` at start and show the desktop in that depth from its first frame.
+- M02-R42: `!Display` shall set the night light at once when the user, or another program by `MSG_NIGHT_WANTED`, asks for it, and shall write it to `Choices/Display` as the line `night on N` or `night off N`, keeping the file's other lines.
+- M02-R43: wimpd shall read the first `night` line of `Choices/Display` at start, and shall shade its first frame if the line says `on`.
+- M02-R44: wimpd shall set the night light only for the Display Manager, or for any task when it has `--control`; shall refuse a strength over 100 with `WE_BAD_REQUEST`; and shall broadcast `MSG_NIGHT_LIGHT` when the strength changes.
+- M02-R45: No picture or recording of the screen shall have the whole screen's night light.
 
 ## 5. Interfaces
 
@@ -346,7 +361,7 @@ The scriptable nodes are these.
 
 | Window | Node ids |
 |---|---|
-| `appearance` | `pages`, `themes`, `controls-as`, `controls`, `shade`, `wallprev`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength`, `tintnote`, `tiles`, `wcolours`, `acolours`, `ramps`, `newcolour`, `creset`, `iconsets`, `iconsnow`, `fontprev`, `dfont`, `dsize`, `mfont`, `msize`, `soundon`, `soundlevel`, `soundtest`, `soundwhat`, `blankdelay`, `blankwhat` |
+| `appearance` | `pages`, `themes`, `controls-as`, `controls`, `shade`, `wallprev`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength`, `tintnote`, `tiles`, `scenes`, `moving`, `movingnote`, `embossed`, `wcolours`, `acolours`, `ramps`, `newcolour`, `creset`, `iconsets`, `iconsnow`, `fontprev`, `dfont`, `dsize`, `mfont`, `msize`, `soundon`, `soundlevel`, `soundtest`, `soundwhat`, `blankdelay`, `blankwhat` |
 | `display` | `now`, `modes` (card values `WxH@S`), `scales` |
 | `keep` (the box) | `q`, `count`, `back`, `keepit` |
 
@@ -358,6 +373,7 @@ A grid, switch, slider or select sends an event whose name differs from its node
 | `themes` | `theme` |
 | `controls-as`, `controls` | `controls` |
 | `tiles`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength` | `tile`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength` |
+| `scenes`, `embossed`, `moving` | `tile`, `tile`, `moving` |
 | `wcolours`, `acolours`, `ramps`, `newcolour` | `wcol`, `acol`, `ramp`, `newcolour` |
 | `iconsets`, `iconsnow` | `iconset`, `iconnow` |
 | `dfont`, `dsize`, `mfont`, `msize` | the same names |
@@ -419,6 +435,7 @@ Other settings that affect these programs belong to other components.
 | `papertintcolour &BBGGRR00` | Always | The user's tint colour |
 | `papertintstrength N` | Always | The tint strength, 10 to 100 |
 | `wallpaper tiled\|centred\|scaled` | Always | The layout |
+| `moving NAME` | While something moves | What moves over the backdrop: `snow`, `leaves`, `petals`, `seeds` or `fireflies` |
 | `blank N` | Once the user has chosen it | The blanker's delay in minutes |
 | `wimpcolour N &BBGGRR00` | For each Wimp colour set | Wimp colour N, 0 to 15 |
 | `accent N &BBGGRR00` | For each accent set | Accent step N, 0 to 6 |
@@ -428,7 +445,7 @@ Other settings that affect these programs belong to other components.
 | `menufont NAME SIZE16` | When set | The menu and title font |
 | `shade on` | When set | A double click on a title bar rolls the window up |
 
-wimpd reads this file at start with `read_choices()`. It takes the `theme`, `controls`, `backdrop`, `wallpaper` and `blank` lines and the look lines, and ignores the `paper`, `papertint`, `papertintcolour` and `papertintstrength` lines. It reads lines of up to 512 bytes. The `controls` line is also read by `*WimpTheme`, specified in [the OS layer](../key/K04-libriscos-os.md), when it is given a theme name without a `+`.
+wimpd reads this file at start with `read_choices()`. It takes the `theme`, `controls`, `backdrop`, `wallpaper`, `moving` and `blank` lines and the look lines, and ignores the `paper`, `papertint`, `papertintcolour` and `papertintstrength` lines. It reads lines of up to 512 bytes. The `controls` line is also read by `*WimpTheme`, specified in [the OS layer](../key/K04-libriscos-os.md), when it is given a theme name without a `+`.
 
 ### 6.3 Choices/Wallpaper
 
@@ -449,7 +466,7 @@ The file holds one sprite named `wallpaper`, in this layout.
 
 ### 6.4 Choices/Display
 
-The file holds one line, `mode W H SCALE`, ended by a newline. W and H are the display's resolution in pixels, not the desktop's size. wimpd reads it at start, and only when `ROSLIN_HOME` is set. If `ROSLIN_HOME` is not set or the file is missing, wimpd looks for the line in the file given with `--choices`. It takes the first `mode` line and uses the mode only if it is one of the screen's modes.
+The file holds up to two lines, each ended by a newline: `mode W H SCALE` and `colours WORD`. W and H are the display's resolution in pixels, not the desktop's size. WORD is `16M`, `64K`, `256`, `16`, `grey256` or `grey16`. !Display writes one line and keeps the other as it was. wimpd reads the file at start, and only when `ROSLIN_HOME` is set. If `ROSLIN_HOME` is not set or the file is missing, wimpd looks for the lines in the file given with `--choices`. It takes the first `mode` line and uses the mode only if it is one of the screen's modes, and the first `colours` line whose word it knows.
 
 ### 6.5 Build
 
@@ -526,7 +543,7 @@ The suites are listed in `tests/suites.tab` and run as described in [build and t
 
 `apptest` checks these properties of `!Appearance`.
 
-- The icon opens the window, and the window has eight sections.
+- The icon opens the window, and the window has ten sections.
 - A theme card sets the mirror's theme.
 - A controls card gives `Pinstripe+AcornFlat`, is saved as `controls AcornFlat`, and survives a restart of wimpd.
 - A tile, a backdrop colour and each of the three layouts are kept and laid.
