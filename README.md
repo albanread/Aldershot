@@ -145,6 +145,10 @@ a newsletter open, a page of two columns with styled text and frames.
 
 ![Ovation Pro on ROSLIN, with a newsletter open](screenshots/roslin/ovation.jpg)
 
+Ovation Pro is not part of ROSLIN and is not distributed with it. You can
+download it from its author and
+[install it for your own use](ROSLIN/install/m4-macbook-air/ovation-pro.md).
+
 **Impression Style** runs under `runarm26`, which runs 26-bit ARM code.
 Here it shows *First Steps in Programming RISC OS Computers* by Martyn Fox,
 in the author's own Impression file. Impression is not part of ROSLIN and

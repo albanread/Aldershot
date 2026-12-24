@@ -101,9 +101,9 @@ own Mac.
 
 They also leave out some things that you will see in our pictures or read about
 elsewhere, because we may use them ourselves but may not pass them on. These
-are Impression Style, !Maestro, RISC OS's own StrongHelp manuals, and some
-sample drawings and pictures by other people. Ovation Pro is included, because
-it is freeware.
+are Impression Style, Ovation Pro, !Maestro, RISC OS's own StrongHelp manuals,
+and some sample drawings and pictures by other people. You can install Ovation
+Pro for your own use, as [Installing Ovation Pro](ovation-pro.md) explains.
 
 ---
 
@@ -178,8 +178,10 @@ full size, with a short description.
 | [![StrongED](images/stronged-small.jpg)](gallery/stronged.md)<br>**[StrongED](gallery/stronged.md)**<br>The programmer's editor, with a BBC BASIC program coloured by its BASIC mode. | [![PipeDream](images/pipedream-small.jpg)](gallery/pipedream.md)<br>**[PipeDream](gallery/pipedream.md)**<br>Colton Software's combined word processor and spreadsheet, with a list of its own features. | [![Ovation Pro](images/ovation-small.jpg)](gallery/ovation.md)<br>**[Ovation Pro](gallery/ovation.md)**<br>David Pilling's desktop publisher, with a newsletter in two columns. |
 | [![Fireworkz](images/fireworkz-small.jpg)](gallery/fireworkz.md)<br>**[Fireworkz](gallery/fireworkz.md)**<br>Colton Software's word processor and spreadsheet in one, with a report that has a table of figures in its text. | [![NetSurf](images/netsurf-small.jpg)](gallery/netsurf.md)<br>**[NetSurf](gallery/netsurf.md)**<br>The small web browser that many RISC OS users know, showing its welcome page. | [![Impression Style](images/impression-small.jpg)](gallery/impression.md)<br>**[Impression Style](gallery/impression.md)**<br>Impression Style with *First Steps in Programming RISC OS Computers* by Martyn Fox. Our own copy: Impression is not distributed with ROSLIN. |
 
-Impression Style is shown running from our own copy. It is not part of ROSLIN
-and is not distributed with it.
+Impression Style and Ovation Pro are shown running from our own copies. They are
+not part of ROSLIN and are not distributed with it. [Installing Ovation
+Pro](ovation-pro.md) explains how to download it from its author, for your own
+use.
 
 ---
 
