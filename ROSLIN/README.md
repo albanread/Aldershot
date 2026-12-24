@@ -5,7 +5,8 @@
 This folder holds the published documents of ROSLIN: the Programmer's
 Reference Manual, the software design description (ROSLINSPEC) and the
 detailed specifications of the components. The [README](../README.md) at
-the top of this repository says what ROSLIN is.
+the top of this repository says what ROSLIN is, and
+[Supported hardware](hardware/README.md) lists what works on each Mac.
 
 ---
 
