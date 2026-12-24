@@ -2,8 +2,10 @@
 
 *24 December 2026*
 
-ROSLIN runs on three Intel Macs as the machine's own operating system. On
-other Macs it runs in a QEMU virtual machine.
+ROSLIN runs on three Intel Macs as the machine's own operating system. It also
+runs on the M4 MacBook Air, which has
+[a page of its own](../install/m4-macbook-air/README.md). On other Macs it runs in
+a QEMU virtual machine.
 
 This page covers:
 
@@ -74,7 +76,7 @@ Each model was also sold with other processors and graphics:
 
 ## 3. Other machines
 
-Other Intel Macs, and Macs with Apple silicon, can run ROSLIN in a QEMU
+Other Intel Macs, and other Macs with Apple silicon, can run ROSLIN in a QEMU
 virtual machine. ROSLIN is built for `x86_64` and for `aarch64`, so the
 virtual machine uses the Mac's own processor.
 

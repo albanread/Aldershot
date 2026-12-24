@@ -16,3 +16,7 @@ All of it is from the BOX sources at commit `2bd8aa9b8e`, from which the two Mac
 | [qemu](qemu/) | QEMU | GNU GPL 2 |
 | [box-micropolis](https://github.com/albanread/box-micropolis) | Micropolis, the city simulation !Micropolis runs, with BOX's changes and its engine (on main since the releases; not yet in one) | GNU GPL 3, with Electronic Arts' additional terms |
 | [unmodified](unmodified/) | glibc, GCC runtime, FreeFont, Debian packages | GNU GPL / LGPL |
+
+## ROSLIN on the M4 MacBook Air
+
+The packages for the M4 MacBook Air are built from ROSLIN and not from BOX. The source of their copyleft components is in three files of the same release, which [the guide](../ROSLIN/install/m4-macbook-air/README.md#6-licences-and-source) names: one for the Linux kernel, one for the packages from Debian, and one for the other components.

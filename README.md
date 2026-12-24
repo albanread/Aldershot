@@ -3,8 +3,8 @@
 RISC OS's desktop as ordinary 64-bit Linux programs.
 
 *Each application is a Linux process of its own: pre-emptively scheduled,
-protected from every other, on Intel Macs and in virtual machines on Arm
-and Intel Macs.*
+protected from every other, on Intel Macs, on the M4 MacBook Air, and in
+virtual machines on Arm and Intel Macs.*
 
 **This is not RISC OS.** ROSLIN is a RISC OS desktop and application
 environment running on a Linux kernel. It is not RISC OS, it is not a port
@@ -22,7 +22,9 @@ This page covers:
 
 - what ROSLIN is (section 1);
 - how it grew out of BOX (section 2);
-- the hardware it supports (section 3);
+- the hardware it supports, with the guide to
+  [installing it on the M4 MacBook Air](ROSLIN/install/m4-macbook-air/README.md)
+  (section 3);
 - its applications, with pictures (section 4);
 - its documents: the Programmer's Reference Manual, the design description
   and the component specifications (section 5).
@@ -98,7 +100,8 @@ RISC OS's own interpreter.
 | [MacBook Pro, 16-inch (2019)](ROSLIN/hardware/macbook-pro-2019.md) | on its own disc, as the machine's operating system |
 | [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc, or beside BOX |
 | Mac Pro (2013) | on its own disc |
-| Apple silicon Macs | in a QEMU virtual machine, `aarch64` |
+| [MacBook Air, 15-inch (M4, 2025)](ROSLIN/install/m4-macbook-air/README.md) | on its own disc, beside Gravity Linux and macOS |
+| Other Apple silicon Macs | in a QEMU virtual machine, `aarch64` |
 | Intel Macs | in a QEMU virtual machine, `x86_64` |
 
 One installer disc covers all three Intel Macs. It puts on each the right
@@ -111,6 +114,20 @@ the three, part by part. There are also diagrams of
 own diagram editor, !Trammel. This is the Mac mini:
 
 [![The architecture of the 2018 Mac mini](ROSLIN/hardware/mac-mini-2018/architecture.svg)](ROSLIN/hardware/mac-mini-2018.md)
+
+### 3.1 The M4 MacBook Air
+
+[ROSLIN on the M4 MacBook Air](ROSLIN/install/m4-macbook-air/README.md) has the
+packages to download, and explains how to install them. You first install
+Gravity Linux with its small Sway desktop, working over ssh from another
+computer, and then install ROSLIN beside it. macOS stays on the Mac.
+
+[![ROSLIN on an M4 MacBook Air](ROSLIN/install/m4-macbook-air/images/classics.jpg)](ROSLIN/install/m4-macbook-air/README.md)
+
+- [Installing Linux over ssh](ROSLIN/install/m4-macbook-air/install-linux.md)
+- [Installing ROSLIN](ROSLIN/install/m4-macbook-air/install-roslin.md)
+- [What works on the Air, and what does not yet](ROSLIN/install/m4-macbook-air/README.md#4-what-works-and-what-does-not-yet)
+- [Pictures](ROSLIN/install/m4-macbook-air/README.md#5-pictures)
 
 ---
 
@@ -209,4 +226,6 @@ GNU LGPL, MPL 2.0 and CDDL. Code translated from RISC OS keeps RISC OS
 Open Ltd's Apache License 2.0.
 
 The source published so far is BOX's, in [src](src): see [BOX.md](BOX.md).
-ROSLIN's source is not published here yet.
+The packages for the M4 MacBook Air have the source of ROSLIN's components
+under the GNU GPL, GNU LGPL, MPL 2.0 and CDDL beside them, in the same
+release. The rest of ROSLIN's source is not published here yet.
