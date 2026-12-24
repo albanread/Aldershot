@@ -398,6 +398,7 @@ part of `tests/rosappstest.cpp`.
 The suites `ports-ole-ovation` and `ports-ole-impression` need
 `ROSLIN_PRIVATE` and are run only when named; `rosapps-oleforeign` and
 the private ones run only in the boxes, where !Draw and !Paint can run.
+Ovation Pro and Impression are not distributed with ROSLIN.
 
 Tests we want:
 

@@ -831,7 +831,7 @@ The test programs share three headers. `tests/boxnames.h` names each suite's fil
 - The Intel box and the image tests need the Mac Pro and one of its slots. `pngdiff` runs only on the Mac.
 - `llvm-objcopy` comes from Homebrew and its version is not pinned. A new version may change every stripped program, so the next update then sends every program again.
 - Logs are read with fixed `grep` patterns. Sanitizer findings in programs that a suite does not start are not collected.
-- Suites tagged `manual`, among them `compose-*`, `arm32-scl`, `arm32-ovation`, `ports-ovation*`, `ovation-samples` and `arm32-apps`, are in no gate unless named, and several need private data.
+- Suites tagged `manual`, among them `compose-*`, `arm32-scl`, `arm32-ovation`, `ports-ovation*`, `ovation-samples` and `arm32-apps`, are in no gate unless named, and several need private data. Ovation Pro is not distributed with ROSLIN. The suites that use it need a private copy.
 
 ## 16. Related documents
 

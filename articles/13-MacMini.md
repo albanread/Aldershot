@@ -118,6 +118,10 @@ build as on our other machines: Ovation Pro, NetSurf, StrongED, PipeDream,
 under them differs, but this article only claims what we have watched run
 here.
 
+Ovation Pro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission. You can download it from
+[its author](https://www.davidpilling.com/) for your own use.
+
 ---
 
 ## 4 What is not right yet

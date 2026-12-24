@@ -3,12 +3,12 @@ OvationPro (David Pilling)
 
 Version:  2.78 (26-July-2022)
 From:     https://www.davidpilling.com/
-Used by:  Apps.!OvnPro, as RISC OS 5.30's image has it, unaltered (ARM code,
-          run by the ARM container), and Documents.OvationPro, its guide,
-          manual, tutorial and examples, also as that image has them
-Licence:  Not stated in the application; distributed by RISC OS Open in RISC
-          OS 5.30's image
+Licence:  Not stated in the application.  It belongs to its author.
 
-OvationPro carries no licence text of its own.  BOX ships it unaltered, as
-RISC OS Open distributes it in its RISC OS 5.30 disc image for the Raspberry
-Pi, and its documents with it.
+OvationPro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission to distribute it.  You can download it from
+its author's web site for your own use.
+
+The BOX releases for the Mac of 8 to 18 October 2026 contain a copy of it
+(Apps.!OvnPro), with its documents (Documents.OvationPro), as RISC OS Open
+distributes them in its RISC OS 5.30 disc image for the Raspberry Pi.

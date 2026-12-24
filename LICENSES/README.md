@@ -108,7 +108,7 @@ files are on every BOX's disc, in `Documents.Licences`.
 | [oaknut](box/oaknut.txt) | 94c726ce03 | MIT | the ARM container in /init, which runs ARM code (runtime/armrun), on Apple Silicon |
 | [OpenSSH](box/OpenSSH.txt) | 10.5p1 | BSD-style (several) | ssh, ssh-keygen and sshd in the ROM (*SSH, logging in to the box) |
 | [OpenSSL](box/OpenSSL.txt) | 3.6.4 | Apache License 2.0 | /init (AcornSSL, URL fetching), ssh and sshd |
-| [OvationPro](box/OvationPro.txt) | 2.78 (26-July-2022) | Not stated in the application; distributed by RISC OS Open in RISC OS 5.30's image | Apps.!OvnPro, as RISC OS 5.30's image has it, unaltered (ARM code, run by the ARM container) |
+| [OvationPro](box/OvationPro.txt) | 2.78 (26-July-2022) | Not stated in the application. It belongs to its author, David Pilling | **Not distributed with new releases**, because we do not have its author's permission. The BOX releases for the Mac of 8 to 18 October 2026 contain a copy, in Apps.!OvnPro |
 | [Paige](box/Paige.txt) | 3.0b (ec53af9a25) | GNU LGPL 2.1 | !Write's text engine. BOX's changes to Paige are under Paige's licence |
 | [PDFCraft](box/PDFCraft.txt) | ec0a965074 | MIT or Apache License 2.0 | !Folio's engine: PDF documents, their editing and their page renderer (hayro, vendored in it, is under the same licences) |
 | [PhotoCraft](box/PhotoCraft.txt) | 03d0c7e3b3 | MIT or Apache License 2.0 | !Palette's and !Canvas's engines: pictures (PNG, JPEG), their compositing and their brushes |

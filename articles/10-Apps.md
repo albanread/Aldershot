@@ -402,6 +402,10 @@ RISC OS desktop should be able to open the files the rest of the world
 sends, in applications that feel like RISC OS applications and not like
 something ported from elsewhere with its own idea of how a menu works.
 
+Ovation Pro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission. You can download it from
+[its author](https://www.davidpilling.com/) for your own use.
+
 The split is what makes that affordable. The hard, large, unglamorous
 half is library code written in the open by people who care about those
 formats. The half that decides what the thing feels like to use is small,

@@ -647,6 +647,8 @@ These suites are manual and need private programs, which `tests/run-box.sh` copi
 | `ports-ovation`, `ports-ovation-book`, `ovation-samples` | Ovation Pro under runarm32 on the desktop, with documents | M14-R01 |
 | `arm32-store` | !Store under runarm32 fetching a package | M14-R01 |
 
+Ovation Pro is not distributed with ROSLIN. The suites that use it need a private copy.
+
 The desktop tests set `RunARM32$RunImage` to the staged runarm32 and `RunARM32$Trace` to a file in the output directory. The harness in `tests/arm32/bench/` times the engine and is not part of any suite.
 
 ## 9. Known limitations

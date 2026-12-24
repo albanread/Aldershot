@@ -156,6 +156,10 @@ That is the panel, read back from the graphics part by the presenter and
 copied off the machine over the network. It is the whole 3840 x 2160
 frame, shown here at half size.
 
+Ovation Pro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission. You can download it from
+[its author](https://www.davidpilling.com/) for your own use.
+
 Everything in it is composited. BOX's Window Manager on this machine does
 not draw into one screen memory and show it: each window has a picture of
 its own, in memory that the presenter maps and uploads to the graphics

@@ -207,6 +207,9 @@ application available only as an ARM binary — starts from its stock
 `!Run` with its own ARM modules, opens documents, takes typing, saves
 its files, and loads ArtWorks pictures through the ArtWorks renderer,
 itself ARM code. It does this on both the Intel and Apple silicon boxes.
+Ovation Pro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission. You can download it from
+[its author](https://www.davidpilling.com/) for your own use.
 Command-line ARM programs run in a task window with their output
 matching real RISC OS 5.30's, and BASIC programs with ARM routines run,
 such as the AWViewer ArtWorks viewer.

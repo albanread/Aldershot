@@ -370,6 +370,9 @@ box; each compares the program's output byte for byte with RISC OS 5.30's
 | `arm32-ovation`, `ports-ovation` (manual) | R32-R69, R32-R130, R32-R150 |
 | `arm32-apps`, `arm32-store` (manual) | R32-R01, R32-R125 |
 
+Ovation Pro is not distributed with ROSLIN. The suites that use it need a
+private copy.
+
 Tests we want:
 
 - the start's arguments and exits: `--help`, no arguments, incomplete and

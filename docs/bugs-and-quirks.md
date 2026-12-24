@@ -89,6 +89,10 @@ Contents: [Applications](#1-applications-and-third-party-software) ·
 
 ### OvationPro 2.78
 
+Ovation Pro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission. You can download it from
+[its author](https://www.davidpilling.com/) for your own use.
+
 | What was noticed | Kind | Source |
 | --- | --- | --- |
 | Calls OS_SpriteOp &238 with R1 = &FF, which is not a sprite area. | Bug | [rosgd/boot/selftest_jpegplot.c](../src/box/boot/selftest_jpegplot.c) |

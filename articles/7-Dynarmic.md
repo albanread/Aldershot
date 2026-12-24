@@ -947,6 +947,11 @@ C++ runtime add about 1.1 MB to the Apple silicon `/init`.
 
 ## 13. Limits and open issues
 
+Ovation Pro is not distributed with new releases of BOX or ROSLIN, because we
+do not have its author's permission. You can download it from
+[its author](https://www.davidpilling.com/) for your own use. It is one of
+our test programs.
+
 * **The acceptance set.** As recorded on 4 October 2026, 8 of the 17
   binary-only applications on the test disc start; OvationPro and
   AWViewer are the large ones that work. Periodic, which faulted then,
