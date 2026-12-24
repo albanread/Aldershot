@@ -76,13 +76,13 @@ service call, FP form and V flag. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is libriscos, or one of the parts named in section 1 and 2.
+The \<system\> is libriscos, or one of the parts named in section 1 and 2.
 
 ### 3.2 Numbers and traces
 
@@ -254,7 +254,7 @@ that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | LG-R135 | E | When Font_FindFont is called, the Font Manager shall read the font's name from `\F<name>` in the identifier, or from a bare name up to a space or backslash. | K07 8.9 |
-| LG-R136 | U | The Font Manager shall look for a font's files in each absolute Linux directory of `Font$Path` in turn, and then under `$ROSLIN_RES/Fonts`. | K07 5.6 |
+| LG-R136 | U | The Font Manager shall look for a font's files in each absolute Linux directory of `Font$Path` in turn, then under `$ROSLIN_RES/Fonts`, and then among every other font that Font_ListFonts lists. | K07 5.6 |
 | LG-R137 | U | The Font Manager shall load each font once per process, and keep a failure as well as a success. | K07 7.5 |
 | LG-R138 | X | If a font is not found, then Font_FindFont shall fail with error &207 "Font 'name' not found". | K07 8.9 |
 | LG-R139 | U | Font_FindFont shall take a resolution of 0 or less as 90 and a height of 0 or less as the width, and return R0 the handle and R4, R5 the resolutions used. | K07 8.9 |
@@ -328,9 +328,9 @@ that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| LG-R215 | U | Font_ListFonts shall list as fonts the directories under `$ROSLIN_RES/Fonts` that hold a file whose name starts with `IntMetric`, named by their path below `Fonts` with `.` between levels, skipping `Encodings` and names starting with a dot. | K07-R18 |
+| LG-R215 | U | Font_ListFonts shall list every installed font once by its RISC OS name: the outline fonts, and the TrueType and OpenType faces, of `Font$Path`, `ROSAPPS_FONTS`, `Choices/Fonts` in Home and `$ROSLIN_RES/Fonts` (docs/FONT-LISTS.md). | K07-R18 |
 | LG-R216 | U | Font_ListFonts with R2 bit 22 shall list the files in `Fonts/Encodings`, each named up to its first comma. | K07 8.12 |
-| LG-R217 | U | Font_ListFonts shall keep at most 256 names of up to 63 characters, sorted, and read them again only when the other kind is asked for. | K07-R18 |
+| LG-R217 | U | Font_ListFonts shall keep at most 4096 names of up to 63 characters, sorted; it shall read the fonts again when a list or a menu starts, and the encodings only when fonts were listed last. | K07-R18 |
 | LG-R218 | E | When Font_ListFonts lists names, it shall take the low 16 bits of R2 as the counter, return it raised by one with the flags, and -1 when there are no more. | K07 5.6 |
 | LG-R219 | E | When neither R2 bit 16 nor 17 is set, Font_ListFonts shall write the identifier into 40 bytes at R1, ended by 0 or, with bit 18, CR. | K07 5.6 |
 | LG-R220 | E | When R2 bit 16 or 17 is set, Font_ListFonts shall write the identifier at R1 within R3 bytes, or the name at R4 within R5 bytes. | K07 5.6 |

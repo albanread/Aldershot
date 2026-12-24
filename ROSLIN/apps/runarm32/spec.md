@@ -10,7 +10,7 @@ runarm32 shall do, in EARS (section 3.1), one behaviour to a requirement.
 
 It sits under [M14, runarm32](../../ROSLINSPEC/minor/M14-runarm32.md),
 which is the design and states the requirements at a higher level
-(M14-Rnn). [docs/RUNARM32.md](../../docs/RUNARM32.md) is the longer
+(M14-Rnn). docs/RUNARM32.md is the longer
 account. Every requirement here refines one of M14's, and says which, or
 covers a behaviour M14 describes without a requirement.
 
@@ -63,13 +63,13 @@ document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is runarm32 unless a requirement names another.
+The \<system\> is runarm32 unless a requirement names another.
 
 ### 3.2 Numbers and traces
 
@@ -128,7 +128,7 @@ that describes the behaviour.
 | R32-R25 | U | runarm32 shall map the RMA (&60000000, 256 MB), the system heap (&70000000, 32 MB), the SVC stack (&72000000, 1 MB), zero page (&FFFF0000, 32 KB) and screen memory (&7C000000, 64 MB) readable and writable. | M14 6.1 |
 | R32-R26 | U | runarm32 shall give libriscos the screen memory with `swix_screen_memory()`. | M14 5.6 |
 | R32-R27 | U | runarm32 shall link its own image at &12000000, so that its code and data lie below 2 GB. | HLD-R15 |
-| R32-R28 | E | When the slot is set to a size, runarm32 shall round its top up to 4 KB, make the pages up to the new top readable and writable and those above it inaccessible. | M14 3.4 |
+| R32-R28 | E | When the slot is set to a size, runarm32 shall round its top up to 4 KB, make the host's pages up to the new top readable and writable and those above it inaccessible. | M14 3.4 |
 | R32-R29 | X | If a new slot's top is not above &8000 or is above &10000000, or its pages cannot be changed, then runarm32 shall leave the slot as it was. | M14 3.4 |
 | R32-R30 | U | `on_valid()` shall accept an address range only when it lies wholly inside the slot, the RMA, the system heap, the SVC stack, zero page, an existing dynamic area or screen memory. | M14 6.1 |
 | R32-R31 | U | runarm32 shall keep its fixed places in the system heap: eight error blocks at &70000000, the command line at &70001000, the start time at &70001400, OS_ReadSysInfo 9's name at &70001800, and the cut name at &70002000. | M14 6.2 |
@@ -161,7 +161,7 @@ that describes the behaviour.
 | R32-R52 | E | When a SWI is made in a privileged mode with R13 above the SVC stack's base and not above the SVC stack pointer, runarm32 shall move the SVC stack pointer for nested privileged code to `(R13 - 16) & ~7` for the length of the SWI. | M14 3.3 |
 | R32-R53 | U | runarm32 shall make the calling task current for the length of a SWI, and restore the task and the SVC stack pointer after it. | M14 7.3 |
 | R32-R54 | U | runarm32 shall set MetroGnome at &FFFF010C on every SWI, from the same clock as libriscos's OS_ReadMonotonicTime. | M14 3.3 |
-| R32-R55 | U | runarm32 shall pass a SWI to libriscos as `swix_regs32(n | &20000)` with R0 to R9, and copy R0 to R9 back only on success. | M14 3.3 |
+| R32-R55 | U | runarm32 shall pass a SWI to libriscos as `swix_regs32(n \| &20000)` with R0 to R9, and copy R0 to R9 back only on success. | M14 3.3 |
 | R32-R56 | E | When libriscos sets `swix_carry_now` to 0 or more for a SWI, runarm32 shall set C from it; otherwise it shall leave C as it was. | M14 3.3 |
 | R32-R57 | U | runarm32 shall return every error from libriscos in the next of eight 256-byte error buffers in the system heap, used in turn, with its text cut to 251 characters and R0 pointing at it and V set. | M14-R08 |
 | R32-R58 | E | When OS_ReadVarVal returns an error, runarm32 shall also set R2 to 0. | M14 3.3 |
@@ -201,7 +201,7 @@ that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | R32-R85 | U | runarm32 shall hold at most 32 dynamic areas of its own, within &73000000 to &7C000000, which no other process sees. | M14-R12 |
-| R32-R86 | U | runarm32 shall reserve a new area at its maximum with no access, followed by a 64 KB gap, and make it readable and writable as it grows, in whole 4 KB pages. | M14 6.3 |
+| R32-R86 | U | runarm32 shall reserve a new area at its maximum with no access, followed by a 64 KB gap, and make it readable and writable as it grows, its size in whole 4 KB pages and its access in the host's pages. | M14 6.3 |
 | R32-R87 | U | runarm32 shall give a new area the next number from 256 when R1 is -1, and R1 otherwise; a maximum of 64 MB when R5 is -1; and never a maximum below the initial size. | M14 6.3 |
 | R32-R88 | X | If OS_DynamicArea 0 is given an R3 other than -1, then runarm32 shall refuse it with &1E6 `A dynamic area at a given address is not on ROSLIN`. | M14 6.3 |
 | R32-R89 | X | If no area is free, or the maximum does not fit, or it cannot be mapped, then runarm32 shall refuse OS_DynamicArea 0 with &1E6 `Not enough memory for a dynamic area`. | M14 7.1 |
@@ -434,7 +434,7 @@ M14 9 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [M14](../../ROSLINSPEC/minor/M14-runarm32.md): the design.
-- [docs/RUNARM32.md](../../docs/RUNARM32.md): the account.
+- docs/RUNARM32.md: the account.
 - [arm26/spec.md](arm26/spec.md): runarm26.
 - [M19](../../ROSLINSPEC/minor/M19-runarm26.md): runarm26's design.
 - [K04](../../ROSLINSPEC/key/K04-libriscos-os.md): the OS layer and the hand-over.

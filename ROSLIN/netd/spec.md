@@ -14,7 +14,7 @@ It sits under [K17, netd and networking](../ROSLINSPEC/key/K17-netd.md),
 which is the design and states the requirements at a higher level
 (K17-Rnn), and touches [M03, network settings and the
 Keyring](../ROSLINSPEC/minor/M03-network-keyring.md) where netd and
-roslin-shares use the keyring. [docs/NETWORK.md](../docs/NETWORK.md) is
+roslin-shares use the keyring. docs/NETWORK.md is
 the longer account. Every requirement here refines one of K17's or M03's,
 and says which, or covers a behaviour K17 describes without a requirement.
 
@@ -85,13 +85,13 @@ keyring, the keeper, a cell and a task. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is netd, the `--ask` client, a netd client (`netd_proto.h`),
+The \<system\> is netd, the `--ask` client, a netd client (`netd_proto.h`),
 `roslin-fetch`, `roslin-tls`, `roslin-shares` or the mount service.
 
 ### 3.2 Numbers and traces
@@ -124,7 +124,7 @@ behaviour.
 | ND-R07 | U | netd shall set its umask to 077 before it makes any file or folder. | K17-R11 |
 | ND-R08 | E | When it starts, netd shall load the known networks and the radio choice before it listens. | K17 8.1 |
 | ND-R09 | X | If the socket's path does not fit a Unix socket address, then netd shall say so and exit with status 2. | K17 10.1 |
-| ND-R10 | U | netd shall remove any file at its socket's path, then bind, listen with a backlog of 8, and set the socket's mode to 0600. | K17-R03 |
+| ND-R10 | U | netd shall remove any file at its socket's path, then bind, listen with a backlog of 8, and set the socket's mode to 0600, or to 0666 when the desktop has a user of its own (`$ROSLIN_DESKTOP_UID`). | K17-R03 |
 | ND-R11 | X | If netd cannot make, bind or listen on its socket, then it shall log the reason and exit with status 1. | K17 10.1 |
 | ND-R12 | E | When it is listening, netd shall log how many networks it knows and whether the radio is wanted on. | K17 8.1 |
 | ND-R13 | U | netd shall set close-on-exec on its listening socket, each client, and its connection to wpa_supplicant, so that wpa_supplicant inherits none of them. | K17-R02 |
@@ -135,8 +135,8 @@ behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | ND-R20 | U | netd shall be one process with one thread, waiting in `poll()` on its socket and its clients for no more than 10 s at a time. | K17 9 |
-| ND-R21 | E | When a connection arrives and netd has fewer than 16 clients, netd shall accept it as a client that does not block. | K17-R05 |
-| ND-R22 | E | When a connection arrives and netd has 16 clients, netd shall accept it and close it at once. | K17-R05 |
+| ND-R21 | E | When a connection arrives from root, netd's own user or the desktop's user (`$ROSLIN_DESKTOP_UID`), read with `SO_PEERCRED`, and netd has fewer than 16 clients, netd shall accept it as a client that does not block. | K17-R05 |
+| ND-R22 | E | When a connection arrives from any other user, or netd has 16 clients, netd shall accept it and close it at once. | K17-R05 |
 | ND-R23 | E | When a client is readable, netd shall read up to 2048 bytes from it and overwrite its read buffer with zeros. | K17-R09 |
 | ND-R24 | E | When a client's input holds a whole line, netd shall answer the line, append the answer to the client's output, and overwrite the line with zeros. | K17-R09 |
 | ND-R25 | E | When netd has answered a line, it shall make the next step due within 50 ms. | K17 8.1 |
@@ -379,6 +379,7 @@ behaviour.
 | ND-R254 | U | `roslin-fetch` shall allow only the `http` and `https` protocols, for the URL and for any redirect. | K17-R25 |
 | ND-R255 | U | `roslin-fetch` shall not follow a redirect, so that the program sees the redirect's status and headers. | K17 5.4 |
 | ND-R256 | U | `roslin-fetch` shall send its third argument as the `User-Agent` when it is given and not empty, and `ROSLIN URL_Fetcher` otherwise. | K17 5.4 |
+| ND-R256a | O | Where a fourth argument is given and not empty, `roslin-fetch` shall ask for the bytes from that number on with a `Range` header, and shall exit with status 2 if it is not a number of at most 18 digits. | K17 5.4, M35 |
 | ND-R257 | U | `roslin-fetch` shall allow 30 s to connect, set no limit on the whole transfer, and give up on a transfer slower than 1 byte a second for 120 s. | K17 13 |
 | ND-R258 | U | `roslin-fetch` shall check certificates against `$ROSLIN_CA_BUNDLE`, else NetSurf's bundle when it is readable, else curl's own. | K17 11 |
 | ND-R259 | U | `roslin-fetch` shall ask for no body for `HEAD`, make a `GET` for `GET`, and give curl any other method but `POST` and `PUT` by its name. | K17 5.4 |
@@ -671,7 +672,7 @@ K17 15 lists them. Those that bear on these requirements:
 
 - [K17](../ROSLINSPEC/key/K17-netd.md): the design.
 - [M03](../ROSLINSPEC/minor/M03-network-keyring.md): network settings and the Keyring.
-- [docs/NETWORK.md](../docs/NETWORK.md): the account of Wi-Fi and shares.
+- docs/NETWORK.md: the account of Wi-Fi and shares.
 - [apps/keyring/spec.md](../apps/keyring/spec.md): the keeper, which serves netd and roslin-shares.
 - [services/spec.md](../services/spec.md): the firewall and the service manager's `release`.
 - [init/spec.md](../init/spec.md): roslin-init, which starts netd and the mount service.

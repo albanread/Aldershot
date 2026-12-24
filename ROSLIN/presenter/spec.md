@@ -14,8 +14,8 @@ requirement.
 
 It sits under [K11, the presenter and the displays](../ROSLINSPEC/key/K11-presenter-display.md),
 which is the design and states the requirements at a higher level
-(K11-Rnn). [docs/PRESENTER.md](../docs/PRESENTER.md) and
-[docs/PRESENTER-MACHINES.md](../docs/PRESENTER-MACHINES.md) are the
+(K11-Rnn). docs/PRESENTER.md and
+docs/PRESENTER-MACHINES.md are the
 longer account. Every requirement here refines one of K11's, and says
 which, or covers a behaviour K11 describes without a requirement.
 
@@ -86,13 +86,13 @@ and the scale. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the presenter (`roslin-present`), or the build script
+The \<system\> is the presenter (`roslin-present`), or the build script
 `tools/build-present.sh` where a requirement names it.
 
 ### 3.2 Numbers and traces
@@ -111,7 +111,7 @@ section that describes the behaviour.
 | HLD-R05, HLD-R11 | wimpd never waits for the presenter: the presenter acknowledges each list as soon as its pixels are read |
 | HLD-R12 | the presenter needs no `--control`: it asks only for `WD_CTL_LAYERS` |
 | HLD-R19 | one DRM master: the presenter while it runs |
-| HLD-R27 | every program static and for both architectures: the presenter is the stated exception, x86-64 and glibc against the Mesa root (K11 15) |
+| HLD-R27 | every program static and for both architectures: the presenter is the stated exception, linked with glibc against the Mesa root |
 
 ## 5. Requirements
 
@@ -179,6 +179,7 @@ section that describes the behaviour.
 | PRS-R57 | U | The presenter shall open `card0` to `card7` in order, read-write and close-on-exec, and use the first that has a connector listing modes and a CRTC that one of that connector's encoders can use. | K11 8.6 |
 | PRS-R58 | U | Within a card, the presenter shall use the first connected connector that lists modes, and only when none is connected the first that lists modes, since a sleeping panel still lists its modes. | K11 8.6 |
 | PRS-R59 | U | The presenter shall use the connector's preferred mode, else its mode of largest area, and the first CRTC in the card's order that one of the connector's encoders can use. | K11 8.6 |
+| PRS-R59a | X | If that mode's refresh is under 50 Hz, then the presenter shall use instead the connector's largest mode of 50 Hz or more whose width and height go into that mode's a whole and equal number of times, of two such modes of one size the one of the higher refresh, if there is one (`panel_mode()`: 1920 x 1080 at 60 Hz for a 3840 x 2160 panel the link carries at 30 Hz at most, as the 2013 Mac Pro's). | K11 8.6 |
 | PRS-R60 | U | The presenter shall say the card, whether the connector is connected, and the mode's size and refresh rate. | K11 5.9 |
 | PRS-R61 | U | The presenter shall become the card's DRM master before it makes anything on it. | K11-R19, HLD-R19 |
 | PRS-R62 | X | If it cannot become DRM master, then the presenter shall say that the display has another master and count the try as failed. | K11-R19 |
@@ -214,6 +215,11 @@ section that describes the behaviour.
 | PRS-R92 | U | The presenter shall acknowledge each list it uploads by storing the list's `frame` in `ack` with release order, after the last call that reads the list's pixels and a `glFlush()`. | K11 8.6, HLD-R05 |
 | PRS-R93 | U | The presenter shall acknowledge a list before it draws, so that wimpd's next frame waits for no drawing of the presenter's. | K11 1, HLD-R11 |
 | PRS-R94 | U | The presenter shall read the composed layer's or a window's pixels only for a list that it has not yet acknowledged. | K11-R06, K11 8.4 |
+| PRS-R95 | S | While the late take is on, a frame was shown at the panel's last refresh, no program's GPU layer has had a new frame drawn within 100 ms, the refresh is 12 ms or longer, and no screenshot, first frame or dark panel is in hand, the presenter shall not take a list or draw before the next refresh less its lead (`presenter/late.h`). | K11 8.6 |
+| PRS-R96 | E | When a frame whose work began within 1.5 ms of the end of such a wait is shown more than half a refresh after the one it was meant for, the presenter shall lengthen the lead by half, to at most the refresh less 1 ms, double the number of frames in time after which it shortens it (300 at first, 19200 at most), and say so. | K11 8.6 |
+| PRS-R97 | E | When that number of held frames has been shown in time, the presenter shall shorten the lead by 1 ms, to at least 5 ms. The lead at the start is 6 ms. | K11 8.6 |
+| PRS-R98 | E | When it is about to take a list, and when a frame has been shown, the presenter shall store in `take_at`, if the table holds it, when it will next take one, or 0 if it cannot say. | K11 8.6 |
+| PRS-R99 | U | The presenter shall read its switch once a second from `/run/roslin/user/take`, else `/run/roslin/take`, following no link: `early` turns the late take off, `pointer` sets `WL_TAKE_POINTER` beside it, and no file or any other word leaves it on. | K11 8.6 |
 
 ### 5.8 Uploading
 
@@ -359,7 +365,7 @@ section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| PRS-R240 | S | While it has a display, no flip is in flight and the panel is not dark, the presenter shall look every 2 s whether its connector is disconnected or its preferred mode, else its largest, has another size. | K11-R24 |
+| PRS-R240 | S | While it has a display, no flip is in flight and the panel is not dark, the presenter shall look every 2 s whether its connector is disconnected or the mode of PRS-R59 and PRS-R59a has another size. | K11-R24 |
 | PRS-R241 | E | When the connector cannot be read, is disconnected or has a mode of another size, the presenter shall say that the panel has changed and rebuild the display. | K11-R24 |
 | PRS-R242 | X | If a flip's event has not come within 1000 ms, then the presenter shall say that the flip was not answered and rebuild the display. | K11-R24 |
 | PRS-R243 | E | When SIGUSR2 comes, the presenter shall say that the display is made again and rebuild it. | K11 5.9 |
@@ -397,17 +403,36 @@ section that describes the behaviour.
 | PRS-R271 | U | The presenter shall bound every index it takes from a list by the table's arrays: 256 layers, 4096 rectangles and 256 damage rectangles, whatever counts the list holds. | K11-R20 |
 | PRS-R272 | U | The presenter shall clip a window's damage box to the window before it uploads. | K11 12 |
 | PRS-R273 | U | The presenter shall write only `ack`, `attached` and `blanked` in the table. | K11 12 |
-| PRS-R274 | U | The presenter shall read `blank` and write `blanked` only when the table's length holds the whole structure, so that an older wimpd's table leaves the panel lit. | K11 5.1 |
+| PRS-R274 | U | The presenter shall read `blank` and write `blanked` only when the table's length holds them, so that an older wimpd's table leaves the panel lit. | K11 5.1 |
+| PRS-R276 | U | The presenter shall read `depth` only when the table's length holds it, and take any value that is not a `WDEPTH_` value (`proto/wimpd_depth.h`) as 16 million colours. | docs/DEPTH.md |
 | PRS-R275 | U | The presenter shall ask wimpd only for `WD_CTL_LAYERS`. | K11-R15, HLD-R12 |
 
 ### 5.21 The build
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| PRS-R280 | U | `tools/build-present.sh` shall build `presenter/roslin-present.c` with zig 0.15 for `x86_64-linux-gnu` at glibc 2.38 (or `$GLIBC`), `-O2 -Wall`, against `$SYSROOT`'s headers and libraries, to `out/x86_64/roslin-present` or the path given. | K11 11 |
+| PRS-R280 | U | `tools/build-present.sh` shall build `presenter/roslin-present.c` with zig 0.15 for `$ARCH-linux-gnu`, `ARCH` being `x86_64` (the default) or `aarch64`, at glibc 2.38 (or `$GLIBC`), `-O2 -Wall`, against the headers and libraries that `tools/gl-sysroot.sh` finds, to `out/$ARCH/roslin-present` or the path given. | K11 11 |
 | PRS-R281 | U | `tools/build-present.sh` shall link the presenter with `libEGL`, `libGLESv2`, `libgbm`, `libdrm` and `libm`, and with nothing of ROSLIN's but the headers of `proto/` and `presenter/shot.h`. | K11 11 |
 | PRS-R282 | U | `tools/build-present.sh` shall link through `tools/zigwrap`, so that the presenter has a build ID and its debugging data split off. | K20 |
 | PRS-R283 | X | If there is no zig at `$ZIG`, or no `libgbm.so` in the sysroot, then `tools/build-present.sh` shall say so and exit with status 1. | K11 11 |
+
+### 5.22 The colour depth (docs/DEPTH.md)
+
+| id | pat. | requirement | trace |
+|---|---|---|---|
+| PRS-R290 | S | While the table's `depth` is 16 million colours, the presenter shall draw each frame onto the panel as it did before the colour depth, with no texture for the frame and no further pass. | docs/DEPTH.md |
+| PRS-R291 | S | While `depth` is another depth, the presenter shall draw each frame into a texture of the panel's size, through the frame's scissor, and then draw that part of the texture onto the panel through the depth's pass, which gives each pixel the colour `wd_depth_pixel` (`proto/wimpd_depth.h`) gives it: the Wimp's 16 colours, RISC OS's 256, 5:6:5, or 16 or 256 greys. | docs/DEPTH.md |
+| PRS-R292 | U | In 16 colours and 16 greys, the presenter shall leave a pixel that is one of the palette's colours as it is, and dither any other by a 4 x 4 Bayer threshold in panel pixels. | docs/DEPTH.md |
+| PRS-R293 | U | The presenter shall draw the pointer after the depth's pass, in its own colours. | docs/DEPTH.md |
+| PRS-R294 | E | When a list's `depth` differs from the one in use, the presenter shall take it, say so in the log, and draw the whole frame again. | docs/DEPTH.md |
+| PRS-R295 | X | If the frame's texture cannot be made, then the presenter shall say so and show the frame in 16 million colours. | docs/DEPTH.md |
+| PRS-R296 | O | Where the driver has `GL_EXT_disjoint_timer_query` and `ROSLIN_PRESENT_TIMER` is not `0`, the presenter shall add to its line of timings the GPU's own time a frame for drawing and for the depth's pass, from queries it reads only when their results are ready. | docs/DEPTH.md |
+| PRS-R297 | S | While the list has a `WL_BACKDROP` layer whose id it knows (`WMOV_SNOW` to `WMOV_FIREFLIES`) with rectangles and the panel is lit, the presenter shall draw what the id names, snow, leaves, petals, seeds or fireflies, in those rectangles, after the composed layer and before the windows, at 1 less the composed layer's alpha of its strength. | docs/SEASONS.md |
+| PRS-R298 | S | While anything is drawn moving over the backdrop (the snow, here and below), the presenter shall draw a frame for it at most 30 times a second, each with every rectangle of the backdrop in its damage, and shall draw any other frame with the snow as it was in the last of them. | docs/SEASONS.md |
+| PRS-R299 | S | While the backdrop has no rectangles, the list has no such layer, or the panel is dark, the presenter shall draw no frame for the snow. | docs/SEASONS.md |
+| PRS-R300 | X | If a moving backdrop's shader does not compile or link, then the presenter shall say so and show the still backdrop. | docs/SEASONS.md |
+| PRS-R301 | S | While the list ends with a `WL_LENS` layer and `lens_at` names a place, the presenter shall draw the layers below it again in its rectangles, enlarged round that place, with each pixel a square or smooth as its flags say. | docs/CLOSEUP.md |
+| PRS-R302 | S | While neither `lens_at` nor anything in the part shown changes, the presenter shall draw no frame for the lens. | docs/CLOSEUP.md |
 
 ## 6. Interfaces
 
@@ -436,6 +461,12 @@ presenter's own code is run by them.
 | `presenter/trial/game.sh`, by hand beside BOX: the presenter's PPM against wimpd's PNG of a still screen | PRS-R180 to PRS-R182, PRS-R186, PRS-R250 |
 | `presenter/trial/bench.sh` and `gpu.sh`, by hand: the GPU's busy time and the timing lines | PRS-R24, PRS-R25, PRS-R141, PRS-R145, PRS-R147, PRS-R176 |
 
+`snowtest` runs `roslin-present.c` itself in a box, built with
+`-DPRESENT_SOFT` on Mesa's software GL with a stand-in display
+(`presenter/present_soft.h`): its uploads, its drawing, its main loop and its
+blanking, but not the card, GBM, the page flip or the cursor plane
+(docs/SEASONS.md).
+
 `layertest` acts as a presenter of its own and checks wimpd's side of the
 list; it runs none of `roslin-present.c`. The GPU helpers' suites
 (`rosapps-movies-gl`, `rosapps-metropole-gl`) use the stand-in presenter
@@ -443,9 +474,8 @@ of `gfx/gpulayer/gpl_soft.h`, not this one.
 
 Tests we want:
 
-- a harness that runs `roslin-present` against a wimpd on a card of the
-  kernel's `vkms`, with Mesa's software GL allowed by a flag of the
-  test's, so that the main loop runs in a suite;
+- `roslin-present` against a wimpd on a card of the kernel's `vkms`, for the
+  card, the page flip and the cursor plane that `snowtest`'s stand-in has not;
 - a table that is short, of the wrong version, or of a stride that is not
   `width * 4`, and a composed layer, surface or block shorter than it
   should be (PRS-R32 to PRS-R34, PRS-R107, PRS-R134, PRS-R270);
@@ -502,7 +532,7 @@ The code is right in each of these, and K11 should follow it:
 - 5.9: the usage error goes to standard error alone, not to the log; a
   log that cannot be opened is not an error.
 
-[docs/PRESENTER-MACHINES.md](../docs/PRESENTER-MACHINES.md) is older than
+docs/PRESENTER-MACHINES.md is older than
 the code in two places: it names `wimpd/input_evdev.cpp` and
 `$ROSLIN_LAYERS_INPUT=evdev`, which are now `wimpd/display_evdev.cpp` and
 the display `layers:evdev`; and it says roslin-init starts a presenter
@@ -517,8 +547,8 @@ K11 15 lists them. Those that bear on these requirements:
 - One panel: the connector chosen when the display is made, in its
   preferred mode. No second output, no rotation, no HDR, and legacy KMS
   calls with no atomic mode setting (PRS-R57 to PRS-R59, PRS-R194).
-- Built only for x86-64 glibc against BOX's root, and run only on Mesa's
-  iris (HLD-R27; PRS-R280).
+- It is linked with glibc, and runs only in the Mesa root (HLD-R27;
+  PRS-R280).
 - Windows' pixels are uploaded with `glTexSubImage2D()`; only GPU layers
   are shown with no copy (PRS-R111, PRS-R136).
 - A frame's damage is one bounding rectangle, joined over up to 4 buffer
@@ -546,9 +576,9 @@ K11 15 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K11](../ROSLINSPEC/key/K11-presenter-display.md): the presenter's and the displays' design.
-- [docs/PRESENTER.md](../docs/PRESENTER.md): the presenter, how to build and run it.
-- [docs/PRESENTER-MACHINES.md](../docs/PRESENTER-MACHINES.md): the presenter on the real machines.
-- [docs/POWER.md](../docs/POWER.md): blanking.
+- docs/PRESENTER.md: the presenter, how to build and run it.
+- docs/PRESENTER-MACHINES.md: the presenter on the real machines.
+- docs/POWER.md: blanking.
 - [wimpd/spec.md](../wimpd/spec.md): wimpd's side of the list, the presenter socket and GPU layers.
 - [init/spec.md](../init/spec.md): roslin-init, which starts and watches the presenter.
 - [K02](../ROSLINSPEC/key/K02-wimp-protocol.md): the surface and the wire helpers.

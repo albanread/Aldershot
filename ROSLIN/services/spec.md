@@ -11,7 +11,7 @@ to a requirement.
 It sits under [K21, services, the firewall and the BEAM
 runtimes](../ROSLINSPEC/key/K21-services.md), which is the design and
 states the requirements at a higher level (K21-Rnn).
-[docs/SERVICES.md](../docs/SERVICES.md) is the longer account. Every
+docs/SERVICES.md is the longer account. Every
 requirement here refines one of K21's, and says which, or covers a
 behaviour K21 describes without a requirement.
 
@@ -53,13 +53,13 @@ commands, and cells themselves (`libriscos/cell.c`,
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the manager, the firewall (`roslin-fw`), roslin-init or
+The \<system\> is the manager, the firewall (`roslin-fw`), roslin-init or
 roslin-netd.
 
 ### 3.2 Numbers and traces
@@ -92,7 +92,7 @@ it refines, or "K21 n.n" for the section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| SVC-R10 | U | The manager shall read a description as one setting a line, `name value`, with `|` beginning a comment, each line up to 1023 bytes. | K21 5.2 |
+| SVC-R10 | U | The manager shall read a description as one setting a line, `name value`, with `\|` beginning a comment, each line up to 1023 bytes. | K21 5.2 |
 | SVC-R11 | X | If a description holds a setting the manager does not know, a value outside a setting's range or words, or no `run` line, then the manager shall refuse the whole description, record `line N:` and the reason in the service's log and `list`, and shall not run the service. | K21-R02 |
 | SVC-R12 | X | If a Home service says `user desktop` or `listen ... kernel`, then the manager shall refuse its description. | K21-R05 |
 | SVC-R13 | X | If a service says `writes Disc.NAME` or `writes Share.NAME` without `user desktop`, then the manager shall refuse its description. | K21-R05 |
@@ -119,6 +119,9 @@ it refines, or "K21 n.n" for the section that describes the behaviour.
 | SVC-R29 | U | The manager shall start a service in a process group of its own, with the cell bound to the manager's life, so that every service ends when the manager ends, however it ends. | K21 9 |
 | SVC-R30 | E | When a service it `needs` is not running or listening, the manager shall hold the service waiting, say once what it waits for, and start it when that service is up. | K21-R14 |
 | SVC-R31 | X | If a system service `needs` a Home service, or a `needs` names no service, or the needs form a loop, then the manager shall not start the service and shall say why. | K21-R14, 8.8 |
+| SVC-R138 | U | The manager shall accept `keyring` in a system service's description alone, with a kind the keeper gives out, and shall start such a service with a connection from the keeper's `SERVICE` as the descriptor in `SERVICE_KEYRING`. | K21-R05 |
+| SVC-R139 | X | If the keeper is not running, then the manager shall hold a service that says `keyring` waiting, with its sockets open, for 30 s, and then start it without. | K21-R05 |
+| SVC-R140 | E | When `boot NAME on` is sent for a service whose rule is `asked`, the manager shall keep it in the service's state folder and start the service at each of its own starts until `boot NAME off`. | K21 5.4 |
 | SVC-R32 | U | A service that stops shall not stop the services that need it. | K21 8.8 |
 
 ### 5.4 Ports
@@ -132,6 +135,7 @@ it refines, or "K21 n.n" for the section that describes the behaviour.
 | SVC-R44 | E | When a service with an `own` port says `READY`, the manager shall stop it unless each `own` port is in the LISTEN state on 127.0.0.1 or ::1 alone, owned by the service's user. | K21-R10 |
 | SVC-R45 | E | When a `start connection` service is listening and a connection arrives on one of its sockets, the manager shall start it. | K21 5.2 |
 | SVC-R46 | U | The manager shall keep each port opened by hand in `STATE/hand-ports`, written as a new file and renamed, and open it again in the firewall at each start. | K21-R30 |
+| SVC-R137 | U | For `listen unix desktop` the manager shall make a Unix stream socket `unix/NAME` in the control socket's folder, in a folder of mode 0750 and itself of mode 0660, both root's and group 113's, hand it over as it does a port, and remove it when the service is stopped. | K21-R07 |
 | SVC-R47 | X | If a `close` names a port that was not opened by hand, then the manager shall refuse it with an error. | K21-R30 |
 
 ### 5.5 The lifecycle
@@ -213,7 +217,7 @@ it refines, or "K21 n.n" for the section that describes the behaviour.
 | SVC-R118 | E | When the ruleset has loaded, the firewall shall list the input chain and check that each named rule (`roslin: loopback`, `replies`, `dhcp`, `icmp`, `mdns`, and `control shell` with `--ssh`) and the drop policy are there. | K21-R25 |
 | SVC-R119 | X | If `nft` is missing, the ruleset does not load within `$ROSLIN_FW_TIMEOUT` (10 s), it cannot be read back, or the read-back lacks a named rule or the drop policy, then `roslin-fw boot` shall take its table off whole, write `off:` and the reason in its status file, say so in capitals and exit with 1. | K21-R25 |
 | SVC-R120 | X | If the table cannot be taken off, then the firewall shall add `(and the table would not come off)` to the reason. | K21 10 |
-| SVC-R121 | U | The firewall shall let the control shell's port in only from `local4`, `local6`, `private4` and `private6`. | K21-R28 |
+| SVC-R121 | U | The firewall shall let the control shell's port in only from `local4` and `local6`. | K21-R28 |
 | SVC-R122 | U | The firewall shall log a refused packet at most once a second on average, with a burst of 5, under the prefix `roslin-fw refused: `. | K21-R31 |
 | SVC-R123 | U | The firewall shall answer refused TCP from the local network with a reset, and drop everything else refused. | K21 8.15 |
 | SVC-R124 | U | The firewall shall write its status file as a new file renamed into place. | K21 5.7 |
@@ -273,7 +277,7 @@ K21 15 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K21](../ROSLINSPEC/key/K21-services.md): the design.
-- [docs/SERVICES.md](../docs/SERVICES.md): the account.
+- docs/SERVICES.md: the account.
 - [init/spec.md](../init/spec.md): roslin-init, which starts both.
 - [M16, shared libraries](../ROSLINSPEC/minor/M16-shared-libraries.md): cells.
 - [K17, netd and networking](../ROSLINSPEC/key/K17-netd.md): roslin-netd and the removable discs.

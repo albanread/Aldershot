@@ -17,7 +17,7 @@ helpers are designed in [M15, games and scene
 presenters](../ROSLINSPEC/minor/M15-games-scenes.md) (M15-Rnn), and the
 helpers' frame loop in [K11, the presenter and the
 displays](../ROSLINSPEC/key/K11-presenter-display.md) 5.10 (K11-Rnn).
-[docs/THEMES.md](../docs/THEMES.md) is the longer account of ROSLIN's own
+docs/THEMES.md is the longer account of ROSLIN's own
 themes. Every requirement here refines one of those, and says which, or
 covers a behaviour they describe without a requirement.
 
@@ -92,13 +92,13 @@ defines twin, engine buffer and GPU helper. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the look, a Look, rosprite, rofont, hvif, the tile twin,
+The \<system\> is the look, a Look, rosprite, rofont, hvif, the tile twin,
 the tower twin, `roslin-scene`, a helper, the frame loop, or the program
 or call a requirement names.
 
@@ -170,7 +170,7 @@ column names the K10, M15, K11 or HLD requirement it refines, or "K10 n.n"
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| GFX-R40 | U | The theme reader shall read `Theme` (or `Theme,fff`, the leaf matched without case) as lines `Key: value` under `[Section]` headers, with `|` beginning a comment and a CR ending a line as an LF does. | K10 5.10 |
+| GFX-R40 | U | The theme reader shall read `Theme` (or `Theme,fff`, the leaf matched without case) as lines `Key: value` under `[Section]` headers, with `\|` beginning a comment and a CR ending a line as an LF does. | K10 5.10 |
 | GFX-R41 | U | Keys and section names shall be matched without case. | K10 5.10 |
 | GFX-R42 | U | The reader shall read a theme in two passes: the first finds `Theme.Base`, the second applies every key. | K10 8.3 |
 | GFX-R43 | E | When `Theme.Base` names a theme other than Classic, the reader shall read that theme first, to at most 4 base themes below the named one. | K10-R04 |
@@ -531,7 +531,7 @@ column names the K10, M15, K11 or HLD requirement it refines, or "K10 n.n"
 | GFX-R593 | U | `gpl_start()` shall set `MESA_SHADER_CACHE_DIR` to `/tmp/roslin-mesa-cache` unless it is set. | K11 11 |
 | GFX-R594 | U | The loop shall keep a log and a statistics file named `/tmp/NAME.PID.log` and `.stat`, remove them when it ends or is signalled, and sweep those of ended processes at the start. | K11 5.10 |
 | GFX-R595 | U | The loop shall open its log and statistics files without following a link. | M15-R24 |
-| GFX-R596 | U | On a `page W H [X Y PW]` line with sizes from 1 to 8192, the loop shall make three buffers of that size and say `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` with their descriptors, or `gpu 0` when it cannot. | K11 5.10 |
+| GFX-R596 | U | On a `page W H [X Y PW]` line with sizes from 1 to 8192, the loop shall make three buffers of that size, or of that size times the density in force (docs/GPU-LAYER.md), and say `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` with their descriptors, or `gpu 0` when it cannot. | K11 5.10 |
 | GFX-R597 | U | The loop shall keep only the newest `draw` line, and draw once for it when a buffer is free. | K11 5.10 |
 | GFX-R598 | U | The loop shall never draw into a buffer that is posted, shown or queued. | K11-R27 |
 | GFX-R599 | E | When `gpu on` arrives with two descriptors, the loop shall map the first as the layer's block and take it only if its magic is right and it is as large as a block, and take the second as the wake pipe. | K11 5.10 |
@@ -557,6 +557,10 @@ column names the K10, M15, K11 or HLD requirement it refines, or "K10 n.n"
 | GFX-R636 | U | `roslin-film-gl` shall draw only the frame the draw line names, and say no frame drawn when the block holds another. | M15 5.1 |
 | GFX-R637 | U | `roslin-tiles-gl` shall pick the level the tile twin picks, and keep at most 8 levels. | M15-R14 |
 | GFX-R638 | U | `tools/box-gl.py` shall stop the build when any marker or substitution in BOX's presenter source is not found the expected number of times. | M15-R25 |
+| GFX-R664 | U | A helper that has not called `gpl_dense()` shall be given buffers of the page's size, and every frame read back shall be of the page's size. | docs/GPU-LAYER.md 2 |
+| GFX-R665 | S | While the mean time of 30 frames is over 11 ms and the density is over 1, the loop shall lower the density, to no less than 1. | docs/GPU-LAYER.md 3 |
+| GFX-R666 | U | `roslin-glass-gl` shall take a picture of the text whose size is the page's or a whole number of times it, to 4, and draw the scan lines, the curve and the glow as large on the page whatever that number and the density are. | docs/GPU-LAYER.md 2.2 |
+| GFX-R667 | S | While a traced picture is being made, the 3D view's loop shall not raise the density. | docs/GPU-LAYER.md 3 |
 
 ### 5.30 Skia and the developer tools
 
@@ -606,6 +610,7 @@ The suites are rows of `tests/suites.tab` (HLD-R28, K10 14, M15 8).
 | `rosapps-scenery` | GFX-R570, GFX-R572, GFX-R574 to GFX-R576 |
 | `rosapps-apps3` | GFX-R550 to GFX-R552, GFX-R554 |
 | `gplfilestest` (`tests/gplfilestest.c`) | GFX-R594 |
+| `gpldensitytest` (`tests/gpldensitytest.c`) | GFX-R665 |
 | `gfx/look`: `make run`, `make compare` (not in the gate) | GFX-R36, GFX-R44, GFX-R53, GFX-R662 |
 | `gfx/tests/sprites-in-box.sh` with `SprProbe.bas` and sprcompare (not in the gate) | GFX-R396 to GFX-R402, GFX-R420 |
 | `gfx/rofont`: `make check` (not in the gate) | GFX-R440, GFX-R442, GFX-R446 to GFX-R450, GFX-R262 |
@@ -760,10 +765,10 @@ K10 15 and M15 9 list them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K10](../ROSLINSPEC/key/K10-gfx-look.md): the look's design.
-- [docs/THEMES.md](../docs/THEMES.md): ROSLIN's own themes.
+- docs/THEMES.md: ROSLIN's own themes.
 - [M15](../ROSLINSPEC/minor/M15-games-scenes.md): the twins, the scene presenter and the GPU helpers.
 - [K11](../ROSLINSPEC/key/K11-presenter-display.md): the presenter, and the GPU helper library (5.10).
-- [docs/MOVIES-GPU.md](../docs/MOVIES-GPU.md): the film helper and its pacing.
+- docs/MOVIES-GPU.md: the film helper and its pacing.
 - [wimpd/spec.md](../wimpd/spec.md): wimpd, which measures and composes with the look.
 - [libriscos/spec/swi-graphics.md](../libriscos/spec/swi-graphics.md): the Font Manager and OS_SpriteOp over rofont and rosprite.
 - [K03](../ROSLINSPEC/key/K03-libriscos-wimp.md): each task's Look.

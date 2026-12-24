@@ -14,7 +14,7 @@ count of failures. This document states what each part shall do, in EARS
 It sits under [K20, build, packaging and test
 system](../ROSLINSPEC/key/K20-build-test.md), which is the design and
 states the requirements at a higher level (K20-Rnn).
-[docs/DYNLINK.md](../docs/DYNLINK.md) 9 is the longer account of build
+docs/DYNLINK.md 9 is the longer account of build
 IDs and the debug split. Every requirement here refines one of K20's,
 and says which, or covers a behaviour K20 describes without a
 requirement.
@@ -80,13 +80,13 @@ K20 2 defines the host, a box, metal and BOX. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the build (the Makefile and the scripts it runs), the
+The \<system\> is the build (the Makefile and the scripts it runs), the
 wrapper, `debug-split.sh`, `symbolise.sh`, `deps.sh`, the table's reader
 (`suites.sh`), a runner, the gate, or the script a requirement names.
 
@@ -248,7 +248,7 @@ it refines, or "K20 n.n" for the section that describes the behaviour.
 | TST-R143 | E | When run in the box form, a test program shall start its own soundd writing to a file in its output directory, and give its tasks that soundd's socket. | K20-R13, K20-R20 |
 | TST-R144 | E | When it has started wimpd in the box form, a test program shall wait up to 5 s for the socket, in tries 50 ms apart, run its checks, send the quit control request and wait for wimpd to end. | K20 5.4 |
 | TST-R145 | U | `box_name(OUT, WHAT)` shall be `/tmp/roslin-<last part of OUT>-<WHAT>`, trailing slashes taken off first. | K20 9 |
-| TST-R146 | U | `own_name(OUT, WHAT)` shall be `OUT/WHAT` on the Mac when that is shorter than 100 characters, and `box_name()`'s name otherwise, and always on Linux. | K20 9 |
+| TST-R146 | U | `own_name(OUT, WHAT)` shall be `OUT/WHAT` on the Mac when that is shorter than 100 characters, and `box_name()`'s name otherwise, with a number made from all of `OUT` before `WHAT`, so that two trees' runs do not meet. On Linux it shall always be `box_name()`'s name. | K20 9 |
 | TST-R147 | E | When a test calls `trust_discs()`, it shall write `$ROSLIN_HOME/Choices/Boot` with a `trusted` line for the test's Home and each root given, and write nothing when `ROSLIN_HOME` is unset or empty. | K20 14 |
 | TST-R148 | X | If `ROSLIN_HOME` lies outside its output directory, then rosappstest shall refuse to run, with a `FAIL` and a `FAILED` line. | K20 12 |
 | TST-R149 | E | When `debugtest` is run, it shall run `tests/debug-check.sh` on its output directory, and fail with a `FAILED` line when `ROSLIN_ROOT` is unset or the script did not run to its end. | K20 14 |
@@ -310,7 +310,7 @@ it refines, or "K20 n.n" for the section that describes the behaviour.
 | TST-R224 | E | When `run-box.sh`, `run-metal.sh` or `box-suites.sh` receives HUP, INT, TERM or ALRM, it shall end with status 99 through its EXIT trap. | K20 9 |
 | TST-R225 | O | Where `printtest` is chosen and `ippeveprinter` is present, `run-box.sh` shall start two stand-ins on ports from 8640 + 2 × (slot letter − `A`), one taking PDF and PWG raster and one PWG raster alone, and kill them by their process IDs at exit. | K20-R20 |
 | TST-R226 | E | When the `arm` box is started, `run-box.sh` shall start QEMU through BOX's `run/run-qemu.sh` with no display, no sound and no MIDI, the share, and the WebKit root when there is one, and run `box-suites.sh arm` against the slot's SSH port. | K20 8.6 |
-| TST-R227 | E | When `intel` is staged, `run-box.sh` shall take a Mac Pro slot, send the share and `remote.sh` to `/tmp/roslin-wimptest-<slot>` there, and run `remote.sh` under an alarm of the sum of the suites' limits plus 600 s. | K20 8.6 |
+| TST-R227 | E | When `intel` is staged, `run-box.sh` shall take an Intel build host slot, send the share and `remote.sh` to `/tmp/roslin-wimptest-<slot>` there, and run `remote.sh` under an alarm of the sum of the suites' limits plus 600 s. | K20 8.6 |
 | TST-R228 | E | When the Intel run ends, `run-box.sh` shall fetch the pictures and logs, remove the remote directory when both came back, and otherwise keep it under a new name and say so. | K20 8.6 |
 | TST-R229 | X | If the Intel run gives no GATE line, then `run-box.sh` shall print `GATE intel: 0 passed, N failed`, N being the number of suites sent, and exit with 99. | K20 5.3 |
 | TST-R230 | E | When `box-suites.sh` starts, it shall wait for the box to answer `Echo up` (or `BOX_SSH_UP`), trying `BOX_SSH_TRIES` (60) times 2 s apart, each under a 20 s alarm, and then wait 5 s more. | K20 8.6 |
@@ -478,7 +478,7 @@ confirm.
 | TST-R199 | `tkwish` is staged whenever `out/<t>/tkwish/bin/wish` exists (`tests/run-box.sh`:253); `make tk` is not part of `make linux`, so `make -q linux` (line 118) does not cover it, and an old `tkwish` is run. Low. |
 | TST-R196 | `Wimp`, `Wallpapers`, `SparkFS`, `Dictionaries` and `Sounds` are staged only when absent from the share (`tests/run-box.sh`:289, 316); only `Themes` and `Fonts` are removed first (line 303). A change to `res/Wimp` or `res/Sounds` is not seen by a box until the share is removed by hand. Low. |
 | TST-R28 | `make engines` copies with plain `cp` inside `for` loops whose status is that of their last command (`Makefile`:1669-1672, 1675, 1679), so a failed copy of all but the last engine is ignored and the goal succeeds. `make engines-linux` has `\|\| exit 1` (`Makefile`:1689, 1691). Low. |
-| TST-R291 | An unknown target is found only when the loop reaches it (`tests/gate.sh`:93), after the builds and the earlier targets ran, and after the Intel run was started in the background (`tests/gate.sh`:77-84), which is left running and holding a Mac Pro slot. Low. |
+| TST-R291 | An unknown target is found only when the loop reaches it (`tests/gate.sh`:93), after the builds and the earlier targets ran, and after the Intel run was started in the background (`tests/gate.sh`:77-84), which is left running and holding an Intel build host slot. Low. |
 | TST-R299 | The gate caps its total at 99 (`tests/gate.sh`:109), so 99 or more failures over its targets read as a refused gate. Low. |
 | TST-R321 | `cp "$from/engines/"* ... \|\| exit 99` (`tests/check.sh`:17) refuses the whole sanitizer run when `out/host/engines` is empty or missing, with no message, rather than leaving only the engine suites not run. Low. |
 | TST-R92 | `rlib-stage.py`, `draw-stage.py`, `mod-stage.py`, `drawfile-stage.py`, `sparkfs-stage.py`, `toolbox-stage.py` and `pipedream-stage.py` check their edits with `assert` (`tools/rlib-stage.py`:303, 334, 340, for one) and are run as `python3` without `-I` (`Makefile`:453, 725, 746, 767, 864, 964, 1029). With `PYTHONOPTIMIZE` set in the environment the checks are not made and an unpatched source is staged (also TST-R102). Low. |
@@ -553,7 +553,7 @@ K20 15 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K20](../ROSLINSPEC/key/K20-build-test.md): the design.
-- [docs/DYNLINK.md](../docs/DYNLINK.md) 9: build IDs, the debug split and the store.
+- docs/DYNLINK.md 9: build IDs, the debug split and the store.
 - [High-level design 13 and 14](../ROSLINSPEC/01-high-level-design.md): the build, the targets and the testing.
 - [wimpd/spec.md](../wimpd/spec.md): wimpd, which every suite starts, and its control requests.
 - [K16, sound](../ROSLINSPEC/key/K16-sound.md): soundd, which writes to a file under test.

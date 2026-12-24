@@ -12,7 +12,7 @@ shall do, in EARS (section 3.1), one behaviour to a requirement.
 
 It sits under [K04, libriscos: the OS layer](../../ROSLINSPEC/key/K04-libriscos-os.md),
 which is the design and states the requirements at a higher level
-(K04-Rnn). [docs/COMMANDS.md](../../docs/COMMANDS.md) is the user's
+(K04-Rnn). docs/COMMANDS.md is the user's
 account of the commands. Every requirement here refines one of K04's, and
 says which, or covers a behaviour K04 describes without a requirement.
 
@@ -66,13 +66,13 @@ throwback. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the layer, or the function or command a requirement
+The \<system\> is the layer, or the function or command a requirement
 names.
 
 ### 3.2 Numbers and traces
@@ -110,7 +110,7 @@ that describes the behaviour.
 | LO-R09 | U | `ro_type_sprite()` shall name an application's sprite as its leaf in lower case, with `sm` before it for a small one, cut to 12 characters, falling back to `application` or `small_app` when the pool lacks it. | K04 5.1 |
 | LO-R10 | U | `ro_type_sprite()` shall name a directory's sprite `directory` or `small_dir`, and a file's `file_xxx` or `small_xxx`, falling back to `file_xxx` or `small_xxx` literally when the pool lacks the type's own. | K04 5.1 |
 | LO-R11 | U | `ro_set_type()` shall change a file's type only by renaming it within its directory, leaving the suffix off when the leaf would have that type without it. | K04-R05 |
-| LO-R12 | X | If the rename fails, then `ro_set_type()` shall fail with "Cannot set the type of '<leaf>'". | K04 5.1 |
+| LO-R12 | X | If the rename fails, then `ro_set_type()` shall fail with "Cannot set the type of '\<leaf\>'". | K04 5.1 |
 | LO-R13 | X | If an object of the new name exists already and is not the file itself, then `ro_set_type()` shall fail and leave both objects as they were. | K04-R05 |
 | LO-R14 | U | `ro_save_path()` shall give the directory, `/`, and the desktop leaf with each `/` shown as `.`, with a lower-case `,xxx` suffix unless the leaf's extension already gives the type, or the type is &FFD and the leaf has no known extension. | K04 5.1 |
 | LO-R15 | U | `ro_host_file()` shall give an existing object's path, else the path with this type's suffix if that exists, else the typed name `ro_typed_in()` finds, else, for a typed request whose directory exists, `ro_save_path()`'s answer, else the converted path. | K04 5.1 |
@@ -128,8 +128,8 @@ that describes the behaviour.
 | LO-R25 | S | While `Resources$Path` is unset, `ro_host_path()` shall read `Resources:$.rest` as `$ROSLIN_RES/rest` (by default `res/rest`), with or without a type suffix. | K04 8.2 |
 | LO-R26 | X | If path variables lead back to one another, then `ro_host_path()` shall stop after 16 nested resolutions and give the name unresolved. | K04 8.2 |
 | LO-R27 | U | `ro_host_path()` shall remove the first `/` of a name that starts `//`, and give an existing Linux path as it is. | K04 8.2 |
-| LO-R28 | U | `ro_host_path()` shall take the base of `FS::Disc.$...` from the disc of that name, other than one at `/`, and treat `Host`, or an unknown disc, as the Linux root. | K04 8.2 |
-| LO-R29 | U | The discs shall be those of `ROSLIN_DISCS` (`Name=/path;...`) when it is set, else `Home` at `$HOME` and, on Linux, each mount of `/proc/mounts` other than `/` of an ordinary disc file system, named by its leaf, without repeats, read once in each process. | K04 8.2 |
+| LO-R28 | U | `ro_host_path()` shall take the base of `FS::Disc.$...` from the disc of that name, other than one at `/`, treat `Host` as the Linux root, and take a directory of the Linux root as a disc where no disc has its name. If the disc is not known, it shall give a path that cannot exist, which `ro_unknown_disc()` recognises, and log the name once. | K04 8.2 |
+| LO-R29 | U | The discs shall be those of `ROSLIN_DISCS` (`Name=/path;...`) when it is set, else `Home` at `$HOME` and, on Linux, each mount of `/proc/mounts` other than `/` of an ordinary disc file system, named by its leaf, without repeats; and then each share under `/run/roslin-shares` and stick under `/run/roslin-discs`, with a number after a name already taken. They shall be read again when `ROSLIN_DISCS` or the kernel's mounts change. | K04 8.2 |
 | LO-R30 | U | `ro_host_path()` shall read `$` alone as `/` and `$.` as `/`, and a `./` after the root as `/.`, so that a Linux name that starts with a dot is reachable. | K04 8.2 |
 | LO-R31 | U | `ro_host_path()` shall first turn every `.` after the last `/` into `/` and take that path when the file, typed or not, or its directory exists. | K04 8.2 |
 | LO-R32 | U | Otherwise `ro_host_path()` shall turn a `.` into `/` only where the part before it is a directory and the dotted name does not exist. | K04 8.2 |
@@ -156,10 +156,10 @@ that describes the behaviour.
 | LO-R52 | U | `ro_access()` shall give owner read from `S_IRUSR` and public read from `S_IROTH`. | K04 8.3 |
 | LO-R53 | U | `ro_access()` shall report an object its owner may write as owner-writable, public-writable when `S_IWOTH` is set, and never locked, whatever the extended attribute says. | K04-R09 |
 | LO-R54 | U | `ro_access()` shall report an object its owner may not write as locked when it has no extended attribute, and otherwise take locked, owner write and public write from that attribute. | K04 8.3 |
-| LO-R55 | X | If the object is missing, then `ro_set_access()` shall fail with "'<leaf>' not found". | K04 8.3 |
+| LO-R55 | X | If the object is missing, then `ro_set_access()` shall fail with "'\<leaf\>' not found". | K04 8.3 |
 | LO-R56 | U | `ro_set_access()` shall set on a file `S_IRUSR` for owner read, `S_IRGRP` and `S_IROTH` for public read, and, unless locked, `S_IWUSR` for owner write and `S_IWGRP` and `S_IWOTH` for public write, keeping every other mode bit. | K04 8.3 |
 | LO-R57 | U | `ro_set_access()` shall never change the mode bits of a directory. | K04-R10 |
-| LO-R58 | X | If `chmod()` fails, then `ro_set_access()` shall fail with "Cannot set the access of '<leaf>'". | K04 8.3 |
+| LO-R58 | X | If `chmod()` fails, then `ro_set_access()` shall fail with "Cannot set the access of '\<leaf\>'". | K04 8.3 |
 | LO-R59 | U | `ro_set_access()` shall write the extended attribute whenever it succeeds. | K04 8.3 |
 | LO-R60 | U | `ro_access_text()` shall give `L`, `W` and `R` for locked, owner write and owner read, then `/`, then `w` and `r` for public write and read. | K04 5.3 |
 
@@ -167,20 +167,20 @@ that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| LO-R65 | X | If the file does not exist, then `ro_run()` and `ro_run_as()` shall fail with "File '<leaf>' not found". | K04 8.4 |
+| LO-R65 | X | If the file does not exist, then `ro_run()` and `ro_run_as()` shall fail with "File '\<leaf\>' not found". | K04 8.4 |
 | LO-R66 | X | If the file lies inside Downloads and the type is runnable, then `ro_run_as()` shall fail with `RO_DOWNLOAD_WORDS` and run nothing. | K04-R11 |
-| LO-R67 | X | If the path holds `"`, then `ro_run_as()` shall fail with "Bad file name '<leaf>'". | K04 8.4 |
+| LO-R67 | X | If the path holds `"`, then `ro_run_as()` shall fail with "Bad file name '\<leaf\>'". | K04 8.4 |
 | LO-R68 | U | `ro_run_as()` shall put `./` before a path that holds no `/`, so that `exec` does not search `PATH`. | K04 8.4 |
 | LO-R69 | E | When an application (&2000) is run and has not been booted in full, `ro_run_as()` shall boot it in full first, trusted or not. | K04 8.4 |
-| LO-R70 | E | When an application is run, `ro_run_as()` shall obey its `!Run` if that is an Obey file, start it if it is a program, else start its `!RunImage` (under runarm32 if ARM code), else fail with "Application '<name>' has no !Run file". | K04 8.4 |
-| LO-R71 | X | If the type is &1000, then `ro_run_as()` shall fail with "'<leaf>' is a directory". | K04 8.4 |
+| LO-R70 | E | When an application is run, `ro_run_as()` shall obey its `!Run` if that is an Obey file, start it if it is a program, else start its `!RunImage` (under runarm32 if ARM code), else fail with "Application '\<name\>' has no !Run file". | K04 8.4 |
+| LO-R71 | X | If the type is &1000, then `ro_run_as()` shall fail with "'\<leaf\>' is a directory". | K04 8.4 |
 | LO-R72 | E | When the type is &FEB, `ro_run_as()` shall obey the file with `os_obey()` and its arguments. | K04 8.4 |
 | LO-R73 | E | When the type is &FF8, the file is ARM code, and either no program runner is set or the Filer runs it, `ro_run_as()` shall start `runarm32` with the file and its arguments. | K04 8.4 |
 | LO-R74 | E | When the type is &FFC and the file is ARM code, `ro_run_as()` shall start it under a runarm32 of its own. | K04 8.4 |
 | LO-R75 | E | When the type is &FE6, or &FF8 not run under runarm32, `ro_run_as()` shall give the file to the program runner if one is set, and start it otherwise. | K04 8.4 |
 | LO-R76 | O | Where the process has a CLI hook and `Alias$BASIC` is set, `ro_run_as()` shall run a BASIC file (&FFB) as `BASIC -quit <file> <args>`. | K04 8.4 |
 | LO-R77 | U | `ro_run_as()` shall run any other type through `Alias$@RunType_XXX`, with `%0` the file and the arguments after it, and a MIDI file (&FD4) with no run action through `PlayMIDI %*0`. | K04 8.4 |
-| LO-R78 | X | If no run action is set, then `ro_run_as()` shall fail with "There is no run action for files of type <name>", or for a TkScript or Tcl file with "<name> files are run by !Tcl, and !Tcl has not been seen: open the directory that holds it (Apps), then try again". | K04 8.4 |
+| LO-R78 | X | If no run action is set, then `ro_run_as()` shall fail with "There is no run action for files of type \<name\>", or for a TkScript or Tcl file with "\<name\> files are run by !Tcl, and !Tcl has not been seen: open the directory that holds it (Apps), then try again". | K04 8.4 |
 | LO-R79 | E | When `ro_filer_run_as()` runs ARM code, it shall start runarm32 with `--dir` and the object's own directory, so that the program starts there. | K04 8.4 |
 | LO-R80 | U | `ro_is_arm_code()` shall return 1 only for a file of type &FF8, &FFC or &FFA whose first four bytes exist and are not `\177ELF`. | K04 5.4 |
 
@@ -189,8 +189,8 @@ that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | LO-R85 | S | While the process is a Wimp task, `start()` shall start the command through `wimp_start_task()` and keep the new task's handle for `os_start_task()`. | K04 8.5 |
-| LO-R86 | X | If `wimp_start_task()` or the fork fails, then `start()` shall fail with "Wimp_StartTask failed for <command>". | K04 8.5 |
-| LO-R87 | X | If, in a process that is not a task, the program's path holds `/` and is not executable, then `start()` shall fail with "File '<leaf>' not found". | K04 8.5 |
+| LO-R86 | X | If `wimp_start_task()` or the fork fails, then `start()` shall fail with "Wimp_StartTask failed for \<command\>". | K04 8.5 |
+| LO-R87 | X | If, in a process that is not a task, the program's path holds `/` and is not executable, then `start()` shall fail with "File '\<leaf\>' not found". | K04 8.5 |
 | LO-R88 | S | While the process is not a task and not in hand-on mode, `start()` shall run the program in a session of its own by a double fork, with standard input from `/dev/null` and without `ROSLIN_START_TOKEN` or `ROSLIN_TASKWINDOW`, and wait only for the first child. | K04-R29 |
 | LO-R89 | O | Where `os_start_hand_on(1)` was called and `ROSLIN_START_TOKEN` is set, `start()` shall fork once, keep the token in the program's environment, and wait up to 8 s for the program to end. | K04 8.5 |
 | LO-R90 | X | If `execv()` or `execvp()` fails in the program's process, then that process shall exit with status 127. | K04 8.5 |
@@ -216,7 +216,7 @@ that describes the behaviour.
 | LO-R109 | U | `ro_booted()` shall return 1 when the process has booted the application in full or loaded its sprites. | K04 5.4 |
 | LO-R110 | U | The Downloads folder shall be `Downloads` in `$ROSLIN_HOME`, else `$HOME`, else `/home`, taken by real path, and with no such folder nothing shall count as inside it. | K04 8.4 |
 | LO-R111 | U | A path whose real path cannot be found shall count as being where its nearest existing part is, so that an archive's contents in Downloads count as inside it. | K04-R11 |
-| LO-R112 | U | The runnable types shall be &2000, &FEB, &FF8, &FE6, &FFC, &FFB, &FFA, &FFE, &FEA, &E1F, &FD1, &A73, &A6D, &A6B, &18C, &A75, &A77, &A78, &A7B, &ED1, &A71, &D21 and &A68, and any other type whose run action is set and is not `Run <prog>.!Run ...`. | K04 8.4 |
+| LO-R112 | U | The runnable types shall be &2000, &FEB, &FF8, &FE6, &FFC, &FFB, &FFA, &FFE, &FEA, &E1F, &FD1, &A73, &A6D, &A6B, &18C, &A75, &A74, &A76, &A7B, &ED1, &A71, &D21 and &A68, and any other type whose run action is set and is not `Run <prog>.!Run ...`. | K04 8.4 |
 | LO-R113 | U | `ro_download_refused()` shall return 1 exactly when the path is inside Downloads and the type is runnable. | K04-R11 |
 
 ### 5.7 The command line
@@ -241,7 +241,7 @@ that describes the behaviour.
 | LO-R135 | E | When no alias is set, `cli()` shall run a late command. | K04 8.7 |
 | LO-R136 | E | When the word is no command and no alias, `cli()` shall run a file found on `Run$Path` by `ro_run()` with the rest of the line. | K04 8.7 |
 | LO-R137 | E | When no file is found, `cli()` shall try the word as an SDK tool. | K04 8.7 |
-| LO-R138 | X | If the word is no command, alias, file on `Run$Path` or SDK tool, then `cli()` shall fail with "File '<name>' not found". | K04-R18 |
+| LO-R138 | X | If the word is no command, alias, file on `Run$Path` or SDK tool, then `cli()` shall fail with "File '\<name\>' not found". | K04-R18 |
 | LO-R139 | U | `os_set_program_runner()` and `os_set_cli_hook()` shall set the runner and the hook, and NULL shall restore the default runner and remove the hook. | K04 5.5 |
 
 ### 5.8 Variables and the return code
@@ -249,8 +249,8 @@ that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | LO-R145 | U | Every system variable the layer reads or writes shall be read and written in wimpd through `os_read_var()`, `os_set_var()` and `os_enum_vars()`, with no copy held in the layer. | K04-R35 |
-| LO-R146 | S | While `Sys$Time`, `Sys$Date` or `Sys$Year` is unset, the readers shall give the local time as `%H:%M:%S`, `%a,%d %b` or `%Y`. | K04 8.7 |
-| LO-R147 | S | While `Sys$ReturnCode` or `Sys$RCLimit` is unset, the readers shall give `0` or `256`. | K04 8.7 |
+| LO-R146 | S | While `Sys$Time`, `Sys$Date` or `Sys$Year` is unset, every reader, OS_ReadVarVal's with them, shall give the local time as `%H:%M:%S`, `%a,%d %b` or `%Y`. | K04 8.7 |
+| LO-R147 | S | While `Sys$ReturnCode` or `Sys$RCLimit` is unset, every reader, OS_ReadVarVal's with them, shall give `0` or `256`. | K04 8.7 |
 | LO-R148 | U | `os_return_code()` shall set `Sys$ReturnCode` to the code. | K04-R28 |
 | LO-R149 | X | If the code is above `Sys$RCLimit`, or 256 when that is unset, then `os_return_code()` shall fail with "Return code limit exceeded". | K04-R28 |
 | LO-R150 | E | When `*Set Sys$RCLimit` is obeyed, the layer shall store the value read as a signed number as its absolute value. | K04 8.7 |
@@ -259,7 +259,7 @@ that describes the behaviour.
 | LO-R153 | X | If `*Set` or `*SetMacro` has no value after the name, then it shall fail with its syntax. | K04 8.12 |
 | LO-R154 | U | `*Unset` shall remove one variable, or every variable a name holding `*` or `#` matches. | K04 5.8 |
 | LO-R155 | U | `*Show` shall print `Name : value`, or `Name(Macro) : value`, with control characters as `\|X` and 127 as `\|?`. | K04 8.12 |
-| LO-R156 | X | If `*Show` is given a name that matches no variable, then it shall fail with "No variable matches '<name>'". | K04 8.12 |
+| LO-R156 | E | When `*Show` is given a name that matches no variable, it shall show nothing and give no error, as RISC OS 5.30 does. | K04 8.12 |
 | LO-R157 | U | `*Key n` shall set `Key$n` to its text translated now for n from 0 to 15, and unset it for an empty text. | K04 8.12 |
 | LO-R158 | U | `*SetEval` shall store an expression's result, a number as its decimal digits. | K04 8.12 |
 
@@ -267,7 +267,7 @@ that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| LO-R165 | X | If the Obey file cannot be opened, then `obey_run()` shall fail with "File '<leaf>' not found". | K04 8.8 |
+| LO-R165 | X | If the Obey file cannot be opened, then `obey_run()` shall fail with "File '\<leaf\>' not found". | K04 8.8 |
 | LO-R166 | U | `obey_run()` shall read the whole file before its first line is obeyed. | K04 8.8 |
 | LO-R167 | U | A line shall end at any control character but a tab, a tab shall be a space, and CR followed by LF shall be one line end. | K04 8.8 |
 | LO-R168 | U | `obey_run()` shall put each line's parameters in by `cl_substitute()`, adding nothing to a line that names none. | K04 8.8 |
@@ -292,9 +292,9 @@ that describes the behaviour.
 | LO-R186 | U | A brace inside quotes, and a malformed pair of braces, shall stay on the line as text. | K04 8.9 |
 | LO-R187 | U | The name `null:` shall be `/dev/null`, and an output file shall be resolved by `ro_host_file()` as Text and opened with `O_CREAT` and `O_TRUNC`, or `O_APPEND` for `>>`, mode 0666. | K04 8.9 |
 | LO-R188 | U | Redirection shall apply to the one command on its line, and descriptors 0 and 1 shall be put back when that command returns, whatever it returns. | K04-R19 |
-| LO-R189 | X | If the input file cannot be opened, then the line shall fail with "File '<name>' not found"; and if the output file cannot, with "Cannot write to '<name>'". | K04 8.9 |
+| LO-R189 | X | If the input file cannot be opened, then the line shall fail with "File '\<name\>' not found"; and if the output file cannot, with "Cannot write to '\<name\>'". | K04 8.9 |
 | LO-R190 | E | When `*Spool` or `*SpoolOn` is obeyed, the layer shall first end any spool, restoring standard output and waiting at most 1 s for the copier. | K04 8.9 |
-| LO-R191 | X | If `*SpoolOn`'s file does not exist, then it shall fail with "File '<name>' not found". | K04 8.9 |
+| LO-R191 | X | If `*SpoolOn`'s file does not exist, then it shall fail with "File '\<name\>' not found". | K04 8.9 |
 | LO-R192 | U | A spool shall resolve its file as Data (&FFD), and copy each read of up to 4096 bytes both to the old standard output and to the file. | K04 8.9 |
 | LO-R193 | U | The spool's copier shall run in a session of its own by a double fork, and close every descriptor below 4096 but standard output, the file and its two pipe ends. | K04 12 |
 | LO-R194 | X | If the copier cannot be started, then `*Spool` shall fail and leave standard output as it was. | K04 8.9 |
@@ -352,7 +352,7 @@ that describes the behaviour.
 | LO-R252 | U | `*Commands -table` shall print one line per command with seven tab-separated fields: name, group, origin (`RISC OS`, `BOX` or `ROSLIN`), kind (`command`, `ignored`, `refused` or `prompt`), syntax, help with each newline as `\n`, and template (`-` for text read whole). | K04 5.8 |
 | LO-R253 | U | `*Help` alone shall say how to ask and list the groups; with a command's name it shall give that command's help and syntax, with letters and a dot each command that starts with them, and with a group's name a line for each of its commands. | K04 8.12 |
 | LO-R254 | U | `*Help Commands` and `*Commands` shall list the commands by group in the table's order, and then the aliases applications added, other than `Alias$@...`. | K04 8.12 |
-| LO-R255 | E | When `*Help` is given a name that is no command or group, it shall describe `Alias$<name>` if set, and otherwise say "No help found for '<name>'". | K04 8.12 |
+| LO-R255 | E | When `*Help` is given a name that is no command or group, it shall describe `Alias$<name>` if set, and otherwise say "No help found for '\<name\>'". | K04 8.12 |
 | LO-R256 | U | `*Help` shall wrap its text at 78 columns, printing a line that starts with a space as it is, and list names in columns 76 wide. | K04 13 |
 | LO-R257 | X | If a refused command is obeyed, then it shall fail with "*Name is not obeyed on ROSLIN. " followed by the second line of its help. | K04-R24 |
 | LO-R258 | U | An ignored command shall succeed and do nothing. | K04 5.5 |
@@ -366,6 +366,7 @@ that describes the behaviour.
 | LO-R270 | U | The filing commands shall accept names in RISC OS or Linux form, with a leading `@` the current directory, `&` `$HOME`, `\` the previous `*Dir` location and `^` the parent, which may repeat. | K04 8.11 |
 | LO-R271 | U | The wildcards `*` and `#` shall match without regard to case, in the last element only, and never a name that starts with a dot. | K04 8.11 |
 | LO-R272 | X | If a wildcard is in any element but the last, then the command shall fail with "Wildcards are for the last name only". | K04 8.11 |
+| LO-R408 | U | In a name in Linux form, a last element after the last slash that holds dots shall be read as RISC OS names after a Linux directory (as `<Obey$Dir>.Leaf.*` makes them), when what is before its last dot is a directory: the last name, where wildcards go and which `*Copy`'s destination `*` stands for, is then after that dot. | K04 8.11 |
 | LO-R273 | X | If a pattern would need more than a bounded number of steps to match a name, then the matcher shall stop and count it as no match. | K04 13 |
 | LO-R274 | U | Objects shall be listed in name order without regard to case. | K04 8.11 |
 | LO-R275 | U | The options of `*Copy`, `*Wipe` and `*Count` shall come from `Copy$Options`, `Wipe$Options` or `Count$Options` and then the command's letters, `~` turning the next one off, with V on by default except for `*Count`. | K04 8.11 |
@@ -373,7 +374,7 @@ that describes the behaviour.
 | LO-R277 | U | `*Delete` and `*Remove` shall take one name and no wildcards, and `*Remove` of a missing object shall succeed. | K04 8.11 |
 | LO-R278 | U | `*Delete`, `*Remove` and `*Wipe` shall never follow a link, at the object given or at any depth below it, and shall remove a link itself. | K04-R32 |
 | LO-R279 | X | If the object is a disc's root or the Linux root, then `*Delete`, `*Remove`, `*Wipe` and `*Rename` shall fail with "A disc's root cannot be deleted" (or renamed). | K04-R32 |
-| LO-R280 | X | If an object is locked, and for `*Wipe` F is not given, then `*Delete`, `*Remove` and `*Wipe` shall fail with "The file is locked ('<name>')". | K04 12 |
+| LO-R280 | X | If an object is locked, and for `*Wipe` F is not given, then `*Delete`, `*Remove` and `*Wipe` shall fail with RISC OS 5.30's error &C3, "This item is locked to stop changes being made to it". | K04 12 |
 | LO-R281 | U | `*Wipe` without R shall remove a directory only when it is empty, and shall remove files whatever R says. | K04 8.11 |
 | LO-R282 | X | If `*Copy` would copy an object onto itself (same device and inode) or a directory into itself, then it shall refuse. | K04 12 |
 | LO-R283 | U | `*Copy` shall keep the source's type suffix, mode and modification time, copy a link as a link, and copy with a 64 KiB buffer. | K04 8.11 |
@@ -384,7 +385,7 @@ that describes the behaviour.
 | LO-R288 | X | If `*Rename` is given wildcards, a root, an existing target that is not the source, or a locked source, then it shall refuse. | K04 8.11 |
 | LO-R289 | U | `*Create` shall read its length, execution address and load address in hexadecimal, give the file type ttt for a load address `&FFFtttxx`, and make it Data with no execution address. | K04 8.11 |
 | LO-R290 | U | `*Build` and `*Append` shall read standard input a byte at a time until it ends, translating each line by GSTrans keeping its leading spaces, and prompt with a line number at a terminal. | K04 8.11 |
-| LO-R291 | X | If `*Append`'s file does not exist, then it shall fail with "File '<name>' not found". | K04 8.11 |
+| LO-R291 | X | If `*Append`'s file does not exist, then it shall fail with "File '\<name\>' not found". | K04 8.11 |
 | LO-R292 | U | The filing commands shall report a Linux error in the words of K04 8.11's table. | K04 8.11 |
 | LO-R293 | U | `*Type` and `*List` shall show a control character other than a tab as `\|X`, 127 as `\|?`, and `\|` as `\|\|`, read CR and CR LF as a line end, and with `-tabexpand` expand a tab to the next column of eight. | K04 5.8 |
 | LO-R294 | U | `*Up` shall take a count from 1 to 128, and `*Dir` with no name shall go to Home. | K04 13 |
@@ -395,10 +396,10 @@ that describes the behaviour.
 |---|---|---|---|
 | LO-R300 | U | `*Eval` shall print `Result is an integer, value : X` or `Result is a string, value : X`. | K04 8.12 |
 | LO-R301 | X | If `*Load`'s type has no `Alias$@LoadType_XXX`, then it shall fail with "There is no load action for files of type X". | K04 8.12 |
-| LO-R302 | X | If `*SetType` is given a type that is no name and no number, then it shall fail with "Unknown file type X". | K04 8.12 |
+| LO-R302 | X | If `*SetType` is given a type that is no name and no number, then it shall fail with RISC OS 5.30's error &41D, "File type is unrecognised". | K04 8.12 |
 | LO-R303 | E | When `*Filer_Run` is given an object and no task named Filer is running, it shall run the object found on `Run$Path` as the Filer would, by `ro_filer_run_as()`. | K04 8.12 |
 | LO-R304 | U | `*Filer_OpenDir`, `*Filer_CloseDir` and `*Filer_Run` shall broadcast messages &400, &401 and &53D2F holding 0x99, 0, and the Linux path ended by a zero, of size `(20 + 8 + len + 1 + 3) & ~3`. | K04 5.7 |
-| LO-R305 | X | If a Filer message cannot be sent, then the command shall fail with "*<command> needs the desktop". | K04 5.7 |
+| LO-R305 | X | If a Filer message cannot be sent, then the command shall fail with "*\<command\> needs the desktop". | K04 5.7 |
 | LO-R306 | U | `*FX` shall pass up to three numbers to OS_Byte, and fail with "Too many parameters" for a fourth. | K04 8.12 |
 | LO-R307 | U | `*Close`, `*Shut` and `*ShutDown` shall call OS_Find with 0, 0. | K04 8.12 |
 | LO-R308 | U | `*X` shall obey its command one deeper, never raise its error, and keep the error's text in `X$Error` when that is not already set. | K04 8.12 |
@@ -417,12 +418,12 @@ that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| LO-R330 | U | `boxtools_command()` shall answer `rosbas`, `rosbasrun`, `mojo`, `runscrap`, `cc`, `c++`, `cxx`, `make`, `git` and `project`, returning 0, or 1 with the error's text. | K04 5.9 |
+| LO-R330 | U | `boxtools_command()` shall answer `rosbas`, `rosbasrun`, `mojo`, `runscrap`, `cc`, `c++`, `cxx`, `make`, `git`, `project` and `homemerge`, returning 0, or 1 with the error's text. | K04 5.9 |
 | LO-R331 | U | The SDK shall be `$ROSLIN_SDK`, else the system variable `ROSLIN$SDK`, which is then put in the environment, else `/roslin/sdk`. | K04 11 |
-| LO-R332 | U | `*CC` and `*C++` shall refuse `-target`, `--target`, every word that starts `--target=`, `-B` or `--sysroot`, and `-isysroot` in any form, with "<command>: <option> is refused: the target is the SDK's own". | K04-R31 |
-| LO-R333 | X | If a word that is not an option names no file, then `*CC` and `*C++` shall fail with "<command>: <word> is not there". | K04 8.13 |
+| LO-R332 | U | `*CC` and `*C++` shall refuse `-target`, `--target`, every word that starts `--target=`, `-B` or `--sysroot`, and `-isysroot` in any form, with "\<command\>: \<option\> is refused: the target is the SDK's own". | K04-R31 |
+| LO-R333 | X | If a word that is not an option names no file, then `*CC` and `*C++` shall fail with "\<command\>: \<word\> is not there". | K04 8.13 |
 | LO-R334 | U | `*CC` and `*C++` shall convert a RISC OS name given to `-I`, `-L`, `-isystem`, `-iquote`, `-idirafter`, `-include` or `-MF`. | K04 8.13 |
-| LO-R335 | U | The program's name shall come from `-o`, or from `c.Name` or `Name/c` (and for C++ `c++`, `cc`, `cpp` and `cxx`), and otherwise the command shall fail with an error that ends "give -o <program>". | K04 8.13 |
+| LO-R335 | U | The program's name shall come from `-o`, or from `c.Name` or `Name/c` (and for C++ `c++`, `cc`, `cpp` and `cxx`), and otherwise the command shall fail with an error that ends "give -o \<program\>". | K04 8.13 |
 | LO-R336 | U | `-c` without `-o` shall make one object for each source, `o.Name` beside `c.Name` when an `o` directory exists, else `Name.o`. | K04 8.13 |
 | LO-R337 | X | If the program would be written over one of the files named, then the command shall refuse. | K04 8.13 |
 | LO-R338 | U | A source that includes `declaritive.h`, `decl.h`, a `riscos_` header, `swis.h` or `kernel.h`, or `--desktop` or `--riscos`, shall make a desktop program, reading at most about 4 MiB of each source. | K04 8.13 |
@@ -431,7 +432,7 @@ that describes the behaviour.
 | LO-R341 | U | A source whose leaf has no extension and whose language its directory does not tell clang shall be given `-x c` or `-x c++`. | K04 8.13 |
 | LO-R342 | U | The link shall add RISC_OSLib's objects for a RISC_OSLib program, ROSLIN's libraries for a desktop program, Tk's for a source that includes Tk's or Tcl's header, and `c++abi` and `unwind` for any other C++ program. | K04 8.13 |
 | LO-R343 | U | The layer shall pass a compiler's output on as it comes and read from it the places `FILE:LINE[:COL]: error\|warning\|fatal error: TEXT` with an absolute `FILE`. | K04 8.13 |
-| LO-R344 | E | When a compile fails and an editor has registered for throwback, the layer shall send it the places, and fail with "<command>: <leaf> did not compile". | K04 8.13 |
+| LO-R344 | E | When a compile fails and an editor has registered for throwback, the layer shall send it the places, and fail with "\<command\>: \<leaf\> did not compile". | K04 8.13 |
 | LO-R345 | U | `*CC`, `*C++`, `*Make`, `*Git`, `*Project` and the SDK's programs run by name shall set `Sys$ReturnCode` to the child's status. | K04 8.13 |
 | LO-R346 | U | Each child shall get the default action for SIGINT and SIGQUIT and its standard error joined to its standard output, and a child ended by a signal shall have status 128 plus the signal. | K04 8.13 |
 | LO-R347 | U | `*CC`, `*C++`, `*Make`, `*Git` and the SDK's programs shall run with the SDK's `usr/bin` first on `PATH` and `ROSLIN_SDK` set. | K04 8.13 |
@@ -520,7 +521,7 @@ The suites are rows of `tests/suites.tab` (HLD-R28, K04 14).
 | `cli-obey` (`tests/rosappstest_obey.inc`) | LO-R130, LO-R132 to LO-R135, LO-R147 to LO-R152, LO-R157, LO-R171, LO-R172, LO-R177, LO-R178, LO-R187 to LO-R192, LO-R240, LO-R257, LO-R258, LO-R289, LO-R290, LO-R306, LO-R307, LO-R309, LO-R310, LO-R316, LO-R400, LO-R403 |
 | `cli-tools` (`tests/rosappstest_tools.inc`) | LO-R332 (`-target` only), LO-R333 to LO-R338, LO-R343, LO-R344, LO-R352 to LO-R354 |
 | `filertest` | LO-R01 to LO-R06, LO-R100 to LO-R104, LO-R110, LO-R111, LO-R112, LO-R113 |
-| `swistest` | LO-R110 (Downloads from `$HOME`), LO-R113 |
+| `swistest` | LO-R110 (Downloads from `$HOME`), LO-R113, LO-R146, LO-R147 |
 | `arm32-obey` (apps/runarm32/spec.md) | LO-R173, LO-R174 |
 | the filer and application suites, through the desktop | LO-R11, LO-R65 to LO-R78, LO-R105, LO-R106 |
 
@@ -617,8 +618,8 @@ K04 15 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K04](../../ROSLINSPEC/key/K04-libriscos-os.md): the OS layer's design.
-- [docs/COMMANDS.md](../../docs/COMMANDS.md): the commands, for users.
-- [docs/PRIVILEGE.md](../../docs/PRIVILEGE.md): Downloads and the trusted roots.
+- docs/COMMANDS.md: the commands, for users.
+- docs/PRIVILEGE.md: Downloads and the trusted roots.
 - [K03](../../ROSLINSPEC/key/K03-libriscos-wimp.md): the Wimp client library and its variable calls.
 - [K05](../../ROSLINSPEC/key/K05-swi-layer.md): the register layer that calls this one.
 - [K08](../../ROSLINSPEC/key/K08-swi-system.md): the system SWIs and archive names.

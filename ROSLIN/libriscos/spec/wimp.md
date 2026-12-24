@@ -67,13 +67,13 @@ outbox, kick, look, OS unit, work area and furniture. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the library unless a requirement names a call or
+The \<system\> is the library unless a requirement names a call or
 `riscos::ctl`.
 
 ### 3.2 Numbers and traces
@@ -106,7 +106,7 @@ that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | LW-R01 | X | If `wimp_initialise()` is called while the task's socket is open, then it shall return `WE_BAD_REQUEST`. | K03 5.1 |
-| LW-R02 | U | The library shall connect to the socket named by `$ROSLIN_WIMPD`, or to `/tmp/roslin-wimpd.sock` when that is unset or empty. | K03-R01 |
+| LW-R02 | U | The library shall connect to the socket named by `$ROSLIN_WIMPD` or, when that is unset or empty, to `/run/roslin/wimp/sock` on Linux and `/tmp/roslin-wimpd.sock` on a Mac. | K03-R01 |
 | LW-R03 | X | If no wimpd answers on that socket, then `wimp_initialise()` shall return `WE_NO_TASK`. | K03-R01 |
 | LW-R04 | X | If wimpd accepts the connection and then closes it, or a send or receive fails, before `wimp_initialise()` has finished, then `wimp_initialise()` shall return `WE_NO_TASK` and shall not end the program. | K03-R01 |
 | LW-R05 | E | When `wimp_initialise()` starts, the library shall call `faultid_install()` with the task's name and pin the thread to `$ROSLIN_DESKTOP_CPU` where Linux allows it. | K03 8.1 |
@@ -189,6 +189,7 @@ that describes the behaviour.
 | LW-R82 | E | When the task polls after it was given a recorded message, and no error box is up, the library shall queue `WD_POLLED` with that message's reference. | K03 8.9 |
 | LW-R83 | E | When a poll begins, the library shall send the outbox and then store the ring's tail in `entry_tail` with release ordering. | K03 8.3 |
 | LW-R84 | E | When a poll begins after a menu choice was given and the task has not made its menu again, the library shall queue an empty `WD_CREATE_MENU`. | K03-R15 |
+| LW-R362 | E | When a key is taken that wimpd gave to a window from which the task has since moved the caret to another of its windows, and that one has the caret, the poll shall give the key for that window, with its caret. | K01-R08 |
 | LW-R85 | S | While the error box is up, the poll shall give no kept and no self-sent event. | K03 8.11 |
 | LW-R86 | X | If a kept event's reason is one the mask excludes, then the poll shall not give it, and shall pass on a kept recorded message at once. | K03-R06 |
 | LW-R87 | E | When a self-sent event's turn comes and the mask excludes its reason, the poll shall drop it. | K03 8.3 |
@@ -234,6 +235,10 @@ that describes the behaviour.
 | LW-R125 | U | Pacing shall be off until `wimp_pace_nulls()` turns it on. | K03 5.4 |
 | LW-R126 | U | `wimp_null_counts()` shall give the nulls given and how many of them were given under pacing. | K03 5.4 |
 | LW-R127 | E | When `wimp_bench_null_polls(n)` is called, it shall poll n times with nothing masked and give the mean time of a poll in microseconds. | K03 5.4 |
+| LW-R363 | U | `wimp_trail_read()` shall copy the trail's points from the number given, in order, and move the number past them; points that wimpd may have written over shall be passed over, never given wrong. | K02 7.5 |
+| LW-R364 | S | While `wimp_track_pointer(1)` is in force, a poll with no idle time and nulls not masked shall give its null as soon as the trail has a new point, but no sooner than 2 ms after the last null; with no new point the pacing interval shall hold. | K02 7.5 |
+| LW-R365 | U | `wimp_trail_next()` and `wimp_track_pointer()` shall return 0 when wimpd keeps no trail. | K02 7.5 |
+| LW-R366 | U | `wimp_lens()` shall send `WD_LENS` and put the lens as made in the caller's block, and `wimp_lens_pick()` shall send `WD_LENS_PICK`. | K01 8.19.4 |
 
 ### 5.6 Filters and poll words
 
@@ -328,6 +333,10 @@ that describes the behaviour.
 | LW-R208 | E | When `riscos::set_window_painter()` is called, the library shall call its painter before the program's in every redraw, and its done function after each redraw is handed back. | K03 5.12 |
 | LW-R209 | E | When `riscos::draw_window_work()` is called, it shall draw the area with no background, the painter last given to `wimp_redraw()` at origin 0, 0, and the icons with no caret, returning `WE_BAD_HANDLE` for a window not the task's and `WE_BAD_REQUEST` with no look or no canvas. | K03 5.12 |
 | LW-R210 | U | `riscos::paint_canvas()` shall give the canvas only while a painter runs, and `riscos::paint_look()` the task's look. | K03 5.12 |
+| LW-R357 | U | `wimp_paint_text()`, `wimp_text_width()` and `wimp_font_width()` shall take each byte as its Latin-1 character and draw and measure it as before F19 (rosapps-utf8's recorded hashes and widths). | K03 5.5 |
+| LW-R358 | U | `wimp_paint_text_utf8()`, `wimp_text_width_utf8()`, `wimp_font_width_utf8()` and `wimp_font_glyphs_utf8()` shall read a valid UTF-8 sequence as its character and any other byte of &80 or more as its Latin-1 character, and stop at the first control character. | K03 5.5 |
+| LW-R359 | U | For a character its font lacks, the UTF-8 calls shall take the glyph from Sidney, then Selwyn, then the drawn lines and blocks (U+2500 to U+259F), and else draw a hollow box, two cells wide for a wide character; a combining mark shall take no room. | K03 5.5 |
+| LW-R360 | U | `wimp_font_width_utf8()` shall equal how far `wimp_paint_text_utf8()` moves, and `wimp_font_glyphs_utf8()` shall give the source, glyph and cells it draws for each character. | K03 5.5 |
 
 ### 5.11 Windows, the caret and keys
 

@@ -17,7 +17,7 @@ sections 7.4 to 7.8 and 8.10 to 8.13, and under
 [K12, roslin-init and the machine](../ROSLINSPEC/key/K12-init.md) where
 K12 covers the tools, the update's files and the disc. Those are the
 design and state the requirements at a higher level (K20-Rnn, K12-Rnn).
-[docs/MACHINE-BOOT.md](../docs/MACHINE-BOOT.md) is the longer account.
+docs/MACHINE-BOOT.md is the longer account.
 Every requirement here refines one of K20's or K12's, and says which, or
 covers a behaviour they describe without a requirement.
 
@@ -36,7 +36,7 @@ keep such a requirement, because it says what we want.
 | the pinned host keys and the SSH options | `tools/machine-ssh.sh` |
 | the installer onto the internal disc | `tools/roslin-install.cpp` |
 | the initrd writer | `tools/mkinitramfs.py` |
-| the system file system's growth after an install | `tools/roslin-grow.c` |
+| the system file system's growth to its partition | `tools/grow_system.h` (the installer), `tools/roslin-update` `grow`, `tools/roslin-grow.c` (`push-gl.sh`) |
 | the image written to the external disc | `tools/write-disc.sh` |
 | the checks the builder calls | `tools/applist.sh`, `tools/antiq-pair.sh` |
 
@@ -70,6 +70,7 @@ the `ros` command; and the protected Home's first start
 | a known leftover | a file `known_leftovers()` in `roslin-update` names, with the file that must be in SYSTEM for it to go |
 | UP | the staging place on the machine, `/home/.roslin-update` |
 | PREV | `/home/.roslin-previous`: the copies of one update, for `roslin-update back` |
+| SAVED | `PREV/SAVED`: the SHA-256 of each copy in `PREV/files`, by which a copy cut short is known (IMG-R238) |
 | a second name | a hard link in `/roslin/.old/N` that keeps a replaced or removed file alive for a program that has it open |
 | the previous initrd | `/esp/roslin-prev.cpio.gz`, with the entry `90-roslin-previous.conf` |
 | the ROSLIN path, the BOX path | `push-beside.sh` on a machine running ROSLIN (it runs `push-update.sh`), or running BOX (it does the work itself) |
@@ -81,13 +82,13 @@ the `ros` command; and the protected Home's first start
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the builder (`build-image.sh`), the planner
+The \<system\> is the builder (`build-image.sh`), the planner
 (`updateplan.py`), the sender (`push-update.sh`), the updater
 (`roslin-update`), `push-beside.sh`, `machine-ssh.sh`, the installer
 (`roslin-install`), `mkinitramfs.py`, `roslin-grow` or `write-disc.sh`.
@@ -113,7 +114,7 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| IMG-R01 | U | The builder shall take one machine name, `macbookpro16` by default, `macpro` or `macmini2018`, and shall stop with status 2 for any other. | K20 8.10 |
+| IMG-R01 | U | The builder shall take one machine name, `macbookpro16` by default, `macpro`, `macmini2018`, `macs` (one disc for all three), `qemu-arm`, `qemu-x86` or `rpi`, and shall stop with status 2 for any other. | K20 8.10 |
 | IMG-R02 | E | When the machine is `macbookpro16`, the builder shall put `rosgd.tempmax=78 rosgd.ntp roslin.sound=choice reserve_mem=4M:4096:oops ramoops.mem_name=oops ramoops.ecc=1 ramoops.record_size=0x40000` in every entry's options. | K20 8.10 |
 | IMG-R03 | E | When the machine is `macpro`, the builder shall put the 2013 Mac Pro's words in every entry's options: the amdgpu words, `rosgd.modules=wl`, the panic and watchdog words, `rosgd.tempmax=78 rosgd.ntp roslin.sound=choice roslin.reset=sysrq roslin.wifimod=wl`. | K20 8.10 |
 | IMG-R04 | X | If the machine is `macmini2018` and `ROSLIN_STAGE_ONLY` is not set, then the builder shall stop with status 2 and say that the machine is staged only. | K20 8.10, K12 8.15 |
@@ -143,7 +144,7 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | IMG-R30 | E | When it stages, the builder shall delete `stage-<machine>` whole and make it again. | K20 8.10 |
-| IMG-R31 | U | The builder shall put in `sys/bin` wimpd, wimpctl, soundd, soundctl, filer, filer_action, taskwindow, runarm32, runarm26, roslin-ipp, roslin-netd, roslin-shares, roslin-keyring, roslin-services, roslin-fw, nft, roslin-fetch, roslin-tls, roslin-hardkey, roslin-mke2fs, roslin-e2fsck, roslin-resize2fs, roslin-synth, roslin-media and project, and roslin-install when it is built. | K20 8.10 |
+| IMG-R31 | U | The builder shall put in `sys/bin` wimpd, wimpctl, soundd, soundctl, filer, filer_action, taskwindow, runarm32, runarm26, roslin-ipp, roslin-netd, roslin-shares, roslin-keyring, roslin-services, roslin-fw, nft, roslin-fetch, roslin-getdata, roslin-tls, roslin-archive, roslin-printers, roslin-hardkey, roslin-mke2fs, roslin-e2fsck, roslin-resize2fs, roslin-synth, roslin-media and project, and roslin-install when it is built. | K20 8.10 |
 | IMG-R32 | U | The builder shall put the hardware key's shared libraries and musl's loader, `out/x86_64/hardkey-lib`, in `sys/lib`. | K20 8.10 |
 | IMG-R33 | U | The builder shall copy each directory of `out/services` that holds a `!Service` into `sys/Services`. | K21 8.1 |
 | IMG-R34 | U | The builder shall copy the themes, Wimp sprites, fonts, wallpapers, dictionaries and sounds of `res` into `sys/res`, following links. | K20 8.10 |
@@ -173,7 +174,7 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R61 | S | While staging only is off, the builder shall make a new ed25519 host key without a passphrase in `sys/ssh`, give `ssh` mode 0700 and the private key mode 0600, and stop with status 1 when the key cannot be made. | K20 12 |
 | IMG-R62 | U | The builder shall print how many keys may log in, and each key's kind and comment. | K20 8.10 |
 | IMG-R63 | E | When the machine is `macmini2018`, the builder shall write a `sys/NOTES` that says the system is ROSLIN beside BOX from no image and names no build. | K20 8.11 |
-| IMG-R64 | E | When the machine is not `macmini2018`, the builder shall write a `sys/NOTES` that names the machine, the time of building in UTC, the commit's first nine digits and the kernel, and says that the image is for our own machines and is not for publishing. | K20 12 |
+| IMG-R64 | E | When the machine is not `macmini2018`, the builder shall write a `sys/NOTES` that names the machine, the time of building in UTC, the commit's first nine digits and the kernel, and says that the image is for our own machines and is not for publishing or, with `ROSLIN_PUBLIC=1`, that it may be handed on. | K20 12 |
 | IMG-R65 | U | The builder shall write `sys/VERSION` as `ROSLIN <8 hex> of <date>`, `commit <sha>` and `date <date>`, where the date is the commit's in UTC, and add an `uncommitted` line when the build had changes not committed. | K20 7.5 |
 | IMG-R66 | U | VERSION shall name no time of staging, so that two stagings of one build make the same file and a second update finds nothing to send. | K20 7.5 |
 | IMG-R67 | O | Where ROSLINSRC gives `ROSLIN_SOURCE_COMMIT`, `ROSLIN_SOURCE_DATE` and `ROSLIN_SOURCE_DIRTY`, the builder shall take the commit, the date and the `uncommitted` line from them rather than from git. | K20 7.5 |
@@ -190,8 +191,8 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R75 | U | The builder shall run every Python program it calls with `python3 -I`. | K20 6 |
 | IMG-R76 | U | The builder shall write `loader.conf` as `default 00-roslin*`, `timeout 5`, `console-mode keep` and `editor no`. | K20 8.10, K12 7.7 |
 | IMG-R77 | U | The builder shall write each entry as `title T`, `linux /roslin.efi`, `initrd /roslin.cpio.gz` and `options roslin.sysuuid=U roslin.homeuuid=V`, followed by the machine's words, `ROSLIN_OPTIONS` and the entry's own words. | K20 7.8 |
-| IMG-R78 | E | When the machine is not `macpro`, the builder shall write `00-roslin` ("ROSLIN", `roslin.gpu=intel` and the presenter's word), `10-roslin-amd` (`roslin.gpu=amd`) and `20-roslin-safe` (`roslin.gpu=none`). | K20 8.10, K12 7.7 |
-| IMG-R79 | E | When the machine is `macpro`, the builder shall write `00-roslin` (`roslin.gpu=amd`), `10-roslin-present` (`roslin.gpu=amd` and the presenter's word) and `20-roslin-safe` (`roslin.gpu=none`). | K20 8.10 |
+| IMG-R78 | E | When the machine is not `macpro`, the builder shall write `00-roslin` ("ROSLIN", `roslin.gpu=amd` and the presenter's word), `10-roslin-intel` (`roslin.gpu=intel` and the presenter's word) and `20-roslin-safe` (`roslin.gpu=none`). | K20 8.10, K12 7.7 |
+| IMG-R79 | E | When the machine is `macpro`, the builder shall write `00-roslin` (`roslin.gpu=amd` and the presenter's word), `10-roslin-own` (`roslin.gpu=amd`, wimpd's own display) and `20-roslin-safe` (`roslin.gpu=none`). | K20 8.10 |
 | IMG-R80 | U | The builder shall take the system's and Home's partition UUIDs from `ROSLIN_SYS_UUID` and `ROSLIN_HOME_UUID`, or make new ones in small letters, and make a new UUID for the EFI partition every time. | K20 8.10 |
 | IMG-R81 | U | The builder shall write `esp/NOTES.TXT` as NOTES followed by VERSION. | K20 7.8 |
 | IMG-R82 | U | The builder shall copy `loader.conf` to `sys/install/loader.conf` and the machine's options to `sys/install/options`, for the installer. | K20 8.10, K12 7.7 |
@@ -287,7 +288,7 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R180 | U | `roslin-update room SENT NEW BIG INITRD [STAGED [UP PREV SYS ESP]]` shall take the sizes in KiB and the paths, one a line, on standard input or in `ROOM_LIST`. | K20 8.11 |
 | IMG-R181 | U | The updater shall count a file as its length in KiB rounded up plus 4, a directory as its `du`, and a missing path as 0. | K20 13 |
 | IMG-R182 | U | The updater shall count SENT on UP, unless STAGED is 1, and count the last update's staging there as freed first unless STAGED is 1. | K20 8.11 |
-| IMG-R183 | U | The updater shall count on PREV a copy of each path given, a hard link as a copy of its own, and count the last update's copies there as freed first. | K20 8.11 |
+| IMG-R183 | U | The updater shall count on PREV a copy of each path given, a hard link as a copy of its own, and count the last update's copies there as freed first, unless `UNFINISHED` is there (a cut-off update's copies are kept, IMG-R221). | K20 8.11 |
 | IMG-R184 | U | The updater shall count on `/roslin` NEW less the room of the old files the update replaces, each inode once, not below 0, plus BIG. | K20 8.11 |
 | IMG-R185 | U | The updater shall not count as free on `/roslin` the room of a file the update removes, since it removes such files only after the new ones are written. | K20-R30 |
 | IMG-R186 | E | When INITRD is above 0, the updater shall count on `/esp` the current initrd plus the new one less the previous one, and at least the current one. | K20 8.11 |
@@ -311,18 +312,19 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R209 | X | If the room check of the files as staged fails, then `apply` shall exit with 1, having changed nothing. | K20-R30 |
 | IMG-R210 | U | `apply` shall make every check of this section before it changes any file of `/roslin`, `/esp` or PREV. | K12-R33 |
 | IMG-R211 | X | If `/roslin` cannot be made writable, then `apply` shall refuse with the last update's copies, LIST and kept-list mark as they were and no `UNFINISHED` left. | K20-R24, K20-R27 |
+| IMG-R212 | X | If a sent file's path is a directory on the machine and has no `/` in it, or a path under it would be guarded, then `apply` shall refuse, saying `nothing changed`. | K20-R28 |
 
 ### 5.12 The updater: putting the files in
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | IMG-R220 | U | Once its checks pass, `apply` shall ignore `SIGPIPE` and `SIGHUP`, so that a dropped connection does not stop it. | K20 9 |
-| IMG-R221 | E | When `UNFINISHED` is there at the start, `apply` shall say that the update before was cut off and put this one in over it. | K20 10 |
-| IMG-R222 | U | `apply` shall remove the last update's copies, `gone`, LIST, DONE and kept-list marks, make an empty LIST and `UNFINISHED`, and sync, before it remounts `/roslin` writable. | K20 8.11, K12 8.17 |
+| IMG-R221 | E | When `UNFINISHED` is there at the start, `apply` shall say that the update before was cut off, keep its copies, `gone`, LIST, SAVED and kept-list marks, remove DONE, and put this one in over it, so that `back` undoes both. | K20 10, K20-R27 |
+| IMG-R222 | U | Otherwise `apply` shall remove the last update's LIST, copies, `gone`, DONE, SAVED and kept-list marks, make an empty LIST, SAVED and `UNFINISHED`, and sync; in both cases only after it has remounted `/roslin` writable (IMG-R211) and before it changes any file there. | K20 8.11, K12 8.17 |
 | IMG-R223 | E | When `/run/roslin-sysdir` exists, the updater shall remount only the bind mount on `/roslin`, never the partition under it. | K12 8.17 |
 | IMG-R224 | E | When `/roslin/.old/BOOT` does not hold this boot's identifier, the updater shall empty `/roslin/.old` and write the identifier there. | K12 8.17 |
 | IMG-R225 | U | Before it replaces or removes anything, the updater shall record the inodes of every file a process maps, runs or holds open. | K12 8.17 |
-| IMG-R226 | E | When a file to be replaced exists, `apply` shall copy it with its attributes to `PREV/files` and log `old PATH`; otherwise it shall log `new PATH`. | K20-R27 |
+| IMG-R226 | E | When a file to be replaced exists, `apply` shall copy it with its attributes to `PREV/files`, log `old PATH` and note the copy's SHA-256 in SAVED; otherwise it shall log `new PATH`. A path that a cut-off update's LIST already names as `old`, `new` or `removed` shall keep the copy and the line it has. | K20-R27 |
 | IMG-R227 | E | When a file of the same sum has already been put in by this apply, `apply` shall make `PATH.new` a hard link to it. | K20 8.11 |
 | IMG-R228 | U | Otherwise `apply` shall copy the staged file to `PATH.new`, sync, check its SHA-256, and record it in DONE. | K20-R26, K12-R34 |
 | IMG-R229 | U | `apply` shall rename `PATH.new` over the old file, so that a file is always wholly old or wholly new. | K20-R26, K12-R34 |
@@ -332,20 +334,23 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R233 | X | If `apply` fails after it began, then it shall print `FAILED at PATH: putting back what was replaced`, put back, remove `UNFINISHED` only when everything went back, and exit with 1. | K20 8.11, K20 10 |
 | IMG-R234 | E | When the apply has succeeded, the updater shall say how many files it put in and removed, remove UP's `files`, `esp`, MANIFEST and SYSTEM, remove `UNFINISHED` and sync. | K20 8.11 |
 | IMG-R235 | U | The updater shall stop no running program. | K20 8.11 |
-| IMG-R236 | U | PREV shall hold the copies of one update only. | K20 7.5 |
+| IMG-R236 | U | PREV shall hold the copies of one update only, or of a cut-off update and the ones put in over it. | K20 7.5 |
+| IMG-R237 | U | `apply` shall sync after a copy is logged and before the file it is of is replaced, removed or taken out, so that every line of LIST but the last has a whole copy. | K20-R27 |
+| IMG-R238 | E | When `UNFINISHED` and SAVED are there, `apply` and `back` shall first drop LIST's last line if it is `old` or `removed` and its copy's SHA-256 is not the one SAVED has, or if it is `gone` and the directory is still in `/roslin`; and shall remove the `PATH.new` of a last line that is `old` or `new`. | K20-R27, K20 10 |
+| IMG-R239 | E | When a file stands where a sent file's directory must be, `apply` shall treat it as a removed file (IMG-R247) unless it is guarded; when a directory stands where a sent file must be, `apply` shall take it out whole as a gone application's is (IMG-R240) and say so. | K20 8.11 |
 
 ### 5.13 The updater: what goes
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| IMG-R240 | E | When a gone application's directory exists, `apply` shall copy it whole to `PREV/gone`, log `gone DIR`, and move it into `/roslin/.old`; when it does not exist, `apply` shall pass over it. | K20 8.11 |
-| IMG-R241 | E | Before it removes any file, `apply` shall copy the kept list to `PREV/SYSTEM.last`, or make `PREV/SYSTEM.none` when there is none. | K20 8.11 |
+| IMG-R240 | E | When a gone application's directory exists, `apply` shall copy it whole to `PREV/gone`, log `gone DIR`, sync, and move it into `/roslin/.old`; when it does not exist, `apply` shall pass over it. A directory that a cut-off update's LIST already names as `gone` shall keep the copy it has. | K20 8.11 |
+| IMG-R241 | E | Before it removes any file, `apply` shall copy the kept list to `PREV/SYSTEM.last` (written beside and renamed), or make `PREV/SYSTEM.none` when there is none; when a cut-off update left either, it shall stand. | K20 8.11 |
 | IMG-R242 | E | When the update carries SYSTEM and the machine has a kept list, the files to remove shall be those the kept list names and SYSTEM does not, names compared exactly. | K20-R28 |
 | IMG-R243 | E | When the update carries SYSTEM and the machine has no kept list, the files to remove shall be the known leftovers that SYSTEM lacks and whose replacement SYSTEM names. | K20-R28 |
 | IMG-R244 | U | The updater shall remove a file only when its path is not guarded and `/roslin` has a plain file, not a link, of exactly that name, case and all. | K20-R28 |
 | IMG-R245 | X | If four times the files to remove exceed the lines of the kept list, then `apply` shall remove none, say so, and keep the old list's names in the new kept list. | K20-R29 |
 | IMG-R246 | U | The updater shall work out the whole list of files to remove before it removes any. | K20 8.11 |
-| IMG-R247 | E | When it removes a file, `apply` shall copy it to `PREV/files`, log `removed PATH`, give it a second name if in use, delete it, and remove each directory it leaves empty. | K20-R27 |
+| IMG-R247 | E | When it removes a file, `apply` shall copy it to `PREV/files`, log `removed PATH`, note the copy's sum in SAVED (or keep the copy and line a cut-off update's LIST has for it), sync, give it a second name if in use, delete it, and remove each directory it leaves empty. | K20-R27 |
 | IMG-R248 | X | If a removed file is still there, then `apply` shall treat it as a failure. | K20 8.11 |
 | IMG-R249 | E | When the update carries SYSTEM, `apply` shall write the new kept list as `.manifest.new`, sync, and rename it to `.manifest`. | K20 7.4 |
 | IMG-R250 | E | When the update carries no SYSTEM and the machine has a kept list, `apply` shall remove nothing and add the sent files' lines, without `esp:`, `gone:`, `list:` and `NOTES`, to the kept list. | K20 8.11, K12 8.17 |
@@ -358,13 +363,14 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 |---|---|---|---|
 | IMG-R260 | E | When the staged initrd differs from `/esp/roslin.cpio.gz`, `apply` shall replace it once the files are in; when it is the same, `apply` shall leave it. | K20 8.11 |
 | IMG-R261 | E | When `/esp/roslin-prev.cpio.gz` exists and the command line holds `roslin.initrd=previous` or an `initrd=` that names `roslin-prev`, the updater shall keep the previous initrd and its entry untouched and say so. | K20 8.11, K12 8.17 |
-| IMG-R262 | E | Otherwise the updater shall copy the current initrd to `roslin-prev.new`, sync, check it against the current one, and rename it to `roslin-prev.cpio.gz`. | K20-R31, K12-R35 |
-| IMG-R263 | X | If the current initrd cannot be kept so, then the updater shall remove `roslin-prev.new`, say that the initrd is not changed, and exit with 1. | K20-R31 |
+| IMG-R262 | E | Otherwise, when `/esp/roslin-prev.cpio.gz` exists and `/esp/roslin-prev.boot` holds this start's `boot_id` and that file's SHA-256, the current initrd was put in since the machine started and has started nothing: the updater shall keep the previous initrd and its entry untouched and say so. | K20-R31, K12-R35 |
+| IMG-R263 | X | If the record cannot be written or the current initrd cannot be kept so, then the updater shall remove the `.new` file, say that the initrd is not changed, and exit with 1. | K20-R31 |
 | IMG-R264 | E | When it keeps the previous initrd, the updater shall make `90-roslin-previous.conf` from the default entry (the first that matches `loader.conf`'s `default`), or from `roslin.conf` when that exists, titled "ROSLIN, the previous initrd", naming `/roslin-prev.cpio.gz`, with `roslin.initrd=previous` added to its options, written as `.new` and renamed. | K20-R31, K12 8.17 |
 | IMG-R265 | X | If no entry can be found to make the previous one from, or it cannot be written, then the updater shall not replace the initrd, and shall say why. | K20-R31 |
 | IMG-R266 | E | When the previous initrd is kept, the updater shall copy the new one to `/esp/roslin.new`, sync, check its sum, and rename it to `roslin.cpio.gz`. | K20-R26 |
 | IMG-R267 | X | If the new initrd cannot be written so, then the updater shall remove `roslin.new`, say that the old one is still in place, and exit with 1. | K20 8.11 |
-| IMG-R268 | E | When the new initrd is in, the updater shall say so, and that the old one is the entry "ROSLIN, the previous initrd". | K20 8.11 |
+| IMG-R268 | E | When the new initrd is in, the updater shall say so, and that the old one is the entry "ROSLIN, the previous initrd", or under IMG-R262 that the entry is still the one the machine started from. | K20 8.11 |
+| IMG-R269 | E | In every other case the updater shall write `/esp/roslin-prev.boot` (`boot_id`, a space, the current initrd's SHA-256; as `.new`, synced and renamed), then copy the current initrd to `roslin-prev.new`, sync, check it against the current one, and rename it to `roslin-prev.cpio.gz`. | K20-R31, K12-R35 |
 
 ### 5.15 The updater: back, status and the other commands
 
@@ -373,15 +379,20 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R280 | X | If a stale hibernation mark cannot be taken off, then `back` shall refuse and put nothing back. | K20 8.11 |
 | IMG-R281 | X | If PREV has no LIST, then `back` shall say `nothing to put back` and exit with 1. | K20 8.11 |
 | IMG-R282 | U | `back` shall ignore `SIGPIPE` and `SIGHUP`, so that a dropped connection does not stop it half way. | K20 9 |
-| IMG-R283 | E | When LIST says `new PATH`, `back` shall give the file a second name if in use and delete it. | K20-R27 |
-| IMG-R284 | E | When LIST says `gone DIR` and `/roslin` has no such directory, `back` shall copy it back from `PREV/gone`. | K20-R27 |
-| IMG-R285 | E | When LIST says `old PATH` or `removed PATH`, `back` shall write the kept copy as `PATH.back`, as a hard link to a file it has put back of the same sum or as a copy, give the present file a second name if in use, and rename `PATH.back` over it. | K20 8.11 |
+| IMG-R283 | E | When LIST says `new PATH`, `back` shall give the file a second name if in use and delete it; a directory there shall go if it holds nothing but empty directories, and count as not put back otherwise. | K20-R27 |
+| IMG-R284 | E | When LIST says `gone DIR` and `/roslin` has no such directory, or one that holds nothing but empty directories, `back` shall copy it back from `PREV/gone`. | K20-R27 |
+| IMG-R285 | E | When LIST says `old PATH` or `removed PATH`, `back` shall write the kept copy as `PATH.back`, as a hard link to a file it has put back of the same sum or as a copy, give the present file a second name if in use, and rename `PATH.back` over it; a directory there that holds nothing but empty directories shall go first, and one that holds a file shall count as not put back. | K20 8.11 |
+| IMG-R292 | U | `back` shall undo LIST from its last line to its first, so that a file put in where a directory was goes before the directory comes back. | K20-R27 |
 | IMG-R286 | E | When every file went back, `back` shall remove the kept list if `SYSTEM.none` is there, or put `SYSTEM.last` back through `.manifest.new`. | K20 8.11 |
 | IMG-R287 | U | `back` shall remount `/roslin` read-only when it ends. | K20 8.11 |
 | IMG-R288 | X | If any file did not go back, then `back` shall say `FAILED: K of N file(s) could not be put back` and exit with 1; otherwise it shall say `put back: N file(s)`. | K20 8.11 |
 | IMG-R289 | E | When asked for `status`, the updater shall warn when `UNFINISHED` is there, name the build from `/roslin/VERSION` or say there is none, print LIST or say no update has been applied, and list `/esp/roslin*.cpio.gz`. | K20 8.11 |
 | IMG-R290 | E | When asked to `forget-image`, the updater shall take off every stale hibernation mark, say so when none is left, and exit with 1 when one is left. | K20 8.11 |
-| IMG-R291 | E | When given no command or one it does not know, the updater shall print the help of its lines 2 to 14 and its use. | K20 5.5 |
+| IMG-R291 | E | When given no command or one it does not know, the updater shall print the help of its lines 2 to 16 and its use. | K20 5.5 |
+| IMG-R293 | E | When asked to `grow`, and in `apply` once the staged files are checked and before it asks for room, the updater shall grow `/roslin`'s ext4 to its partition with `/roslin/bin/roslin-resize2fs` when its superblock says that it is 64 MiB or more short of it: `/roslin` writable for it, read-only again afterwards however it ended, `HUP`, `PIPE`, `INT` and `TERM` ignored meanwhile. `grow` first takes off every stale hibernation mark, and refuses if it cannot. | docs/MACHINE-BOOT.md |
+| IMG-R294 | X | If the file system cannot be grown, then the updater shall say why; `grow` shall exit with 1, and `apply` shall go on with the room there is. | docs/MACHINE-BOOT.md |
+| IMG-R295 | U | The updater shall not grow the partition of a system that is a directory on another system's (`/run/roslin-sysdir`). | docs/MACHINE-BOOT.md |
+| IMG-R296 | E | When `ROOM_GROW` is set, `room` shall count 32/33 of what growing would add as free in SYS, say so, and change nothing. | docs/MACHINE-BOOT.md |
 
 ### 5.16 The updater: hibernation marks
 
@@ -443,7 +454,7 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | IMG-R370 | U | The installer shall plan a GPT in the disc's sector size, with a protective MBR, 128 entries of 128 bytes, and the backup entries and header at the disc's end. | K20 8.13 |
-| IMG-R371 | U | The installer shall plan a 1 GiB EFI partition from 1 MiB, a system partition of the source's size rounded up to 256 MiB and at least 16 GiB on a disc of 64 GiB or more, and Home on the rest up to the last whole MiB before the backup entries. | K20 8.13, K12 13 |
+| IMG-R371 | U | The installer shall plan a 1 GiB EFI partition from 1 MiB, a system partition of the source's size rounded up to 256 MiB and at least 32 GiB on a disc of 100 GiB or more (16 GiB on one of 64 GiB or more), and Home on the rest up to the last whole MiB before the backup entries. | K20 8.13, K12 13 |
 | IMG-R372 | X | If Home would have less than 1 GiB, then the installer shall refuse with status 4. | K12 8.16 |
 | IMG-R373 | U | The installer shall give the disc and each partition a new random version-4 UUID, and refuse with status 1 when no random numbers can be had. | K12 5.8 |
 | IMG-R374 | U | The installer shall say what will be destroyed (the disc's partitions now), what it will have, and what is copied from the external disc. | K20 8.13 |
@@ -482,6 +493,7 @@ column names the K20, K12 or HLD requirement it refines, or "K20 n.n" or
 | IMG-R413 | U | The installer shall mount the EFI partition read-only and check each copied file's SHA-256 against its source. | K12 8.16 |
 | IMG-R414 | U | The installer shall check that each entry is as made, with the new UUIDs, the shared options, `linux /roslin.efi` and `initrd /roslin.cpio.gz`. | K12 8.16 |
 | IMG-R415 | U | The installer shall read the system partition back with `O_DIRECT`, check its SHA-256 against what was copied, and check that it mounts read-only with an executable `bin/wimpd`. | K12 8.16 |
+| IMG-R419 | E | When the system partition read back is right, the installer shall grow its file system to the partition (`grow_system()`: mounted, `roslin-resize2fs`, unmounted) before it checks that it mounts; if it cannot, it shall say why and go on. | docs/INSTALLER.md |
 | IMG-R416 | U | The installer shall check that Home mounts, or, with `--protected-home`, that it says it is to be made. | K12 8.16 |
 | IMG-R417 | X | If anything reads back wrong, then the installer shall print `WRONG` for each fault, say `FAILED` with their number and that the disc is not to be trusted, and exit with 8. | K12 10 |
 | IMG-R418 | E | When everything reads back right, the installer shall say `INSTALLED`, how to start the machine from the internal disc, and exit with 0. | K12 8.16 |
@@ -526,12 +538,14 @@ initrd (K20 7.7, K12 7.6), the disc image and its entries (K20 7.8, K12
 
 | check | requirements |
 |---|---|
-| `updatetest` (`tests/updatetest.c`, in `tests/suites.tab`) | IMG-R154, IMG-R180 to IMG-R184, IMG-R187 to IMG-R189 |
+| `updatetest` (`tests/updatetest.c`, in `tests/suites.tab`) | IMG-R154, IMG-R180 to IMG-R184, IMG-R187 to IMG-R189, and what `tests/updateseq.sh` checks, which it runs |
+| `growtest` (`tests/growtest.c`; the boxes) | IMG-R293, IMG-R294, IMG-R296, IMG-R419 (`grow_system()`) |
 | `debugtest` (staged trees) | IMG-R50 |
 | `tests/run-image.sh live` | IMG-R72 to IMG-R74, IMG-R76 to IMG-R78, IMG-R90 to IMG-R95 (the image boots, as staged) |
 | `tests/run-image.sh refuse` | IMG-R355, IMG-R356, IMG-R358 to IMG-R360 |
-| `tests/run-image.sh install512`, `install4096` | IMG-R350 to IMG-R352, IMG-R370 to IMG-R381, IMG-R390 to IMG-R397, IMG-R410 to IMG-R418, IMG-R435 |
+| `tests/run-image.sh install512`, `install4096` | IMG-R350 to IMG-R352, IMG-R370 to IMG-R381, IMG-R390 to IMG-R397, IMG-R410 to IMG-R419 |
 | `tests/run-image.sh update` | IMG-R133, IMG-R134, IMG-R140 to IMG-R148, IMG-R151, IMG-R156, IMG-R161 to IMG-R166, IMG-R200 to IMG-R210, IMG-R220 to IMG-R235, IMG-R240 to IMG-R251, IMG-R260 to IMG-R268, IMG-R281, IMG-R283 to IMG-R289 |
+| `tests/updateseq.sh` (run by `updatetest`, on the Mac: a copy of the updater with its paths moved, no machine) | IMG-R211, IMG-R212, IMG-R221, IMG-R226, IMG-R237 to IMG-R239, IMG-R261, IMG-R262, IMG-R269, IMG-R283 to IMG-R285, IMG-R292 to IMG-R296 |
 | `tests/run-image.sh blank` | IMG-R290, IMG-R300 to IMG-R302 (through `ros hibernate forget`) |
 | `tests/besidetest.sh` | IMG-R119 to IMG-R123, IMG-R150, IMG-R310, IMG-R312, IMG-R315, IMG-R317 to IMG-R326, IMG-R328, IMG-R329, IMG-R331, IMG-R333, and IMG-R22 (the tree used again) |
 
@@ -543,8 +557,6 @@ Tests we want:
 
 - an install from an external disc whose EFI partition has the previous
   initrd's entry, as an update with a new initrd leaves it (IMG-R377);
-- `apply` when `/roslin` cannot be made writable: the last update's
-  copies and LIST kept, no `UNFINISHED` (IMG-R211);
 - `back` with the connection dropped half way (IMG-R282);
 - an update with a new initrd on a machine whose `loader.conf` default
   matches no entry (IMG-R265);
@@ -568,15 +580,14 @@ Worst first.
 
 | requirement | what the code does |
 |---|---|
-| IMG-R377 | The installer copies only `roslin.efi`, `roslin.cpio.gz`, `BOOTX64.EFI` and `loader.conf` (`tools/roslin-install.cpp`:673-676), but writes every external entry that names `roslin.sysuuid=` (682-689), and its read-back requires each to hold `linux /roslin.efi` and `initrd /roslin.cpio.gz` (831-833). `roslin-update` writes `90-roslin-previous.conf` with `initrd /roslin-prev.cpio.gz` and `roslin.sysuuid=` in it (`tools/roslin-update`:492-494). So an external disc that has taken an update with a new initrd, or that has an entry for another kernel, installs an entry naming a file the internal disc lacks, and the read-back calls it `WRONG` and exits with 8 after the internal disc is written. Medium. Confirmed in the code; the exit 8 needs a run to confirm. |
-| IMG-R211 | `apply` removes the last update's copies, `gone`, LIST, DONE and kept-list marks and makes `UNFINISHED` (`tools/roslin-update`:389), then exits on `rw` failing with `REFUSED: /roslin cannot be made writable` (390). The refusal says nothing changed, but the last update can no longer be put back, and `UNFINISHED` stays, so `status` says the update was cut off. Medium. Confirmed in the code. |
-| IMG-R265 | When it keeps the previous initrd, the updater writes the previous entry only `if [ -n "$e" ]`, and drops a failed write with `rm -f` (`tools/roslin-update`:471-472, 491-495). With no entry matching `loader.conf`'s default and no `roslin.conf`, or a write that fails, it says nothing and goes on to replace the initrd (497): the old initrd is kept on the partition but no menu entry boots it (K20-R31). Medium. Confirmed in the code. |
-| IMG-R282 | `back` runs `put_back` with no `trap '' PIPE HUP` (`tools/roslin-update`:336-338); only `apply` sets one (386). `back` over SSH whose connection drops can stop between files, with no `UNFINISHED` to say so. Medium. Confirmed in the code; that a hang-up ends it there needs a run to confirm. |
-| IMG-R357 | The installer never looks at how `/roslin` is mounted (`tools/roslin-install.cpp`:607-619) before it copies the system partition raw (764-766). `roslin-update` can leave `/roslin` writable when a replaced program still runs (`tools/roslin-update`:100-103), and a raw copy of a file system mounted writable may not be consistent; the read-back compares it only with what was read. Low to medium. Confirmed in the code. |
+| IMG-R377 | The installer copies only `roslin.efi`, `roslin.cpio.gz`, `BOOTX64.EFI` and `loader.conf` (`tools/roslin-install.cpp`:673-676), but writes every external entry that names `roslin.sysuuid=` (682-689), and its read-back requires each to hold `linux /roslin.efi` and `initrd /roslin.cpio.gz` (831-833). `roslin-update` writes `90-roslin-previous.conf` with `initrd /roslin-prev.cpio.gz` and `roslin.sysuuid=` in it (`tools/roslin-update`:669-671). So an external disc that has taken an update with a new initrd, or that has an entry for another kernel, installs an entry naming a file the internal disc lacks, and the read-back calls it `WRONG` and exits with 8 after the internal disc is written. Medium. Confirmed in the code; the exit 8 needs a run to confirm. |
+| IMG-R265 | When it keeps the previous initrd, the updater writes the previous entry only `if [ -n "$e" ]`, and drops a failed write with `rm -f` (`tools/roslin-update`:602-603, 668-672). With no entry matching `loader.conf`'s default and no `roslin.conf`, or a write that fails, it says nothing and goes on to replace the initrd (674): the old initrd is kept on the partition but no menu entry boots it (K20-R31). Medium. Confirmed in the code. |
+| IMG-R282 | `back` runs `put_back` with no `trap '' PIPE HUP` (`tools/roslin-update`:437-440); only `apply` sets one (494). `back` over SSH whose connection drops can stop between files, with no `UNFINISHED` to say so. Medium. Confirmed in the code; that a hang-up ends it there needs a run to confirm. |
+| IMG-R357 | The installer never looks at how `/roslin` is mounted (`tools/roslin-install.cpp`:607-619) before it copies the system partition raw (764-766). `roslin-update` can leave `/roslin` writable when a replaced program still runs (`tools/roslin-update`:129-132), and a raw copy of a file system mounted writable may not be consistent; the read-back compares it only with what was read. Low to medium. Confirmed in the code. |
 | IMG-R25 | The builder removes the stamp and sums only when staging only (`tools/build-image.sh`:106-124), but deletes and restages `stage-<machine>` in both modes (128). After a staged-only run, a full image build for the same machine leaves the old stamp and sums beside the image's tree; a later staged-only run with the same words and inputs matches the stamp and uses the image's tree, which the image build's other words may have made differently (`ROSLIN_SDK`, `ROSLIN_SAMPLES_GALLERY`, `ROSLIN_IMPRESSION`). Low to medium. Confirmed in the code; the effect on an update needs a run to confirm. |
 | IMG-R316 | The builder checks the keys file only when not staging only (`tools/build-image.sh`:68-73), and when staging only copies whatever file `ROSLIN_SSH_KEYS` names (267). `push-beside.sh` then sends `ssh/` whenever the variable is set (`tools/push-beside.sh`:159-165): an empty file locks everyone out of the machine's control shell, which its own comment (154-158) means to prevent, and a private key would be put on the machine. Low to medium. Confirmed in the code. |
 | IMG-R155 | The room the sender asks for counts MANIFEST's files, the initrd, HERE and MANIFEST (`tools/push-update.sh`:154-178), but not the release notes (195) or the samples it then adds to Home through `/home/.roslin-home` (199-207). The gallery is about 200 MB. Low. Confirmed in the code. |
-| IMG-R185 | `room` subtracts from `/roslin`'s need the size of every path given (`tools/roslin-update`:252-264), and `apply` gives it the files it will remove too (382-383); but it writes the new files first (393-414) and removes the old ones only after (432-449). An update that frees room by removals can pass the check and run out of room part way, and `put_back` then needs room beside each file it restores (315-317). Low. Confirmed in the code; the failure needs a run to confirm. |
+| IMG-R185 | `room` subtracts from `/roslin`'s need the size of every path given (`tools/roslin-update`:283-295), and `apply` gives it the files it will remove too (490-491); but it writes the new files first (515-542) and removes the old ones only after (563-581). An update that frees room by removals can pass the check and run out of room part way, and `put_back` then needs room beside each file it restores (416-418). Low. Confirmed in the code; the failure needs a run to confirm. |
 | IMG-R92 | The `debugfs` scripts that give files user 0 leave out every path with a `"` in it (`tools/build-image.sh`:365, 425), so such a file keeps the Mac user's number. Low. Confirmed in the code. |
 | IMG-R75 | The builder runs `mkinitramfs.py` with `python3` without `-I` (`tools/build-image.sh`:378). Low. Confirmed in the code. |
 
@@ -622,9 +633,8 @@ The code is right in each of these, and K20 or K12 should follow it:
   previous initrd.
 - K20 11.4, K12 11.4: `ROSLIN_MAKEVARS`, `ROSLIN_IMPRESSION`,
   `ROSLIN_KERNEL_NOTE` and the `ROSLIN_SOURCE_*` words are not listed.
-- docs/MACHINE-BOOT.md 1 says the entries add `rosgd.turbo=off` and that
-  the 5300M is the default; the builder adds no turbo word, and the
-  default entry is the Intel GPU's (`build-image.sh`:52, 394-397).
+- docs/MACHINE-BOOT.md 1 says the entries add `rosgd.turbo=off`; the
+  builder adds no turbo word (`build-image.sh`:52).
 
 ## 9. Known limitations
 
@@ -639,7 +649,8 @@ K20 15 and K12 15 list them. Those that bear on these requirements:
   applications' rule is kept by the sender and the planner (IMG-R120,
   IMG-R153), and the updater takes out what MANIFEST names.
 - `back` puts back files and the kept list, not the initrd; the old
-  initrd stays as the previous entry. `back` leaves LIST and any
+  initrd stays as the previous entry. After a second update with no
+  restart between, the first's initrd is kept nowhere (IMG-R262). `back` leaves LIST and any
   `UNFINISHED` in place, so `status` cannot tell that it ran.
 - A program started between the look at the files in use and the
   replacing of its file is not covered by a second name (IMG-R230).
@@ -669,11 +680,11 @@ K20 15 and K12 15 list them. Those that bear on these requirements:
   test system's design.
 - [K12](../ROSLINSPEC/key/K12-init.md): roslin-init and the machine, with
   the tools, the update's files and the disc.
-- [docs/MACHINE-BOOT.md](../docs/MACHINE-BOOT.md): the external disc, the
+- docs/MACHINE-BOOT.md: the external disc, the
   installer and ROSLIN beside BOX.
 - [init/spec.md](../init/spec.md): roslin-init, which mounts what these
   tools write and forgets hibernation marks at boot.
 - [M17, the hardware key](../ROSLINSPEC/minor/M17-hardkey.md): the
   protected Home the installer can leave to be made.
-- [docs/DYNLINK.md](../docs/DYNLINK.md): the debugging data kept for each
+- docs/DYNLINK.md: the debugging data kept for each
   build a machine receives.

@@ -10,7 +10,7 @@ runarm32, in EARS (section 3.1), one behaviour to a requirement.
 
 It sits under [M19, runarm26](../../../ROSLINSPEC/minor/M19-runarm26.md),
 which is the design and states the requirements at a higher level
-(M19-Rnn). [docs/ARM26.md](../../../docs/ARM26.md) is the longer account.
+(M19-Rnn). docs/ARM26.md is the longer account.
 Every requirement here refines one of M19's, and says which, or covers a
 behaviour M19 describes without a requirement.
 
@@ -55,13 +55,13 @@ document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is runarm26, the engine (dynarmic with patch 0008) or the
+The \<system\> is runarm26, the engine (dynarmic with patch 0008) or the
 bridge (with `bridge26.patch`).
 
 ### 3.2 Numbers and traces
@@ -198,6 +198,9 @@ The suites have the tag `arm26` in `tests/suites.tab`.
 | `arm26-q5` | R26-R70 (OS_File along a path) |
 | `arm26-impression`, `ports-impression` (manual) | R26-R52 |
 
+Impression is not distributed with ROSLIN. The suites that use it need a
+private copy.
+
 Tests we want:
 
 - page zero with and without `CAP_SYS_RAWIO`: loads and stores, and
@@ -243,7 +246,7 @@ M19 7 and 9 list them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [M19](../../../ROSLINSPEC/minor/M19-runarm26.md): the design.
-- [docs/ARM26.md](../../../docs/ARM26.md): the account.
+- docs/ARM26.md: the account.
 - [runarm32's spec](../spec.md): everything runarm26 shares.
 - [M14](../../../ROSLINSPEC/minor/M14-runarm32.md): runarm32's design.
 - [K04](../../../ROSLINSPEC/key/K04-libriscos-os.md): AemuExecute and RMEnsure in a native Obey file.

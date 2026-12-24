@@ -30,7 +30,7 @@ keep such a requirement, because it says what we want.
 |---|---|
 | the dispatcher, the entry points, the built-in table, registration of further tables, the low memory ring, and the SWIs answered in the file itself | `libriscos/swix.c` |
 | the register type, the table entry and the hooks the handler files share | `libriscos/swix_internal.h` |
-| the SWIs RISC OS's own C programs call that no other file answers | `libriscos/swix_classic.c` |
+| the SWIs RISC OS's own C programs call that no other file answers, and the kernel's conversions | `libriscos/swix_classic.c` |
 | the SWIs for Draw and Paint, in the rosc set | `libriscos/swix_misc.c` |
 | Wimp_ReportError as RISC OS 5.30's Wimp gives it | `libriscos/swix_report.c` |
 | the log of missing and partial SWIs, and the trace | `libriscos/swix_log.c`, `libriscos/swix_log.h` |
@@ -78,13 +78,13 @@ process. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the layer unless a requirement names an entry point, a
+The \<system\> is the layer unless a requirement names an entry point, a
 handler or `libriscos/lowmem.c`.
 
 ### 3.2 Numbers and traces
@@ -264,7 +264,7 @@ that describes the behaviour.
 | LS-R156 | U | OS_FSControl 37 shall write R1's canonical name into R2's buffer only when it fits in R5 bytes with its terminator, and set R5 to the space left after the name, not counting the terminator. | K05 5.6 |
 | LS-R157 | U | OS_FSControl 18 shall give the type's name in R2 and R3, eight characters padded with spaces. | K05 5.6 |
 | LS-R158 | U | OS_FSControl 21 shall give HostFS's number (&99) in R2, never ResourceFS's. | K05 5.6 |
-| LS-R159 | U | OS_FSControl 2 shall do nothing, and OS_FSControl 3 shall run `Run <R1>`, failing with &D6 and the command's text. | K05 5.6 |
+| LS-R159 | U | OS_FSControl 2 shall do nothing, and OS_FSControl 4 shall run `Run <R1>`, failing with &D6 and the command's text. OS_FSControl 3 shall do the same for now and log a `name` line. | K05 5.6 |
 | LS-R160 | U | OS_FSControl 0 and 1 shall log the call as partial and succeed. | K05 15 |
 | LS-R161 | U | OS_FSControl 26 shall copy R1 to R2 by `*Copy`, with recursion, force, newer-only and delete-source taken from R3 bits 0, 1, 5 and 6, failing with &D6. | K05 5.6 |
 | LS-R162 | X | If OS_FSControl is given any other reason, then it shall fail with &1E6 `OS_FSControl <n> is not on ROSLIN`. | K05 10 |
@@ -333,19 +333,21 @@ that describes the behaviour.
 | LS-R229 | U | Font_Caret shall draw an EORed vertical line in a redraw, and outside a redraw shall draw nothing, be logged, and succeed. | K05 5.6 |
 | LS-R230 | U | OS_ReadPoint shall give a point off the screen (R4 -1) and be logged. | K05 15 |
 | LS-R231 | U | OS_Mouse shall give the pointer's position and buttons from Wimp_GetPointerInfo and the monotonic time in R3. | K05 5.6 |
+| LS-R232 | U | The kernel's conversions, OS_ConvertHex8 &D4 to OS_ConvertFileSize &EC, shall be in `libriscos/swix_classic.c`'s table, which every program that calls a SWI has, as on RISC OS, where any program may call them. | K05-R26 |
+| LS-R240 | U | The OS_Convert SWIs of `libriscos/swix_classic.c` shall write their text into R1's buffer, giving R0 the buffer, R1 the terminating zero and R2 the bytes left, or fail with &1E4 `Buffer overflow` when R2 is not more than the text's length. | K05 10 |
+| LS-R241 | U | OS_ConvertFileSize shall divide the size by 1024 while it is 4096 or more, rounding the lost bit, and name the unit as bytes, kbytes, Mbytes or Gbytes, singular for 1. | K05 5.6 |
 
 ### 5.12 The SWIs of `libriscos/swix_misc.c`
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| LS-R240 | U | The OS_Convert SWIs of `libriscos/swix_misc.c` shall write their text into R1's buffer, giving R0 the buffer, R1 the terminating zero and R2 the bytes left, or fail with &1E4 `Buffer overflow` when R2 is not more than the text's length. | K05 10 |
-| LS-R241 | U | OS_ConvertFileSize shall divide the size by 1024 while it is 4096 or more, rounding the lost bit, and name the unit as bytes, kbytes, Mbytes or Gbytes, singular for 1. | K05 5.6 |
 | LS-R242 | U | Wimp_Extend 11 shall write the furniture's sizes for the window in the block's first word from the block's offset 4, or fail with &1E4 when there is no block. | K05 5.6 |
 | LS-R243 | U | Wimp_Extend 13 shall give R1's name with `22` added when that file exists, else the name itself, in R2's buffer, with R3 set to the bytes left. | K05 5.6 |
 | LS-R244 | X | If neither file exists, then Wimp_Extend 13 shall fail with &D6 `File '<name>' not found`, and if the buffer is too small, with &1E4. | K05 10 |
 | LS-R245 | U | Wimp_Extend 15 shall give Wimp_SlotSize's three values in 4 KB pages. | K05 5.6 |
 | LS-R246 | U | Wimp_Extend 1 to 10, 12 and 14 shall leave the registers as they were and be logged, and any other unknown reason shall not be an error. | K05 15 |
 | LS-R247 | U | Wimp_SpriteOp 36 and OS_SpriteOp 36 shall define pointer shape 2 to 4 from a sprite in the Wimp's pool, adding a sprite from the program's area to the pool first, with the active point R4 and R5 taken modulo 64. | K05 5.6 |
+| LS-R373 | E | When OS_SpriteOp 512+36 is called, the register layer shall take the sprite from its address in R2 alone, without reading R1, adding it to the Wimp's pool by its name with the other sprites so given. | K05 5.6 |
 | LS-R248 | X | If the shape number is outside 1 to 4, then SpriteOp 36 shall fail with &1E6, and if the sprite is not in the pool, with &86 `Sprite '<name>' not found`. | K05 10 |
 | LS-R249 | U | Wimp_SpriteOp shall pass every reason but 36 to the built-in table's handler. | K05 5.6 |
 | LS-R250 | U | Wimp_CreateWindow shall add the sprite area at the window block's offset 64 to the task's pool, once for each area and again when its used size changes, for up to 8 areas of at most 16 MB, before it calls the built-in handler. | K05 7.7 |
@@ -486,7 +488,7 @@ The suites are in `tests/suites.tab` (K05 14).
 
 | test | requirements |
 |---|---|
-| `tests/swistest.cpp` (suite `swistest`) | LS-R08, LS-R11, LS-R64, LS-R144 to LS-R150, LS-R190 to LS-R192, LS-R197, LS-R198, LS-R199, LS-R202, LS-R203 to LS-R209, LS-R210, LS-R211, LS-R214, LS-R215, LS-R216, LS-R217, LS-R220, LS-R229, LS-R280, LS-R283, LS-R287, LS-R288, LS-R292 |
+| `tests/swistest.cpp` (suite `swistest`) | LS-R08, LS-R11, LS-R64, LS-R144 to LS-R150, LS-R190 to LS-R192, LS-R197, LS-R198, LS-R199, LS-R202, LS-R203 to LS-R209, LS-R210, LS-R211, LS-R214, LS-R215, LS-R216, LS-R217, LS-R220, LS-R229, LS-R232, LS-R240, LS-R241, LS-R280, LS-R283, LS-R287, LS-R288, LS-R292 |
 | `tests/libtest.c` | LS-R11, LS-R64 |
 | `tests/lowtest.c` (suite `rosapps-lowmem`) | LS-R300, LS-R320, LS-R322 to LS-R325 |
 | `tests/swilog_check.h`, in each suite that runs RISC OS programs | LS-R280, LS-R295 |
@@ -530,8 +532,8 @@ Tests we want:
 | LS-R101 | `swi_poll()` (`libriscos/swix.c`:286 to 287, and 315 to 316 after a dropped message) computes the wait as `d * 10` in an `int32_t`, which overflows when R2 is more than 214,748,364 cs (about 24.8 days) ahead of the clock. In practice the product is negative, the wait is 0, and a Wimp_PollIdle meant to sleep returns a null event at once; since Wimp_PollIdle is not paced, a program that asks so spins on the processor. |
 | LS-R180 | `so_swi_number_to_string()` (`libriscos/swix.c`:1377) tests `no >= OS_WriteI` on the number with its X bit, so every X form of a SWI below &100 that a table holds is named as an OS_WriteI: XOS_Byte (&20006) gives `XOS_WriteI+-250`. |
 | LS-R154 | `fs_wipe()` (`libriscos/swix.c`:581 to 588) builds each top-level object's path with `snprintf()` into 1100 bytes and does not check for truncation; with a directory path of 1023 bytes and a matching leaf of 100 characters the path is cut to a 75-character prefix of the leaf, and if an object of that shorter name exists it is the one unlinked, or wiped with its contents when R3 bit 0 is set. (Only `wipe_tree()`, below the top level, checks.) |
-| LS-R222 | `os_cli_swi()` (`libriscos/swix_classic.c`:925 to 927) copies at most 1023 characters and runs what it has; OS_FSControl 3 (`swi_fscontrol()`, `libriscos/swix.c`:698 to 699) does the same at 1094. A `Delete` or `Wipe` whose name runs past the line runs on a shorter name, which can be another file's. |
-| LS-R194 | `libriscos/swix_classic.c`:1146 and 1148 declare OS_DynamicArea's outputs and OS_ReadDynamicArea's as `i`, though R3 (and R8 for reason 2) and R0 hold host addresses; in an LP64 process `dynamic_area()` takes the area's 32 MB with musl's `malloc()`, which maps it above 4 GB, and `_swix()` writes the base as an `int`. `_kernel_osgbpb()` (`libriscos/riscosc_kernel.c`:119) likewise sets `dataptr` from R2 cut to 32 bits. An LP64 program that makes a dynamic area and writes to its base faults. |
+| LS-R222 | `os_cli_swi()` (`libriscos/swix_classic.c`:932 to 934) copies at most 1023 characters and runs what it has; OS_FSControl 3 (`swi_fscontrol()`, `libriscos/swix.c`:698 to 699) does the same at 1094. A `Delete` or `Wipe` whose name runs past the line runs on a shorter name, which can be another file's. |
+| LS-R194 | `libriscos/swix_classic.c`:1302 and 1304 declare OS_DynamicArea's outputs and OS_ReadDynamicArea's as `i`, though R3 (and R8 for reason 2) and R0 hold host addresses; in an LP64 process `dynamic_area()` takes the area's 32 MB with musl's `malloc()`, which maps it above 4 GB, and `_swix()` writes the base as an `int`. `_kernel_osgbpb()` (`libriscos/riscosc_kernel.c`:119) likewise sets `dataptr` from R2 cut to 32 bits. An LP64 program that makes a dynamic area and writes to its base faults. |
 | LS-R294 | `write_log()` (`libriscos/swix_log.c`:282 to 295) does not check `fprintf()` or `fclose()`, and renames the temporary file into place whatever they gave; on a full disc a log cut short replaces the whole one, and its earlier counts are lost on the next run. |
 | LS-R348 | `narrow_access()` on x86-64 (`libriscos/lowmem.c`:421 to 427) takes every instruction that does not begin `0F` after its prefixes, and has no REX.W, as an integer access of at most 4 bytes: a VEX-coded AVX store (`C4`, `C5`), an x87 store of a double (`DD`) or a `rep movsb` (`F3 A4`) at &80000000 or above is taken as an uncaught trap, and the program goes on at its next poll where RISC OS 5.30 would end it with "abort on data transfer". |
 | LS-R143 | `swi_gbpb()` (`libriscos/swix.c`:434) and `fs_wipe()` (591 and 592) put R1 itself in their error text with `%s`, so a name ended by a carriage return is followed in the box by whatever bytes lie after it, up to the next NUL, which may be past the end of the program's memory. |
@@ -541,10 +543,9 @@ Tests we want:
 The code is right in each of these, and K05 should follow it:
 
 - 2, 3 and 13: the built-in table holds 229 entries, not 228;
-  `libriscos/swix_classic.c`'s holds 51 (it also has HostFS_WriteC
-  &40102, OS_CRC &5B and OS_ReadMemMapInfo &51), and
-  `libriscos/swix_misc.c`'s 33 (it also has OS_ConvertFixedFileSize and
-  the rest of OS_ConvertCardinal1 to OS_ConvertSpacedInteger4), not 14.
+  the counts of `libriscos/swix_classic.c`'s and `libriscos/swix_misc.c`'s
+  tables are K05's since the conversions moved into the former (74 and
+  10).
 - 5.6: `libriscos/swix.c` also answers OS_FSControl 0 and 1 (logged as
   partial), OS_FSControl 26 (a copy by `*Copy`) and OS_BinaryToDecimal
   &28; OS_ReadDynamicArea also answers RISC OS's own areas 0 to 6.
@@ -587,7 +588,7 @@ K05 15 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K05](../../ROSLINSPEC/key/K05-swi-layer.md): the design.
-- [docs/SWIS.md](../../docs/SWIS.md): the table of SWIs and the log.
+- docs/SWIS.md: the table of SWIs and the log.
 - [swi-wimp-vdu.md](swi-wimp-vdu.md), [swi-graphics.md](swi-graphics.md)
   and [swi-system.md](swi-system.md): the handlers the dispatcher reaches.
 - [os.md](os.md): the OS layer's typed calls.

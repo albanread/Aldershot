@@ -14,7 +14,7 @@ library in rlib. This document states what each shall do, in EARS
 It sits under [K14, ROSAPPS](../../ROSLINSPEC/key/K14-rosapps.md), whose
 section 8.14 is the design of the shell's part and states the
 requirements at a higher level (K14-Rnn).
-[docs/OLE.md](../../docs/OLE.md) is the longer account: the messages'
+docs/OLE.md is the longer account: the messages'
 blocks, what Acorn's clients do, and what was found and done.
 [K09](../../ROSLINSPEC/key/K09-risc-oslib.md) covers rlib and the staging
 of RISC OS's sources, but not yet the OLE server (section 8.1). Every
@@ -30,14 +30,13 @@ keep such a requirement, because it says what we want.
 |---|---|
 | the shell's OLE, as client and as server: the messages, the sessions, the scrap folder, starting a server, writing a part back | `apps/rosapp/rosapp.cpp` (ROSLIN): `ole_kind()` to `ole_message()`, the `oleedit`, `oleshow` and `oleopen` lines, `ole_open()`, `message()`, and the OLE parts of `show_title()`, `delete_doc()`, `close_doc()`, `load()`, `save_doc()`, `doc_event()` and the main loop |
 | the OLE server for RISC OS's own programs | `rlib/olesrv.h`, `rlib/olesrv.c` (ROSLIN), built into `rlib.a` by the `Makefile` |
-| !Draw and !Paint as servers | the OLE patches in `tools/rlib-stage.py`, and `apps/draw/!Boot,feb`, `apps/paint/!Boot,feb` (ROSLIN) |
+| !Draw and !Paint as servers | the OLE patches in `tools/rlib-stage.py` for !Draw, !Paint's own sources in `apps/paint/src`, and `apps/draw/!Boot,feb`, `apps/paint/!Boot,feb` (ROSLIN) |
 | the `OLEServer$Type_XXX` lines of a generated application | `ole_servers()` and `write()` in `tools/rosapp-config.py` (ROSLIN) |
 | the engines as clients | `publish-engine/src/` (`chart.rs`, `drawing.rs`, `picture.rs`, `images.rs`, `panes.rs`, `main.rs`), `present-engine/src/main.rs`, `scribe-engine/src/main.rs`, under `rosgd/ports/rosapps/` (BOX) |
 | a RISC OS file kept in a picture | `rosgd/ports/rosapps/libs/drawing/src/part.rs` (BOX) |
 | the servers' declarations | `shell/!Ledger/!Boot,feb`, `shell/!Trace/!Boot,feb`, `shell/!Palette/!Boot,feb`, and `ole_types` in `shell/!Canvas/Canvas.mojo`, under `rosgd/ports/rosapps/` (BOX) |
 
-ROSLIN is read at `origin/main` (151a75ea); BOX is the A7232ToolChain
-repository at 1c7105c3.
+BOX is ROSLIN's predecessor. The engines are in its source tree.
 
 Out of scope, each covered elsewhere or to have a specification of its
 own: BOX's own shell, `shell/rosapp.mojo`, which ROSLIN does not run and
@@ -84,13 +83,13 @@ K14 1 and 5.6 name the four messages. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the shell, olesrv, !Draw, !Paint, `tools/rosapp-config.py`,
+The \<system\> is the shell, olesrv, !Draw, !Paint, `tools/rosapp-config.py`,
 or the engine a requirement names. "An engine" in section 5.11 means each
 of the !Publish, !Present and !Scribe engines.
 
@@ -267,7 +266,7 @@ section 8.1 says that K14 or K09 lacks it.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| OLE-R170 | U | `tools/rlib-stage.py` shall add OpenSession and CloseSession to the messages !Draw and !Paint ask the Wimp for. | OLE.md, Programs we did not build 2 |
+| OLE-R170 | U | `tools/rlib-stage.py` for !Draw, and `apps/paint/src` for !Paint, shall add OpenSession and CloseSession to the messages they ask the Wimp for. | OLE.md, Programs we did not build 2 |
 | OLE-R171 | U | Each OLE patch shall be applied only where its text is found exactly once, and the staging shall stop if any is not applied. | K09 |
 | OLE-R172 | E | When !Draw takes an offer (`olesrv_open()` with `Draw` and &AFF gives 1), it shall load the file as a file named on its command line, at the origin, and bind the session to the diagram when it loads. | OLE.md, Programs we did not build 2 |
 | OLE-R173 | E | When an offer is for a diagram !Draw holds (2), !Draw shall bring the diagram's window to the front. | OLE.md, Programs we did not build 2 |
@@ -428,9 +427,8 @@ Tests we want:
 
 ## 8. Where the code does not yet keep a requirement
 
-ROSLIN is read at `origin/main` 151a75ea, BOX at 1c7105c3. Paths in BOX
-are under `rosgd/ports/rosapps/`. Each entry was checked by reading the
-code; worst first.
+Paths in BOX are under `rosgd/ports/rosapps/`. Each entry was checked by
+reading the code; worst first.
 
 | requirement | what the code does |
 |---|---|
@@ -512,7 +510,7 @@ The code is right in each of these, and the documents should follow it:
 ## 10. Related documents
 
 - [K14](../../ROSLINSPEC/key/K14-rosapps.md): ROSAPPS, the shell and the engine link.
-- [docs/OLE.md](../../docs/OLE.md): Acorn OLE in ROSAPPS, at length.
+- docs/OLE.md: Acorn OLE in ROSAPPS, at length.
 - [K09](../../ROSLINSPEC/key/K09-risc-oslib.md): RISC_OSLib and RISC OS's own programs.
 - [K13](../../ROSLINSPEC/key/K13-declaritive.md): Declaritive, which reports the double click.
 - [K04](../../ROSLINSPEC/key/K04-libriscos-os.md) and [libriscos/spec/os.md](../../libriscos/spec/os.md): `*WimpTask`, `os_start_task()` and the start token.

@@ -63,13 +63,13 @@ mode word. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the register layer, the default VDU, the drivers or the
+The \<system\> is the register layer, the default VDU, the drivers or the
 mode reader (`swix_modes.c`'s `OS_ReadModeVariable`).
 
 ### 3.2 Numbers and traces
@@ -134,12 +134,13 @@ from the start of a block.
 | LV-R43 | E | When a window is created, the register layer shall store the first 88 bytes of its block, for at most 256 windows. | K06 7.2 |
 | LV-R44 | E | When a window with an indirected text title is created, the register layer shall give the title's buffer to the typed layer with `wimp_title_buffer()`. | K06 3 |
 | LV-R45 | E | When a window with flag bit 4 is created, the register layer shall make it auto-redraw. | K06 8.11 |
-| LV-R46 | E | When Wimp_CreateWindow is called, the register layer shall create and remember each of the block's icons, at most 256. | K06 5.1 |
+| LV-R46 | E | When Wimp_CreateWindow is called, the register layer shall create and remember each of the block's icons, at most 256, each keeping the number of its place in the block, those marked as deleted too. | K06 5.1 |
 | LV-R47 | U | The register layer shall adjust a new window's flags by RISC OS 5.30's rules, as K06 8.12 lists them. | K06-R05 |
 | LV-R48 | S | While a task knows a Wimp version below 380, a window whose title foreground colour is 255 shall have no furniture. | K06 8.12 |
 | LV-R49 | E | When Wimp_DeleteWindow is called, the register layer shall forget the window's icons and stored block before it deletes the window. | K06 5.1 |
 | LV-R50 | E | When Wimp_OpenWindow is called with R1 = 0, the register layer shall do nothing and return no error. | K06 10 |
 | LV-R51 | E | When Wimp_OpenWindow is called with R2 = "TASK" (0x4B534154), the register layer shall open the window nested, with R3 the parent and R4 the link flags. | K06 5.1 |
+| LV-R353 | E | When Wimp_OpenWindow has opened a window at the size asked for but in another place (as kept to the screen), the register layer shall write the visible area it was opened with back into the block at R1+4 to R1+20, as RISC OS's Wimp does. | K06 5.1 |
 | LV-R52 | E | When a nested open has R4 bit 0 set, the register layer shall give the word at R1+32 as the window's new flags. | K06 5.1 |
 | LV-R53 | E | When a cut window is opened with more of it on the screen than its last redraw wrote, the register layer shall force a redraw of the part that came onto the screen. | K06 8.2 |
 | LV-R54 | E | When Wimp_GetWindowState is called, the register layer shall write the visible area, scroll offsets, handle behind and flags, with bit 16 set if the window is open. | K06 5.1 |
@@ -167,6 +168,8 @@ from the start of a block.
 | LV-R71 | X | If Wimp_SetIconState names an icon bar icon the register layer does not remember, then it shall do nothing and return no error. | K06 10 |
 | LV-R72 | E | When Wimp_GetIconState is called, the register layer shall write the live box and flags, with the remembered data words for an indirected icon or up to 12 bytes of text otherwise. | K06-R03 |
 | LV-R73 | X | If Wimp_GetIconState names an icon that one of the program's windows does not have, then the register layer shall write zeros after the icon number and return no error. | K06 5.1 |
+| LV-R351 | E | When Wimp_GetIconState names window -1 or -2 (the icon bar, as Wimp_Poll's Mouse_Click gives it) and one of the program's icon bar icons, the register layer shall write the box it was created with, its x0 and x1 where the icon bar has put it, and the flags and data words it was created with or last set to. | K06 5.1 |
+| LV-R352 | X | If Wimp_GetIconState names window -1 or -2 and an icon that is not one of the program's icon bar icons, then the register layer shall fail with "Illegal icon handle" (&288). | K06 5.1 |
 | LV-R74 | E | When Wimp_WhichIcon is called, the register layer shall write the numbers of the icons whose flags match R3 under mask R2, then -1, in at most 4097 words. | K06 5.1 |
 | LV-R75 | X | If Wimp_WhichIcon has no block in R1, then the register layer shall return error &288. | K06 10 |
 | LV-R76 | E | When Wimp_ResizeIcon is called, the register layer shall give R0's window, R1's icon and the box in R2 to R5 to the typed layer. | K06 5.1 |
@@ -183,7 +186,11 @@ from the start of a block.
 | LV-R85 | E | When Wimp_GetRectangle is called for the window being redrawn, the register layer shall call the end hook and paint its picture into the window at the work origin plus (scx, scy - 2h), with the icons over it. | K06 8.1 |
 | LV-R86 | U | Wimp_GetRectangle shall return R0 = 0. | K06 5.1 |
 | LV-R87 | E | When a program polls while a redraw is open, the register layer shall end and paint it as Wimp_GetRectangle would. | K06-R08 |
-| LV-R88 | E | When Wimp_UpdateWindow is called, the register layer shall force a redraw of the box and return R0 = 0 with no rectangles. | K06 8.1 |
+| LV-R88 | E | When Wimp_UpdateWindow is called, the register layer shall force a redraw of the box, and give the program one rectangle (the box on the screen, within the visible area; none if it is off it) to draw into a picture that is not shown, ended by Wimp_GetRectangle or the next poll. | K06 8.1 |
+| LV-R356 | S | While `wimp_direct_updates(1)` is in force, Wimp_UpdateWindow shall give the box within the visible area as one rectangle, cleared to the work area's colour, and what is drawn there shall be in the window's next frame when the update ends, with no redraw event. | K06 8.1 |
+| LV-R357 | S | While `wimp_direct_updates(1)` is in force and a redraw is due, another redraw or update is open, or the window's size or scroll offsets are not those it was last drawn at, Wimp_UpdateWindow shall force a redraw of the box and give no rectangle. | K06 8.1 |
+| LV-R358 | S | While `wimp_direct_updates(1)` is in force, Wimp_RedrawWindow shall give the box round what needs drawing, in whole pixels, instead of the visible area. | K06 8.1 |
+| LV-R359 | S | While a redraw or an update is open, `wimp_get_picture()` shall give its pixels, its graphics window and its place on the screen; otherwise it shall return 0. | K06 8.1 |
 | LV-R89 | E | When Wimp_BlockCopy is called, the register layer shall force a redraw of the destination box. | K06 8.1 |
 | LV-R90 | E | When Wimp_ForceRedraw is called with R1 = "TASK" and R0 not -1, the register layer shall read the task's indirected titles again and redraw them. | K06 5.1 |
 | LV-R91 | E | When Wimp_ForceRedraw is called otherwise, the register layer shall force a redraw of R0's window over the box in R1 to R4. | K06 5.1 |
@@ -219,6 +226,7 @@ from the start of a block.
 | LV-R127 | U | The menu builder shall follow a submenu word, and read an indirected title, only where the bytes are readable as `swix_readable()` finds. | K06-R26 |
 | LV-R128 | U | The menu builder shall limit an indirected item's text by its buffer length only for a writable item. | K06 8.6 |
 | LV-R129 | U | The menu builder shall give the typed layer a writable item's buffer and validation string only where they are readable. | K06-R26 |
+| LV-R360 | E | When a menu item's icon flags say sprite and not text, the menu builder shall give the sprite area that the item's indirected data names to the typed layer for the Wimp's pool (`wimp_area_sprites`), read the sprite's name into the item's text, and not read a validation string from the data's second word, which names that area. | K06 8.6 |
 | LV-R130 | E | When Wimp_CreateMenu cannot make the tree, the register layer shall return error 0, "The menu could not be made". | K06 10 |
 | LV-R131 | E | When Wimp_CreateSubMenu names a block that has a node, the register layer shall read the block again into that node and open it at R2, R3. | K06 8.6 |
 | LV-R132 | E | When Wimp_CreateSubMenu names a block that has no node, the register layer shall build one and open it. | K06 8.6 |
@@ -334,7 +342,7 @@ from the start of a block.
 | LV-R235 | U | `swix_vdu_status()` shall give bit 5 while VDU 5 is on in a picture, and 0 otherwise. | K06 5.4 |
 | LV-R236 | E | When `swix_vdu_take()` is called with something drawn since the last take, no marking and output not switched, the default VDU shall flatten, hand over the layer and set it to the clear colour. | K06 5.4 |
 | LV-R237 | E | When ColourTrans_SetGCOL is called during a picture, the default VDU shall set the colour with R3 bit 7 choosing the background and action R4 & 7, and return R0 = the colour >> 8. | K06 5.2 |
-| LV-R238 | E | When ColourTrans_SetGCOL is called with no picture, the default VDU shall return R0 = 0. | K06 5.2 |
+| LV-R238 | E | When ColourTrans_SetGCOL is called with no picture and the stream going to GraphTask (LV-R261), the default VDU shall write VDU 18 with R4 & 7 and the GCOL, its bit 7 set for bit 7 of R3, then VDU 23,17,2 (3 for the background) with the tint, of the nearest of a 256-colour mode's colours to R0, as ColourTrans finds it with its default loadings, and return R0 = the GCOL number ColourTrans gives there, its bits 0 and 1 the tint and its bits 2 to 7 the GCOL, as RISC OS 5.30 does in such a mode. With no picture and no such stream, it shall write nothing and return R0 = 0. | K06 5.2 |
 | LV-R239 | U | ColourTrans_SetGCOL shall return R2 = 3. | K06 5.2 |
 
 ### 5.13 The default VDU: output to a sprite
@@ -363,6 +371,8 @@ from the start of a block.
 | LV-R265 | S | While a picture is active or the stream does not go to GraphTask, `swix_vdu_bank()` shall do nothing and return 0. | K06 8.10 |
 | LV-R266 | E | When a WAIT is sent, the default VDU shall sleep on `CLOCK_MONOTONIC` until 20 ms after the time given to the previous WAIT. | K06 8.10 |
 | LV-R267 | E | When that time has passed already, the default VDU shall return at once and time the next WAIT from the present. | K06 8.10 |
+| LV-R354 | E | When `swix_vdu_set_gcol()` is called with no picture and the stream going to GraphTask, the default VDU shall write the VDU 18 and the tint of LV-R238 for its colour, its background and its action: OS_SetColour, and a SetGCOL that BOX's ColourTrans module answers, set the screen's colour wherever RISC OS 5.30 is asked for it. | K06-R14 |
+| LV-R355 | E | When `swix_vdu_number_colour()` is called with no picture and the stream going to GraphTask, it shall give the colour of that entry of a 256-colour mode's default palette, as RISC OS 5.30 reads a colour number in such a mode. | K06-R14 |
 
 ### 5.15 The VDU SWIs
 
@@ -468,6 +478,7 @@ The suites are rows of `tests/suites.tab` (K06 14).
 | rosappstest BASIC parts (`tests/WimpTest,fd1`, `tests/WimpDraw,fd1`) | LV-R40, LV-R64, LV-R122, LV-R131, LV-R134, LV-R147, LV-R148, LV-R170 |
 | rosappstest parts for RISC OS's own programs (`lowmem`, `dao`, `drawdrag`, `edit`, `editkeys`, `editmenus`, `edittools`, `draw`, `drawtools`, `paint`, `libtest`) | LV-R02, LV-R23, LV-R87, LV-R109, LV-R165, LV-R171, LV-R182, LV-R231, LV-R233, LV-R240, LV-R247, LV-R282, LV-R302 |
 | `tests/swistest.cpp` (`swistest`) | LV-R185 |
+| `tests/setgcoltest.c` (`setgcoltest`) | LV-R238, LV-R239, LV-R354, LV-R355 |
 
 Tests we want:
 
@@ -526,14 +537,21 @@ The code is right in each of these, and K06 should follow it:
   screen's terms) and `swix_sprite_memory_hook` are not listed.
 - 8.13: a RISC OS 5 word whose flags hold more than RGB and alpha does not
   answer ModeFlags, and an 8-bit word's NColour is 255.
+- 5.2: with no picture and the stream going to GraphTask, ColourTrans_SetGCOL
+  and OS_SetColour write the VDU 18 and the tint of the mode's nearest
+  colour, and SetGCOL gives the GCOL number, as RISC OS 5.30 does in a
+  256-colour mode (LV-R238, LV-R354, LV-R355). Until 20 December 2026 they
+  wrote nothing, and every program under !GraphTask that set a colour by
+  the SWI drew in one colour.
 
 ## 9. Known limitations
 
 K06 15 lists them. Those that bear on these requirements:
 
 - A redraw gives one rectangle, the visible area; Wimp_UpdateWindow and
-  Wimp_BlockCopy give none and become forced redraws (LV-R83, LV-R88,
-  LV-R89).
+  Wimp_BlockCopy become forced redraws, and what an update draws in its
+  one rectangle is not shown (LV-R83, LV-R88, LV-R89), unless the program
+  has asked for direct updates (LV-R356 to LV-R358).
 - VDU 22 is dropped inside a picture (LV-R212).
 - The drivers do not draw mode 7, modes of 64 thousand or 16 million
   colours, or PLOT 208 and above; VDU 23,7 and 23,8 and VDU 23,16's

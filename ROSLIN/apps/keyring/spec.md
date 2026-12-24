@@ -10,7 +10,7 @@ what each shall do, in EARS (section 3.1), one behaviour to a requirement.
 It sits under [M03, network settings and the
 Keyring](../../ROSLINSPEC/minor/M03-network-keyring.md), which is the
 design and states the requirements at a higher level (M03-Rnn).
-[docs/KEYRING.md](../../docs/KEYRING.md) is the longer account. Every
+docs/KEYRING.md is the longer account. Every
 requirement here refines one of M03's, and says which, or covers a
 behaviour M03 describes without a requirement.
 
@@ -49,13 +49,13 @@ key's helper ([apps/hardkey/spec.md](../hardkey/spec.md)).
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the keeper, a client (`kproto.h`) or `!Keyring`.
+The \<system\> is the keeper, a client (`kproto.h`) or `!Keyring`.
 
 ### 3.2 Numbers and traces
 
@@ -80,7 +80,7 @@ refines, or "M03 n.n" for the section that describes the behaviour.
 | KR-R02 | X | If the memory lock fails, then the keeper shall log a warning and go on. | M03 3.2 |
 | KR-R03 | U | The keeper shall set its umask to 077 and make the store's folder with mode 0700. | M03 3.2 |
 | KR-R04 | X | If the socket's folder is not a directory owned by the keeper's effective user, or the path cannot be a socket address, then the keeper shall log why and exit with status 1. | M03 3.2 |
-| KR-R05 | O | Where the keeper runs as root, it shall give the socket's folder owner 0, group 103 and mode 0710, and the socket group 103 and mode 0660; otherwise the folder shall be mode 0700. | M03 3.2 |
+| KR-R05 | O | Where the keeper runs as root, it shall give the socket's folder owner 0, group 103 and mode 0710, and the socket group 103 and mode 0660, or modes 0711 and 0666 when the desktop has a user of its own (`$ROSLIN_DESKTOP_UID`); otherwise the folder shall be mode 0700. | M03 3.2 |
 | KR-R06 | U | The keeper shall start locked. | M03 3.8 |
 | KR-R07 | E | When the keeper receives `SIGTERM`, `SIGINT` or `SIGHUP`, it shall lock the store, remove its socket and log that the keyring is locked. | M03-R15 |
 | KR-R08 | E | When the control socket's far end closes, the keeper shall close its end and accept no further manager connections from roslin-init. | M03 3.2 |
@@ -89,7 +89,7 @@ refines, or "M03 n.n" for the section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| KR-R10 | U | The keeper shall accept a connection only from uid 0, from its own effective uid and, when it runs as root, from uid 103, which it shall mark user net. | M03-R02 |
+| KR-R10 | U | The keeper shall accept a connection only from uid 0, from its own effective uid and, when it runs as root, from the desktop's user (`$ROSLIN_DESKTOP_UID`) and from uid 103, which it shall mark user net. | M03-R02 |
 | KR-R11 | X | If the peer's credentials cannot be read, then the keeper shall close the connection. | M03 3.3 |
 | KR-R12 | U | The keeper shall name each client `linux:` and the full path of its executable, and record the executable's device and inode and the process's start time. | M03-R03 |
 | KR-R13 | X | If the connected process is being traced or has gone, then the keeper shall refuse the connection. | M03-R04 |
@@ -105,10 +105,12 @@ refines, or "M03 n.n" for the section that describes the behaviour.
 |---|---|---|---|
 | KR-R20 | U | Each request and each reply shall be one SEQPACKET packet of at most 65536 bytes: a verb and fields separated by tabs, each field %-encoded. | M03-R26, R27 |
 | KR-R21 | X | If a field decodes to 4095 bytes or more, then the keeper shall answer `ERR long` and close the connection, unless it is a kept manager connection. | M03 3.4 |
-| KR-R22 | U | The keeper shall answer every request other than `GET`, `STATUS`, `MANAGE` and `PUT` from a non-manager with `ERR box`. | M03-R07 |
+| KR-R22 | U | The keeper shall answer every request other than `GET`, `STATUS`, `SERVICE` (KR-R99), `MANAGE`, `HARDKEYAPP` and `PUT` from a non-manager with `ERR box`. | M03-R07 |
 | KR-R23 | U | The keeper shall serve a user net connection only `STATUS`, and `GET` and `PUT` on `wifi:` services, and only from `<bindir>/roslin-netd`; anything else shall get `ERR denied` and the connection closed. | M03-R09 |
 | KR-R24 | X | If a `GET` or `PUT` comes from an interpreter, or a manager names an interpreter as its client, then the keeper shall answer `ERR interpreter` and raise no question. | M03-R08 |
 | KR-R25 | U | The keeper shall let only `<bindir>/roslin-netd` make `wifi:` items and only `<bindir>/roslin-shares` make `smb:` items. | M03-R10 |
+| KR-R99 | U | The keeper shall answer `SERVICE` only for a kind in `service_kinds`, only to `<bindir>/roslin-services` run by root or the keeper's own user, with one end of a socket pair in `SCM_RIGHTS`; 4 such connections at most. | M03-R44 |
+| KR-R100 | U | On a service's connection the keeper shall serve only `GET` and `PUT` of services that begin with its kind, without raising a question, and shall hold a `GET` with no time limit while the store is locked. | M03-R44 |
 | KR-R26 | U | The keeper shall wipe every buffer that held a field, a secret or a passphrase before it frees or reuses it. | M03-R16 |
 | KR-R27 | U | The keeper shall turn control characters and 0x7F in an item's kind, service, account and label into spaces, so that no `LIST` or `PENDING` line can be forged. | M03 6.1 |
 
@@ -210,15 +212,16 @@ R95); and the lock time across a suspend (KR-R71).
 
 | requirement | what the code does |
 |---|---|
-| KR-R94, KR-R95 | `KEYMOVE`, `ADDKEY`, `KEYS` and `RECOVERY` are served to any connection the keeper accepts, before the manager check (`keeper.c`, the request handler), so `ERR box` (KR-R22) is not given for them. Since the keeper accepts uid 0, and every desktop program runs as root, any program may send them. `KEYMOVE N B64` on a machine without a key moves an open passphrase store to the secret B64 that the sender chose, with no check (the code's comment says "with no helper to ask"), and removes the passphrase slot. `ADDKEY N B64` on a key machine asks the helper only whether keyslot N holds a key, then replaces that keyslot's slot with one made from B64 (`store_add_key()`). Either way the sender can open the store file offline with its own secret, past the keeper's questions (KR-R30), and the user's passphrase or key no longer opens it. |
+| KR-R94, KR-R95 | `KEYMOVE`, `ADDKEY`, `KEYS` and `RECOVERY` are served to any connection the keeper accepts, before the manager check (`keeper.c`, the request handler), so `ERR box` (KR-R22) is not given for them. Since the keeper accepts uid 0 and the desktop's user, any program of the desktop may send them. `KEYMOVE N B64` on a machine without a key moves an open passphrase store to the secret B64 that the sender chose, with no check (the code's comment says "with no helper to ask"), and removes the passphrase slot. `ADDKEY N B64` on a key machine asks the helper only whether keyslot N holds a key, then replaces that keyslot's slot with one made from B64 (`store_add_key()`). Either way the sender can open the store file offline with its own secret, past the keeper's questions (KR-R30), and the user's passphrase or key no longer opens it. |
 
 ## 9. Known limitations
 
 M03 9 lists them. Those that bear on these requirements:
 
-- Every desktop program runs as root, so the keeper tells clients apart by
-  their executables' paths (KR-R12), not by users; a root program can read
-  the store file, though not open it without a slot's secret.
+- Every desktop program runs as the same user (user 1000 on an installed
+  machine), so the keeper tells clients apart by their executables' paths
+  (KR-R12), not by users; a root program can read the store file, though
+  not open it without a slot's secret.
 - An interpreter is refused (KR-R24), since every program it runs would be
   the same client.
 - The keeper has one thread; a parked `GET` does not block it, but each
@@ -227,6 +230,6 @@ M03 9 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [M03](../../ROSLINSPEC/minor/M03-network-keyring.md): the design.
-- [docs/KEYRING.md](../../docs/KEYRING.md): the account.
+- docs/KEYRING.md: the account.
 - [apps/hardkey/spec.md](../hardkey/spec.md): the hardware key and its link.
 - [init/spec.md](../../init/spec.md): roslin-init, which starts the keeper and `!Keyring`.

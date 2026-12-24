@@ -58,11 +58,11 @@ combination:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | roslin-init shall <response>. |
-| event-driven (E) | When <trigger>, roslin-init shall <response>. |
-| state-driven (S) | While <state>, roslin-init shall <response>. |
-| unwanted behaviour (X) | If <condition>, then roslin-init shall <response>. |
-| optional feature (O) | Where <feature is included>, roslin-init shall <response>. |
+| ubiquitous (U) | roslin-init shall \<response\>. |
+| event-driven (E) | When \<trigger\>, roslin-init shall \<response\>. |
+| state-driven (S) | While \<state\>, roslin-init shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then roslin-init shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, roslin-init shall \<response\>. |
 
 "Where" is used for the kind of boot, real hardware, and a word on the
 kernel's command line; "While" for a state roslin-init is in, such as
@@ -114,6 +114,7 @@ where K12 has no requirement for it.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | INIT-R10 | E | When it starts as process 1, roslin-init shall mount devtmpfs on `/dev`, proc on `/proc`, sysfs on `/sys`, a tmpfs of mode 1777 on `/tmp` and devpts on `/dev/pts` with `mode=0620,ptmxmode=0666`. | K12 8.1 |
+| INIT-R174 | E | When it starts as process 1, roslin-init shall mount a tmpfs of mode 1777 on `/dev/shm`, without set-user-ID programs or devices, so that a program's POSIX shared memory and named semaphores (`shm_open`, `sem_open`) work. | K12 8.1 |
 | INIT-R11 | E | When it starts as process 1, roslin-init shall open `/dev/console` as descriptors 0, 1 and 2, with standard output line-buffered. | K12 8.1 |
 | INIT-R12 | U | roslin-init shall mount a tmpfs of mode 755 on `/run` and make `/run/roslin` with mode 0700 before it starts any other program. | K12 8.1 |
 | INIT-R13 | U | roslin-init shall set `protected_hardlinks=1`, `protected_symlinks=1`, `protected_regular=2` and `protected_fifos=2` before it starts any other program. | K12 8.1, 12 |
@@ -242,13 +243,15 @@ where K12 has no requirement for it.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| INIT-R120 | E | When `$home/bin/soundd` exists, roslin-init shall start soundd before wimpd, with `ROSLIN_SOUND_START_LEVEL=0` for that first start only. | K12 8.4 |
+| INIT-R120 | E | When `$home/bin/soundd` exists, roslin-init shall start soundd before wimpd, and shall not set `ROSLIN_SOUND_START_LEVEL`, so that the level kept in Choices/Sound holds across boots. | K12 8.4 |
+| INIT-R120a | E | When roslin-init starts soundd, it shall start it as user 102 with no capability, handing it its socket, `Choices/Sound` and a porter for the sound devices; it shall start it as root only for `roslin.soundd=root`, `roslin.priv=off`, an output that is a file, or a soundd that does not ask the porter. | K12 8.4 |
 | INIT-R121 | U | roslin-init shall start the keeper as `roslin-keyring serve $ROSLIN_HOME/.roslin/keyring --ctl 3`, with one end of a `SOCK_SEQPACKET` pair as descriptor 3. | K12 8.4 |
 | INIT-R122 | X | If the keeper's socket pair cannot be made, then roslin-init shall start the keeper without `--ctl`. | K12 8.4 |
 | INIT-R123 | E | When a kept program ends and has made fewer than 5 starts in the present 60 s, roslin-init shall start it again at once. | K12-R13 |
 | INIT-R124 | E | When a kept program ends after 5 starts in 60 s, roslin-init shall say so and start it again 60 s later, unless it was started meanwhile. | K12-R13 |
 | INIT-R125 | U | roslin-init shall measure a kept program's 60 s on the monotonic clock. | K12 7.1 |
 | INIT-R126 | E | When the keeper asks for the manager (`START`), roslin-init shall start `!Keyring` with a new manager connection as descriptor 3 and `ROSLIN_KEYRING_FD=3`, and the hardware key's helper as descriptor 4 and `ROSLIN_HARDKEY_FD=4` when it could start one. | K12 8.4 |
+| INIT-R175 | E | When the keeper passes `APP` and `hardkey` (a !HardKey asked it), roslin-init shall start `!HardKey`'s `!RunImage` as the desktop's user with a new `roslin-hardkey serve` of root's as descriptor 3 and `ROSLIN_HARDKEY_FD=3` (docs/HARDKEY.md 9.1: the key's node is root's alone) | K12 8.4 |
 | INIT-R127 | U | roslin-init shall hand the keyring manager's connection only as an inherited descriptor, never as a path. | K12-R30 |
 | INIT-R128 | E | When the start's prompt has left a key answer, roslin-init shall send it to the first keeper and wipe its own copy. | K12 8.4, M17 |
 | INIT-R129 | E | When the keeper says the keyring is unlocked and there is a default route, roslin-init shall run `roslin-shares mount-all` once for that unlock. | K12 8.4 |
@@ -257,14 +260,14 @@ where K12 has no requirement for it.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| INIT-R130 | E | When it starts wimpd, roslin-init shall first remove `/tmp/roslin-wimpd.sock`, and then wait up to 5 s for wimpd's new socket. | K12 8.5 |
+| INIT-R130 | E | When it starts wimpd, roslin-init shall first remove `/run/roslin/wimp/sock`, and then wait up to 5 s for wimpd's new socket. | K12 8.5 |
 | INIT-R131 | U | roslin-init shall pass `--control` to wimpd only when `roslin.control` is on the command line or developer mode is on. | K12-R18, HLD-R12 |
 | INIT-R132 | U | roslin-init shall treat developer mode as on only when the file `developer` is a root-owned regular file in a root-owned folder with no group or other permission bits. | K12-R19 |
 | INIT-R133 | U | roslin-init shall give wimpd the lock screen's helper, as descriptor 3 with `ROSLIN_LOCK_FD=3`, only when Home is protected, and never for the restart box. | K12-R38, HLD-R30 |
 | INIT-R134 | U | roslin-init shall pass the lock screen's helper to wimpd by descriptor and environment, never by an argument, so that a wimpd of an earlier build still starts. | K12 8.5 |
 | INIT-R135 | O | Where `roslin.run=CMD,ARG,...` is given, roslin-init shall start that command as the session, taking a first word that does not begin with `/` from `$home/bin`. | K12 8.5 |
 | INIT-R136 | O | Where `roslin.run` is not given and `$home/Session` exists, roslin-init shall start each of its lines that is not empty and does not begin with `#`. | K12 8.5 |
-| INIT-R137 | E | When there is neither `roslin.run` nor `$home/Session`, roslin-init shall start each of the default tasks whose file exists, the icon bar's last and 200 ms apart, leaving out `!Clock` and `!CPUMon` when `Choices/IconBar` says `off` for them, and `!Battery` when there is no battery outside the `Device` scope. | K12 8.5 |
+| INIT-R137 | E | When there is neither `roslin.run` nor `$home/Session`, roslin-init shall start each of the default tasks whose file exists, the icon bar's last and 200 ms apart, leaving out `!Clock`, `!Lights` and `!CPUMon` when `Choices/IconBar` says `off` for them, `!Lights` when there is no light to set, and `!Battery` when there is no battery outside the `Device` scope. | K12 8.5 |
 | INIT-R138 | O | Where `roslin.poweroff` is given, roslin-init shall make a plain power-off when the session command ends before wimpd. | K12 8.9 |
 | INIT-R139 | E | When wimpd ends, roslin-init shall reap for up to 2 s more before it acts on wimpd's status. | K12 8.5 |
 | INIT-R140 | E | When wimpd ends with `WD_EXIT_EXIT`, roslin-init shall start wimpd and the session again. | K12 8.5 |
@@ -298,6 +301,12 @@ where K12 has no requirement for it.
 | INIT-R163 | E | When a play-pause, next, previous or stop key is pressed, roslin-init shall send `toggle`, `next`, `previous` or `stop` to the music service. | K12 8.13 |
 | INIT-R164 | E | When the lid is shut, roslin-init shall remember the panel's and keyboard's lights, set them to 0 and blank wimpd; when it is opened, restore them and unblank wimpd. | K12 8.13 |
 | INIT-R165 | U | roslin-init shall send wimpd a signal only when wimpd's `SigCgt` mask shows it catches that signal. | K12 8.13 |
+| INIT-R166 | U | roslin-init shall listen on `/run/roslin/lights.sock` (mode 0666) on every boot, and answer `get` with a line `light ID LEVEL MAX LEAST NOW NAME` for the panel's backlight and the keyboard's light where the machine has them, then `end`. | K12 8.13 |
+| INIT-R167 | X | If the peer of a connection to the lights' socket is neither root nor the desktop's user, then roslin-init shall answer one line of error and close it. | K12 8.13 |
+| INIT-R168 | E | When `set panel N` is asked, roslin-init shall set the panel's backlight to N held to one step (a sixteenth of its range, at least 1) and its top, and answer `ok LEVEL`. | K12 8.13 |
+| INIT-R169 | E | When `set keyboard N` is asked, roslin-init shall make N (held to 0 and the top) the level a key lights the keyboard to and, unless `quiet` follows or the lid is shut, light it to N now and put it out 10 s after the last key. | K12 8.13 |
+| INIT-R176 | U | The brightness keys, the keyboard-light keys, the lid and the lights' socket shall change the lights under one lock and one state, so a key steps from a level the socket set. | K12 8.13 |
+| INIT-R177 | E | When the panel's level has been set by a key or the socket, roslin-init shall stop keeping a dark panel half lit for the start's 45 s. | K12 8.13 |
 
 ### 5.14 The environment
 
@@ -377,4 +386,4 @@ K12 15 lists them. Those that bear on these requirements:
 - [The high-level design](../ROSLINSPEC/01-high-level-design.md): HLD-R12 to HLD-R30.
 - [M17, the hardware key](../ROSLINSPEC/minor/M17-hardkey.md): the protected Home's start.
 - [K21, services and the firewall](../ROSLINSPEC/key/K21-services.md): the firewall at boot and the service manager.
-- [docs/MACHINE-BOOT.md](../docs/MACHINE-BOOT.md), [docs/PRIVILEGE.md](../docs/PRIVILEGE.md), [docs/POWER.md](../docs/POWER.md).
+- docs/MACHINE-BOOT.md, docs/PRIVILEGE.md, docs/POWER.md.

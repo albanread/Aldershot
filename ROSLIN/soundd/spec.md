@@ -13,7 +13,7 @@ clients must do on their side of the two sockets.
 
 It sits under [K16, sound](../ROSLINSPEC/key/K16-sound.md), which is the
 design and states the requirements at a higher level (K16-Rnn).
-[docs/SOUND.md](../docs/SOUND.md) is the longer account of the music
+docs/SOUND.md is the longer account of the music
 service. Every requirement here refines one of K16's, and says which, or
 covers a behaviour K16 describes without a requirement.
 
@@ -90,13 +90,13 @@ the chip engine, the General MIDI engine, a SWI, CoreAudio, ALSA, dBFS and
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is soundd, the music service, the soundd client or the music
+The \<system\> is soundd, the music service, the soundd client or the music
 client. An optional feature is a platform (Linux, macOS) or a setting of
 the environment.
 
@@ -127,10 +127,12 @@ section that describes the behaviour.
 | SND-R02 | O | Where it runs on Linux, soundd shall set `PR_SET_NO_NEW_PRIVS` before it serves a client, and shall start no program. | K16 12 |
 | SND-R03 | U | soundd shall listen on `$ROSLIN_SOUNDD` when it is set and not empty, and otherwise on `/tmp/roslin-soundd.sock`. | K16 5.1 |
 | SND-R04 | U | soundd shall unlink the path, then bind and listen with a backlog of 16 under a umask of 077, so that the socket has mode 0600, and then restore its umask. | K16-R16 |
+| SND-R04a | O | Where `$ROSLIN_SOUNDD_FD` is set, soundd shall serve that descriptor, which is listening already, instead of SND-R04, and shall not remove its name at the end. | K16 5.1 |
 | SND-R05 | X | If it cannot bind or listen, then soundd shall print `soundd: cannot listen on PATH` and exit with status 1. | K16 8.1 |
 | SND-R06 | U | soundd shall take the output's name from `$ROSLIN_SOUND` when it is set and not empty, and otherwise `device`. | K16 8.1 |
 | SND-R07 | U | soundd shall be in choice mode when the name begins with `choice`, and the chosen output shall be the text after `choice:`, or `device` when there is none. | K16 8.1 |
 | SND-R08 | U | soundd shall set the level to 30 and read the choices file before it opens any output, so that the user's choice of sound on or off is known first. | K16 8.1 |
+| SND-R08a | E | When in choice mode the choices file is used and there is none, soundd shall take the choice as on, keep the level at 30 and save the choices file, so that a new Home has sound at 30% and the output's start level does not replace it. | K16 8.1 |
 | SND-R09 | U | soundd shall open its first output on the pump thread: in choice mode the chosen output when the choice is on and `none` when it is off, and otherwise the named output. | K16 8.1, K16 9 |
 | SND-R10 | E | When the first open returns within 2000 ms, soundd shall set the level to that output's start level. | K16 8.1 |
 | SND-R11 | X | If the first open has not returned within 2000 ms, then soundd shall set the level to 30, log `the output has not opened after 2 s` with the reason, and serve clients without the output. | K16-R12 |
@@ -155,6 +157,9 @@ section that describes the behaviour.
 | SND-R29 | U | soundd shall not check its clients' credentials, and shall rely on the socket's mode. | K16 12 |
 | SND-R30 | E | When `quit` arrives while the pump is inside an open, soundd shall unlink its socket and end at once with status 0. | K16 8.5 |
 | SND-R31 | E | When `quit` arrives otherwise, soundd shall stop the pump, wait for it, close the output, so that a file output writes its last header, unlink its socket and exit with status 0. | K16 8.5 |
+| SND-R31a | O | Where `$ROSLIN_SOUNDD_CONTROL_FD` is set, soundd shall take connections that come over that socket, four at once at most, obey `monitor` on each, once and with a descriptor, and close it for anything else. | K16-R42 |
+| SND-R31b | U | soundd shall not obey `monitor` on a connection to its public socket. | K16-R42 |
+| SND-R31c | S | While a connection has a monitor, soundd shall write each 10 ms of its mix to the monitor's ring, from before the level and the mute and bent by the soft knee, with the time at which it is heard, and shall use nothing that others write in the ring. | K16-R42 |
 | SND-R32 | E | When `get` arrives, soundd shall reply `level N mute M out WHAT`. | K16 5.1 |
 | SND-R33 | E | When `streams` arrives, soundd shall reply `streams N clips M held D`, then `; rate R queued Q read RD underruns U` for each ring, from the ring's header words. | K16 5.1 |
 | SND-R34 | U | WHAT shall be `none`, `file`, `CoreAudio`, or `card C device D (DRIVER), N channels of S at 48 kHz`, with `1 channel` for one, S `16 bits`, `24 bits in 32` or `32 bits`, and DRIVER `?` when `/proc/asound/cards` does not name it. | K16 5.1 |
@@ -163,14 +168,15 @@ section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| SND-R40 | E | When `play PATH` arrives, soundd shall play the WAV file at PATH as a clip from its first frame. | K16 5.1 |
+| SND-R40 | E | When `play PATH` arrives, soundd shall play as a clip, from its first frame, the WAV file whose descriptor came with the line, or the file at PATH when none came. | K16 5.1 |
+| SND-R40a | U | soundd shall open a PATH that came without a descriptor with the rights of user 102 and no others, even when it is root. | K16 12 |
 | SND-R41 | U | soundd shall take a clip only from a regular file of at most 64 MB, and the open of PATH shall not wait on a FIFO or a device. | K16-R07, K16 12 |
 | SND-R42 | U | soundd shall take a RIFF WAVE file whose `fmt ` chunk gives format 1 and 16 bits a sample, and whose `data` chunk, after it, holds at least one frame. | K16-R07 |
 | SND-R43 | U | soundd shall walk the chunks with each padded to an even length, and cut a chunk whose length runs past the end of the file to that end. | K16 5.2 |
 | SND-R44 | U | soundd shall play a mono file's sample on both sides, and the first two channels of a file with more. | K16 5.2 |
 | SND-R45 | U | soundd shall take a file at any positive rate. | K16 5.2 |
-| SND-R46 | X | If a file cannot be played, then soundd shall log `soundd: PATH is not a 16-bit PCM WAV file` and play nothing. | K16 5.2, K16 10 |
-| SND-R47 | U | soundd shall decode each file once and keep it in a cache by its path, and shall read and decode without holding the mixer's lock. | K16 5.2, K16 9 |
+| SND-R46 | X | If a file cannot be played, then soundd shall log why, without its name, and play nothing. | K16 5.2, K16 10 |
+| SND-R47 | U | soundd shall decode each file once and keep it in a cache by the file itself and when it was written, and shall read and decode without holding the mixer's lock. | K16 5.2, K16 9 |
 | SND-R48 | E | When a file not in the cache is to be added and the cache holds 64, soundd shall clear the cache first. | K16 5.2 |
 | SND-R49 | U | soundd shall play a copy of the cached clip, so that clearing the cache does not change a clip that plays. | K16 5.2 |
 | SND-R50 | E | When a clip is to start while four play, soundd shall remove the oldest first. | K16-R06 |
@@ -226,6 +232,8 @@ section that describes the behaviour.
 | SND-R108 | U | soundd shall read and write the choices file only when `$ROSLIN_HOME` is set and not empty and the output's name does not begin with `file:`. | K16-R14 |
 | SND-R109 | U | soundd shall write `level N` and `mute M`, and `sound on` or `sound off` when in choice mode or when the choice is on. | K16 7.3 |
 | SND-R110 | U | soundd shall write the choices file as `Sound.new` and rename it over `Sound`, making the `Choices` folder at mode 0755 when it is missing. | K16 7.3 |
+| SND-R110a | O | Where `$ROSLIN_SOUND_CHOICES_FD` is set, soundd shall read and write that descriptor as the choices file, in one write of 64 bytes at its start, instead of SND-R110. | K16 7.3 |
+| SND-R110b | X | If no level can be read where one is kept, then soundd shall take a level of at most 30. | K16 7.3 |
 | SND-R111 | U | soundd shall read `level N` clamped to 0 to 100, `mute M` as muted when M is not 0, and `sound on` or `sound off` as the user's choice. | K16 7.3 |
 | SND-R112 | U | `level_max` shall be 70 while an ALSA device of the `AppleT2x6` driver is open, and 100 otherwise. | K16-R20 |
 
@@ -249,7 +257,7 @@ section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| SND-R140 | U | soundd shall drive ALSA through the kernel's PCM ioctls, opening a device with `O_WRONLY | O_CLOEXEC`. | K16 8.4 |
+| SND-R140 | U | soundd shall drive ALSA through the kernel's PCM ioctls, opening a device with `O_WRONLY \| O_CLOEXEC`. | K16 8.4 |
 | SND-R141 | S | While `$ROSLIN_SOUND_FRAME` is unset or empty, soundd shall first ask a device for 16-bit stereo at 48 kHz with 4 periods of 480 frames, and then with whatever periods it has. | K16 8.4 |
 | SND-R142 | E | When the device refuses 16-bit stereo, or a frame is forced, soundd shall give the device a frame of its own. | K16 8.4 |
 | SND-R143 | O | Where `$ROSLIN_SOUND_FRAME` is `CxB` or `CxBt2`, soundd shall ask for C channels of B bits, and refuse the device unless C is 1 to 8 and B is 16, 24 or 32. | K16 8.4 |
@@ -325,7 +333,7 @@ section that describes the behaviour.
 | SND-R223 | X | If eight tunes are loaded, then the service shall answer error `&C03C4`. | K16 8.10 |
 | SND-R224 | E | When it loads a tune, the service shall take its title from the first `T:` line at the start of a line of an ABC tune, or from the first track-name event of a MIDI file's first track before any note-on, skipping a 20-byte RIFF wrapper. | K16 7.4 |
 | SND-R225 | E | When a tune gives no title, the service shall take it from NAME: for a name with a `/`, its leaf without its `,xxx` suffix or, failing that, its extension; otherwise the part after the last `.` or `:`. | K16 7.4 |
-| SND-R226 | U | The service shall make each control character, `|` and the delete character in a title a space, remove leading and trailing spaces, and keep at most 127 bytes. | K16 7.4 |
+| SND-R226 | U | The service shall make each control character, `\|` and the delete character in a title a space, remove leading and trailing spaces, and keep at most 127 bytes. | K16 7.4 |
 | SND-R227 | E | When `play H FLAGS ENGINE TEMPO VOLUME` arrives, the wanted engine shall be ENGINE when it is 1 or 2, otherwise General MIDI for a MIDI file, and otherwise the default engine. | K16 8.10 |
 | SND-R228 | E | When General MIDI is wanted and no SoundFont can be loaded, the service shall play the tune on the chip and report no error. | K16-R28 |
 | SND-R229 | E | When the tune has no engine or one of another kind, the service shall make an engine of the kind it plays on and retire the old one. | K16 8.10 |
@@ -382,12 +390,12 @@ section that describes the behaviour.
 | SND-R280 | U | The service's state file shall be at its socket's path with `.state` added, and hold one line, `SERIAL HANDLE FLAGS TITLE`. | K16 5.6 |
 | SND-R281 | U | HANDLE shall be the command tune while its slot is in use, otherwise the last played, otherwise 0, and FLAGS shall be those `now` reports for it. | K16 5.6 |
 | SND-R282 | U | The service shall write the state file only when the handle, the flags, the title or the presence of a SoundFont changes, with SERIAL one more each time. | K16 5.6 |
-| SND-R283 | U | The service shall write the state file by unlinking `STATE.new`, making it with `O_EXCL | O_NOFOLLOW | O_CLOEXEC` at mode 0600, and renaming it over the state file. | K16-R29 |
+| SND-R283 | U | The service shall write the state file by unlinking `STATE.new`, making it with `O_EXCL \| O_NOFOLLOW \| O_CLOEXEC` at mode 0600, and renaming it over the state file. | K16-R29 |
 | SND-R284 | U | The service shall look at its state before and after each round of its main loop, which wakes at least every 250 ms. | K16 8.8 |
 | SND-R285 | E | When the service ends, by `quit`, by soundd's absence or by `SIGTERM`, it shall remove its state file and its socket. | K16 5.6 |
 | SND-R286 | E | When `now` arrives, the service shall answer `ok H FLAGS CS LENGTHCS ENGINE WANTED FONT TITLE` for the tune of SND-R281, with FLAGS bit 3 for looping and FONT 1 when a SoundFont is loaded. | K16 5.5 |
 | SND-R287 | E | When `now` arrives and there is no tune to show, the service shall answer `ok 0 0 0 0 0 0 FONT ` with its last space. | K16 5.5 |
-| SND-R288 | E | When `list` arrives, the service shall answer `ok` and its lines joined by `|`: for each loaded tune `N  STATUS ENGINE S.CC of S.CC s  E events  TITLE`, STATUS `loaded`, `paused`, `playing` or `stopped`, and ENGINE `chip`, `gm` or empty. | K16 5.5 |
+| SND-R288 | E | When `list` arrives, the service shall answer `ok` and its lines joined by `\|`: for each loaded tune `N  STATUS ENGINE S.CC of S.CC s  E events  TITLE`, STATUS `loaded`, `paused`, `playing` or `stopped`, and ENGINE `chip`, `gm` or empty. | K16 5.5 |
 | SND-R289 | E | When `list` arrives, the service shall end with a line of the default engine, the volume out of 256, whether a SoundFont is loaded, not loaded or not installed, its presets and the rate of 48000 Hz, after `Nothing is loaded.` when no tune is, and before a line saying General MIDI is played by the chip when none is installed. | K16 5.5 |
 | SND-R290 | E | When `quit` arrives, the service shall answer `ok` and end. | K16 5.5 |
 
@@ -419,10 +427,10 @@ section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| SND-R330 | U | The soundd client and the music client shall make every connection close-on-exec, read the listener's user with `SO_PEERCRED` or `getpeereid()` after connecting, and close the connection unless that user is root or the client's effective user. | K16-R18 |
+| SND-R330 | U | The soundd client and the music client shall make every connection close-on-exec, read the listener's user with `SO_PEERCRED` or `getpeereid()` after connecting, and close the connection unless that user is root or the client's effective user. The soundd client also accepts the overflow user (`/proc/sys/kernel/overflowuid`), which is how root outside is seen from a user namespace of the client's own (!GamePane's programs, `apps/browser/hop.c`), but only when the socket file is a socket owned by the client's effective user, in a directory that is sticky or that no group or other user may write. | K16-R18 |
 | SND-R331 | U | The soundd client shall connect to `$ROSLIN_SOUNDD` when it is set and not empty, and otherwise to `/tmp/roslin-soundd.sock`. | K16 5.4 |
 | SND-R332 | X | If `sound_play()` is given an empty name or one with a character below space, then it shall send nothing and return -1. | K16-R19 |
-| SND-R333 | U | `sound_play()` shall send `play PATH` on one connection that the process keeps, and when the send fails reconnect and send once more. | K16 5.4 |
+| SND-R333 | U | `sound_play()` shall send `play PATH` with the file open on one connection that the process keeps, and when the send fails reconnect and send once more. | K16 5.4 |
 | SND-R334 | E | When `sound_stream()` is called, it shall open a new connection, send `stream OFFSET` with the descriptor in the same message, and return the connection as the handle. | K16 5.4 |
 | SND-R335 | E | When `sound_unstream()` is called, it shall close the handle, which ends the stream. | K16 5.4 |
 | SND-R336 | E | When `sound_ask()` is called with an answer buffer, it shall wait for one reply line, up to 500 ms for each part of it, and give it without its newline. | K16 5.4 |
@@ -503,7 +511,6 @@ Each entry was checked by reading the code at the lines given.
 
 | requirement | what the code does |
 |---|---|
-| SND-R41 | `read_wav()` opens the path with `fopen(path, "rb")` (`soundd.cpp`:186) and checks for a regular file only after the open (`soundd.cpp`:189). The open of a FIFO with no writer blocks, and it runs on the main thread (`request()`, `soundd.cpp`:829), so `play /some/fifo` stops soundd serving every client, the volume keys and `quit` among them, until a writer appears; the pump goes on mixing. Opening a device for the check may also have the device's side effects. Medium. Confirmed in the code; the hang follows from `open()`'s rules for a FIFO and needs a run to confirm. Opening with `O_RDONLY | O_NONBLOCK | O_NOCTTY` and `fstat()` before reading would keep it. |
 | SND-R73 | In `mix()` the ring's emptiness is checked once for each frame of the bus (`soundd.cpp`:257-263), but the read count then moves by the whole of `s.frac` (`soundd.cpp`:266-270). At a rate above 48000 it moves by 2 or more, so with one frame queued the read count passes the write count, every later frame is taken as an underrun, and the read count stays where it is until the producer has written past it. A producer that measures its room as the write count less the read count sees a full ring. The browser's sink accepts up to 96000 Hz (`apps/browser/engine/roslinsink.c`:62) and treats that as full (`roslinsink.c`:159-160), so a 96 kHz page would stall and then go deaf. Low to medium. Confirmed in the code; the browser's stall needs a run to confirm. |
 | SND-R187 | The service probes its name, then unlinks it and binds (`roslin-synth.c`:1175-1185). Two services started together both find no one listening; the second's `unlink()` takes the name from the first, which goes on listening on a socket no one can reach. A client that connected to the first in that moment has its tune played there, where `*MusicStop` cannot reach it, and the first does not end while soundd is there, because it ends only when soundd is absent (`roslin-synth.c`:350-358). A looping tune then plays until the process is killed. Low to medium: it needs two programs to start the service within a few milliseconds. Confirmed in the code; the timing needs a run to confirm. |
 | SND-R27, SND-R211 | soundd's client sockets are blocking (`soundd.cpp`:1071) and its replies are plain `write()`s on the main thread (`soundd.cpp`:891, 902, 912). A client that sends `get` lines and never reads fills its socket's buffer, and soundd then blocks in `write()`, serving no one else. The service's answers are likewise blocking `send()`s (`roslin-synth.c`:862) from its one thread. Low: the sockets are the user's own. Confirmed in the code. |
@@ -580,7 +587,7 @@ K16 15 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [K16](../ROSLINSPEC/key/K16-sound.md): the design.
-- [docs/SOUND.md](../docs/SOUND.md): the music service and the game pane's chips.
+- docs/SOUND.md: the music service and the game pane's chips.
 - [High-level design](../ROSLINSPEC/01-high-level-design.md): HLD-R18 and the shared state.
 - [init/spec.md](../init/spec.md): roslin-init, which starts soundd and sends the volume keys.
 - [libriscos/spec/swi-system.md](../libriscos/spec/swi-system.md): RISC OS's silent Sound SWIs.

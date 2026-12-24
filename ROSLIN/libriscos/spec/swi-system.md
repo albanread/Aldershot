@@ -28,7 +28,8 @@ keep such a requirement, because it says what we want.
 | FileSwitch: OS_File, OS_Find, OS_BGet, OS_BPut, OS_GBPB 1 to 4, OS_Args, and archives as directories | `libriscos/swix_fs.c` |
 | the kernel: system variables, GSTrans, expressions, OS_SubstituteArgs, OS_ReadArgs, VDU and mode variables, OS_Byte, OS_Word, TaskManager_TaskNameFromHandle, the silent sound SWIs | `libriscos/swix_os.c` |
 | MessageTrans | `libriscos/swix_msgtrans.c` |
-| the Territory Manager's times, OS_ConvertDateAndTime, OS_Heap | `libriscos/swix_territory.c` |
+| the Territory Manager's times, OS_ConvertDateAndTime | `libriscos/swix_territory.c` |
+| OS_Heap | `libriscos/swix_heap.c` |
 | the Toolbox host: module starts, chunks, service calls, OS_Module 13 and 18, callbacks, the Filter Manager round Wimp_Poll | `libriscos/swix_toolbox.c` |
 | TaskManager_EnumerateTasks, Squash_Decompress | `libriscos/swix_ports.c` |
 | DragAnObject_Stop | `libriscos/swix_dao.c` |
@@ -44,9 +45,10 @@ OS_GBPB 9 to 12 and OS_FSControl
 ([K05](../../ROSLINSPEC/key/K05-swi-layer.md)); the SWIs in
 `libriscos/swix_classic.c`; the OS layer's names, types, variables and
 GSTrans ([K04](../../ROSLINSPEC/key/K04-libriscos-os.md)); the archive
-library, cells, the worker pool and SymSpell
-([M16](../../ROSLINSPEC/minor/M16-shared-libraries.md)); the helpers
-`roslin-tls` and `roslin-fetch` ([K17](../../ROSLINSPEC/key/K17-netd.md));
+library, cells and the worker pool
+([M16](../../ROSLINSPEC/minor/M16-shared-libraries.md)); roslin-lang, the
+spelling checker ([K04](../../ROSLINSPEC/key/K04-libriscos-os.md) 8.15);
+the helpers `roslin-tls` and `roslin-fetch` ([K17](../../ROSLINSPEC/key/K17-netd.md));
 the print system behind PDriver ([K19](../../ROSLINSPEC/key/K19-printing.md));
 and the Toolbox modules' own behaviour, which is RISC OS Open's.
 
@@ -72,13 +74,13 @@ its mirror, a system variable and a file type. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the handler or group the requirement names: FileSwitch,
+The \<system\> is the handler or group the requirement names: FileSwitch,
 OS_Byte, MessageTrans, OS_Heap, the Toolbox host, AcornSSL and so on.
 
 ### 3.2 Numbers and traces
@@ -111,7 +113,7 @@ that describes the behaviour.
 | LY-R02 | U | Every handler shall take RISC OS's registers and blocks as RISC OS defines them and return RISC OS's error numbers. | K08-R02 |
 | LY-R03 | X | If a SWI or a reason of one is not provided, then its handler shall return a not-provided error. | K08-R31 |
 | LY-R04 | U | A handler that answers a reason only in part shall record it with `swix_part()` in the program's SWI log. | K08 10 |
-| LY-R05 | U | `swix_territory.c`, `swix_ports.c`, `swix_workers.c`, `swix_spell.c`, `swix_pdriver.cpp` and `swix_toolbox.c` shall each register their table from a constructor that runs before `main()`. | K08 6.1 |
+| LY-R05 | U | `swix_classic.c`, `swix_heap.c`, `swix_pdriver.cpp`, `swix_territory.c` and `swix_workers.c`, the files of `lib.a` with a table, shall each register their table through the list of `swix_tables.c`, which `swix.c` calls before its first search, and not from a constructor, which a static link leaves out. `swix_ports.c`, `swix_spell.c` and `swix_toolbox.c`, linked as objects of their own, shall each register their table from a constructor that runs before `main()`. | K08 6.1, K05-R24 |
 
 ### 5.2 Finding a file
 
@@ -186,18 +188,18 @@ that describes the behaviour.
 | LY-R67 | E | When the name is a directory, OS_Find shall give handle 0, or &A8 when R0 bit 2 is set. | K08 5.1 |
 | LY-R68 | X | If the file is missing for &4x or &Cx, or cannot be opened, then OS_Find shall give handle 0, or &D6 when R0 bit 3 is set. | K08 8.3 |
 | LY-R69 | U | OS_Find shall keep each open file's canonical RISC OS name for OS_Args 7. | K08 8.3 |
-| LY-R70 | E | When OS_Find 0 has R1 = 0, it shall close every printer handle and every open file. | K08 5.1 |
+| LY-R70 | E | When OS_Find 0 has R1 = 0, it shall close every printer handle and every open file, and give the first error of them. | K08 5.1 |
 | LY-R71 | X | If a handle given to OS_Find 0, OS_BGet, OS_BPut, OS_GBPB or OS_Args is not open, then the call shall give &DE "Channel n is not open". | K08 5.1 |
 | LY-R72 | E | When OS_BGet reaches the end of the file, it shall set the C flag and return &FFFFFFFF. | K08 5.1 |
-| LY-R73 | X | If OS_BPut cannot write its byte, then it shall give &C1. | K08 10 |
+| LY-R73 | X | If bytes given to OS_BPut or OS_GBPB 1 or 2 cannot be written, then that call, or the next OS_Args 1 to 6 or 255, or the close, shall give &C6 for a full disc and &C1 otherwise; the close shall free the handle all the same. | K08 10 |
 | LY-R74 | E | When OS_GBPB 1 or 3 is called, it shall first move to the position in R4, or give &B7 "Outside the file". | K08 8.3 |
 | LY-R75 | E | When OS_GBPB 1 to 4 return, they shall give R2 past the bytes moved, R3 the bytes not moved, R4 the new pointer, and the C flag set when fewer bytes than asked were moved. | K08 8.3 |
 | LY-R76 | E | When OS_Args reads or writes the pointer (0, 1) or reads the extent (2, 4, 6), it shall act on the open file, and a pointer that cannot be set shall give &B7. | K08 5.1 |
 | LY-R77 | E | When OS_Args 3 writes the extent, it shall truncate or extend the file with `ftruncate()`, or give &C1. | K08 5.1 |
 | LY-R78 | E | When OS_Args 5 is called, it shall give R2 non-zero at the end of the file. | K08 5.1 |
 | LY-R79 | E | When OS_Args 7 is called, it shall write the canonical name into R2's buffer only if it fits R5, and give R5 the bytes spare, negative when it did not fit. | K08 5.1 |
-| LY-R80 | E | When OS_Args 8, 254 or 255 is called, it shall give 0, give R0 &C0 and R2 &15, or flush the file. | K08 5.1 |
-| LY-R81 | E | When OS_Args is given handle 0, it shall give &15 for reason 0 and do nothing for any other reason. | K08 5.1 |
+| LY-R80 | E | When OS_Args 8, 254 or 255 is called, it shall give 0, give R0 &C0 and R2 &15, or flush the file (every file for handle 0). | K08 5.1 |
+| LY-R81 | E | When OS_Args is given handle 0, it shall give &15 for reason 0, flush every file for 255, and do nothing for any other reason. | K08 5.1 |
 | LY-R82 | X | If OS_Args is given any other reason, then it shall give &1E6. | K08 5.1 |
 
 ### 5.6 Archives
@@ -223,7 +225,7 @@ that describes the behaviour.
 |---|---|---|---|
 | LY-R110 | U | OS_ReadVarVal and OS_SetVarVal shall read and write the system variables wimpd holds, through the OS layer. | K08-R11 |
 | LY-R111 | E | When OS_ReadVarVal has R2 below 0, it shall give R2 NOT the value's length, or R2 = 0 and &124 when the variable does not exist. | K08 5.2 |
-| LY-R112 | X | If the variable does not exist, then OS_ReadVarVal shall give R2 = 0 and &124. | K08 5.2 |
+| LY-R112 | X | If the variable does not exist, other than one that LO-R146 or LO-R147 of `libriscos/spec/os.md` gives while unset, then OS_ReadVarVal shall give R2 = 0 and &124. | K08 5.2 |
 | LY-R113 | E | When the variable is a macro, OS_ReadVarVal shall give its expansion when R4 = 3, and otherwise its text with type 2. | K08 5.2 |
 | LY-R114 | X | If the value is longer than R2, then OS_ReadVarVal shall give R2 = 0 and &1E4. | K08 10 |
 | LY-R115 | E | When OS_SetVarVal has R2 below 0, it shall delete the variable. | K08 5.2 |
@@ -261,8 +263,8 @@ that describes the behaviour.
 | LY-R149 | U | A read of wimpd's mirror for held keys shall take no lock, and shall retry, up to 1000 times, while the sequence count is odd or changes. | K08-R14 |
 | LY-R150 | E | When OS_Byte 106 is called, it shall record the shape, call `swix_pointer_select` if it is set, and give R1 the previous shape. | K08 5.2 |
 | LY-R151 | E | When OS_Byte 19, 112 or 113 is called, it shall go through `swix_vdu_bank()`. | K08 5.2 |
-| LY-R152 | E | When OS_Byte 128 is called, it shall give the pointer from the mirror for channels 7 and 8, 0 for the input buffers 0, 1, 2 and 9, 255 for other buffers, and 0 for other channels. | K08 5.2 |
-| LY-R153 | E | When OS_Byte 70, 71, 130, 131, 132, 134, 135, 152, 165, 166 or 167 is called, it shall give the UK, Latin 1 and keyboard 1, &FFFF, OSHWM from &B4, &8000, a cursor of 0, mode 28, an empty buffer with C set, and 0. | K08 5.2 |
+| LY-R152 | E | When OS_Byte 128 is called, it shall give the pointer from the mirror for channels 7 and 8, the game controllers' fire buttons for channel 0 and their sticks for channels 1 to 4, 0 for the input buffers 0, 1, 2 and 9, 255 for other buffers, and 0 for other channels. | K08 5.2 |
+| LY-R153 | E | When OS_Byte 70, 71, 130, 131, 132, 134, 135, 152, 165, 166 or 167 is called, it shall give the UK, Latin 1 and the country of the keyboard layout in use, &FFFF, OSHWM from &B4, &8000, a cursor of 0, mode 28, an empty buffer with C set, and 0. | K08 5.2 |
 | LY-R154 | E | When OS_Byte 124, 125 or 126 is called, it shall clear, set or acknowledge the Escape state, 126 giving R1 255 if one was pending. | K08 5.2 |
 | LY-R155 | E | When OS_Byte 163 has R1 = 242, it shall set the dotted line length for R2 0 to 64 (0 meaning 8), read the graphics status for 65, and give 0 for 66. | K08 5.2 |
 | LY-R156 | E | When OS_Byte 202 is called, it shall give the keyboard status byte with Shift (&08) and Ctrl (&40) as they are held now. | K08 5.2 |
@@ -348,21 +350,21 @@ that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| LY-R250 | U | OS_Heap shall keep RISC OS's layout inside the program's block: four header words as offsets, a size word before each block including itself, sizes rounded up to 8, free blocks of {link, size} in address order. | K08-R18 |
-| LY-R251 | E | When OS_Heap 0 is given a size of at least 32 and a multiple of 4, it shall initialise the heap, and otherwise give &181. | K08 5.4 |
-| LY-R252 | X | If R1 is 0, the magic word is not "Heap", or the used part passes the end, then OS_Heap shall give &182. | K08 10 |
-| LY-R253 | E | When OS_Heap 1 is called, it shall give R2 the largest block that can be claimed and R3 the total free space. | K08 5.4 |
-| LY-R254 | E | When OS_Heap 2 is called, it shall claim the first free block that fits, split when 8 or more bytes are left, and else take from the unused part. | K08 5.4 |
+| LY-R250 | U | OS_Heap shall keep RISC OS's layout inside the program's block: four header words, the last three offsets; a size word before each block, counting itself, in steps of 4 bytes and at least 8; free blocks of {offset to the next free block, size} in address order. | K08-R18 |
+| LY-R251 | E | When OS_Heap 0 is given a size of at least 24 and a multiple of 4, for memory that is mapped and word-aligned, it shall initialise the heap, and otherwise give &181. | K08 5.4 |
+| LY-R252 | X | If R1 is 0, or, for any reason but 0, R1 is not word-aligned, the magic word is not "Heap", the heap's end is below 24 or at 2 GB or more, or its memory is not mapped, then OS_Heap shall give &182. | docs/HEAPS.md |
+| LY-R253 | E | When OS_Heap 1 is called, it shall give R2 the largest block that can be claimed, without its size word, and R3 the total free space. | K08 5.4 |
+| LY-R254 | E | When OS_Heap 2 is called, it shall claim from the end of the first free block that fits, giving a leftover of 8 bytes or fewer with the claim, and else take from the unused part. | docs/HEAPS.md |
 | LY-R255 | X | If no block fits, then OS_Heap 2 shall give R2 = 0 and &184. | K08 5.4 |
-| LY-R256 | X | If the size asked for, with its size word and rounding, does not fit 32 bits, then OS_Heap 2 shall give &184 and claim nothing. | K08-R18 |
+| LY-R256 | X | If the size asked for is 0 or less as a signed number, then OS_Heap 2 shall give R2 = 0 and &184 and claim nothing. | K08-R18 |
 | LY-R257 | E | When OS_Heap 3 releases a block, it shall join it to free neighbours, and give a free block at the end of the used part back to the unused part. | K08 7.2 |
-| LY-R258 | X | If R2 is not a block in use (outside the used part, not a block's start, or already free), then OS_Heap 3, 4 and 6 shall give &183 and change nothing. | K08-R18 |
-| LY-R259 | E | When OS_Heap 4 grows a block, it shall claim a new one, copy the old contents, release the old one and give R2 the new address. | K08 5.4 |
-| LY-R260 | E | When OS_Heap 4's resulting size is no larger than the block, it shall leave it, and when 0 or less, free it and give R2 = -1. | K08 15.3 |
+| LY-R258 | X | If R2 is not a block in use (outside the used part, not a block's start, or already free), then OS_Heap 3, 4 and 6 shall give &185 "Not a heap block" and change nothing. | K08-R18 |
+| LY-R259 | E | When OS_Heap 4 grows a block, it shall grow it into the free space after it, then into the free block before it, and else claim a new block, copy the old contents and release the old one, giving R2 the block's address. | docs/HEAPS.md |
+| LY-R260 | E | When OS_Heap 4 shrinks a block, it shall shrink it where it is and free the rest, except that a shrink by 4 bytes with a used block after it changes nothing; when no more than the size word would be left, it shall free the block and give R2 = -1. | docs/HEAPS.md |
 | LY-R261 | X | If a grown block does not fit, then OS_Heap 4 shall give &184 and keep the block where it was. | K08 5.4 |
-| LY-R262 | E | When OS_Heap 5 is called, it shall change the heap's end by R3, or give &187 if that would cut into the used part. | K08 5.4 |
-| LY-R263 | E | When OS_Heap 6 is called, it shall give R3 the block's size less its size word. | K08 5.4 |
-| LY-R264 | X | If OS_Heap is given any other reason, then it shall give &180 "Bad reason code". | K08 5.4 |
+| LY-R262 | E | When OS_Heap 5 is called, it shall change the heap's end by R3, taken towards 0 to a multiple of 4, and give R3 the change made; if that would cut into the used part, it shall shrink the heap to the used part and give &187, and if the new end is at 2 GB or more or not mapped, change nothing and give &186. | docs/HEAPS.md |
+| LY-R263 | E | When OS_Heap 6 is called, it shall give R3 the block's size, its size word included. | docs/HEAPS.md |
+| LY-R264 | X | If OS_Heap is given a reason above 8, then it shall give &180 "Bad reason code"; 7 and 8 shall claim a block aligned to R2 that, when R4 is not 0, does not cross a multiple of R4, 8 aligning it as if the heap began at R5. | docs/HEAPS.md |
 
 ### 5.16 The Toolbox host
 
@@ -504,19 +506,18 @@ that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | LY-R420 | O | Where a program links the spelling object, it shall have the ImpressionSpell SWIs of K08 5.9 and `riscos_spell.h`. | K08 6.1 |
-| LY-R421 | E | When the first check or suggestion is made, the spelling object shall read the list named by `Spell$Dictionary`, or `$ROSLIN_RES/Dictionaries/frequency_en_82765.txt`, into `symspell_create(1, 7)`. | K08 8.12 |
-| LY-R422 | X | If the list cannot be read, then the spelling object shall never try again, checks giving unknown and suggestions none. | K08 8.12 |
-| LY-R423 | E | When a word is checked, it shall be known if it is in the ignore list, in a user dictionary without regard to case, or in the list at distance 0. | K08 8.12 |
-| LY-R424 | E | When Spell_Typo is called, it shall give the list's words at distance 1. | K08 8.12 |
-| LY-R425 | E | When Spell_Fuzzy is called, it shall give the words at distance 1 from each single edit of the word, leaving out those at distance 1 from the word. | K08 8.12 |
-| LY-R426 | U | Suggestions shall be ranked by distance, frequency and name, at most 48 collected and 16 given, each ended by CR in the SWIs, and stop at the buffer's end. | K08 8.12 |
+| LY-R421 | E | When the first check or suggestion is made, the answers shall come from roslin-lang, the checker every program uses, in the English chosen in !Language. | K08 5.9 |
+| LY-R422 | X | If roslin-lang has no word list, then checks shall give unknown and suggestions none. | K08 5.9 |
+| LY-R423 | E | When a word is checked, it shall be known if it is in the ignore list or a user dictionary, each without regard to case, or known to roslin-lang. | K08 5.9 |
+| LY-R424 | E | When Spell_Typo is called, it shall give roslin-lang's suggestions, best first. | K08 5.9 |
+| LY-R425 | E | When Spell_Fuzzy is called, it shall give the same suggestions without the first. | K08 5.9 |
+| LY-R426 | U | At most 16 suggestions shall be given, each ended by CR in the SWIs, and they shall stop at the buffer's end. | K08 5.9 |
 | LY-R427 | E | When Spell_CreateUser names an existing dictionary it shall give its number, and otherwise take the first of 8 free, or give an error. | K08 5.9 |
-| LY-R428 | E | When Spell_AddWord, Spell_AddToIgnore or Spell_GetDictionaryName is called, it shall add the word, ignore it, or give the name (-1 for none). | K08 5.9 |
+| LY-R428 | E | When Spell_AddWord, Spell_AddToIgnore or Spell_GetDictionaryName is called, it shall add the word and teach it to roslin-lang, ignore it here and in roslin-lang, or give the name (-1 for none). | K08 5.9 |
 | LY-R429 | E | When Spell_LoadUser reads a file with `ForeignUDict` at 16, it shall take its words and the order of its lists from their offsets, highest first, named by the file's name or else its leaf. | K08-R29 |
 | LY-R430 | X | If the file cannot be read or is not a user dictionary, then Spell_LoadUser shall give an error. | K08 5.9 |
 | LY-R431 | E | When Spell_SaveDictionaryWithPath is called, it shall write the layout of K08 7.6 byte for byte as ImpressionSpell does, adding `,d84` to a leaf with no suffix. | K08-R29 |
 | LY-R432 | E | When Spell_ImpressionInfo is called, it shall do nothing and give no error. | K08 5.9 |
-| LY-R433 | U | SymSpell's blocks of 1 MB or more shall be mapped with `mmap()` in up to 32 slots. | K08 5.9 |
 
 ### 5.22 Workers
 
@@ -591,7 +592,8 @@ The suites are in `tests/suites.tab` (K08 14).
 | `tests/urltest.c` (urltest) | LY-R390 to LY-R412 |
 | `tests/spelltest.cpp` (spelltest) | LY-R421 to LY-R431 |
 | `tests/libtest.c` part `terr`, by `tests/rosappstest.cpp` (rosapps-terr) | LY-R192 to LY-R203, LY-R210 to LY-R218, LY-R230 to LY-R243, LY-R250 to LY-R264 |
-| `tests/swistest.cpp` (swistest) | LY-R03, LY-R04 |
+| `tests/heaps/heaptest.c`, by `tests/heaps/check.sh`, against RISC OS 5.30's answers | LY-R250 to LY-R264 |
+| `tests/swistest.cpp` (swistest) | LY-R03, LY-R04, LY-R111 (R2 NOT the length), LY-R112 |
 | `tests/daotest.c` (rosapps-dao) | LY-R310 |
 | `tests/rosappstest.cpp` part `mojoworkers` (rosapps-mojodraw) | LY-R440 to LY-R444 |
 | `tests/rosappstest.cpp` part `print` (ports-print) | LY-R530 to LY-R546 |
@@ -605,8 +607,6 @@ Tests we want:
   (LY-R47 to LY-R57);
 - OS_File 12 to 15 along a path string and a path variable, and OS_Find
   with R0 bits 0 and 1 (LY-R13 to LY-R17, LY-R66);
-- OS_Heap released twice, given a block that is not one, and asked for
-  &FFFFFFFF bytes (LY-R256, LY-R258);
 - Squash_Decompress's restartable form in pieces, and its fifth
   workspace (LY-R306 to LY-R308);
 - a socket SWI given a file's or wimpd's descriptor (LY-R323);
@@ -627,8 +627,6 @@ Tests we want:
 | LY-R100 | `fs_gbpb_archive()` (`swix_fs.c`:674) takes R4 as the first entry with no lower bound; R4 = -5 reads `list[-5]` before the start of the list. |
 | LY-R03, LY-R240 | `t_read_symbols()` (`swix_territory.c`:185) gives &1E6 "... is not a symbol", and `archive_file()` (`swix_fs.c`:212) "... is not done in an archive on ROSLIN"; neither holds "not on ROSLIN", so `swix_log_result()` (`swix_log.c`:417) does not record them in the SWI log. |
 | LY-R170 | `so_word()` reason 14 (`swix_os.c`:339) calls `localtime_r()` without `rl_zone_follow()`. A program that only reads the clock by OS_Word 14 keeps the zone it started with after the user changes `Choices/Time`. |
-| LY-R256 | `heap_claim()` (`swix_territory.c`:281) computes `(n + 4 + 7) & ~7` in 32 bits. OS_Heap 2 with R3 = &FFFFFFFF gives `need` = 8 and succeeds with a 4-byte block; R3 = &FFFFFFF9 gives `need` = 0 and a block that the next claim overlaps. |
-| LY-R258 | `os_heap()` (`swix_territory.c`:351, :355, :378) checks only that R2 lies within the used part, and trusts the word before it as the size. Releasing a block twice makes `heap_release()` (:309 to :312) link the block to itself, and the next OS_Heap 1, or a claim that does not fit it, loops for ever; an address inside a block makes its data the size, which a later split writes past the heap's end. |
 | LY-R323 | `FD()` (`swix_socket.c`:137) makes R0 the descriptor as it is for every socket SWI, and `s_close()` (:318) closes any descriptor. A program that closes a socket twice closes whatever has the number since, such as an OS_Find file or libriscos's connection to wimpd. |
 | LY-R363 | `ready()` (`swix_ssl.c`:276) ignores `begin()`'s -1 when `socketpair()` fails (:148, :149). The session stays not begun, the data call is made on descriptor -1 and gives EBADF (9) rather than &813F21, and the next call tries the handshake again. |
 
@@ -673,7 +671,6 @@ K08 15 lists them. Those that bear on these requirements:
 - The sound SWIs are silent (LY-R180).
 - MessageTrans_GSLookup does no GSTrans (LY-R204).
 - The territory is the UK only (LY-R230 to LY-R232).
-- OS_Heap never shrinks a block (LY-R260).
 - The Toolbox needs a 32-bit-clean program, and no module is finalised
   (LY-R272, LY-R280).
 - Sockets are IPv4 only, with no control data (LY-R326, LY-R335).
@@ -693,5 +690,5 @@ K08 15 lists them. Those that bear on these requirements:
 - [K07](../../ROSLINSPEC/key/K07-swi-graphics.md): Font_Paint and the Draw module, which feed PDriver.
 - [K17](../../ROSLINSPEC/key/K17-netd.md): `roslin-tls` and `roslin-fetch`.
 - [K19](../../ROSLINSPEC/key/K19-printing.md): the print system.
-- [M16](../../ROSLINSPEC/minor/M16-shared-libraries.md): cells, the worker pool, archives and SymSpell.
+- [M16](../../ROSLINSPEC/minor/M16-shared-libraries.md): cells, the worker pool and archives.
 - [The high-level design](../../ROSLINSPEC/01-high-level-design.md) and [the glossary](../../ROSLINSPEC/glossary.md).

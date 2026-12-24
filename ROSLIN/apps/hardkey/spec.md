@@ -9,7 +9,7 @@ same answer. This document states what each part shall do, in EARS
 It sits under [M17, the hardware key, the protected Home and the lock
 screen](../../ROSLINSPEC/minor/M17-hardkey.md), which is the design and
 states the requirements at a higher level (M17-Rnn).
-[docs/HARDKEY.md](../../docs/HARDKEY.md) is the longer account of why it
+docs/HARDKEY.md is the longer account of why it
 is as it is, stage by stage. Every requirement here refines one of M17's,
 and says which, or covers a behaviour M17 describes without a
 requirement.
@@ -51,13 +51,13 @@ as M17 defines them. In addition:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is the part of section 1 named: the helper, `!HardKey`,
+The \<system\> is the part of section 1 named: the helper, `!HardKey`,
 `!Unlock`, wimpd or roslin-init.
 
 ### 3.2 Numbers and traces
@@ -259,8 +259,10 @@ is left in wimpd's memory after a try (R84).
 
 M17 9 lists them. Those that bear on these requirements:
 
-- Every desktop program runs as root, so HK-R30 (only the helper talks to
-  the key) is kept by the programs, not enforced by the system.
+- Where the desktop runs as root (with `roslin.desktop=root`, say, or in
+  the installer from a USB disc), HK-R30 (only the helper talks to the
+  key) is kept by the programs, not enforced by the system. Where it is
+  user 1000, as on an installed machine, the key's node is root's alone.
 - No workflow of `!HardKey` adds a second key, although the helper can
   (`enrol`), and HK-R37 allows two.
 - The lock box takes printable ASCII only (HK-R83).
@@ -270,7 +272,7 @@ M17 9 lists them. Those that bear on these requirements:
 ## 10. Related documents
 
 - [M17](../../ROSLINSPEC/minor/M17-hardkey.md): the design.
-- [docs/HARDKEY.md](../../docs/HARDKEY.md): the account, the stages and what each proved.
+- docs/HARDKEY.md: the account, the stages and what each proved.
 - [init/spec.md](../../init/spec.md): roslin-init.
 - [M03, network settings and the Keyring](../../ROSLINSPEC/minor/M03-network-keyring.md): the keeper's side of the link.
 - [K01, wimpd](../../ROSLINSPEC/key/K01-wimpd.md).

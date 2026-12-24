@@ -63,13 +63,13 @@ doomed. This document adds:
 
 | pattern | form |
 |---|---|
-| ubiquitous (U) | The <system> shall <response>. |
-| event-driven (E) | When <trigger>, the <system> shall <response>. |
-| state-driven (S) | While <state>, the <system> shall <response>. |
-| unwanted behaviour (X) | If <condition>, then the <system> shall <response>. |
-| optional feature (O) | Where <feature is included>, the <system> shall <response>. |
+| ubiquitous (U) | The \<system\> shall \<response\>. |
+| event-driven (E) | When \<trigger\>, the \<system\> shall \<response\>. |
+| state-driven (S) | While \<state\>, the \<system\> shall \<response\>. |
+| unwanted behaviour (X) | If \<condition\>, then the \<system\> shall \<response\>. |
+| optional feature (O) | Where \<feature is included\>, the \<system\> shall \<response\>. |
 
-The <system> is wimpd, its Wimp thread, its compose thread or a display
+The \<system\> is wimpd, its Wimp thread, its compose thread or a display
 back end.
 
 ### 3.2 Numbers and traces
@@ -104,7 +104,7 @@ n.n" for the section that describes the behaviour.
 
 | id | pat. | requirement | trace |
 |---|---|---|---|
-| WD-R01 | U | wimpd shall listen on the task socket at `$ROSLIN_WIMPD`, or `/tmp/roslin-wimpd.sock` when that is unset or empty, after unlinking any old file there, with a backlog of 64. | K01 5.1 |
+| WD-R01 | U | wimpd shall listen on the task socket at `$ROSLIN_WIMPD` or, when that is unset or empty, at `/run/roslin/wimp/sock` on Linux and `/tmp/roslin-wimpd.sock` on a Mac, after unlinking any old file there, with a backlog of 64. | K01 5.1 |
 | WD-R02 | X | If the task socket's path is too long for a Unix socket address, then wimpd shall exit with status 1. | K01 5.1 |
 | WD-R03 | U | wimpd shall make every socket it listens on or accepts close-on-exec, and every accepted socket non-blocking. | K01-R01 |
 | WD-R04 | U | wimpd shall send on a task socket only in a way that returns an error, not SIGPIPE, when the peer has gone, and shall ignore SIGPIPE. | K02-R28 |
@@ -185,6 +185,13 @@ n.n" for the section that describes the behaviour.
 | WD-R65 | U | wimpd shall change the mirror only between two increments of its `seq`, so that `seq` is odd while it is written. | K02-R07 |
 | WD-R66 | U | wimpd shall give a task the mirror only through a read-only descriptor. | K01-R19 |
 | WD-R67 | O | Where Linux allows it, wimpd shall seal the mirror with `F_SEAL_FUTURE_WRITE`; where it cannot, it shall print a warning. | K02-R09 |
+| WD-R301 | E | When the pointer's place or its buttons change and the screen is not locked, wimpd shall write the place, the buttons and the time to the trail after the mirror, then raise the trail's count. | K02 7.5 |
+| WD-R302 | E | When a point is written to the trail, wimpd shall wake each task that sent `WD_TRACK` with 1 and is asleep, and put nothing in its ring. | K02 7.5 |
+| WD-R303 | E | When a task sends `WD_LENS` with a window of its own, wimpd shall enlarge there, or in a glass at the pointer, the part of the screen it asks for, and shall reply with the lens as made. | K01 8.19.4 |
+| WD-R304 | E | When the lens's window closes or its task ends, wimpd shall end the lens. | K01 8.19.4 |
+| WD-R305 | S | While the screen is locked, wimpd shall show nothing enlarged. | K01-R35 |
+| WD-R306 | E | When the user presses SELECT on the enlarged picture, wimpd shall send that pixel's place to the lens's task, with its colour only if a picture of the screen would be allowed. | K01-R35 |
+| WD-R307 | E | When only the place shown moves, wimpd shall publish it without a new layer list. | K01 8.19.4 |
 | WD-R68 | U | Every shared-memory object wimpd makes shall be unnamed and close-on-exec, and on Linux its size shall be sealed against shrinking and growing, the making failing if the seal cannot be added. | K02-R10 |
 | WD-R69 | U | wimpd shall publish the pointer, buttons, modifiers, held keys, the item under the pointer and the shape before any event caused by the same input. | K01 8.6 |
 
@@ -229,7 +236,7 @@ n.n" for the section that describes the behaviour.
 |---|---|---|---|
 | WD-R110 | E | When a pointer report comes, wimpd shall clamp the pointer to the screen and work out which buttons were pressed and released. | K01 8.6 |
 | WD-R111 | E | When SELECT or ADJUST is first pressed on a work area, wimpd shall send the click code `button << 8`; a second press within 1 s and 32 OS units on the same window with the same button, `button`; a hold that moves more than 16 OS units or lasts 0.8 s, `button << 4` at the press point. | K01 8.6 |
-| WD-R112 | E | When a button is released over a work area, wimpd shall send `buttons | 0x10000`; while one is held there, `buttons | 0x20000` after 320 ms and then every 80 ms; MENU shall send 2. | K01 8.6 |
+| WD-R112 | E | When a button is released over a work area, wimpd shall send `buttons \| 0x10000`; while one is held there, `buttons \| 0x20000` after 320 ms and then every 80 ms; MENU shall send 2. | K01 8.6 |
 | WD-R113 | E | When the pointer changes work area, wimpd shall send Pointer_Leaving and Pointer_Entering, except during a window drag or an autoscroll. | K01 8.6 |
 | WD-R114 | E | When the icon bar is pressed, wimpd shall send `WR_MOUSE_CLICK` with window -2 and the icon's handle to the icon's owner. | K01 8.6 |
 | WD-R115 | E | When a window's furniture is pressed, wimpd shall act as K01 8.6's table of parts says: back, close, title, toggle, arrows, wells, thumbs, adjust size and frame. | K01 8.6 |
@@ -264,6 +271,7 @@ n.n" for the section that describes the behaviour.
 | WD-R142 | U | The default actions shall be: Shift-F12 (&1DC) brings the icon bar to the front or sends it back; Print (&180), F1 to F9 (&181 to &189) and F10 to F12 (&1CA to &1CC) type `Key$0` to `Key$12` into the writable icon or menu item with the caret. | K01 8.9 |
 | WD-R143 | S | While a writable menu item has the menu caret, wimpd shall edit it itself with the keys of K01 8.9, check a printable character against its validation and length, send a refused character to the owner as `WR_KEY` with window `WD_MENU_HANDLE + level` and icon `3 * item + 1`, and send `WR_MENU_TEXT` on each change. | K01 8.9 |
 | WD-R144 | E | When `WD_SET_CARET` names -1 or an existing window of any task, wimpd shall leave the menu caret and set the focus. | K01 8.10 |
+| WD-R308 | S | While a window or a window nested in it at any depth has the focus, wimpd shall draw its title bar in the title's highlight colour. | K01 8.10 |
 | WD-R145 | E | When the focus window changes, wimpd shall send `WR_LOSE_CARET` to the old owner and `WR_GAIN_CARET` to the new. | K01 8.10 |
 
 ### 5.12 Menus
@@ -271,7 +279,7 @@ n.n" for the section that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | WD-R150 | E | When `WD_CREATE_MENU` has no nodes and the open menus are the task's, wimpd shall close them without Message_MenusDeleted. | K01 8.11 |
-| WD-R151 | X | If a menu tree has more than 64 nodes or 1024 items, a node's items out of range or an item's submenu out of range, then wimpd shall close the open menus and refuse it with `WE_BAD_REQUEST`. | K01 8.11 |
+| WD-R151 | X | If a menu tree has more than 64 nodes or 1024 items, a node's items out of range or an item's submenu out of range, then wimpd shall refuse it with `WE_BAD_REQUEST` and leave the open menus as they are. | K01 8.11 |
 | WD-R152 | E | When a task opens a menu while another task's menus are open, wimpd shall close those first and send that task Message_MenusDeleted. | K01 8.11 |
 | WD-R153 | E | When the pointer reaches the arrow of an unshaded item with a submenu at the last level, wimpd shall send Message_MenuWarning, once each time the item is highlighted, if the item asks for it, and otherwise open the submenu or the owner's dialogue box. | K01 8.11 |
 | WD-R154 | E | When SELECT chooses an item, wimpd shall send `WR_MENU` with the selections and close the tree; on a shaded item it shall only close the tree. | K01 8.11 |
@@ -279,6 +287,7 @@ n.n" for the section that describes the behaviour.
 | WD-R156 | E | When a click falls outside every menu level, wimpd shall close the menus, send Message_MenusDeleted, and use the click up. | K01 8.11 |
 | WD-R157 | X | If `WD_MENU_ADD` comes for a menu that is not open, not the task's or of another generation, then wimpd shall refuse it with `WE_NOT_OWNER`; if its first node does not follow the last, or the totals would pass 128 nodes or 2048 items, with `WE_BAD_REQUEST`. | K01 8.11 |
 | WD-R158 | U | wimpd shall open at most 8 menu levels, with handles `WD_MENU_HANDLE + level`, and give a message sent to one to the menu's owner. | K01 8.11 |
+| WD-R300 | E | Where a menu item's icon flags say sprite and not text, wimpd shall give the look the item as a sprite item, and the look shall draw the sprite that the item's text names from the pool, centred where the text would be, and the menu's width shall take the widest sprite. A name that is not in the pool draws nothing. | K01 8.11 |
 
 ### 5.13 Messages and RAMFetch
 
@@ -354,8 +363,8 @@ n.n" for the section that describes the behaviour.
 | WD-R230 | E | When a theme is set, wimpd shall first load a probe of it, change nothing if that fails, and otherwise load it, replay the IconSprites files and pool areas, publish the mirror, broadcast Message_WimpThemeChanged and invalidate every open window. | K01 8.20 |
 | WD-R231 | X | If `WD_SET_LOOK`'s reload fails, then wimpd shall restore the old look lines. | K01 8.20 |
 | WD-R232 | X | If a backdrop tile is not a plain regular file of at most 64 MB, then wimpd shall refuse it. | K01 8.20 |
-| WD-R233 | U | wimpd shall read an IconSprites file once, of at most 8 MB, without following a link, keep its bytes, and hold at most 256 files, 64 MB and 32M pixels in the pool. |
-| WD-R237 | U | wimpd shall count every decoded sprite the pool holds against the pool's 32M pixels, and take a sprite area's sprites out of the pool when its slot is replaced or its task goes. | HLD-R07 | K01 8.20 |
+| WD-R233 | U | wimpd shall read an IconSprites file once, of at most 8 MB, without following a link, keep its bytes, and hold at most 2048 files, 64 MB and 32M pixels in the pool. | K01 8.20 |
+| WD-R237 | U | wimpd shall count every decoded sprite the pool holds against the pool's 32M pixels, and take a sprite area's sprites out of the pool when its slot is replaced or its task goes. | HLD-R07, K01 8.20 |
 | WD-R234 | X | If `WD_AREA_SPRITES` gives a slot outside 0 to 7, a size outside 12 bytes to 16 MB, or a descriptor that `wire::shm_is()` does not report as memory, then wimpd shall refuse it. | K02-R18 |
 | WD-R235 | U | On Linux wimpd shall read a task's sprite area with `pread` and never map it. | K01 12 |
 | WD-R236 | U | wimpd shall check every GPU buffer descriptor with `fstat`: not a directory, socket, FIFO or device, and large enough for the buffer. | K01 12 |
@@ -367,7 +376,12 @@ n.n" for the section that describes the behaviour.
 | WD-R240 | U | The compose thread shall draw only from a `Scene` that the Wimp thread does not change after it hands it over. | K01-R11 |
 | WD-R241 | U | The Wimp thread shall never wait for a frame. | K01-R12 |
 | WD-R242 | U | The compose thread shall wait at most 2 ms for a scene, and with no answer draw from the last scene and ask again later. | K01-R12 |
-| WD-R243 | U | The compose thread shall compose at most one frame every 16 ms, and only when the display is ready. | K01-R25 |
+| WD-R243 | U | The compose thread shall compose at most one frame every 16 ms after the last frame shown (4 ms while a presenter says in `take_at` when it takes its lists, one for each refresh of its panel), and only when the display is ready. | K01-R25 |
+| WD-R243a | E | When only the pointer has moved and the display is direct, the compose thread shall pass the pointer to the display at once, as no frame (Display::pointer), and it shall not count as a frame for WD-R243. | K01-R25 |
+| WD-R243c | E | When input comes (a move of the pointer, a key, a button, a wheel), wimpd shall set each processor's energy_performance_preference to "performance", and 250 ms after the last input it shall put back the preference it found, unless the preference found is "performance" or "power" (`boost.h`). Where no processor has that file, it shall do the same with each cpufreq policy's `scaling_min_freq`, raised to two thirds of `cpuinfo_max_freq` and no higher than `scaling_max_freq`; it shall not raise it, and within 500 ms of input it shall put it back, while any `scaling_max_freq` or `max_perf_pct` is lower than at wimpd's start (the heat guard holds the processor). It shall keep the preference found in /run/roslin/boost-baseline (the least speeds in boost-baseline-min) while it is changed, and at its start put back one left there; ended by a signal (SIGTERM, SIGINT, SIGHUP, SIGQUIT, SIGSEGV, SIGBUS, SIGABRT, SIGFPE, SIGILL) it shall put it back before it ends; and it shall say in its log whether the boost is on, or off and why. roslin-init shall put back a preference left in that file when wimpd has ended. | K01-R25 |
+| WD-R243b | S | While a presenter is busy flipping (it takes each list a while after it was published) and the time between its takes is known, the compose thread shall compose the next frame 4 ms before the presenter's next take is due, not at once. | K01-R25 |
+| WD-R243d | S | While the table's `take_at` is not 0, the compose thread shall go by it and not by WD-R243b: if it is within the next 50 ms, it shall begin the next frame before it by the longest time a list has lately taken to make and 1 ms (2 to 6 ms in all), and otherwise at once. wimpd shall clear `take_at` when it gives a presenter up. | K01-R25 |
+| WD-R243e | S | While `take_at` is not 0 and `take_flags` has `WL_TAKE_POINTER`, the compose thread shall pass a move of the pointer on at once while a frame waits for its time or for the display. Without the flag the pointer goes with that frame. | K01-R25 |
 | WD-R244 | X | If an attached presenter has not acknowledged a frame within 250 ms of its publishing or of the presenter's attaching, then the `layers` back end shall treat it as gone. | K01-R13 |
 | WD-R245 | S | While a presenter is attached, wimpd shall not publish a new layer list until the presenter has acknowledged the last one. | K02-R26 |
 | WD-R246 | U | A scene's layers shall be, back to front: the icon bar unless it is in front, each window in the stack from the back followed by its children (menu-tree dialogues left out), the icon bar if in front, and the menu levels. | K01 8.22 |
@@ -387,7 +401,7 @@ n.n" for the section that describes the behaviour.
 | WD-R257 | X | If `WD_GPU_LAYER` is asked without a `layers` display, then wimpd shall refuse it with `WE_NO_GPU`; a GPU layer shall have at most 4 buffers of at most 8192 pixels each way. | K01 5.5 |
 | WD-R258 | U | Each display method shall run on one thread: `set_mode()`, `show()`, `pointer()`, `ready()` and `frame_memory()` on the compose thread, the input methods and `blank()` on the Wimp thread. | K01 9 |
 | WD-R259 | O | Where evdev input is read, wimpd shall classify each device as a keyboard, absolute pointer, relative pointer or touchpad, watch `/dev/input` and rescan 100 ms after a change. | K01 8.24 |
-| WD-R260 | U | wimpd shall map keys with a UK map, Ctrl turning letters into control codes, and give special keys RISC OS's codes as K01 8.24 lists them, Shift adding &10 and Ctrl &20. | K01 8.24 |
+| WD-R260 | U | wimpd shall map keys with the layout in use (the UK's when none is chosen; docs/KEYBOARDS.md 4), Ctrl turning letters into control codes, and give special keys RISC OS's codes as K01 8.24 lists them, Shift adding &10 and Ctrl &20. | K01 8.24 |
 | WD-R261 | U | wimpd shall report one wheel notch as 96 OS units. | K01 8.7 |
 
 ### 5.20 The blanker
@@ -397,7 +411,7 @@ n.n" for the section that describes the behaviour.
 | WD-R265 | U | The blanker's delay shall come from `--blank`, else `$ROSLIN_BLANK`, replaced by the choices file's `blank` line and `WD_SET_BLANK`, clamped to 0 to 600 minutes, 0 meaning never. | K01 8.19 |
 | WD-R266 | E | When the screen has had no input for the delay, or SIGUSR1 comes, wimpd shall darken it; on input or SIGUSR2, light it. | K01 8.19 |
 | WD-R267 | E | When input wakes the screen, wimpd shall pass on motion, and swallow a waking button press with everything until all buttons are up, a waking key until released (10 s at most, or 0.5 s with no internal number), and a waking wheel turn. | K01 8.19 |
-| WD-R268 | S | While a window has done 10 or more redraws, or a GPU layer advanced 10 or more frames, in the last second, wimpd shall not count idle time, and shall not light a dark screen for it. | K01 8.19 |
+| WD-R268 | S | While a window has done 10 or more redraws of at least 10,000 pixels, or a GPU layer advanced 10 or more frames, in the last second, wimpd shall not count idle time, and shall not light a dark screen for it. | K01 8.19 |
 | WD-R269 | U | wimpd's signal handlers shall only store into an atomic, and the main loop shall act on it. | K01 9 |
 | WD-R270 | E | When the blanker's state changes, wimpd shall call the display's `blank()`, log the result and write the blank state file (`--blank-state` or `$ROSLIN_BLANK_STATE`), opened with `O_NOFOLLOW` and mode 0644, with the lines `state`, `why`, `delay`, `by` and `busy`. | K01 5.10 |
 
@@ -409,8 +423,8 @@ n.n" for the section that describes the behaviour.
 | WD-R276 | U | wimpd shall remove `ROSLIN_LOCK_FD` from its environment, so that no started task sees it. | K01 8.19.1 |
 | WD-R277 | E | When the screen has been dark for want of input for 30 s and `lock blank` is on, or SIGURG, Ctrl-Alt-L or `WD_CTL_LOCK` code 1 comes, or the helper says `REMOVED` and `lock key` is on, wimpd shall lock the screen. | K01 8.19.1 |
 | WD-R278 | E | When the screen locks, wimpd shall let go of the keys held in the mirror and tell the helper `locked`. | K01 8.19.1 |
-| WD-R279 | S | While the screen is locked, wimpd shall compose only the backdrop, the lock box and the Wimp's own pointer, publish no task's surface, and give no key, click, wheel turn or pointer move to any task. |
-| WD-R286 | E | When the screen locks, wimpd shall compose no frame from a scene made before the lock. | K01-R27 | K01-R27 |
+| WD-R279 | S | While the screen is locked, wimpd shall compose only the backdrop, the lock box and the Wimp's own pointer, publish no task's surface, and give no key, click, wheel turn or pointer move to any task. | K01-R27 |
+| WD-R286 | E | When the screen locks, wimpd shall compose no frame from a scene made before the lock. | K01-R27 |
 | WD-R280 | S | While the screen is locked, wimpd shall not move the pointer for a task. | K01 8.19.1 |
 | WD-R281 | E | When the helper answers `OK` to a PIN wimpd sent, wimpd shall unlock and give the tasks the pointer and buttons as they are. | K01-R28 |
 | WD-R282 | E | When the helper answers `NO`, wimpd shall take a PIN again; a `SAY` line shall go on the box's last line. | K01 8.19.1 |
@@ -464,6 +478,7 @@ The suites are in `tests/suites.tab` (K01 14).
 | `tests/wirefuzz.cpp` | WD-R15, WD-R22, WD-R23, WD-R26 |
 | `tests/layertest.cpp` | WD-R244, WD-R245, WD-R252, WD-R256 |
 | `tests/composebench.cpp` | WD-R241 to WD-R243 |
+| `tests/closeuptest.cpp` | WD-R303 to WD-R307 |
 | `tests/blanktest.cpp` | WD-R265 to WD-R268 |
 | `tests/padrules.cpp` | WD-R261 |
 | `tests/wimpcmp/` | WD-R80, WD-R81, WD-R97 |
@@ -550,7 +565,7 @@ K01 15 and K02 15 list them. Those that bear on these requirements:
 - Wimp_DragBox types other than 5 to 7 cancel the drag (WD-R125).
 - The DRM back end uses the first connected connector, modes no larger
   than the preferred one, and whole-number scales (WD-R255).
-- The keyboard map is UK only (WD-R260).
+- No input method; a character outside the alphabet goes only to a task that takes one (WD-R260).
 - On macOS there is no DRM, no evdev and no sealing (WD-R67, WD-R68).
 
 ## 10. Related documents
