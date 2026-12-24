@@ -95,7 +95,7 @@ RISC OS's own interpreter.
 
 | Machine | How ROSLIN runs |
 | --- | --- |
-| MacBook Pro, 16-inch (2019) | on its own disc, as the machine's operating system |
+| [MacBook Pro, 16-inch (2019)](ROSLIN/hardware/macbook-pro-2019.md) | on its own disc, as the machine's operating system |
 | [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc, or beside BOX |
 | Mac Pro (2013) | on its own disc |
 | Apple silicon Macs | in a QEMU virtual machine, `aarch64` |
@@ -105,9 +105,10 @@ One installer disc covers all three Intel Macs. It puts on each the right
 kernel, drivers and firmware.
 
 [Supported hardware](ROSLIN/hardware/README.md) lists what works on each of
-the three, part by part. There are also
-[diagrams of the Mac mini](ROSLIN/hardware/mac-mini-2018.md), drawn with
-ROSLIN's own diagram editor, !Trammel:
+the three, part by part. There are also diagrams of
+[the Mac mini](ROSLIN/hardware/mac-mini-2018.md) and
+[the MacBook Pro](ROSLIN/hardware/macbook-pro-2019.md), drawn with ROSLIN's
+own diagram editor, !Trammel. This is the Mac mini:
 
 [![The architecture of the 2018 Mac mini](ROSLIN/hardware/mac-mini-2018/architecture.svg)](ROSLIN/hardware/mac-mini-2018.md)
 

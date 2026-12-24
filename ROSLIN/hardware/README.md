@@ -21,14 +21,14 @@ model identifier to find out which it is on, and refuses any other.
 | Mac | Model identifier | The one we have |
 | --- | --- | --- |
 | [Mac mini (2018)](mac-mini-2018.md) | `Macmini8,1` | Core i7-8700B, 6 cores; 16 GB; 10 Gb Ethernet |
-| MacBook Pro, 16-inch (2019) | `MacBookPro16,1` | Core i9-9980HK, 8 cores; Radeon Pro 5300M |
+| [MacBook Pro, 16-inch (2019)](macbook-pro-2019.md) | `MacBookPro16,1` | Core i9-9980HK, 8 cores; Radeon Pro 5300M |
 | Mac Pro (2013) | `MacPro6,1` | Xeon E5-2690 v2, 10 cores; two FirePro D500 |
 
 To find the model identifier in macOS, hold Option and choose **System
 Information** from the Apple menu. It is shown under *Hardware Overview*.
 
-The page on the Mac mini has diagrams of its architecture, and lists the
-driver for each part.
+The pages on the Mac mini and the MacBook Pro have diagrams of their
+architecture, and list the driver for each part.
 
 ---
 
@@ -50,7 +50,8 @@ In this table:
 | Bluetooth | No | No | No |
 | Internal disc | Yes | Yes | Yes |
 | Sound on HDMI | Untried | | Untried |
-| Speaker and headphone socket | No | Yes | Untried: the socket |
+| Speaker | No | Yes | |
+| Headphone socket | No | No | Untried |
 | Keyboard and mouse | Yes: on USB | Yes: the keyboard, the trackpad and the Touch Bar's function keys | Yes: on USB |
 | Fan and temperature control | Yes | Yes | Yes |
 | Thunderbolt devices | Untried | Untried | Untried |
