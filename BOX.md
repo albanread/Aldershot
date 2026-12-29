@@ -2,7 +2,7 @@
 
 A RISC OS environment for generic devices.
 
-*BOX is the previous implementation. Its successor, ROSLIN, is described in the [README](README.md). This page is kept as BOX's README was at its last release.*
+*BOX is deprecated, and replaced by ROSLIN, which is described in the [README](README.md). This page is kept as BOX's README was at its last release, without the downloads for the Mac, which have been removed.*
 
 *RISC OS's components translated to C, running on a Linux kernel, on a 64-bit PC or a Mac.*
 
@@ -36,8 +36,6 @@ Fixes (2026.10.18.4):
 
 | Machine | Download | Needs |
 | --- | --- | --- |
-| Apple silicon Mac | [BOX-arm64-mac-2026.10.18](https://github.com/albanread/Aldershot/releases/tag/BOX-arm64-mac-2026.10.18) | macOS 14 or later; M1 or later |
-| Intel Mac | [BOX-x64-mac-2026.10.18](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-mac-2026.10.18) | macOS 14 or later |
 | Intel PC, UEFI boot | [BOX-x64-pc-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-pc-2026.10.11) (the 11th's) | a 64-bit PC that boots by UEFI with Secure Boot off; a USB stick of 16 GB or more |
 
 To update, drop the new BOX over the old one. BOX brings the programs on your disc up to date the first time it runs, and leaves what you saved alone.
@@ -79,13 +77,11 @@ Fixes (2026.10.11.3):
 
 | Machine | Download | Needs |
 | --- | --- | --- |
-| Apple silicon Mac | [BOX-arm64-mac-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-arm64-mac-2026.10.11) | macOS 14 or later; M1 or later |
-| Intel Mac | [BOX-x64-mac-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-mac-2026.10.11) | macOS 14 or later |
 | Intel PC, UEFI boot | [BOX-x64-pc-2026.10.11](https://github.com/albanread/Aldershot/releases/tag/BOX-x64-pc-2026.10.11) | a 64-bit PC that boots by UEFI with Secure Boot off; a USB stick of 16 GB or more |
 
 ## Other downloads
 
-BBC BASIC on its own, and every earlier preview, are on the
+BBC BASIC on its own, and the earlier preview for the PC, are on the
 [Releases page](https://github.com/albanread/Aldershot/releases):
 
 - [Just BBC BASIC translated](https://github.com/albanread/Aldershot/releases/tag/BBCBASICVA64-1.2) (BBCBASICVA64, Apple silicon Macs, macOS 14 or later)
