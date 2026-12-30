@@ -1,17 +1,18 @@
 # Supported hardware
 
-*24 December 2026*
+*30 December 2026*
 
 ROSLIN runs on three Intel Macs as the machine's own operating system. It also
 runs on the M4 MacBook Air, which has
-[a page of its own](../install/m4-macbook-air/README.md). On other Macs it runs in
-a QEMU virtual machine.
+[a page of its own](../install/m4-macbook-air/README.md), and there is an early test
+image for the Raspberry Pi. On other Macs it runs in a QEMU virtual machine.
 
 This page covers:
 
 - the three Macs, and the ones we have (section 1);
 - what works on each (section 2);
-- machines that are not supported (section 3).
+- the Raspberry Pi 5 and Pi 400 (section 3);
+- machines that are not supported (section 4).
 
 ---
 
@@ -74,7 +75,34 @@ Each model was also sold with other processors and graphics:
 
 ---
 
-## 3. Other machines
+## 3. Raspberry Pi
+
+**ROSLIN for the Raspberry Pi is at an early stage, and its image is for testing.** The same
+image is for both of these boards.
+
+| Board | The one we have |
+| --- | --- |
+| [Raspberry Pi 5](raspberry-pi-5.md) | 8 GB |
+| [Raspberry Pi 400](raspberry-pi-400.md) | 4 GB |
+
+The image has the start-up files for the Raspberry Pi 4 as well, and you are free to try it
+there. **3D graphics on the Pi 4 and Pi 400 are significantly reduced in quality and performance.**
+
+The two pages have diagrams of the boards, the driver for each part, what works, and
+how to make a card. The page on the Pi 5 also explains how its graphics differ.
+
+| Part | Raspberry Pi 400 | Raspberry Pi 5 |
+| --- | --- | --- |
+| Graphics | V3D 4.2, with reduced 3D | V3D 7.1 |
+| Screen | 1920 by 1080 on HDMI, at 60 Hz | 4K on HDMI, at 60 Hz |
+| Network | Ethernet | Ethernet and Wi-Fi |
+| Sound | through HDMI | through HDMI |
+| H.264 films | by the decoder on the chip | by the processor |
+| Keyboard and mouse | built in, and on USB | on USB |
+
+---
+
+## 4. Other machines
 
 Other Intel Macs, and other Macs with Apple silicon, can run ROSLIN in a QEMU
 virtual machine. ROSLIN is built for `x86_64` and for `aarch64`, so the

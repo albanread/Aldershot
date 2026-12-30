@@ -30,7 +30,8 @@ This page covers:
   description and the component specifications (section 5).
 
 ROSLIN is now at release rr31, and the documents here are those of rr31. The
-packages for the M4 MacBook Air are those of rr30.
+packages for the M4 MacBook Air are those of rr30. There is also an early test
+image for the [Raspberry Pi 5 and Pi 400](ROSLIN/hardware/raspberry-pi-5.md).
 
 ---
 
@@ -106,6 +107,7 @@ RISC OS's own interpreter.
 | [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc, or beside BOX |
 | Mac Pro (2013) | on its own disc |
 | [MacBook Air, 15-inch (M4, 2025)](ROSLIN/install/m4-macbook-air/README.md) | on its own disc, beside Gravity Linux and macOS |
+| [Raspberry Pi 5](ROSLIN/hardware/raspberry-pi-5.md), and [Pi 400](ROSLIN/hardware/raspberry-pi-400.md) | from an SD card. An early image, for testing |
 | Other Apple silicon Macs | in a QEMU virtual machine, `aarch64` |
 | Intel Macs | in a QEMU virtual machine, `x86_64` |
 
