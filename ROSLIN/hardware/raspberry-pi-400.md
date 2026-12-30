@@ -94,10 +94,10 @@ there.
 
 | The image | |
 | --- | --- |
-| Name | `roslin-rr38-test1-raspberry-pi.img.xz` |
+| Name | `roslin-rr38-test2-raspberry-pi.img.xz` |
 | Size | 1.4 GB, and 7.8 GB when expanded |
-| SHA-256 checksum | `e4d683cda1b96fcba96abb37c7ea574f519111a426694e64091862fc86a27777` |
-| Download | [ROSLIN-raspberry-pi-rr38-test1](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-raspberry-pi-rr38-test1) |
+| SHA-256 checksum | `b3072e8d69d0922e12521e518b3d2d923290257ff2c392b3482f4c47aa56f912` |
+| Download | [ROSLIN-raspberry-pi-rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-raspberry-pi-rr38-test2) |
 
 - The release has the source of the parts whose licences ask for it, and the file
   `SHA256SUMS`.
@@ -108,8 +108,11 @@ there.
   can read. Then start the Pi and turn on **Remote shell** in !Services.
 - Impression and Ovation Pro are not in it.
 
-We started this image from one SD card on our Raspberry Pi 5 and then on our Pi 400, on 30
-December 2026, and it worked on both.
+We started the image before this one, rr38-test1, from one SD card on our Raspberry Pi 5 and
+then on our Pi 400, on 30 December 2026, and it worked on both. We have not started this
+image, rr38-test2, on a Raspberry Pi yet. It is the same ROSLIN with a new version of the game
+Drone Defender, a new mark on some aircraft in Reefhawk, and small mends to the start-up, the
+installer and the books.
 
 ### 4.1 The card
 
@@ -127,7 +130,7 @@ image, expand it, and then find the card:
 
 ```sh
 cd ~/Downloads
-xz -dk roslin-rr38-test1-raspberry-pi.img.xz
+xz -dk roslin-rr38-test2-raspberry-pi.img.xz
 diskutil list
 ```
 
@@ -138,7 +141,7 @@ name**, so check the number again before you press Return.
 
 ```sh
 diskutil unmountDisk /dev/diskN
-sudo dd if=roslin-rr38-test1-raspberry-pi.img of=/dev/rdiskN bs=4m
+sudo dd if=roslin-rr38-test2-raspberry-pi.img of=/dev/rdiskN bs=4m
 diskutil eject /dev/diskN
 ```
 
