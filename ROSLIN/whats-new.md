@@ -7,9 +7,8 @@
 These are ROSLIN's own release notes, the newest release first. ROSLIN shows them in
 Home as `ReleaseNotes`.
 
-The packages for [the M4 MacBook Air](install/m4-macbook-air/README.md) are those of
-rr30, and the early test image for the
-[Raspberry Pi 5 and Pi 400](hardware/raspberry-pi-5.md) is rr38. What was made for rr35
+The packages for [the M4 MacBook Air](install/m4-macbook-air/README.md) and the early
+test image for the [Raspberry Pi 5 and Pi 400](hardware/raspberry-pi-5.md) are rr38. What was made for rr35
 came out in rr36.
 
 ---

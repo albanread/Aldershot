@@ -17,7 +17,7 @@ We use ROSLIN on our own machine of each kind. Each name links to what works on 
 
 | Machine | Where ROSLIN runs | How well it works |
 | --- | --- | --- |
-| [MacBook Air, 15-inch (M4, 2025)](ROSLIN/install/m4-macbook-air/README.md#4-what-works-and-what-does-not-yet)<br>**[Download](#download)** | on its own disc, beside macOS | **Well:** the screen and graphics, Wi-Fi, sound, trackpad and battery. Sleep does not work yet |
+| [MacBook Air, 15-inch (M4, 2025)](ROSLIN/hardware/macbook-air-m4.md)<br>**[Download](#download)** | on its own disc, beside macOS | **Well:** the screen and graphics, Wi-Fi, sound, trackpad and battery. It does not sleep, so shut it down after use |
 | [MacBook Pro, 16-inch (2019)](ROSLIN/hardware/macbook-pro-2019.md) | on its own disc | **Well:** both graphics processors, the screen, Wi-Fi, speakers and trackpad |
 | [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc | **Well:** a 4K screen, Ethernet and USB. Its speaker does not work |
 | [Mac Pro (2013)](ROSLIN/hardware/README.md#2-what-works) | on its own disc | **Well:** a 4K screen at 30 Hz, sound on HDMI, Ethernet and Wi-Fi. It uses one of the two graphics cards |
@@ -28,13 +28,13 @@ We use ROSLIN on our own machine of each kind. Each name links to what works on 
 
 | Machine | Download | Install |
 | --- | --- | --- |
-| MacBook Air with the M4 | [ROSLIN rr30](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr30), 24 December 2026, 2.9 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/SHA256SUMS) | [The guide](ROSLIN/install/m4-macbook-air/README.md). Allow about two hours |
+| MacBook Air with the M4 | [ROSLIN rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr38-test2), a pre-release, 30 December 2026, 3.1 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/SHA256SUMS) | [The guide](ROSLIN/install/m4-macbook-air/README.md). Allow about two hours. If you have rr30, [update it](ROSLIN/install/m4-macbook-air/install-roslin.md#5-updating-and-removing) |
 
 Read the guide first. It says what you need, how to make a backup and how to install Gravity Linux, which starts the Mac. macOS stays on the Mac.
 
 ## What it contains
 
-About 150 applications, 21 programming languages, and books about them all. This describes rr38, the newest ROSLIN. [What is new](ROSLIN/whats-new.md) lists what came after rr30.
+About 150 applications, 21 programming languages, and books about them all. This describes rr38, the newest ROSLIN. [What is new](ROSLIN/whats-new.md) lists the changes in each release.
 
 <table>
 <tr>
