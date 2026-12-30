@@ -2,7 +2,7 @@
 
 **Home** · [Download](#download) · [Machines](ROSLIN/hardware/README.md) · [Applications](ROSLIN/applications.md) · [Books](ROSLIN/ROSLINLANG/README.md) · [Documents](ROSLIN/README.md) · [What is new](ROSLIN/whats-new.md) · [Licences](LICENSES/README.md)
 
-**A desktop inspired by RISC OS, for the computers of today.** ROSLIN is Linux, with a window manager and desktop of our own. If you know RISC OS, the system that Acorn made for its ARM computers, you will find your way at once: there is an icon bar, a three-button mouse, and files that you save by dragging them to a folder. Each program runs on its own, so that when one fails, the others carry on.
+**A desktop inspired by RISC OS, for the computers of today.** ROSLIN is Linux, with a window manager that has evolved from RISC OS 5.30's Wimp: it now composes the whole screen from the programs' windows. If you know RISC OS, the system that Acorn made for its ARM computers, you will find your way at once: there is an icon bar, a three-button mouse, and files that you save by dragging them to a folder. Each program runs on its own, so that when one fails, the others carry on.
 
 [![ROSLIN's desktop on a Mac mini: a budget in !Ledger, a drawing in !Trace, and !Driftwing, a game of flying over a bay](ROSLIN/pictures/desktop.jpg)](ROSLIN/applications.md)
 

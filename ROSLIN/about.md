@@ -3,7 +3,7 @@
 [Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications.md) · [Books](ROSLINLANG/README.md) · [Documents](README.md) · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
 
 ROSLIN is a desktop inspired by RISC OS. It is made of Linux, with a window
-manager and desktop of our own. **It is not RISC OS**, a port of it or a version
+manager that has evolved from RISC OS 5.30's Wimp into a compositing one. **It is not RISC OS**, a port of it or a version
 of it. It works in the manner that RISC OS users know, and gives programs the
 calls that they expect.
 
@@ -68,7 +68,7 @@ process behind.
 | --- | --- | --- |
 | Tasks | co-operative, in one process | each its own Linux process, pre-emptive |
 | Memory | one shared 4 GB arena, 32-bit pointers | each program's own, 64-bit |
-| The Wimp | RISC OS's Window Manager, translated to C | `wimpd`, a window server, with RISC OS's Wimp protocol |
+| The Wimp | RISC OS's Window Manager, translated to C | `wimpd`, a compositing window server that has evolved from RISC OS 5.30's Wimp |
 | RISC OS calls | modules, the RMA and SWI handlers | `libriscos`, linked into each program |
 | ARM programs | an emulator inside the box | `runarm32` and `runarm26`, one process to a program |
 | Start-up | BOX's `/init` | `roslin-init`, process 1 |

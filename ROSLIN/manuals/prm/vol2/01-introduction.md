@@ -4,7 +4,7 @@
 
 This volume describes the Window Manager, or Wimp, as ROSLIN provides it. It is intended for a programmer writing a desktop program for ROSLIN in C or C++, or porting a program written for RISC OS to it.
 
-On RISC OS the Wimp is a module in the operating system. Every desktop program is a task that the Wimp runs co-operatively, one at a time, in the same address space as the others. On ROSLIN the Wimp is a Linux program, `wimpd`, and each task is an ordinary Linux process. Linux schedules the tasks pre-emptively and protects each task's memory from the others. A task that loops, sleeps or faults does not affect the other tasks.
+On RISC OS the Wimp is a module in the operating system. Every desktop program is a task that the Wimp runs co-operatively, one at a time, in the same address space as the others. ROSLIN's Wimp has evolved from RISC OS 5.30's into a compositing window manager. It is a Linux program, `wimpd`, and each task is an ordinary Linux process. Linux schedules the tasks pre-emptively and protects each task's memory from the others. A task that loops, sleeps or faults does not affect the other tasks.
 
 A task uses the Wimp's calls with their usual meanings. It joins the desktop with `wimp_initialise()`, creates windows and icons, and waits in `wimp_poll()` for events in the order in which the Wimp delivers them. The calls are C functions in the library libriscos, declared in `libriscos/riscos_wimp.h`. A program written for RISC OS calls the Wimp's SWIs with RISC OS's register conventions and blocks, and libriscos converts each SWI into the same C calls. Both kinds of program reach `wimpd` in the same way.
 

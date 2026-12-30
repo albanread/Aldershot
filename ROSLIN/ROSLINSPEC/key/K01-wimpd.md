@@ -1,6 +1,6 @@
 # K01 wimpd, the window server
 
-wimpd is ROSLIN's window server. It is one Linux process, written in C++, that plays the part of the RISC OS Wimp (see the [glossary](../glossary.md#w)). It keeps the window stack, the pointer, the caret, menus, the icon bar, drags, the keyboard buffer, messages and the system variables. It composes the screen on a second thread and sends each frame to a display back end. Tasks reach it over a Unix stream socket and through shared memory, and wimpd never waits for any of them.
+wimpd is ROSLIN's window server. It is one Linux process, written in C++, that plays the part of the RISC OS Wimp (see the [glossary](../glossary.md#w)). It has evolved from RISC OS 5.30's Wimp into a compositing window manager. It keeps the window stack, the pointer, the caret, menus, the icon bar, drags, the keyboard buffer, messages and the system variables. It composes the screen on a second thread and sends each frame to a display back end. Tasks reach it over a Unix stream socket and through shared memory, and wimpd never waits for any of them.
 
 ## 1. Purpose
 

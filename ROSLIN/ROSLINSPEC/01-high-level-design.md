@@ -4,7 +4,7 @@ This document is the high-level design (HLD) of ROSLIN. It describes what ROSLIN
 
 ## 1. Purpose and scope
 
-ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. RISC OS is the operating system that Acorn wrote for its ARM computers. Its desktop is the Wimp (the Window, Icon, Menu and Pointer system): a window manager that runs every desktop program as a co-operative task. ROSLIN is not RISC OS. It gives the user a desktop that works in the same way, with a window manager of its own, and gives programs the same calls, on a Linux kernel.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. RISC OS is the operating system that Acorn wrote for its ARM computers. Its desktop is the Wimp (the Window, Icon, Menu and Pointer system): a window manager that runs every desktop program as a co-operative task. ROSLIN is not RISC OS. It gives the user a desktop that works in the same way, with a window manager that has evolved from RISC OS 5.30's Wimp into a compositing one, and gives programs the same calls, on a Linux kernel.
 
 Linux is the operating system. ROSLIN adds no kernel code. It has no RISC OS modules, no shared module area and no emulator for its own programs. Each application is a Linux process, scheduled pre-emptively by Linux and protected from every other process by Linux.
 
