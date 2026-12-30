@@ -1,6 +1,6 @@
 # What is new in ROSLIN, rr32 to rr38
 
-[Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications.md) · [Books](ROSLINLANG/README.md) · [Documents](README.md) · **What is new** · [Licences](../LICENSES/README.md)
+[Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications/README.md) · [Books](ROSLINLANG/README.md) · [Documents](README.md) · **What is new** · [Licences](../LICENSES/README.md)
 
 *30 December 2026*
 

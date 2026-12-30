@@ -1,6 +1,6 @@
 # Licences
 
-[Home](../README.md) · [Download](../README.md#download) · [Machines](../ROSLIN/hardware/README.md) · [Applications](../ROSLIN/applications.md) · [Books](../ROSLIN/ROSLINLANG/README.md) · [Documents](../ROSLIN/README.md) · [What is new](../ROSLIN/whats-new.md) · **Licences**
+[Home](../README.md) · [Download](../README.md#download) · [Machines](../ROSLIN/hardware/README.md) · [Applications](../ROSLIN/applications/README.md) · [Books](../ROSLIN/ROSLINLANG/README.md) · [Documents](../ROSLIN/README.md) · [What is new](../ROSLIN/whats-new.md) · **Licences**
 
 ## No warranty: back up your data first
 

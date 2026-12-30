@@ -1,6 +1,6 @@
 # How ROSLIN works
 
-[Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications.md) · [Books](ROSLINLANG/README.md) · [Documents](README.md) · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
+[Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications/README.md) · [Books](ROSLINLANG/README.md) · [Documents](README.md) · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
 
 ROSLIN is a desktop inspired by RISC OS. It is made of Linux, with a window
 manager that has evolved from RISC OS 5.30's Wimp into a compositing one. **It is not RISC OS**, a port of it or a version

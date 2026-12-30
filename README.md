@@ -1,10 +1,10 @@
 # ROSLIN
 
-**Home** · [Download](#download) · [Machines](ROSLIN/hardware/README.md) · [Applications](ROSLIN/applications.md) · [Books](ROSLIN/ROSLINLANG/README.md) · [Documents](ROSLIN/README.md) · [What is new](ROSLIN/whats-new.md) · [Licences](LICENSES/README.md)
+**Home** · [Download](#download) · [Machines](ROSLIN/hardware/README.md) · [Applications](ROSLIN/applications/README.md) · [Books](ROSLIN/ROSLINLANG/README.md) · [Documents](ROSLIN/README.md) · [What is new](ROSLIN/whats-new.md) · [Licences](LICENSES/README.md)
 
 **A desktop inspired by RISC OS, for the computers of today.** ROSLIN is Linux, with a window manager that has evolved from RISC OS 5.30's Wimp: it now composes the whole screen from the programs' windows. If you know RISC OS, the system that Acorn made for its ARM computers, you will find your way at once: there is an icon bar, a three-button mouse, and files that you save by dragging them to a folder. Each program runs on its own, so that when one fails, the others carry on.
 
-[![ROSLIN's desktop on a Mac mini: a budget in !Ledger, a drawing in !Trace, and !Driftwing, a game of flying over a bay](ROSLIN/pictures/desktop.jpg)](ROSLIN/applications.md)
+[![ROSLIN's desktop on a Mac mini: a budget in !Ledger, a drawing in !Trace, and !Driftwing, a game of flying over a bay](ROSLIN/pictures/desktop.jpg)](ROSLIN/applications/README.md)
 
 > [!WARNING]
 > **ROSLIN is a pre-release, and you use it at your own risk. Back up your own files first:** installing it can erase a disc. [Read the full notice](LICENSES/README.md#no-warranty-back-up-your-data-first).
@@ -44,30 +44,33 @@ About 150 applications, 21 programming languages, and books about them all. This
 
 <table>
 <tr>
-<td width="50%"><a href="ROSLIN/ROSLINLANG/rosapps/apps/scribe.md"><img src="ROSLIN/ROSLINLANG/rosapps/pictures/scribe-01.jpg" alt="!Scribe with a Word document open"></a><br><b>Office:</b> !Scribe opens and saves Word documents</td>
-<td width="50%"><a href="ROSLIN/ROSLINLANG/rosapps/apps/trace.md"><img src="ROSLIN/pictures/trace.jpg" alt="!Trace with an SVG drawing of a building at sunset"></a><br><b>Pictures:</b> !Trace draws, and opens and saves SVG</td>
+<td width="50%"><a href="ROSLIN/applications/scribe.md"><img src="ROSLIN/ROSLINLANG/rosapps/pictures/scribe-01.jpg" alt="!Scribe with a Word document open"></a><br><b>Office:</b> !Scribe opens and saves Word documents</td>
+<td width="50%"><a href="ROSLIN/applications/trace.md"><img src="ROSLIN/pictures/trace.jpg" alt="!Trace with an SVG drawing of a building at sunset"></a><br><b>Pictures:</b> !Trace draws, and opens and saves SVG</td>
 </tr>
 <tr>
-<td width="50%"><a href="ROSLIN/applications.md#1-programs-that-risc-os-users-know"><img src="ROSLIN/pictures/stronged.jpg" alt="!StrongED with a BBC BASIC program"></a><br><b>RISC OS:</b> !StrongED, with a BBC BASIC program</td>
+<td width="50%"><a href="ROSLIN/applications/stronged.md"><img src="ROSLIN/pictures/stronged.jpg" alt="!StrongED with a BBC BASIC program"></a><br><b>RISC OS:</b> !StrongED, with a BBC BASIC program</td>
 <td width="50%"><a href="ROSLIN/games/README.md"><img src="ROSLIN/ROSLINLANG/outdoor-games/pictures/kerbtide-kickflip.jpg" alt="!Kerbtide: a skateboarder in mid-air on the promenade"></a><br><b>Games:</b> !Kerbtide, skateboarding beside a warm bay</td>
 </tr>
 </table>
 
+[The applications](ROSLIN/applications/README.md) has a page for each one, with a picture, how to start, and advice.
+
 | Group | What there is |
 | --- | --- |
-| [Office](ROSLIN/applications.md#2-the-rest-by-folder) | A word processor, a spreadsheet, slides, page layout, diagrams, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
-| [Pictures, sound and film](ROSLIN/applications.md#2-the-rest-by-folder) | Drawing, painting, photographs, textures, animation, music, and a film editor and player |
-| [Internet](ROSLIN/applications.md#2-the-rest-by-folder) | Two web browsers, mail, maps and weather |
+| [Office](ROSLIN/applications/README.md#office) | A word processor, a spreadsheet, slides, page layout, diagrams, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
+| [Pictures, sound and film](ROSLIN/applications/README.md#pictures) | Drawing, painting, photographs, textures, animation, music, and a film editor and player |
+| [Internet](ROSLIN/applications/README.md#internet) | Two web browsers, mail, maps and weather |
 | [Games](ROSLIN/games/README.md) | Thirty-one, each with a picture and advice for players. More than half are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |
 | [Languages](ROSLIN/languages/README.md) | BBC BASIC, C and C++, Python, Lua, Pascal, Modula-2, Oberon, Forth, Lisp, Logo, Smalltalk, Erlang and more, most with an editor and all with [a manual](ROSLIN/ROSLINLANG/README.md#2-the-languages) |
-| [RISC OS software](ROSLIN/applications.md#1-programs-that-risc-os-users-know) | !Draw, !Paint, !Edit, !StrongED, !PipeDream, !Fireworkz and !NetSurf are here |
+| [RISC OS software](ROSLIN/applications/README.md#programs-that-risc-os-users-know) | !Draw, !Paint, !Edit, !StrongED, !PipeDream, !Fireworkz and !NetSurf are here |
 | [The system](ROSLIN/about.md) | A firewall that is on from the start, a hardware key for your files and the lock screen, network printing, file sharing and game controllers |
 
 ## Read more
 
 | If you want to | Read |
 | --- | --- |
-| use the applications | [the guides to the applications](ROSLIN/ROSLINLANG/rosapps/README.md) |
+| start an application, and use it well | [the applications](ROSLIN/applications/README.md), a page for each |
+| know everything that an application does | [the guides to the applications](ROSLIN/ROSLINLANG/rosapps/README.md) |
 | choose a game, and play it well | [the games](ROSLIN/games/README.md) |
 | learn a language | [ROSLIN's books](ROSLIN/ROSLINLANG/README.md) |
 | write a program | [Programming for ROSLIN](ROSLIN/ROSLINLANG/programming/README.md), then [the Programmer's Reference Manual](ROSLIN/manuals/prm/README.md) |

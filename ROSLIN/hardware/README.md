@@ -1,6 +1,6 @@
 # Supported hardware
 
-[Home](../../README.md) · [Download](../../README.md#download) · **Machines** · [Applications](../applications.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+[Home](../../README.md) · [Download](../../README.md#download) · **Machines** · [Applications](../applications/README.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
 *30 December 2026*
 

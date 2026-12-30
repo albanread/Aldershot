@@ -1,6 +1,6 @@
 # ROSLIN's books
 
-[Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications.md) · **Books** · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+[Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications/README.md) · **Books** · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
 These are the books that ship with ROSLIN rr38. On ROSLIN they open in !Books, or in a web browser. Here they are the same text, in Markdown. Each book has a contents list on its first page.
 

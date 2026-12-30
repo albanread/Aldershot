@@ -1,6 +1,6 @@
 # BOX
 
-[Home](../README.md) · [Download](../README.md#download) · [Machines](../ROSLIN/hardware/README.md) · [Applications](../ROSLIN/applications.md) · [Books](../ROSLIN/ROSLINLANG/README.md) · [Documents](../ROSLIN/README.md) · [What is new](../ROSLIN/whats-new.md) · [Licences](../LICENSES/README.md)
+[Home](../README.md) · [Download](../README.md#download) · [Machines](../ROSLIN/hardware/README.md) · [Applications](../ROSLIN/applications/README.md) · [Books](../ROSLIN/ROSLINLANG/README.md) · [Documents](../ROSLIN/README.md) · [What is new](../ROSLIN/whats-new.md) · [Licences](../LICENSES/README.md)
 
 A RISC OS environment for generic devices.
 

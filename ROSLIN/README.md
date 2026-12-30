@@ -1,6 +1,6 @@
 # ROSLIN's documents
 
-[Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications.md) · [Books](ROSLINLANG/README.md) · **Documents** · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
+[Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications/README.md) · [Books](ROSLINLANG/README.md) · **Documents** · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
 
 *These are the documents of ROSLIN rr38, copied from ROSLIN's own source on 30 December 2026.*
 
@@ -8,7 +8,7 @@
 
 | Page or book | What it covers |
 | --- | --- |
-| [Applications](applications.md) | What there is, by kind, with pictures |
+| [The applications](applications/README.md) | A page for each one: a picture, how to start, and advice |
 | [The guides to the applications](ROSLINLANG/rosapps/README.md) | How to use each one |
 | [The games](games/README.md) | A picture of each, how to play it, and advice for players |
 | [Supported hardware](hardware/README.md) | What works on each machine |
