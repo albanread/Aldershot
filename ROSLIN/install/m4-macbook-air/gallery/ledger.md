@@ -1,6 +1,6 @@
 # !Ledger
 
-The spreadsheet, with a workbook of household accounts. !Ledger opens and saves Excel workbooks and CSV files.
+The spreadsheet. A workbook of household accounts, with a formula being typed. The list shows the functions that begin with the same letters. !Ledger opens and saves Excel workbooks and CSV files.
 
 ![!Ledger on ROSLIN, on an M4 MacBook Air](../images/ledger.jpg)
 

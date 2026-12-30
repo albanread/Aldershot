@@ -42,7 +42,7 @@ Install the few tools that the installer uses. Some are there already.
 sudo dnf install gdisk e2fsprogs cpio btrfs-progs curl
 ```
 
-Make a directory, and fetch the files into it. They come to about 2.9 GB.
+Make a directory, and fetch the files into it. They come to about 3.1 GB.
 
 ```sh
 mkdir -p ~/roslin && cd ~/roslin

@@ -4,4 +4,4 @@ StrongHelp, Draw, Paint and StrongED on one desktop. Each is a separate Linux pr
 
 ![Classics together on ROSLIN, on an M4 MacBook Air](../images/classics.jpg)
 
-Back to [all the pictures](../README.md#5-pictures). Previous: [BBC BASIC](mandel.md). Next: [Draw](draw.md).
+Back to [all the pictures](../README.md#5-pictures). Previous: [Drone Defender](dronedefender.md). Next: [Draw](draw.md).
