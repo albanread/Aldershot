@@ -28,8 +28,12 @@ We use ROSLIN on our own machine of each kind. Each name links to what works on 
 
 | Machine | Download | Install |
 | --- | --- | --- |
+| Any Mac with Apple silicon (M1 or later), in a window on macOS | [ROSLIN-rr38-test2-apple-silicon.dmg](https://github.com/albanread/Aldershot/releases/download/ROSLIN-macos-rr38-test2/ROSLIN-rr38-test2-apple-silicon.dmg), a pre-release, 30 December 2026, 1.5 GB | [The release page](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-macos-rr38-test2). Open the file and drag ROSLIN onto Applications |
+| Any Intel Mac with macOS 14 or later, in a window on macOS | [ROSLIN-rr38-test2-intel.dmg](https://github.com/albanread/Aldershot/releases/download/ROSLIN-macos-rr38-test2/ROSLIN-rr38-test2-intel.dmg), a pre-release, 30 December 2026, 1.6 GB | The same |
 | MacBook Air with the M4 | [ROSLIN rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr38-test2), a pre-release, 30 December 2026, 3.1 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/SHA256SUMS) | [The guide](ROSLIN/install/m4-macbook-air/README.md). Allow about two hours. If you have rr30, [update it](ROSLIN/install/m4-macbook-air/install-roslin.md#5-updating-and-removing) |
 | Raspberry Pi 5 and Raspberry Pi 400 | [ROSLIN rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-raspberry-pi-rr38-test2), an early test image, 30 December 2026, 1.4 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-raspberry-pi-rr38-test2/SHA256SUMS) | [For the Pi 5](ROSLIN/hardware/raspberry-pi-5.md#5-putting-roslin-on-an-sd-card), and [for the Pi 400](ROSLIN/hardware/raspberry-pi-400.md#4-putting-roslin-on-an-sd-card). Writing the image erases the whole SD card |
+
+**In a window on macOS** is the easiest way to try ROSLIN. The app needs macOS 14 Sonoma or later, 8 GB of memory and about 6 GB of room, and leaves the Mac's disc as it is. The app is signed, and Apple has checked it.
 
 **On the MacBook Air's own disc**, read the guide first. It says what you need, how to make a backup and how to install Gravity Linux, which starts the Mac. macOS stays on the Mac.
 
@@ -83,6 +87,6 @@ ROSLIN's own code is under the MIT licence or the Apache License 2.0. Code trans
 ### Source code
 
 - **Linux:** [6.18.54](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.54.tar.xz) for the Intel Macs and QEMU, [Raspberry Pi's 981620d5](https://github.com/raspberrypi/linux/tree/981620d53e4870a68c1ed61a5fbde4ac2eb3e461) for the Raspberry Pi, and [Gravity Linux](https://gravitylinux.org) for the M4 MacBook Air.
-- **QEMU**, for running ROSLIN in a window on a Mac: [qemu-intel-mac](https://github.com/albanread/qemu-intel-mac).
+- **QEMU**, which runs ROSLIN in a window on a Mac: [qemu-intel-mac](https://github.com/albanread/qemu-intel-mac).
 - **Parts from Debian:** each package at its version, in [Debian's archive](https://snapshot.debian.org).
 - **BOX**, the system before ROSLIN: [gpl](gpl/README.md).
