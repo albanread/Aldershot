@@ -32,9 +32,7 @@ Linux is the operating system, and ROSLIN adds no kernel code.
   `libriscos`, gives every program the Wimp, the SWIs and the file calls it
   expects. There are no modules, no shared module area and no global lock.
 - **Everything is built from source.** ROSLIN runs only programs that its
-  own build makes. Classic ARM programs run under `runarm32`, or under
-  `runarm26` when they are 26-bit code, and both of those are built from
-  source too.
+  own build makes.
 - **One build makes the whole system,** for `aarch64` and `x86_64`: the
   kernel, process 1, the services, the desktop and every application.
 

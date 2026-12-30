@@ -27,8 +27,6 @@ This page covers:
 | !NetSurf | The small web browser |
 | !ChangeFSI | Turns pictures of other kinds into sprites |
 
-A RISC OS program in ARM code runs in a process of its own. `runarm32` runs those
-for 32-bit ARM, and `runarm26` those for the older 26-bit ARM.
 [Installing Ovation Pro](install/m4-macbook-air/ovation-pro.md) explains how to
 fetch that desktop publisher from its author and use it here.
 
