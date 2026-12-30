@@ -53,7 +53,7 @@ Type a command at any time and press Return. It runs in the active folder, and w
 - **Look for the dark blue path before you press F6 or F8.** Both act on the active side.
 - **Use Compare before Synchronise.** Shift-F9 selects the files and copies nothing. Shift-F10 compares again and copies them all. To leave one out, deselect it and press F5.
 - **Open the folder pairs themselves when you synchronise.** A folder that both sides have already is not looked inside.
-- **Open an archive like a folder.** Press Return on a Zip file, select what you want and press F5 to copy it out. The folders inside a folder are left out, so open each and copy it too.
+- **Open an archive like a folder.** Press Return on a Zip file, select what you want and press F5 to copy it out. The folders inside a folder are left out, although !Ferry says that the folder was copied. Open each one and copy it too, and check that you have every file before you delete the archive.
 - **Close the window when you like.** The icon stays, and both folders are where you left them, even after you quit.
 
 ## More
