@@ -13,6 +13,7 @@
 | [The games](games/README.md) | A picture of each, how to play it, and advice for players |
 | [Supported hardware](hardware/README.md) | What works on each machine |
 | [ROSLIN on the M4 MacBook Air](install/m4-macbook-air/README.md) | Installing it on that Mac |
+| [ROSLIN on the Intel Macs](install/intel-macs/README.md) | Running it from a USB SSD, and installing it, on the 16-inch MacBook Pro (2019), Mac mini (2018) and Mac Pro (2013) |
 | [ROSLIN on the Raspberry Pi 5](ROSLINLANG/raspberry-pi-5/README.md) | Making a card, everyday use and speed |
 | [What is new](whats-new.md) | What changed from rr32 to rr38 |
 
