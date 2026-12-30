@@ -72,6 +72,8 @@ About 150 applications, 21 programming languages, and books about them all. This
 
 [Open an issue](https://github.com/albanread/Aldershot/issues/new). Say which machine you have, which release, what you did, and what happened. A picture of the screen helps. Issues are public, so leave out passwords, keys and network names.
 
+This is a personal project. There is no product, no service and no service level agreement.
+
 ## Licences and credits
 
 ROSLIN's own code is under the MIT licence or the Apache License 2.0. Code translated from RISC OS keeps RISC OS Open Ltd's Apache License 2.0. Every other part keeps its author's licence. [LICENSES](LICENSES/README.md) lists them, and !Books in ROSLIN has the whole list for that release.
