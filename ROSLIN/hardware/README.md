@@ -14,7 +14,8 @@ This page covers:
 - the three Macs, and the ones we have (section 1);
 - what works on each (section 2);
 - the Raspberry Pi 5 and Pi 400 (section 3);
-- machines that are not supported (section 4).
+- other machines (section 4);
+- what ROSLIN needs in a kernel, for everything else (section 5).
 
 ---
 
@@ -112,3 +113,61 @@ virtual machine uses the Mac's own processor.
 
 No other Intel Mac is supported directly. That includes the 13-inch and
 15-inch MacBook Pros, the iMacs and the 2019 Mac Pro.
+
+---
+
+## 5. Everything else
+
+ROSLIN is a set of ordinary Linux programs, so it asks for a Linux kernel with
+the right options, and drivers for the machine. This section lists both, for
+anyone who wants to try it on another machine. The lists come from the
+kernels that we build. We have run ROSLIN on the machines in sections 1 to 3,
+on the M4 MacBook Air, and in QEMU.
+
+Our kernels are 64-bit, for `x86_64` or `aarch64`:
+
+| Kernel for | Linux | Memory pages |
+| --- | --- | --- |
+| the Intel Macs, and QEMU | 6.18.54 | 4 KB |
+| the Raspberry Pi | 6.18.66, from Raspberry Pi's own source | 4 KB |
+| the M4 MacBook Air | 7.3.0, from Gravity Linux | 16 KB |
+
+### To start, and show the desktop
+
+| ROSLIN needs | Kernel options |
+| --- | --- |
+| An initramfs, with ROSLIN's `roslin-init` in it as `/init` | `BLK_DEV_INITRD`, `BINFMT_ELF` |
+| The kernel's own file systems | `DEVTMPFS`, `PROC_FS`, `SYSFS`, `TMPFS`, `UNIX98_PTYS` |
+| ext4, for the system and for Home | `EXT4_FS` |
+| A partition for each of those two, named on the kernel's command line by its partition UUID: `roslin.sysuuid=` and `roslin.homeuuid=`. The disc has a GPT, or an MBR as on the Raspberry Pi's card | `EFI_PARTITION`, `MSDOS_PARTITION` |
+| The system calls that its programs are written for | `MEMFD_CREATE`, `FUTEX`, `EPOLL`, `SIGNALFD`, `TIMERFD`, `EVENTFD`, `INOTIFY_USER`, `POSIX_TIMERS`, `ADVISE_SYSCALLS`, `MEMBARRIER`, `RSEQ` |
+| Local sockets, which programs use to reach the window manager | `NET`, `UNIX` |
+| A screen, through a DRM driver that can set a mode. Where the firmware leaves a framebuffer, `simpledrm` is enough for the desktop | `DRM`, and the driver, or `SYSFB_SIMPLEFB` and `DRM_SIMPLEDRM` |
+| A keyboard and a mouse | `INPUT_EVDEV`, `USB_HID`, `HID_GENERIC`, and the USB controller's driver |
+| The machine's disc | its driver, such as `BLK_DEV_NVME` or `SATA_AHCI` |
+
+### For each feature
+
+| Feature | What it needs | Kernel options |
+| --- | --- | --- |
+| 3D games, and a desktop drawn by the GPU | a GPU with a DRM driver, OpenGL ES 3.0 in Mesa, and the GPU's firmware if it has any | the GPU's driver, such as `DRM_I915` or `DRM_AMDGPU` |
+| Programs kept apart from each other, as the browser and the services are | namespaces and seccomp filters | `USER_NS`, `PID_NS`, `NET_NS`, `IPC_NS`, `UTS_NS`, `SYSVIPC`, `SECCOMP_FILTER` |
+| Sound | ALSA, and the driver for the output. A loopback card carries the sound of Linux programs | `SND_PCM`, `SND_ALOOP` |
+| Network | IPv4 and IPv6, packet sockets for DHCP, and the driver | `INET`, `IPV6`, `PACKET` |
+| The firewall | nftables with connection tracking | `NF_TABLES_INET`, `NF_CONNTRACK`, `NFT_CT`, `NFT_REJECT`, `NFT_LIMIT`, `NFT_LOG` |
+| Shared discs | the SMB client and server | `CIFS`, `SMB_SERVER` |
+| An encrypted Home | the device mapper with dm-crypt, AES-XTS and SHA-256, and the kernel's cryptography for programs | `DM_CRYPT`, `CRYPTO_XTS`, `CRYPTO_SHA256`, `CRYPTO_USER_API_HASH`, `CRYPTO_USER_API_SKCIPHER` |
+| Hardware keys | raw access to USB HID devices | `HIDRAW` |
+| Game controllers | the driver for each make. Others use the general HID driver | such as `JOYSTICK_XPAD`, `HID_PLAYSTATION`, `HID_NINTENDO` |
+| USB sticks | FAT and exFAT, with their character sets | `USB_STORAGE`, `VFAT_FS`, `EXFAT_FS`, `NLS_CODEPAGE_437`, `NLS_ISO8859_1` |
+| Programs for 32-bit ARM RISC OS | memory from &8000 upwards must be free for a program to use | `DEFAULT_MMAP_MIN_ADDR=16384` |
+
+### Heat
+
+ROSLIN watches the processor's temperature, so the kernel needs the driver for
+its sensor, such as `SENSORS_CORETEMP` on an Intel processor. On a real machine
+where ROSLIN finds no temperature, it holds the processor to half its performance, and
+says so on the screen. The fans need a driver too, if ROSLIN is to control them.
+
+[The specification of roslin-init](../ROSLINSPEC/key/K12-init.md) describes the
+start in full, with the words of the kernel's command line.
