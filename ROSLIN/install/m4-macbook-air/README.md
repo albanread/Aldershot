@@ -47,7 +47,7 @@ This page covers:
 - what you need (section 1);
 - the order of the work (section 2);
 - the packages (section 3);
-- what works on the Air, and what does not yet (section 4);
+- what works on the Air, and which parts of it ROSLIN does not use (section 4);
 - pictures of ROSLIN on the Air (section 5);
 - licences and source (section 6).
 
@@ -60,9 +60,9 @@ The instructions are on two pages of their own:
 
 ## 1. What you need
 
-- A MacBook Air with the M4 processor. We have proved the 15-inch model, which
-  Apple calls `Mac16,13`. The 13-inch model, `Mac16,12`, should work, but we
-  have not tried it.
+- A MacBook Air with the M4 processor. Ours is the 15-inch model, which Apple
+  calls `Mac16,13`. The kernel also has the hardware description of the 13-inch
+  model, `Mac16,12`.
 - macOS 26.5 or later on it, and system firmware 26.6.2 or later.
 - About 120 GB of its disc to give to Linux and ROSLIN. Less will do, as
   [section 2 of the Linux page](install-linux.md#2-deciding-how-much-disc-to-give)
@@ -101,19 +101,19 @@ everything on the disc.
 ## 3. The packages
 
 The packages are the files of the release
-[ROSLIN for the M4 MacBook Air, rr30](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr30).
+[ROSLIN for the M4 MacBook Air, rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr38-test2).
 
 | File | What it is |
 | --- | --- |
-| [roslin-m4-install](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/roslin-m4-install) | the installer, a shell script which you can read first |
-| [system.img.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/system.img.gz) | ROSLIN's system |
-| [home.img.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/home.img.gz) | a new Home, with the samples and documents |
-| [system-overlay.tar](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/system-overlay.tar) | the graphics libraries for the M4, with the programs that use them |
-| [Image](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/Image) | the Linux kernel for the M4 |
-| [config](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/config) | the kernel's configuration |
-| [roslin.initrd](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/roslin.initrd) | the files the kernel starts with |
-| [release.txt](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/release.txt) | what the packages were made from |
-| [SHA256SUMS](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/SHA256SUMS) | the checksum of each file |
+| [roslin-m4-install](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/roslin-m4-install) | the installer, a shell script which you can read first |
+| [system.img.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/system.img.gz) | ROSLIN's system |
+| [home.img.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/home.img.gz) | a new Home, with the samples and documents |
+| [system-overlay.tar](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/system-overlay.tar) | the graphics libraries for the M4, with the programs that use them |
+| [Image](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/Image) | the Linux kernel for the M4 |
+| [config](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/config) | the kernel's configuration |
+| [roslin.initrd](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/roslin.initrd) | the files the kernel starts with |
+| [release.txt](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/release.txt) | what the packages were made from |
+| [SHA256SUMS](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/SHA256SUMS) | the checksum of each file |
 
 They need about 4 GB of space on the Air while you install. You need all of
 them, in one directory. [Installing ROSLIN](install-roslin.md) gives the
@@ -124,55 +124,46 @@ own Mac.
 
 They also leave out some things that you will see in our pictures or read about
 elsewhere, because we may use them ourselves but may not pass them on. These
-are Impression Style, Ovation Pro, !Maestro, RISC OS's own StrongHelp manuals,
-and some sample drawings and pictures by other people. You can install Ovation
-Pro for your own use, as [Installing Ovation Pro](ovation-pro.md) explains.
+are Impression Style, Ovation Pro, !Maestro, !Tower, RISC OS's own StrongHelp
+manuals, and some sample drawings and pictures by other people. You can install
+Ovation Pro for your own use, as [Installing Ovation Pro](ovation-pro.md) explains.
 
 ---
 
-## 4. What works, and what does not yet
+## 4. What works
 
-### 4.1 Working
+### 4.1 What we use
 
 We use all of these in ROSLIN on a 15-inch M4 MacBook Air.
 
 | Part | Notes |
 | --- | --- |
-| Screen | full resolution, 2880 by 1800, shown as a desktop of 1440 by 900 at double size |
+| Screen | the 2880 by 1800 pixels below the camera, shown as a desktop of 1440 by 900 at double size |
 | Graphics processor | draws the desktop, the 3D programs, the games and films, through Gravity's driver |
+| Video decoder | plays films in !Browser: H.264, HEVC, VP9 and AV1 |
 | Keyboard | the top row is F1 to F12, and gives brightness and volume with **fn** |
-| Keyboard light | off at first |
+| Keyboard light | comes on when you press a key. !Lights sets how bright it is |
 | Trackpad | pressing with one, two or three fingers gives SELECT, MENU and ADJUST |
-| Screen brightness | |
+| Screen brightness | set with the keys, or in !Lights |
 | Lid | the screen goes dark when the lid is closed |
 | Wi-Fi | set up in !Network |
 | Speakers | played through a program that keeps them within safe limits |
-| Video decoder | plays films in !Browser |
 | Battery and charger | shown on the icon bar |
-| Internal disc | |
+| Internal disc | shared with macOS and Gravity Linux |
 | USB-C ports | we have used a USB Ethernet adaptor and a security key |
 | Temperature | ROSLIN slows the processor if the Mac becomes too hot, because the Air has no fan |
 
-### 4.2 In Linux, but not proved by us in ROSLIN
+### 4.2 What ROSLIN does not use
 
-| Part | Notes |
-| --- | --- |
-| External screens | Gravity Linux supports them through USB-C. We have not tried one with ROSLIN |
-| Bluetooth | the radio is found. ROSLIN uses Bluetooth only for game controllers, and we have not yet tried one on the Air |
-
-### 4.3 Not working yet
-
-- **YouTube in !Browser.** Playback is not working yet. A video may fail to
-  start, flash, or stop after some minutes. The rest of !Browser works, and films
-  on the disc play normally in !Reel and !Movies.
 - **Sleep.** Closing the lid darkens the screen but the Mac stays on, so shut
-  it down if you will not be using it. Hibernation is designed but not written.
+  it down when you have finished.
 - **Touch ID.** Gravity Linux does not support the fingerprint reader. The
   button still works as the power button.
 - **The camera and the microphones.** ROSLIN has no support for either.
 - **Bluetooth keyboards, mice and headphones.**
-- **Updating from inside ROSLIN.** A new release is installed from Gravity
-  Linux, with one command. Your Home is kept.
+
+A new release is installed from Gravity Linux, with one command. Your Home is
+kept.
 
 ---
 
@@ -218,9 +209,9 @@ LGPL, the MPL 2.0 and the CDDL:
 
 | File | What it is |
 | --- | --- |
-| [linux-m4-1ebf7621.tar.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/linux-m4-1ebf7621.tar.gz) | the source of the kernel, from Gravity Linux |
-| [roslin-rr30-copyleft-source.tar.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/roslin-rr30-copyleft-source.tar.gz) | the source of the others, with our changes and the kernel's configuration |
-| [debian-source-rr30.tar](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/debian-source-rr30.tar) | the source of the packages from Debian that !Browser and the graphics use, among them WebKit, GStreamer, FFmpeg and the codecs, and of BusyBox, which is in roslin.initrd |
+| [linux-m4-1ebf7621.tar.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/linux-m4-1ebf7621.tar.gz) | the source of the kernel, from Gravity Linux |
+| [roslin-rr38-copyleft-source.tar.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/roslin-rr38-copyleft-source.tar.gz) | the source of the others, with our changes and the kernel's configuration |
+| [debian-source-rr38.tar](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/debian-source-rr38.tar) | the source of the packages from Debian that !Browser and the graphics use, among them WebKit, GStreamer, FFmpeg and the codecs, and of BusyBox, which is in roslin.initrd |
 
 You do not need these to install ROSLIN. Packages from Debian are used as
 Debian makes them.

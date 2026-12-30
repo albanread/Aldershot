@@ -6,6 +6,10 @@
 
 ## Introduction
 
+**Back up your own files first.** This page changes the partitions of the Mac's
+disc. ROSLIN comes with no warranty, as the
+[first page](README.md#no-warranty-back-up-your-data-first) says.
+
 This page installs ROSLIN beside Gravity Linux. You need to be able to log in
 to Linux on the Air from your installation computer, as `ssh m4air`.
 
@@ -42,7 +46,7 @@ Make a directory, and fetch the files into it. They come to about 2.9 GB.
 
 ```sh
 mkdir -p ~/roslin && cd ~/roslin
-base=https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30
+base=https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2
 for f in SHA256SUMS release.txt roslin-m4-install Image config \
          roslin.initrd home.img.gz system-overlay.tar system.img.gz
 do curl -fL --retry 3 -C - -O "$base/$f"; done
@@ -157,9 +161,10 @@ GB free, and stops if it cannot.
 ### 3.2 Giving ROSLIN your ssh key
 
 ROSLIN has a control shell, which you can log in to over ssh. It accepts keys
-and never a password, and nobody can log in until you have given it one. We
-recommend that you do, because it lets you reach the Air if the screen shows
-nothing.
+and never a password. It is off, and its port is shut, until you allow it. You
+can do that now, with the key that you use for Linux, or later in ROSLIN, in
+!Services under **Remote shell**. We recommend doing it now, because it lets you
+reach the Air if the screen shows nothing.
 
 Your key is already on the Air, because `ssh-copy-id` put it there. The option
 `--ssh-key` in the next command passes it on to ROSLIN.
@@ -184,7 +189,7 @@ These options are the useful ones:
 | `--shrink-gravity` | take the room from Gravity's partition |
 | `--ssh-key FILE` | the public key or keys that may log in to ROSLIN |
 | `--default` | start ROSLIN, and not Gravity, when nothing is chosen |
-| `--any-board` | go on with a model we have not proved, such as the 13-inch |
+| `--any-board` | go on with another model, such as the 13-inch |
 
 Near the end it shows the *host key* of the new system, a line beginning
 `SHA256:`. Keep a note of it. ssh shows the same line when you first log in to
@@ -215,6 +220,7 @@ with **Home**, **System** and **Launch** at the left.
 
 - **The trackpad.** Press with one finger for SELECT, with two for MENU and with
   three for ADJUST.
+- **Your time zone.** ROSLIN asks for it once.
 - **Wi-Fi.** Open !Network, choose your network and type its password. ROSLIN
   does not take this from Linux.
 - **Applications.** Click on **Launch**, which shows them all under tabs.
@@ -268,7 +274,7 @@ Linux stays. The space is left free, for you to use again with `--install`.
 
 | What happens | What to do |
 | --- | --- |
-| The installer says that the model has not been proved | you have the 13-inch model. Add `--any-board` if you are willing to try it, and tell us how you get on |
+| The installer says that the model has not been proved | you have another model than the 15-inch one. `--any-board` goes on with it. Tell us how you get on |
 | `no free extent` | add `--shrink-gravity` |
 | `would have under 20 GiB free` | choose a smaller Home with `--home-gib` |
 | The packages' sums do not match | fetch the files again |

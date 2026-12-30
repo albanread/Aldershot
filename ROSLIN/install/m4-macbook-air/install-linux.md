@@ -4,6 +4,9 @@
 
 *Part 1 of 2. [Contents](README.md). Next: [Installing ROSLIN](install-roslin.md).*
 
+**Back up your own files first.** These steps change the partitions of the Mac's
+disc, and a mistake could lose everything on it.
+
 ## Introduction
 
 This page installs Gravity Linux on the Air. We use its smallest desktop,
@@ -79,7 +82,7 @@ fdesetup status
 | `sysctl` | `Mac16,13` for the 15-inch model, `Mac16,12` for the 13-inch |
 | `plutil` | ProductVersion 26.6.2 or later, which is the system firmware |
 | `diskutil` | one APFS container of macOS's, and no Linux partitions |
-| `fdesetup` | FileVault was off on our Mac. We have not tried it turned on |
+| `fdesetup` | FileVault was off on our Mac when we installed |
 
 If either version is too old, update macOS first.
 
