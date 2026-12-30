@@ -206,17 +206,15 @@ use.
 code is under the MIT licence or the Apache License 2.0. Code translated from
 RISC OS keeps RISC OS Open Ltd's Apache License 2.0.
 
-The release also has the source of the components under the GNU GPL, the GNU
-LGPL, the MPL 2.0 and the CDDL:
+Where the source is:
 
-| File | What it is |
-| --- | --- |
-| [linux-m4-1ebf7621.tar.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/linux-m4-1ebf7621.tar.gz) | the source of the kernel, from Gravity Linux |
-| [roslin-rr38-copyleft-source.tar.gz](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/roslin-rr38-copyleft-source.tar.gz) | the source of the others, with our changes and the kernel's configuration |
-| [debian-source-rr38.tar](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/debian-source-rr38.tar) | the source of the packages from Debian that !Browser and the graphics use, among them WebKit, GStreamer, FFmpeg and the codecs, and of BusyBox, which is in roslin.initrd |
-
-You do not need these to install ROSLIN. Packages from Debian are used as
-Debian makes them.
+- **ROSLIN:** [roslin-source](https://github.com/albanread/roslin-source), with other people's
+  code where we have changed it, and the kernel's configuration.
+- **The kernel:** [Gravity Linux, at the commit that we build](https://github.com/GravityLinux/linux/tree/1ebf7621b8b1de5fe4494f13ef849e18679cbf36).
+- **The packages from Debian**, which !Browser and the graphics use as Debian makes them:
+  [Debian's archive](https://snapshot.debian.org), each at its version.
+- **Everything else that we use unchanged:**
+  [links to its makers](https://github.com/albanread/roslin-source/blob/main/UPSTREAM.md).
 
 Gravity Linux is the work of [its own project](https://gravitylinux.org).
 Neither it nor ROSLIN is connected with Apple.

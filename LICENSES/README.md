@@ -72,13 +72,13 @@ The same holds for every other program or library translated for the BOX.
 
 ## Publishing the source
 
-It is the intention to publish all of the source code of this project. Each
-port will be published when it is feature complete and maintainable. Publishing
-incomplete, unreadable, automatically translated code would not be a useful
-contribution to the community. The work will take several months.
+ROSLIN's source is in [roslin-source](https://github.com/albanread/roslin-source): what we
+wrote, and other people's code where we have changed it.
+[Its list of links](https://github.com/albanread/roslin-source/blob/main/UPSTREAM.md) says where
+everything that we use unchanged comes from.
 
-Until then, the source of every component whose licence asks for it is
-published here, in [../gpl](../gpl/README.md).
+The source of BOX's components whose licences ask for it is in
+[../gpl](../gpl/README.md).
 
 ## Every component
 
@@ -194,6 +194,8 @@ the PC image.
 
 ## Source code
 
+* **ROSLIN**, with our changes to other people's code:
+  [github.com/albanread/roslin-source](https://github.com/albanread/roslin-source).
 * **Debian's packages**: each at its version in Debian's archive,
   `https://snapshot.debian.org/package/<source>/<version>/` (the source column
   of the package lists).
