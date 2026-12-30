@@ -10,6 +10,7 @@
 | --- | --- |
 | [Applications](applications.md) | What there is, by kind, with pictures |
 | [The guides to the applications](ROSLINLANG/rosapps/README.md) | How to use each one |
+| [The games](games/README.md) | A picture of each, how to play it, and advice for players |
 | [Supported hardware](hardware/README.md) | What works on each machine |
 | [ROSLIN on the M4 MacBook Air](install/m4-macbook-air/README.md) | Installing it on that Mac |
 | [ROSLIN on the Raspberry Pi 5](ROSLINLANG/raspberry-pi-5/README.md) | Making a card, everyday use and speed |

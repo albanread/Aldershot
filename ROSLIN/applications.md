@@ -47,7 +47,7 @@ Settings, Examples and some smaller programs are not in this table.
 | Internet | !Browser, !NetSurf, !Postbag (mail), !Maps, !Weather, !Terminal, !Viewdata |
 | Languages | BBC BASIC and !WimpBASIC, FasterBASIC, C and C++ with !CppIDE, Modula-2 with !ModulaIDE, Pascal, Oberon with !OberonIDE, BCPL, Beef with !BeefIDE, Mojo, Forth, Common Lisp with !LispIDE, Scheme, Logo with !LogoIDE, Smalltalk, Dylan with !DylanIDE, Python 3 with !IDLE and !Turtle, Lua, Tcl and Tk, Erlang, Elixir with !Livebook, and Gleam |
 | Editors | !Code (projects in every language), !Edit, !StrongED, !NZap, !Nvim, !Lem, !Glazier (programs' windows), !Diorama (3D scenes) |
-| Games | !Antiquity, those of [section 3](#3-games-in-three-dimensions), !Metropole, !Tidewind, !Reefhawk, !Hivebane, !Spindrift, !Gemsmith, !Blightward, !Lamplighter (pinball), !Puttlewick (crazy golf), !Cards, !Chess, !Go, !Galaxigans |
+| [Games](games/README.md) | !Antiquity, those of [section 3](#3-games-in-three-dimensions), !Metropole, !Tidewind, !Reefhawk, !Hivebane, !Spindrift, !Gemsmith, !Blightward, !Lamplighter (pinball), !Puttlewick (crazy golf), !Cards, !Chess, !Go, !Galaxigans |
 | Tools | !TaskWin (commands), !Launch, !Books, !Find, !Ferry (files between two folders), !Purlin (198 engineering calculations), !Graph, !Units, !CloseUp (a magnifier), !Performance, !DiskUsage, !Git |
 
 [The language articles](languages/README.md) introduce most of the
@@ -56,6 +56,9 @@ languages, each with a picture.
 ---
 
 ## 3. Games in three dimensions
+
+[The games](games/README.md) has a page for every game, flat or in three dimensions,
+with a picture, the controls and advice for players.
 
 Six of these games share a warm bay, and four share a snowy valley. In most of
 them you play as Finn or as Skye.

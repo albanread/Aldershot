@@ -1,0 +1,77 @@
+# !Hivebane
+
+[Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+
+[All the games](README.md) › **!Hivebane**
+
+Fly the Wren, a small ship, from left to right through the caves and wrecks of a dead star system. A swarm called the Choir lives there, and four stages lead to its heart.
+
+![The ship fires through a gap in the caves of !Hivebane](pictures/hivebane.jpg)
+
+This is the flat game. [!Hivebane3D](hivebane3d.md) has the same stages, rules and scores, with models and moving light.
+
+## How to start
+
+1. Open !Hivebane and click in its window.
+2. Up and Down choose from the title's menu. Space or Return takes START.
+3. Hold Space to fire, and let go after a second to loose a burst.
+
+Begin with the Cinder Belt, and look first at where the walls are. You have three ships.
+
+## Controls
+
+| Key | Controller | What it does |
+| --- | --- | --- |
+| cursor keys, or W A S D | left stick, D-pad | fly |
+| Z or Space, held | A (Cross), right trigger | fire; let go to loose a burst |
+| X or Ctrl | B (Circle) | change the wisps' formation |
+| P or Return | Start | pause |
+| M | | music on or off, in every game |
+| Escape | Back | leave, after asking |
+
+## Wisps and the burst
+
+Wisps are small lights that fly with you. In **Ring** they circle the ship and stop bullets but do not fire. In **Lance** they fire straight ahead. In **Fan** they fire spread out. Each wisp stops a few bullets and is then gone.
+
+Hold fire for one second and the BURST gauge fills. Let go, and a heavy shot goes through small creatures and walls.
+
+## What you can pick up
+
+| Pickup | What it gives |
+| --- | --- |
+| R | Scatter: three shots, then five, in a fan |
+| B | Rail: a beam that goes through what it hits |
+| G | Seekers: shots that find their targets |
+| S | more speed, up to four levels |
+| W | a wisp, up to four |
+| X | a bomb that also clears the bullets |
+
+One bomb is hidden in each stage. If you lose a ship you lose one level of your gun, one wisp and one step of speed.
+
+## The stages
+
+A stage lasts about two and a half minutes and ends with its guardian: Shellmaw in the Cinder Belt, the Burrow Wyrm in the Hollow Moon, the Warden in the Drowned Ark, and the Heart in the Choir.
+
+## How the scoring works
+
+- Small creatures pay 100 to 600 points, and a node 1,500.
+- **Destroy a whole chain** of creatures and you get 1,000 points more, and its pickup if it carries one.
+- The guardian of a stage pays 20,000 to 50,000.
+- A stage ends with a count: 100 points for each per cent of the swarm destroyed, 1,000 for each wisp, and 10,000 if you lost no ship.
+- A pickup for a gun or a speed that is already full is worth 1,000 points, and a fifth wisp 2,000.
+- You get another ship at 40,000 points, at 100,000, and then at every 100,000.
+- After the fourth stage the game goes round again, faster and harder, and every score is worth half as much again.
+
+## Advice
+
+- **Keep to the left of the window.** Everything that matters comes from the right, and distance is time.
+- **The walls are the first enemy.** Bullets hit only the small middle of your ship, but any touch of a wall destroys it. Take speed pickups with care, because a fast ship is harder to hold off the rock.
+- **Use the burst often.** Beginners hold fire and never let go. A burst does the work of many small shots, and it is ready again a second later.
+- **Change to Ring before a storm of bullets, not in it.** Go back to Lance for the guardian, where you need the wisps' fire.
+- **Stay with one gun.** A pickup of the same colour raises it to the next level, up to three. Another colour changes the gun but keeps the level, so nothing is lost if you take one by mistake.
+- **Learn the guardian's openings.** It can be hurt only where it glows and is open, and one opening takes only so much damage. Hit it, then think about being safe until the next.
+- **Trust the red marks.** They show a place that is about to be struck, a second or more before. There is always a safe place, so look for it before you shoot.
+
+## Settings worth knowing
+
+HOW TO PLAY and HIGH SCORES are on the title's menu. The ten best scores are kept.

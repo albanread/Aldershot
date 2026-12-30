@@ -43,7 +43,7 @@ About 150 applications, 21 programming languages, and books about them all. This
 </tr>
 <tr>
 <td width="50%"><a href="ROSLIN/applications.md#1-programs-that-risc-os-users-know"><img src="ROSLIN/pictures/stronged.jpg" alt="!StrongED with a BBC BASIC program"></a><br><b>RISC OS:</b> !StrongED, with a BBC BASIC program</td>
-<td width="50%"><a href="ROSLIN/ROSLINLANG/outdoor-games/README.md"><img src="ROSLIN/ROSLINLANG/outdoor-games/pictures/kerbtide-kickflip.jpg" alt="!Kerbtide: a skateboarder in mid-air on the promenade"></a><br><b>Games:</b> !Kerbtide, skateboarding beside a warm bay</td>
+<td width="50%"><a href="ROSLIN/games/README.md"><img src="ROSLIN/ROSLINLANG/outdoor-games/pictures/kerbtide-kickflip.jpg" alt="!Kerbtide: a skateboarder in mid-air on the promenade"></a><br><b>Games:</b> !Kerbtide, skateboarding beside a warm bay</td>
 </tr>
 </table>
 
@@ -52,7 +52,7 @@ About 150 applications, 21 programming languages, and books about them all. This
 | [Office](ROSLIN/applications.md#2-the-rest-by-folder) | A word processor, a spreadsheet, slides, page layout, diagrams, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
 | [Pictures, sound and film](ROSLIN/applications.md#2-the-rest-by-folder) | Drawing, painting, photographs, textures, animation, music, and a film editor and player |
 | [Internet](ROSLIN/applications.md#2-the-rest-by-folder) | Two web browsers, mail, maps and weather |
-| [Games](ROSLIN/applications.md#3-games-in-three-dimensions) | About thirty: sixteen are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |
+| [Games](ROSLIN/games/README.md) | Thirty-one, each with a picture and advice for players. More than half are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |
 | [Languages](ROSLIN/languages/README.md) | BBC BASIC, C and C++, Python, Lua, Pascal, Modula-2, Oberon, Forth, Lisp, Logo, Smalltalk, Erlang and more, most with an editor and all with [a manual](ROSLIN/ROSLINLANG/README.md#2-the-languages) |
 | [RISC OS software](ROSLIN/applications.md#1-programs-that-risc-os-users-know) | !Draw, !Paint, !Edit, !StrongED, !PipeDream, !Fireworkz and !NetSurf are here. Many programs for 32-bit ARM, and for the older 26-bit ARM, run as they are |
 | [The system](ROSLIN/about.md) | A firewall that is on from the start, a hardware key for your files and the lock screen, network printing, file sharing and game controllers |
@@ -62,6 +62,7 @@ About 150 applications, 21 programming languages, and books about them all. This
 | If you want to | Read |
 | --- | --- |
 | use the applications | [the guides to the applications](ROSLIN/ROSLINLANG/rosapps/README.md) |
+| choose a game, and play it well | [the games](ROSLIN/games/README.md) |
 | learn a language | [ROSLIN's books](ROSLIN/ROSLINLANG/README.md) |
 | write a program | [Programming for ROSLIN](ROSLIN/ROSLINLANG/programming/README.md), then [the Programmer's Reference Manual](ROSLIN/manuals/prm/README.md) |
 | know how it is built | [How ROSLIN works](ROSLIN/about.md), then [the design](ROSLIN/ROSLINSPEC/README.md) and [its security](ROSLIN/ROSLINSPEC/02-security.md) |
