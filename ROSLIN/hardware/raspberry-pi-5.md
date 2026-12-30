@@ -145,8 +145,8 @@ there.
 | SHA-256 checksum | `b3072e8d69d0922e12521e518b3d2d923290257ff2c392b3482f4c47aa56f912` |
 | Download | [ROSLIN-raspberry-pi-rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-raspberry-pi-rr38-test2) |
 
-- The release has the source of the parts whose licences ask for it, and the file
-  `SHA256SUMS`.
+- The checksums are beside it, in `SHA256SUMS`. The source code is listed under
+  [Licences and source code](../../README.md#licences-and-source-code).
 - The image is made for other people to use. It has no login keys, passwords
   or Wi-Fi networks of ours in it.
 - Logging in from another computer is off, and the firewall is on. To log in, put your public

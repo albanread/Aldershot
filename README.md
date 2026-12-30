@@ -21,16 +21,17 @@ We use ROSLIN on our own machine of each kind. Each name links to what works on 
 | [MacBook Pro, 16-inch (2019)](ROSLIN/hardware/macbook-pro-2019.md) | on its own disc | **Well:** both graphics processors, the screen, Wi-Fi, speakers and trackpad |
 | [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc | **Well:** a 4K screen, Ethernet and USB. Its speaker does not work |
 | [Mac Pro (2013)](ROSLIN/hardware/README.md#2-what-works) | on its own disc | **Well:** a 4K screen at 30 Hz, sound on HDMI, Ethernet and Wi-Fi. It uses one of the two graphics cards |
-| [Raspberry Pi 5](ROSLIN/hardware/raspberry-pi-5.md) (8 GB) | from an SD card | **Early:** the desktop, 3D games, films, Wi-Fi and sound all work |
-| [Raspberry Pi 400](ROSLIN/hardware/raspberry-pi-400.md) (4 GB) | from an SD card | **Early:** the desktop, films and sound work. 3D is slower and plainer |
+| [Raspberry Pi 5](ROSLIN/hardware/raspberry-pi-5.md) (8 GB)<br>**[Download](#download)** | from an SD card | **Early:** the desktop, 3D games, films, Wi-Fi and sound all work |
+| [Raspberry Pi 400](ROSLIN/hardware/raspberry-pi-400.md) (4 GB)<br>**[Download](#download)** | from an SD card | **Early:** the desktop, films and sound work. 3D is slower and plainer |
 
 ## Download
 
 | Machine | Download | Install |
 | --- | --- | --- |
 | MacBook Air with the M4 | [ROSLIN rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr38-test2), a pre-release, 30 December 2026, 3.1 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr38-test2/SHA256SUMS) | [The guide](ROSLIN/install/m4-macbook-air/README.md). Allow about two hours. If you have rr30, [update it](ROSLIN/install/m4-macbook-air/install-roslin.md#5-updating-and-removing) |
+| Raspberry Pi 5 and Raspberry Pi 400 | [ROSLIN rr38-test2](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-raspberry-pi-rr38-test2), an early test image, 30 December 2026, 1.4 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-raspberry-pi-rr38-test2/SHA256SUMS) | [For the Pi 5](ROSLIN/hardware/raspberry-pi-5.md#5-putting-roslin-on-an-sd-card), and [for the Pi 400](ROSLIN/hardware/raspberry-pi-400.md#4-putting-roslin-on-an-sd-card). Writing the image erases the whole SD card |
 
-Read the guide first. It says what you need, how to make a backup and how to install Gravity Linux, which starts the Mac. macOS stays on the Mac.
+**On the MacBook Air's own disc**, read the guide first. It says what you need, how to make a backup and how to install Gravity Linux, which starts the Mac. macOS stays on the Mac.
 
 ## What it contains
 
@@ -75,8 +76,13 @@ About 150 applications, 21 programming languages, and books about them all. This
 
 This is a personal project. There is no product, no service and no service level agreement.
 
-## Licences and credits
+## Licences and source code
 
 ROSLIN's own code is under the MIT licence or the Apache License 2.0. Code translated from RISC OS keeps RISC OS Open Ltd's Apache License 2.0. Every other part keeps its author's licence. [LICENSES](LICENSES/README.md) lists them, and !Books in ROSLIN has the whole list for that release.
 
-Each release has beside it the source of the parts whose licences ask for it. For BOX, that source is in [gpl](gpl/README.md).
+### Source code
+
+- **Linux:** [6.18.54](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.54.tar.xz) for the Intel Macs and QEMU, [Raspberry Pi's 981620d5](https://github.com/raspberrypi/linux/tree/981620d53e4870a68c1ed61a5fbde4ac2eb3e461) for the Raspberry Pi, and [Gravity Linux](https://gravitylinux.org) for the M4 MacBook Air.
+- **QEMU**, for running ROSLIN in a window on a Mac: [qemu-intel-mac](https://github.com/albanread/qemu-intel-mac).
+- **Parts from Debian:** each package at its version, in [Debian's archive](https://snapshot.debian.org).
+- **BOX**, the system before ROSLIN: [gpl](gpl/README.md).
