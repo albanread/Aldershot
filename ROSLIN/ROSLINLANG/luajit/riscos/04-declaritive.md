@@ -99,7 +99,7 @@ Each maker takes a table, sets its `type` field and returns it.
 | `ui.canvas` | `canvas` | An area drawn from a list of commands |
 | `ui.table` | `table` | Rows of columns |
 
-Declaritive knows more node types than these makers, such as `surface`, `tool-button`, `colour`, `tile`, `cards`, `properties`, `tree` and `fold`. Write them as plain tables, for example `{ type = "tool-button", sprite = "save" }`.
+Declaritive knows more node types than these makers, such as `surface`, `view3d`, `tool-button`, `colour`, `tile`, `cards`, `properties`, `tree`, `rich-text`, `drawing` and `fold`. Write them as plain tables, for example `{ type = "tool-button", sprite = "save" }`.
 
 ### Common properties
 
@@ -151,6 +151,7 @@ A canvas draws a list of commands, each a table with an `op`: `clear` (`colour`)
 | `tick` | 0 | Centiseconds between `tick` events |
 | `keys` | `false` | Send keys that no field takes as `key` events |
 | `open` | `true` | Open the window when it is created |
+| `links`, `models` | | One control follows another, or shares its value. See [Links and models](#links-and-models) |
 | `toolbar`, `left`, `right`, `bottom` | | Panes attached to the window |
 
 The window's children form its body. A single child is the body itself, and several are placed in a stack.
@@ -352,6 +353,22 @@ win:update(spec)
 
 Replaces the window's contents with a new spec, a table or a JSON string. A table that is not a window becomes the window's body. Returns `win`.
 
+#### win:model
+
+```lua
+win:model(name)
+```
+
+Returns the value of the window's model `name` as a string. See [Links and models](#links-and-models).
+
+#### win:model_set
+
+```lua
+win:model_set(name, value [, quiet])
+```
+
+Sets the model `name` to `value`, converted with `tostring`, and returns `win`. Every control that shares the model follows it, and the program receives a `model` event unless `quiet` is true.
+
 #### win:open
 
 ```lua
@@ -388,6 +405,7 @@ A handler receives one argument, a table with these fields:
 | `value` | The event's text: a button's text, `1` or `0`, the option chosen, the text typed, a file's path |
 | `number` | A number: the buttons, the index chosen, the key code, a file type, or a time |
 | `window` | The window object the event came from |
+| `linked` | `true` when a [link](#links-and-models) caused the event and not the user |
 
 | Kind | When |
 |---|---|
@@ -406,6 +424,7 @@ A handler receives one argument, a table with these fields:
 | `resize` | A surface changed size |
 | `save` | A save box's file is to be written |
 | `paste` | Pasted text arrived; `value` is the text |
+| `model` | A model has a new value; `name` is the model's name and `value` its value |
 
 ```lua
 app:on("drop", function(ev)
@@ -415,6 +434,59 @@ app:on("tick", function(ev)
   win:set("clock", "text", os.date("%H:%M:%S"))
 end)
 ```
+
+## Links and models
+
+A window's `links` state that one control follows another, and its `models` are named values that several controls share. Declaritive carries both out, so the program needs no handler for them:
+
+```lua
+local win = app:window{ id = "units", title = "Units",
+  models = { unit = "km" },
+  links = {
+    { when = "@unit", set = "shown.text",
+      to = { km = "In kilometres", mi = "In miles" } } },
+  ui.stack{
+    ui.select{ id = "choice", model = "unit",
+      options = { ui.option("km", "Kilometres"),
+                  ui.option("mi", "Miles") } },
+    ui.text{ id = "shown", text = "In kilometres" } } }
+
+app:on("unit", function(ev) print("The unit is now " .. ev.value) end)
+win:model_set("unit", "mi")
+```
+
+[Links and models](../../declaritive/guide/05-links-and-models.md), in the Declaritive manual, describes everything that a link may say.
+
+## 3D views
+
+A `view3d` node shows a 3D scene. The module `scene3d`, the file `lib/scene3d.lua` inside `!LuaJIT`, describes the scene in words:
+
+```lua
+local ui = require "declaritive"
+local scene3d = require "scene3d"
+
+local app = ui.app("Cube")
+local win = app:window{ title = "Cube", padding = 0,
+  { type = "view3d", id = "view", width = 720, height = 600, grow = 1 } }
+
+local s = scene3d.open(win, "view")
+s:add("sheet 30 30 colour 0.2 0.3 0.3")
+s:add("box 1 1 1 place 0 0.5 0 colour 0.8 0.2 0.1")
+s:add("turning 9 0 1 0 name cube")
+s:add("camera 2 2 4  0 0.5 0  40 play 1")
+app:run()
+```
+
+| Call | What it does |
+|---|---|
+| `scene3d.open(win, id [, frames])` | Returns the scene of the `view3d` called `id`. When `frames` is true, each frame first sends an event named `step`, whose `kind` is 17. |
+| `scene3d.new()` | Returns a scene that is in no window, for its rays and its files |
+| `scene3d.text(t)` | Returns `t` in double quotes, for a text or a file name among the words |
+| `s:add(...)` | Gives the scene words, in one string or several, and numbers among them. Returns the answer as a whole number. |
+| `s:ask(...)` | Does the same, and returns the answer in words |
+| `s:close()` | Closes the scene |
+
+[A scene in words](../../declaritive/controls/13-3d-views.md#a-scene-in-words) lists the words.
 
 ## A desktop application in Lua
 

@@ -1,7 +1,32 @@
 # Licences
 
+[Home](../README.md) · [Download](../README.md#download) · [Machines](../ROSLIN/hardware/README.md) · [Applications](../ROSLIN/applications.md) · [Books](../ROSLIN/ROSLINLANG/README.md) · [Documents](../ROSLIN/README.md) · [What is new](../ROSLIN/whats-new.md) · **Licences**
+
+## No warranty: back up your data first
+
+**Back up your own files before you install or use ROSLIN.** Installing it on an
+Intel Mac, or writing it to a card or a stick, erases everything on that disc. On
+the M4 MacBook Air it goes beside macOS and erases neither macOS nor your files
+there, but it changes the disc's partitions, and a mistake in that could lose
+everything on the disc.
+
+ROSLIN comes with no warranty, and we are not liable for any damage or loss that
+comes from it. In the words of the MIT licence:
+
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+> FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+> AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+> WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The Apache License 2.0 says the same in its sections 7 and 8. The same is true of
+BOX. Each part keeps its own licence, and those of BOX are listed below.
+
+## About this list
+
 *BOX does not claim ownership of any code that the project did not originally
-write. The project is publishing translated source code: the C in `src/box` is
+write. The project is publishing translated source code: the C in `BOX/src/box` is
 translated from other people's code, and keeps their licence. The project
 actually builds most modules from the original assembler code, which is
 typically more readable, and which is available from its own repository (RISC
@@ -97,7 +122,7 @@ files are on every BOX's disc, in `Documents.Licences`.
 | [Linux](box/Linux.txt) | 6.18.54 | GNU GPL 2, with the Linux syscall note | the kernel BOX runs on (both machines, and the PC image) |
 | [LLVM](box/LLVM.txt) | 22.1.2 | Apache License 2.0 with LLVM Exceptions | both boxes' clang and ld.lld (*CC, *RosBas), compiler-rt's builtins; libc++, libc++abi and libunwind in /init (by zig) |
 | [LuaJIT](box/LuaJIT.txt) | 2.1 (c6ffc14) | MIT | *LuaJIT, the Lua language, linked into /init |
-| [lwIP](box/lwIP.txt) | 2.2.1 | BSD 3-clause | [HybrisOS](../HybrisOS/README.md), the HAL: its TCP/IP stack, compiled into the HAL edition's kernel image; not in the current releases |
+| [lwIP](box/lwIP.txt) | 2.2.1 | BSD 3-clause | [HybrisOS](../BOX/HybrisOS/README.md), the HAL: its TCP/IP stack, compiled into the HAL edition's kernel image; not in the current releases |
 | [Manuals](box/Manuals.txt) | RISC OS 5.30 | No licence stated; described in the manuals as public domain; distributed by RISC OS Open in RISC OS 5.30's image | Utilities.!Manuals, as RISC OS 5.30's image has it, unaltered: the manuals Assembly, Basic, FloatingPt, GPIO, InetSocket, InetSWIs, MiscSWIs, OS, SH-RefMan, Toolbox, VCache, VDU and Wimp |
 | [mcl](box/mcl.txt) | 5fc4beaf33 | MIT | the ARM container in /init, which runs ARM code (runtime/armrun) |
 | [Micropolis](box/Micropolis.txt) | 1e1e038, with BOX's changes | GNU GPL 3 with Electronic Arts' additional terms; the name under the Micropolis Public Name License | !Micropolis's engine (ports/rosapps/micropolis-engine): the city simulation and the pictures and sounds of the city (on main since the releases; not yet in one) |

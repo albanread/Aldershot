@@ -4,7 +4,7 @@ Most Smalltalk systems keep their state in an image, a file holding every object
 
 ```mermaid
 flowchart TD
-    W["world/world.list: the library, 110 files"] --> C["The engine compiles them in order"]
+    W["world/world.list: the library, 94 files"] --> C["The engine compiles them in order"]
     B["boxworld/box.list: the IDE and the link to ROSLIN"] --> C
     C --> L["Your layer: Choices.Smalltalk.Changes"]
     L --> R["Each item compiled over the world, class definitions first"]
@@ -51,7 +51,7 @@ World as shipped discards nothing. To restore your changes, quit Smalltalk and r
 ## What is not kept
 
 - Statements filed in are run but not kept. Only classes and methods are kept.
-- A Workspace's text is kept only by Save as.
+- A Workspace's text is kept only by Save as. Should `!Smalltalk` stop before you save it, the text is offered to you at the next start.
 - A program file's classes, filed in from a Workspace with that file, belong to the file. Accepted methods are written into the file and kept as its versions, not applied over the world.
 - Workspace variables and the objects you made last only for the session.
 

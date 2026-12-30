@@ -141,8 +141,6 @@ The standard library is reached only through `std.`, so `from math import sqrt` 
 
 A program that imports `riscos` or `demos`, or imports a module beside it that does, is linked with ROSLIN's libraries. Any other program is linked with the Mojo runtime alone. See [how a program is built](../guide/02-the-mojo-command.md#how-a-program-is-built).
 
-There is no `riscos.gamepane` module on ROSLIN.
-
 The standard library's `std.python` module calls Python. It loads `!Python3`'s interpreter when the program runs, so a program that imports it is linked dynamically, by the SDK. Every other Mojo program is linked statically.
 
 ## The prelude

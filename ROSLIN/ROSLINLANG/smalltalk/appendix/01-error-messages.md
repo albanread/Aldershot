@@ -137,6 +137,8 @@ A compile error is reported as `parse error: ` or `compile error: `, then `<inpu
 | `Filed in from NAME, saved: what you accept in its classes is written there.` | File it in of a Workspace with a file |
 | `Saved to NAME: a class in it has a new shape, which *Smalltalk uses at once; here, Restart and File it in again.` | A filed-in class changed its variables |
 | `Save the workspace first (Save as): a program is run from its file.` | A Run item in a Workspace with no file |
+| `Save it first: an application is run from its file.` | Run in an App editor whose text has no file |
+| `A class in it has a new shape: Run uses it at once; here, Restart and File in again.` | File in of an App editor changed a class's variables |
 | `PATH was not saved: REASON` | A file could not be written |
 | `The Browser wrote into NAME; a Workspace showing it has changes of its own, not saved, and keeps them.` | A Workspace kept its own text |
 | `NAME is left out: REASON` | One of your changes did not compile at the start |

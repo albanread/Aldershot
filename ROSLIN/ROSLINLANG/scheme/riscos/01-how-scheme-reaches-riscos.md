@@ -1,6 +1,6 @@
 # How Scheme reaches RISC OS
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Its applications are Linux processes, and a window server plays the part of the RISC OS window manager, the Wimp. Chez Scheme runs on ROSLIN as a Linux program, the engine, which is not itself a desktop task. Everything it does on the desktop goes through the front end, `!Scheme`'s `!RunImage`, which is a desktop task. This chapter describes that arrangement and what it means for a program.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Its applications are Linux processes, and a window server plays the part of the RISC OS window manager, the Wimp. Chez Scheme runs on ROSLIN as a Linux program, the engine, which is not itself a desktop task. Everything it does on the desktop goes through the front end, `!Scheme`'s `!RunImage`, which is a desktop task. This chapter describes that arrangement and what it means for a program.
 
 ## The two processes
 
@@ -24,7 +24,7 @@ Inside the engine, the IDE runs on one thread and Chez Scheme on its worker thre
 
 ## The line protocol
 
-Every line is text, with fields separated by spaces. A space inside a field is written `\s`. A line longer than the link can carry, 1024 bytes, is sent as `+ PIECE` lines of at most 900 bytes followed by its last piece. The front end works in Latin-1, RISC OS's character set, and the engine in UTF-8, and the front end converts in both directions.
+Every line is text, with fields separated by spaces, or by tabs where the tables show `\t`. A space inside a field is written `\s`. A line longer than the link can carry, 1024 bytes, is sent as `+ PIECE` lines of at most 900 bytes followed by its last piece. The front end works in Latin-1, RISC OS's character set, and the engine in UTF-8, and the front end converts in both directions.
 
 From the front end to the engine:
 
@@ -39,6 +39,11 @@ From the front end to the engine:
 | `theme light` or `theme dark` | The colours. |
 | `paste+ PIECE`, `paste. PIECE` | The clipboard's text, escaped, in pieces. |
 | `break` | Stop the evaluation running. |
+| `savenext 1` or `savenext 0` | Save the active buffer, or the first buffer that is not saved. |
+| `closetab` | Close the active buffer without asking. |
+| `savecopy PATH` | Write the active buffer to `PATH` for another program to read. The buffer stays not saved. |
+| `keepcopy ID PATH` | Write buffer `ID` to `PATH`, as a copy kept in case of a fault. |
+| `recover COPY PATH NAME` | Open the kept copy at `COPY` in a buffer, not saved, for the file `PATH`. |
 | `answer N TEXT` | The answer to the engine's question `N`. |
 | `decl-event W KIND NAME ID VALUE NUMBER X Y` | An event of one of the program's windows. |
 
@@ -51,12 +56,18 @@ From the engine to the front end:
 | `status TEXT` | The toolbar's status. |
 | `saveas NAME` | A Save with no file: open the save box. |
 | `saved PATH`, `saveerror PATH` | The result of a save. |
+| `unsaved N FRONT NAME` | How many buffers are not saved, 1 if the active one is among them, and the name of the first. |
+| `closeask` | Ctrl-W on a buffer that is not saved: ask what to do. |
+| `savednext ok`, `savednext name`, `savednext stop`, `savednext failed TEXT` | The result of `savenext`: saved, a name is needed, cancelled, or failed. |
+| `savedcopy PATH` | The result of `savecopy`. |
+| `work\tID\tREV\tPATH\tNAME`, `workgone\tID` | Buffer `ID` has changes not saved, at revision `REV`, or has them no more. |
+| `recovered\tID`, `recovered\t0\tTEXT` | The result of `recover`: the new buffer, or the reason that it failed. |
 | `clip+ PIECE`, `clip. PIECE` | Text copied, for the RISC OS clipboard. |
 | `damage X0 Y0 X1 Y1` | The part of the picture that changed. |
 | `decl\t...` | A window request from Scheme, with tab-separated fields. |
-| `ask\tN\t...` | A question from Scheme, which the front end answers with `answer N TEXT`. |
+| `ask\tN\t...` | A question from Scheme or the IDE, which the front end answers with `answer N TEXT`. |
 
-Scheme reaches this protocol through [`%box-send`](../library/20-roslin-library.md#box-send) and [`%box-ask`](../library/20-roslin-library.md#box-ask). The front end answers three kinds of question. A `decl` question is a window request, which it carries out. It answers a `swi` question with the error `err,0,SWIs from the engine are not on ROSLIN yet`, and a `gp` question with `no game pane: not on ROSLIN yet`. Any other question receives an empty answer. If no answer arrives within 30 s, [`%box-ask`](../library/20-roslin-library.md#box-ask) returns `#f`.
+Scheme reaches this protocol through [`%box-send`](../library/20-roslin-library.md#box-send) and [`%box-ask`](../library/20-roslin-library.md#box-ask). The front end answers four kinds of question. A `decl` question is a window request, which it carries out. It answers a `swi` question with the error `err,0,SWIs from the engine are not on ROSLIN yet`, and a `gp` question with `no game pane: not on ROSLIN yet`. The IDE itself asks a `both` question, when a buffer is saved and another program has changed its file. The front end shows the box that [Saving](../guide/02-the-ide.md#saving) describes, and answers with the number of the button. Any other question receives an empty answer. If no answer arrives within 30 s, [`%box-ask`](../library/20-roslin-library.md#box-ask) returns `#f`.
 
 ## What a program can do
 

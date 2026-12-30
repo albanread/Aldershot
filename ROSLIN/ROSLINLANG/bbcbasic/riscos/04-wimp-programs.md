@@ -191,10 +191,10 @@ On ROSLIN's Linux builds, the engine resizes BASIC's memory as asked. If the mem
 | Area | On ROSLIN |
 |---|---|
 | `Wimp_ReadSysInfo` | Fails with error &1E6, `SWI &400F2 not known` |
-| `Wimp_ReadPixTrans` | Returns scale factors from eigen factors only, and an identity colour table |
+| `Wimp_ReadPixTrans` | Returns scale factors from eigen factors only. The colour table gives the nearest colours for sprites of up to 16 colours, and leaves the numbers as they are for 256 |
 | Redraws | Drawing is captured into a sprite of at most 4096 by 4096 pixels |
 | Returned strings | Only the last 8 strings that the Wimp, Declaritive and Synth SWIs return stay valid |
-| File names in messages | Converted only for `DataSaveAck`, `DataLoad`, `DataLoadAck` and `DataOpen` |
+| File names in messages | Converted for `DataSaveAck`, `DataLoad`, `DataLoadAck` and `DataOpen`, and in the throwback messages that an editor receives |
 | A SWI the window server does not provide | Fails with error &1E6 and is logged |
 
 ## See also

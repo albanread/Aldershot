@@ -26,10 +26,10 @@ The shell (`apps/rosapp/rosapp.cpp`, installed as `!GraphTask/!RunImage`) owns t
 ```mermaid
 flowchart LR
     user["User"] -->|"drops a file, types keys"| shell["Shell: !RunImage"]
-    shell -->|"fd 3: new, open, run, key, page, shown, quit"| eng["vduengine"]
-    eng -->|"fd 3: hello, doc, title, inspect, damage, error, sound"| shell
+    shell -->|"fd 3: new, open, run, key, held, focus, page, shown, quit"| eng["vduengine"]
+    eng -->|"fd 3: hello, focus, keys, doc, title, inspect, damage, error, sound"| shell
     eng -->|"fd 4: page pixels"| shell
-    eng -->|"spawns, fd 0: key bytes"| child["Child program"]
+    eng -->|"spawns, fd 0: key bytes, file of keys held"| child["Child program"]
     child -->|"fd 1 and fd 2: VDU stream"| eng
     eng --> vdu["VDU drivers: struct Vdu"]
     child --> lib["libriscos, ROSLIN_TARGET=graphtask"]
@@ -60,6 +60,8 @@ The shell loads `AppConfig` and then looks at its command line. The checks below
 3. If the first argument is a file whose [file type](../glossary.md#f) the application opens or imports, or is text, the shell opens a new document and sends `open LINUXPATH` to the engine. A shell with tabs appends `|NAME|TYPE`.
 4. Otherwise the shell opens a new document with the `start` command of `AppConfig`, which is `new`.
 
+Two kinds of object dropped on GraphTask's icon or window are not given to the engine. A BBC BASIC program (&FFB or &FD1) goes to `!BASIC`, as in case 1. An application whose `!Run` names `GraphTask$Dir` has its `!RunImage` run in the window. Any other application is run as a double-click runs it. A file that GraphTask cannot run is named in an error box.
+
 In cases 2 and 3 the application was started for one program. Because `AppConfig` sets `run_quits 1`, the shell then ends when that program's window is closed.
 
 ### 3.2 Engine start-up
@@ -69,7 +71,8 @@ In cases 2 and 3 the application was started for one program. Because `AppConfig
 3. It sets the drivers' bell hook. When the stream holds VDU 7 and `ROSLIN_RES` is set and not empty, the engine sends `sound $ROSLIN_RES/Sounds/Beep.wav`.
 4. The drivers start in MODE 28: 640 by 480 pixels, 256 colours, with both eigen factors 1. An eigen factor is the shift from pixels to OS units, so one pixel of MODE 28 is two [OS units](../glossary.md#o) each way.
 5. The engine sends `hello GraphTask 1 (ROSLIN's VDU drivers)` and then its first `doc` line.
-6. It enters its loop.
+6. It makes the file of the keys held, described in [section 3.11](#311-keys), and sends `focus` and `keys`, which ask the shell for the `focus` and `held` lines. If the file cannot be made, it sends neither.
+7. It enters its loop.
 
 ### 3.3 The main loop
 
@@ -86,18 +89,20 @@ The command `open PATH` runs or plays the file at the Linux path `PATH`. Anythin
 
 1. It takes the leaf of the path. If the leaf ends in a comma and three characters (the `,xxx` file type suffix), it removes them.
 2. If the leaf is `!RunImage` and its directory's name starts with `!` and is longer than one character, the leaf becomes that directory's name without the `!`. A program started from `!Shapes/!RunImage` is therefore titled `Shapes`.
-3. It sends `title LEAF`.
+3. It sends `title LEAF`. It then ends a child that is running, and selects MODE 28, so that the new program or file starts on a fresh screen.
 4. It finds the file's type with `runner_type_of()`, which is described in [section 3.5](#35-choosing-a-runner).
 5. The file is a source when the type is not negative, is not &E1F (a Linux executable), &FE6 (a Unix executable) or &FF8 (a RISC OS absolute), and `runner_of()` finds an executable runner for it.
-6. If the file is not a source and is not an executable regular file, the engine plays it. Playing a file does not end a child that is already running. It reads the file in 65536-byte pieces and writes every piece into the drivers, sends `inspect` and draws. The mode is not reset first, so the file's codes act on the screen as it stands. If the file cannot be opened, the engine sends `error PATH cannot be read.`.
-7. Otherwise the engine builds the child's arguments. An executable is run as itself with no arguments. A source is run with the arguments that `runner_args()` gives for the target `graphtask`.
-8. It starts the child, as [section 3.7](#37-starting-a-child) describes. The engine looks for GamePane calls on the child's output only when the file is a source and `runner_calls()` is true for its type.
+6. If the file's type is in the table of [section 3.5](#35-choosing-a-runner) and its runner is missing, the engine sends `inspect` and an `error` line that names the language and the application that runs it, and stops.
+7. If the file is not a source and does not exist, the engine sends `error PATH cannot be read.` and stops. If it is a compiled (ELF) program for another processor, or one that is not marked as executable, the engine sends an `error` line that says so, and stops.
+8. If the file is not a source and is not an executable regular file, the engine plays it. It reads the file in 65536-byte pieces and writes every piece into the drivers, sends `inspect` and draws. If the file cannot be opened, the engine sends `error PATH cannot be read.`.
+9. Otherwise the engine builds the child's arguments. An executable is run as itself with no arguments. A source is run with the arguments that `runner_args()` gives for the target `graphtask`.
+10. It starts the child, as [section 3.7](#37-starting-a-child) describes. The engine looks for GamePane calls on the child's output only when the file is a source and `runner_calls()` is true for its type.
 
 ### 3.5 Choosing a runner
 
 A runner is the language program that runs a source file of a given type. `apps/langs/runner.h` is shared with the [game pane](M07-gamepane.md).
 
-`runner_type_of()` takes the type from the `,xxx` suffix of the leaf, which must be exactly three hexadecimal digits. When there is no such suffix, or the suffix is &FFF (text), the ending of the name before the suffix decides instead: `.lisp` or `.lsp` gives &D22 (`RUNNER_LISP`: LispText, in RISC OS Open's registry), `.ss` or `.scm` gives &ED1, and `.mst` or `.st` gives &A71. When none of these endings matches, the result is &FFF for a text file and -1 for a file with no suffix.
+`runner_type_of()` takes the type from the `,xxx` suffix of the leaf, which must be exactly three hexadecimal digits. When there is no such suffix, or the suffix is &FFF (text), the ending of the name before the suffix decides instead: `.lisp` or `.lsp` gives &D22 (`RUNNER_LISP`: LispText, in RISC OS Open's registry), `.ss` or `.scm` gives &ED1, `.mst` or `.st` gives &A71, `.lua` gives &18C, `.py` gives &A73, `.tcl` gives &A6D, and `.lg` or `.logo` gives &A72. The last five may be in any case. When none of these endings matches, the result is &FFF for a text file and -1 for a file with no suffix.
 
 `runner_of()` first reads the environment variable `ROSLIN_RUNNER_<TYPE>`, where `<TYPE>` is the type in upper-case hexadecimal with at least three digits, such as `ROSLIN_RUNNER_A75` or `ROSLIN_RUNNER_1001`. If it is set and not empty, its value is the runner, and it is not checked further. Otherwise `runner_of()` reads `/proc/self/exe`, removes its last two components to reach the directory that holds the applications, and looks up the type in the table below. A runner from the table counts only when `access()` finds it executable. `runner_of()` fails when `/proc/self/exe` cannot be read or the type is not in the table.
 
@@ -111,18 +116,21 @@ A runner is the language program that runs a source file of a given type. `apps/
 | &A6D | Tcl | `!Tcl/bin/tclsh` | none | no |
 | &18C | Lua | `!LuaJIT/luajit` | none | no |
 | &A74 | Forth | `!Forth/bin/f66` | none | no |
-| &D22 | Lisp | `!Lisp/Engine-aarch64` or `!Lisp/Engine-x86_64` | `--load` | yes |
+| &A88 | Dylan | `!Dylan/bin/dylan` | none | no |
+| &FFB, &FD1 | BBC BASIC | `!BASIC/Engine-aarch64` or `!BASIC/Engine-x86_64` | `-run` | no |
+| &A72 | Logo | `!Logo/Engine-aarch64` or `!Logo/Engine-x86_64` | `-run` | no |
+| &D22 | Lisp | `!Lisp/Engine-aarch64` or `!Lisp/Engine-x86_64` | `--load` | no |
 | &ED1 | Scheme | `!Scheme/Engine-aarch64` or `!Scheme/Engine-x86_64` | `--load` | yes |
 | &A71 | Smalltalk | `!Smalltalk/bin/stpane` | none | yes |
 
-The Lisp and Scheme runner is the engine built for the processor that the engine itself was built for. For Tcl, `runner_of()` also sets `TCLLIBPATH` to `<!Tcl>/lib <!Tcl>/lib/tcl9.1`, so that the application's own packages come before the system's. The languages themselves are specified in [the language runtimes](M08-languages.md) and [the development tools](M09-dev-tools.md).
+The runner of BBC BASIC, Lisp, Logo and Scheme is the engine built for the processor that the engine itself was built for. For Tcl, `runner_of()` also sets `TCLLIBPATH` to `<!Tcl>/lib <!Tcl>/lib/tcl9.1`, so that the application's own packages come before the system's. The languages themselves are specified in [the language runtimes](M08-languages.md) and [the development tools](M09-dev-tools.md).
 
-If a source's runner is missing and the source is not executable, the engine plays the file as VDU codes, so its text appears on the screen.
+If a source's runner is missing, the engine does not play the file as VDU codes. It says which application is not there.
 
 ### 3.6 Child output to the screen
 
 1. The engine reads up to 16384 bytes from the child's output pipe.
-2. If GamePane calls are on, `gpd_stream_take_fn()` removes every GamePane call from the bytes and passes each to `gpv_call()`. `gpv_call()` writes the VDU codes that draw the call into the drivers. The bytes that remain are then written to the drivers. GamePane calls are drawing calls that the Lisp, Scheme and Smalltalk game pane libraries write on standard output. Each call is the text `GP`, the call's name and its numbers, framed by ESC `_` before it and ESC `\` after it. They are specified in [the game pane](M07-gamepane.md).
+2. If GamePane calls are on, `gpd_stream_take_fn()` removes every GamePane call from the bytes and passes each to `gpv_call()`. `gpv_call()` writes the VDU codes that draw the call into the drivers. The bytes that remain are then written to the drivers. GamePane calls are drawing calls that the Scheme and Smalltalk game pane libraries write on standard output. Each call is the text `GP`, the call's name and its numbers, framed by ESC `_` before it and ESC `\` after it. They are specified in [the game pane](M07-gamepane.md).
 3. If GamePane calls are off, all the bytes are written to the drivers.
 
 The call splitter keeps its state from one read to the next, so a call split across two reads is still found. It keeps at most 2047 bytes of a call and drops the rest. An ESC that is not followed by `_` is dropped, and the byte after it is kept.
@@ -198,6 +206,8 @@ The loop is blocked while this runs, for up to about 2 s.
 
 The shell sends `key CODE M` for each key typed in the window. If a child runs and `CODE` is from 1 to 255, the engine writes that one byte to the child's standard input. `M` is ignored. Because the pipe is non-blocking, the write fails when the pipe is full, and the key is lost. A program that never reads its input therefore cannot stall the engine. Codes of 256 and above, which are the cursor and function keys, are not passed on.
 
+A program that asks whether a key is held, as `INKEY(-n)` does, reads it from a small file of shared memory, `struct gt_keys` in `apps/gamepane/gpcanvas.h`. At start the engine makes the file `/tmp/graphtask-keys-<pid>` with mode 0600, after removing any file of that name, and names it in `ROSLIN_GRAPHTASK_KEYS`, which every child inherits. A `held` line from the shell writes its four words of keys there, and a `focus` line whether the window has the caret. The cursor and function keys and the modifiers are among the keys held. The engine removes the file when it exits.
+
 Under `ROSLIN_TARGET=graphtask`, libriscos's GamePane calls read keys from standard input with `poll()` and make A to Z lower case (`libriscos/gamepane.c`).
 
 ### 3.12 Screen banks and frame pacing
@@ -266,10 +276,10 @@ The commands `new` and `sample` write VDU 22,28 (select MODE 28) and then a shor
 - **M06-R07** The engine shall drop `key` codes outside 1 to 255.
 - **M06-R08** The engine shall run a file as a source when its type has an executable runner and is not &E1F, &FE6 or &FF8.
 - **M06-R09** The engine shall run an executable regular file that is not a source as itself.
-- **M06-R10** The engine shall play any other readable file as VDU codes into the current screen, without changing the mode first.
+- **M06-R10** The engine shall play any other readable file as VDU codes, from a fresh screen in MODE 28, except a source whose runner is missing and a compiled program that cannot run.
 - **M06-R11** The engine shall send `error PATH cannot be read.` when a file to be played cannot be opened.
 - **M06-R12** `runner_of()` shall use the value of `ROSLIN_RUNNER_<TYPE>` as the runner when that variable is set and not empty.
-- **M06-R13** The engine shall take GamePane calls out of a child's output and draw them as VDU codes only when the child runs a Lisp, Scheme or Smalltalk source.
+- **M06-R13** The engine shall take GamePane calls out of a child's output and draw them as VDU codes only when the child runs a Scheme or Smalltalk source.
 - **M06-R14** The engine shall run `run SHELL|COMMAND` as the child `SHELL --shell COMMAND`.
 - **M06-R15** The engine shall send `title` with the file's leaf, without its `,xxx` suffix, before it runs or plays a file.
 - **M06-R16** The engine shall title a program named `!RunImage` with the name of its application directory without the `!`.
@@ -288,6 +298,7 @@ The commands `new` and `sample` write VDU 22,28 (select MODE 28) and then a shor
 - **M06-R29** libriscos shall hold a caller of OS_Byte 19 under GraphTask to a 20 ms schedule.
 - **M06-R30** `vduplay` shall write the bank drawn in, the 256-entry palette and the mode line for a stream it is given.
 - **M06-R31** The engine shall send the shell a `title` line, in UTF-8, when a program's stream gives a title with VDU 23,31,`R`,`L` ops 4 and 5.
+- **M06-R32** The engine shall keep the keys held, as the shell's `held` lines give them, in the file that `ROSLIN_GRAPHTASK_KEYS` names, and shall remove the file when it exits.
 
 ## 5. Interfaces
 
@@ -302,6 +313,8 @@ The shell sends these lines on descriptor 3. Each ends with a newline. Any other
 | `open PATH` or `open PATH\|NAME\|TYPE` | Runs or plays the file at `PATH`. The part from the first `\|` is ignored |
 | `run SHELL\|COMMAND` | Runs the `*` command `COMMAND` through `SHELL --shell` |
 | `key CODE M` | Writes byte `CODE` to the child's input if a child runs and `CODE` is from 1 to 255. `M` is ignored |
+| `held K0 K1 K2 K3` | Writes the four words of keys held, in hexadecimal, into the file of the keys held |
+| `focus 0\|1` | Writes whether the window has the caret into the same file |
 | `page W H K O` | Binds a page of `W` by `H` pixels at byte offset `O` in the buffer. `K` is read and ignored. `W` and `H` must be from 1 to 8192 |
 | `shown` or `shown ...` | The last frame is on the screen, so the next may be drawn |
 | `quit` | Ends the child and exits with status 0 |
@@ -313,11 +326,12 @@ The engine sends these lines on descriptor 3. A failed write ends that line sile
 | Line | When |
 |---|---|
 | `hello GraphTask 1 (ROSLIN's VDU drivers)` | Once, at start |
+| `focus` and `keys` | Once, at start, when the file of the keys held has been made |
 | `doc 1 MW MH MW MH` | At start, and whenever the mode number or size changes. The sizes are in 1/100 mm |
 | `title LEAF` | When a file is opened or a command is run |
 | `inspect MODE n\|Running\| \| ` or `inspect MODE n\|Finished\| \| ` | When a child starts or ends, after a file is played and after `new` |
 | `damage 0 0 W H` | When a frame has been drawn into the page |
-| `error TEXT` | When a program cannot be started or a file cannot be read |
+| `error TEXT` | When a program cannot be started, a file cannot be read or a source's language is missing |
 | `sound PATH` | For VDU 7, when `ROSLIN_RES` is set |
 
 The shell's handling of these lines is specified in [the shell's protocol](../key/K14-rosapps.md#53-the-shells-protocol).
@@ -330,6 +344,7 @@ The shell's handling of these lines is specified in [the shell's protocol](../ke
 | Descriptors 1 and 2 | The write end of the VDU pipe |
 | Descriptors 3 and 4 | Closed |
 | `ROSLIN_TARGET` | `graphtask` |
+| `ROSLIN_GRAPHTASK_KEYS` | The path of the file of the keys held |
 | Process group | Its own, led by the child |
 
 ### 5.4 Provided: the stream extension
@@ -425,6 +440,7 @@ The rule then runs `tools/appicons.py` on the directory. The host engine is buil
 | `TaskWindow$RunImage` | System variable | The task window's program for `-cmd`. The default is `taskwindow` |
 | `BASIC$Dir` | System variable | When set, `-cmd BASIC` goes to `!BASIC` |
 | `ROSLIN_TARGET` | Environment | Set to `graphtask` for every child |
+| `ROSLIN_GRAPHTASK_KEYS` | Environment | Set to `/tmp/graphtask-keys-<pid>`, the file of the keys held |
 | `ROSLIN_RES` | Environment | The resources directory that holds `Sounds/Beep.wav`. With it unset there is no bell |
 | `ROSLIN_RUNNER_<TYPE>` | Environment | Overrides the runner for one type |
 | `TCLLIBPATH` | Environment | Set by `runner_of()` for Tcl sources |
@@ -438,6 +454,8 @@ The rule then runs `tools/appicons.py` on the directory. The host engine is buil
 | `pipe()` fails when starting a child | `error The program could not be started.` |
 | `posix_spawnp()` fails | `error LEAF could not be started.` |
 | A file to be played cannot be opened | `error PATH cannot be read.` |
+| A source's runner is missing | `error LEAF is a LANGUAGE program, and APP, which runs it, is not beside GraphTask.` |
+| A compiled program is for another processor, or is not executable | An `error` line that says which |
 | A malformed `page`, a `key` with no child or out of range, a `run` with no `\|` | Ignored |
 | A write to descriptor 3 fails | That line is abandoned. `SIGPIPE` is ignored |
 | End of file on descriptor 3 | The engine exits with status 0 |
@@ -494,14 +512,13 @@ The engine runs whatever executable or source it is given with the user's rights
 
 ## 9. Known limitations
 
-- A window runs one program. Running another file or command ends the first program. Playing a VDU file does not end it.
-- Only key codes 1 to 255 reach the program. Cursor keys, function keys and the modifier state are not passed.
+- A window runs one program. Opening another file or running another command ends the first program.
+- Only key codes 1 to 255 reach the program's input. Cursor keys, function keys and the modifiers are seen only as keys held.
 - The drivers have no MODE 7 (teletext), no 32 768, 65 536 or 16 million colour modes, no sprite or font plotting (PLOT codes 208 and above), no VDU 23,7 or 23,8, and do not obey the direction bits of VDU 23,16.
 - Every frame damages the whole page, and the screen is scaled by nearest neighbour.
 - Nothing in the window can be saved or printed.
 - BBC BASIC programs do not draw in GraphTask. `-cmd BASIC` hands them to `!BASIC`, which draws in its own window.
 - Running a program needs Linux. On the macOS host build the language tests are skipped.
-- A played VDU file is added to the screen as it stands, without a mode change first.
 - `vduplay` writes the bank drawn in, not the bank shown.
 - Keys that a program does not read are lost once the pipe is full.
 

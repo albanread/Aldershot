@@ -26,9 +26,9 @@ Only text is shown in a task window. A program that writes VDU graphics codes sh
 
 | Way | What happens |
 |---|---|
-| Its command at a `*` prompt | The command line runs the program in the foreground and waits for it. Each language has its command, such as `*Python3 file`, `*LuaJIT file` or `*BASIC -quit file` |
+| Its command at a `*` prompt | The command line runs the program in the foreground and waits for it. Each language has its command, such as `*Python3 file` or `*LuaJIT file`. BBC BASIC is different: at the Task window's prompt, `*BASIC -quit file` runs the program in a `!BASIC` window, and the prompt returns immediately |
 | A double-click on its file | The file type's [run action](03-applications-and-file-types.md#run-actions) runs it. For Python and Tcl files that is a new task window |
-| `!Code`'s Run, Ctrl-F5 | `!Code` runs it and shows its output in its Output tab, or in a task window when Run in Task is chosen |
+| `!Code`'s Run, Ctrl-F5 | `!Code` runs it in its own task window, whose text is in the Output tab |
 | An Obey file | Each line is a `*` command, run in turn |
 
 A command-line program in C, C++, Mojo or another compiled language is an ordinary executable file. Typing its name or its path at the `*` prompt runs it. `make run` in a project created by [!Code](04-projects-in-code.md) builds the program and runs it.

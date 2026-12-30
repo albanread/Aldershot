@@ -14,11 +14,11 @@ Mojo programs are compiled, not interpreted. ROSLIN's SDK contains the compiler 
 | `etc/modular/modular.cfg` | The compiler's settings: where the standard library and the riscos package are |
 | `roslin/mojo` | The riscos and demos packages, as source |
 | `roslin/lib` | The Mojo runtime (`mojo_rt.o`), and the link line and libraries for a program on the riscos package (`mojo-riscos.rsp`) |
-| `examples` | `hello.mojo`, `twice.mojo` and `picture.mojo` |
+| `examples` | `hello.mojo`, `twice.mojo`, `picture.mojo` and `tkhello.mojo` |
 
 The SDK is found at `/roslin/sdk`, or at the place named by the system variable `ROSLIN$SDK` or the environment variable `ROSLIN_SDK`. !Code also has its own small SDK directory, containing the Mojo runtime, for a machine without an SDK. However, a program that imports the riscos package needs the full SDK.
 
-!Code's engine performs the builds, so the Filer must have seen !Code (its `!Boot` sets `Code$Dir`) before `*Mojo` will work. !Code is in the Apps directory.
+!Code's engine performs the builds, so the Filer must have seen !Code (its `!Boot` sets `Code$Dir`) before `*Mojo` will work. !Code is in the Editors folder of Apps.
 
 ## Mojo source files
 
@@ -90,7 +90,7 @@ ROSLIN comes with example programs in `&.Documents.Samples.Examples.Mojo`:
 | `Workers` | The Mandelbrot set on every core with `riscos.workers`, in a desktop window |
 | `PrimeKernel`, `Primes` | A Worker kernel written in Mojo, and a program that uses it. Application kernels cannot be made or loaded on ROSLIN, so these two show the source only |
 
-ROSLIN's build also makes some of them into applications: `!Window`, `!Shapes`, `!Mandel`, `!Viewer` and `!Workers`, with `!SysInfo`, a Declaritive program that shows the machine's state.
+Some of them are also applications in Apps. `!Window`, `!Shapes`, `!Mandel` and `!Workers` are in its Examples folder, with `!MojoControls` and `!MojoLinks`, which show Declaritive's controls. `!SysInfo`, a Declaritive program that shows the machine's state, is in Tools.
 
 ## No interactive prompt
 

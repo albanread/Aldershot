@@ -11,11 +11,16 @@ it starts, and provide what a program has beyond the language:
 | `declaritive` | Declaritive windows from Lisp: a window from its JSON, bindings on its nodes, and a poll loop that leaves the REPL responsive |
 | `gamepane` | !GamePane's canvas and !GraphTask's screen: frames, drawing, tiles, input |
 
-A fourth, `desktop`, is loaded by `(require "desktop")`. It makes applications,
+Two smaller packages are loaded with them: `gamepad` reads
+[game controllers](guide/06-the-game-pane.md), and `scene3d` draws in a window's
+[3D view](guide/10-the-desktop-package.md#3d-views).
+Another, `desktop`, is loaded by `(require "desktop")`. It makes applications,
 windows and their parts Lisp's own objects, with methods for what the user does.
 
 !Lisp is its editor. It is Lem's front end, with a REPL that uses this Lisp,
 running as a second SBCL that the editor communicates with through micros.
+[!LispIDE](guide/11-lispide.md) is another editor for the
+same Lisp, with an inspector and a list of problems.
 
 ## The chapters
 
@@ -31,6 +36,7 @@ running as a second SBCL that the editor communicates with through micros.
 | [Lisp applications](guide/08-lisp-applications.md) | an application made from !Lisp's template, run from its source and from its image |
 | [Objects and windows](guide/09-objects-and-windows.md) | Lisp's classes and generic functions from the beginning, by making a desktop program |
 | [The desktop package](guide/10-the-desktop-package.md) | every class and function for windows made of objects |
+| [!LispIDE](guide/11-lispide.md) | the editor with an inspector: its window, its Listener, values as objects, problems, samples |
 | [Limits](appendix/limits.md) | what ROSLIN's Lisp does not have, and where the language is documented |
 
 ## The language

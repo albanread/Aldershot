@@ -13,7 +13,7 @@ This document specifies the three programs and the protocol that joins the keyri
 | `apps/keyring/kproto.h` | The keyring protocol, as a header with no library: encoding, field parsing, wiping, peer checks, connection and calls |
 | `apps/keyring/keyring.cpp` | `!Keyring`, the keyring's desktop manager |
 | `apps/network/!Sprites,ff9`, `apps/keyring/!Sprites,ff9` | The two applications' [sprites](../glossary.md#s) |
-| `proto/time_choices.h` | The `Choices/Time` file: the 18 time zones, reading and writing |
+| `proto/time_choices.h` | The `Choices/Time` file: the 43 time zones, reading and writing |
 
 The keyring serves every program that keeps a secret. Its main clients are roslin-netd, which keeps Wi-Fi passphrases, and roslin-shares, which keeps the passwords of SMB shares. Both are specified in [netd and networking](../key/K17-netd.md).
 
@@ -64,7 +64,7 @@ These terms are used throughout the document:
 | Manager | A connection that may send every request. Process 1 is a manager, with the client name `riscos:CLI`. A socket handed to the keeper over its control socket is a manager, with the client name `manager`. |
 | Question | A record that a client not on an item's allowed list asked for it. `!Keyring` shows it to the user. |
 | Grant | A one-time permission from an "Allow once" answer that no waiting connection took. It lasts 60 s. |
-| Interpreter | A client whose path has a folder named `!BASIC`, `!LuaJIT`, `!Python3`, `!Tcl`, `!Lisp`, `!Scheme`, `!Smalltalk`, `!Forth`, `!FasterBASIC`, `!BCPL` or `!Modula2` (in any case), or whose leaf name is `mojo`. Every program an interpreter runs would have the same client name, so the keeper serves none of them. |
+| Interpreter | A client whose path has a folder named `!BASIC`, `!LuaJIT`, `!Python3`, `!Tcl`, `!Lisp`, `!Scheme`, `!Smalltalk`, `!Forth`, `!FasterBASIC`, `!BCPL`, `!Modula2`, `!Erlang`, `!Elixir`, `!Gleam`, `!Livebook`, `!PipeDream` or `!Code` (in any case); or whose leaf name is `mojo`, `rosbas`, `runarm26`, `runarm32`, `taskwindow`, `perl`, `wish`, `tclsh`, a shell's (`busybox`, `sh`, `ash`, `bash`, `dash`) or a debugger's (`lldb`, `lldb-server`, `lldb-dap`, `gdb`); or that is in the glibc root, `/roslin/gl`. Every program an interpreter runs would have the same client name, so the keeper serves none of them. |
 | Reserved service | A service whose name starts with `wifi:`, which only roslin-netd may make, or with `smb:`, which only roslin-shares may make. The prefix is matched in any case. |
 | User net | uid 103 (`KR_UID_NET`), under which roslin-netd runs. |
 | SEQPACKET socket | A Unix-domain socket of type `SOCK_SEQPACKET`. It keeps the boundaries of each message, so one `send()` arrives as one whole packet. Every keyring socket is of this type. |
@@ -283,14 +283,15 @@ The Wi-Fi box has these controls:
 
 - An "On" switch, present only when netd reports that it serves `radio`. Changing it sends `radio on` or `radio off`.
 - A "Forget" button, present only when the network under the cursor is known and netd serves `forget`. It sends `forget <ssid>`, and netd drops the network and its passphrase.
-- A "Close" button, which is the box's cancel action. Closing the Wi-Fi box also closes the key box.
+- A "Country:" line and its "Change..." button, present only when netd serves `country`. The button opens the country box, a list of "Not chosen" and the countries of `proto/countries.h` by name. "Set", Return or a double click sends `country` and the two letters, or an empty field for "Not chosen". A refusal is shown in the box.
+- A "Close" button, which is the box's cancel action. Closing the Wi-Fi box also closes the key box and the country box.
 - A "Join" button, which is the box's default action. It is present only when the network under the cursor is not joined, is not a sign-in network, has at least one bar, netd serves `join` and the radio is on.
 
 A refusal from netd for `radio` or `forget` is shown on the box's state line with a full stop added.
 
 The key box has two passphrase fields in the same place, of which one is hidden at any time. The field `key` hides what is typed and the field `keyplain` shows it. The eye button moves the typed text from the field in use to the other, swaps which one is hidden, changes its picture between shut and open, and wipes its own copy of the text.
 
-In the Wi-Fi box, Return (13) joins, Escape (27) closes, Delete (0x7F) forgets, and the arrow keys 0x18E and 0x18F move down and up. The cursor stops at the first and last rows shown. Other keys go to `wimp_process_key()`. A key that reaches no window of `!Network` goes to the Wi-Fi box only while that box is open and the key box is not.
+In the Wi-Fi box, Return (13) joins, Escape (27) closes, Delete (0x7F) forgets, and the arrow keys 0x18E and 0x18F move down and up. The cursor stops at the first and last rows shown. Other keys go to `wimp_process_key()`. A key that reaches no window of `!Network` goes to the Wi-Fi box only while that box is open and the key box is not. While the country box is open these keys are its own: Return sets, Escape cancels, and the up and down arrows move along its list.
 
 ### 3.12 Connecting a share
 
@@ -303,7 +304,9 @@ In the Wi-Fi box, Return (13) joins, Escape (27) closes, Delete (0x7F) forgets, 
 
 ### 3.13 Setting the time
 
-The Time row shows the clock and the status that roslin-init writes to `/run/roslin-time`: the lines "Last set:", "Correction:" and "Next ask:", and the line "Network time is ...". The Time box lets the user turn network time on or off, list the time servers and choose one of 18 time zones. "Set" removes the spaces from the servers and keeps the old zone if the chosen one is not in the table. It writes `Choices/Time` through `rl_time_write()`, which writes `Time.new` and renames it over `Time`.
+The Time row shows the clock and the status that roslin-init writes to `/run/roslin-time`: the lines "Last set:", "Correction:" and "Next ask:", and the line "Network time is ...". The Time box lets the user turn network time on or off, list the time servers and choose one of 43 time zones. The list has UTC first and the rest by name, and opens with the chosen zone in view. "Set" removes the spaces from the servers and keeps the old zone if the chosen one is not in the table. It writes `Choices/Time` through `rl_time_write()`, which writes `Time.new` and renames it over `Time`.
+
+Where no time zone has been chosen (no `zone` line), the row says so and the clock shows UTC. roslin-init then starts `!Network --first-zone` with the desktop of a disc boot, other than the installer's stick. Its one box asks for the zone and chooses none for the person. "Later" is counted by the `asked` line: the box asks once more at the next start, and then never.
 
 ### 3.14 The keyring on a machine with a hardware key
 
@@ -315,7 +318,7 @@ A keeper becomes a key machine's when roslin-init gives it, over the control soc
 - **!Keyring's Unlock** sends `KEYUNLOCK PIN`. The keeper passes the PIN to the helper (`secret PIN`); the box says "Touch your key now." and closes when STATUS shows the keyring open, or shows why not. A recovery code typed in the PIN's field opens the sealed slot.
 - **Make.** `CREATE` on a key machine needs no passphrase and no code. When the keeper holds the session's key answer, the store is made at once with the key slot and, when the recovery key is known, a sealed slot, and the box says "The keyring is made, locked by your hardware key." Otherwise the box asks for the key's PIN and a touch.
 - **The move.** A passphrase store that is open when a key is first enrolled moves to the key at once, on `KEYMOVE`. One that is locked then moves at the first start with the key: `!Keyring` asks for the passphrase one last time. Either way the store gets a new store key, a key slot and a sealed slot, with no passphrase slot and no `vault.old`.
-- **Changes from `!HardKey`.** `KEYMOVE N B64 PUB` follows the first enrolment, `ADDKEY` a further key, `KEYS` a removal (the key's slot goes) and `RECOVERY N B64` a new recovery code, after which the keeper asks for the new recovery key and seals the store to it in place of the old seal. The keeper checks each against the helper first.
+- **Changes from `!HardKey`.** `KEYMOVE N B64 PUB` follows the first enrolment, `ADDKEY` a further key, `KEYS` a removal (the key's slot goes) and `RECOVERY N B64` a new recovery code, after which the keeper asks for the new recovery key and seals the store to it in place of the old seal. The keeper checks the last three against the helper first. `KEYMOVE` comes before there is a helper to ask: the keeper takes it only while the store is open and has no key slot.
 - **No recovery.** A store with a key slot and no sealed slot has no recovery. STATUS says so, and `!Keyring`'s window says "It has no recovery yet: if your key is lost its passwords are lost. Make a new recovery code in !HardKey."
 
 ## 4. Requirements
@@ -328,7 +331,7 @@ A keeper becomes a key machine's when roslin-init gives it, over the control soc
 - **M03-R04** The keeper shall refuse a connection whose process is being traced.
 - **M03-R05** The keeper shall check before each request, and again before it sends a secret, that the connected process's executable and start time are those it recorded when the connection was accepted.
 - **M03-R06** The keeper shall give a manager's rights only to process 1 and to connections handed to it over its control socket.
-- **M03-R07** The keeper shall answer every request other than `GET`, `STATUS`, `MANAGE` and `PUT` from a non-manager with `ERR box`.
+- **M03-R07** The keeper shall answer every request other than `GET`, `STATUS`, `SERVICE`, `MANAGE`, `HARDKEYAPP`, `PUT`, `RECOVERY`, `KEYS`, `ADDKEY` and `KEYMOVE` from a non-manager with `ERR box`.
 - **M03-R08** The keeper shall refuse every `GET` and `PUT` for an interpreter with `ERR interpreter` and raise no question.
 - **M03-R09** The keeper shall serve a user net connection only `STATUS`, and `GET` and `PUT` on `wifi:` services, and only from `<bindir>/roslin-netd`.
 - **M03-R10** The keeper shall let only `<bindir>/roslin-netd` make `wifi:` items and only `<bindir>/roslin-shares` make `smb:` items.
@@ -378,7 +381,7 @@ A keeper becomes a key machine's when roslin-init gives it, over the control soc
 - **M03-R38** On a key machine the keeper shall lock the store when the lock screen's helper says `LOCK`, and shall not lock it for idleness.
 - **M03-R39** The keeper shall never open a FIDO device; it shall obtain every key answer from the hardware key's helper.
 - **M03-R40** The keeper shall make a key machine's store with no passphrase slot, and shall not ask for the recovery code to make it.
-- **M03-R41** The keeper shall check a `KEYMOVE`, `ADDKEY`, `KEYS` or `RECOVERY` request against the helper before it changes the store.
+- **M03-R41** The keeper shall check an `ADDKEY`, `KEYS` or `RECOVERY` request against the helper before it changes the store.
 - **M03-R42** The move of a passphrase store to a key shall leave no `vault.old` that the passphrase can open.
 - **M03-R43** roslin-init shall give the keeper the start's key answer only over the control socket, and shall wipe its own copy once it has been sent.
 
@@ -396,14 +399,15 @@ A request is a verb and its fields, separated by tabs. A reply is `OK` and its f
 | `PUT <client> <kind> <service> <account> <label> <secret> [<allow>]` | Anyone | `OK <id>`. A manager names the client and may add a comma-separated allow list. |
 | `STATUS` | Anyone | `OK <state> <items> <minutes> <questions> <wanted> <client> <service>`, and on a key machine `key <slots> <held> <busy> <words> <recovery>` |
 | `MANAGE [create\|unlock]` | Anyone | `OK`, or `ERR failed` "Nobody is here to start !Keyring" when there is no control socket or the send fails. Any other mode is sent as empty. |
+| `HARDKEYAPP` | Anyone | `OK`, or `ERR failed` "Nobody is here to start !HardKey". roslin-init starts `!HardKey` with a helper that runs as root. |
 | `SERVICE <kind>` | `roslin-services` beside the keeper | `OK`, with one end of a socket pair in `SCM_RIGHTS`: a connection that stays open and takes `GET` and `PUT` for items of that kind alone, with no question asked. `mail:` is the one kind |
-| `CREATE <pass>` | Manager | `OK` |
-| `UNLOCK <pass>` | Manager | `OK` |
-| `KEYUNLOCK <pin>` | Manager, key machine | `OK`; the outcome comes by `STATUS` |
+| `CREATE <pass>` | Manager | `OK`. On a key machine the field is the key's PIN and the reply `OK made`, or `OK asked` when the outcome comes by `STATUS`. |
+| `UNLOCK <pass> [<pin>]` | Manager | `OK`. The PIN is for the move to the key. |
+| `KEYUNLOCK <pin>` | Manager, key machine | `OK asked`, and the outcome comes by `STATUS`; `OK` alone when the store is open at once. A recovery code may take the PIN's place. |
 | `KEYMOVE <n> <b64> [<pub>]`, `ADDKEY <n> <b64>`, `KEYS`, `RECOVERY [<n> <b64>]` | A program of root's: the hardware key's helper, `roslin-hardkey serve` | `OK` |
 | `LOCK` | Manager | `OK` |
 | `PASSWD <old> <new>` | Manager | `OK` |
-| `TIMEOUT [<minutes>]` | Manager | `OK <minutes>`, the lock time after the request. It is served while locked, but sets nothing then. |
+| `TIMEOUT [<minutes>]` | Manager | `OK <minutes>`, the lock time after the request. While the store is locked, a request with no minutes is served and one with minutes gives `ERR locked`. |
 | `LIST` | Manager, unlocked | `OK` and one field of lines `id kind service account label allowed`, tab-separated, with no secrets |
 | `DELETE <id>` | Manager, unlocked | `OK` |
 | `REVEAL <id>` | Manager, unlocked | `OK <secret>` |
@@ -431,6 +435,7 @@ These rules apply to the requests:
 |---|---|---|
 | roslin-init to keeper | `MANAGER`, with one descriptor in `SCM_RIGHTS` | Keep this descriptor as a manager connection with the client name `manager` |
 | Keeper to roslin-init | `START\t<mode>` | Start `!Keyring` with a manager connection. The mode is `create`, `unlock` or empty. |
+| Keeper to roslin-init | `APP\thardkey` | Start `!HardKey` with a helper that runs as root |
 | roslin-init to keeper | `SECRET N B64 L` or `CODE CODE`, with no descriptor | The start's key answer. It makes the keeper a key machine's |
 | roslin-init to keeper | `HARDKEY`, with one descriptor in `SCM_RIGHTS` | The link to the lock screen's helper. roslin-init keeps a copy and sends it again to a keeper started again |
 
@@ -442,8 +447,9 @@ These rules apply to the requests:
 | `roslin-keyring get <service> [<account>]` | Prints the secret on standard output. It waits up to 65 s. It exits with 0 on success, 1 on a refusal with the message on standard error, and 2 if no keeper answers. |
 | `roslin-keyring status` | Prints `<state>, <n> items, locks after <t> minutes`. It waits up to 5000 ms, and exits with 2 if no keeper answers. |
 | `roslin-keyring selftest <dir>` | Runs the store's checks with no keeper. It is the only command that works off Linux. |
-| `!Keyring [--create\|--unlock]` | The desktop manager. It is installed as `/roslin/bin/!Keyring/!RunImage`. |
+| `!Keyring [--create\|--unlock]` | The desktop manager. It is installed as `/roslin/Apps/!Keyring/!RunImage`. |
 | `network [--netd SOCKET] [--time-status FILE] [--shares-helper PROGRAM] [--keyring-state FILE]` | `!Network`. The options are for tests. |
+| `network --first-zone` | Asks for the time zone if none is chosen, and ends with the answer |
 | `network --set-fixed IF ADDR MASK GW` | Sets a fixed IPv4 address with no desktop. An empty gateway means none. |
 
 Bad arguments to `roslin-keyring` print the syntax and exit with status 2.
@@ -470,11 +476,11 @@ In a `GET` reply, `kr_field()` index 3 is the secret. In an `ERR` reply, index 1
 
 | From | What |
 |---|---|
-| [Declaritive](../key/K13-declaritive.md) | Window creation, update, polling, field access and painters. The event kinds tick, click, submit, close, change, key, quit and "not ours". The widgets window, form, stack, row, card, picture, heading, text, input, checkbox, switch, select, fold, lamp, icon button, button and spacer. |
+| [Declaritive](../key/K13-declaritive.md) | Window creation, update, polling, field access and painters. The event kinds tick, click, submit, close, change, key, quit and "not ours". The widgets window, form, stack, row, card, picture, heading, text, input, checkbox, switch, list box, fold, lamp, icon button, button and spacer. |
 | [The Wimp client](../key/K03-libriscos-wimp.md) | `wimp_start_task()`, `wimp_process_key()`, `wimp_set_caret_position()` and the paint primitives |
 | [The OS layer](../key/K04-libriscos-os.md) | `ro_icon_sprites()`, which loads an application's `!Sprites` and `!SpritesV` |
 | [The look](../key/K10-gfx-look.md) | The icon sprites and the gear painter |
-| [netd and networking](../key/K17-netd.md) | roslin-netd's line protocol (`proto/netd_proto.h`): `hello`, `status`, `scan`, `list`, `join`, `forget`, `radio`. roslin-shares' `mount`, `umount`, `list` and `mount-all`. |
+| [netd and networking](../key/K17-netd.md) | roslin-netd's line protocol (`proto/netd_proto.h`): `hello`, `status`, `scan`, `list`, `join`, `forget`, `radio`, `country`. roslin-shares' `mount`, `umount`, `list` and `mount-all`. |
 | [roslin-init](../key/K12-init.md) | Starting and restarting the keeper, the control socket, starting `!Keyring`, `/run/roslin-time`, and `mount-all` after an unlock |
 | [The Filer](../key/K18-filer.md) | Showing mounted shares as discs on the icon bar |
 | OpenSSL 3 libcrypto | Argon2id through `EVP_KDF`, `EVP_aes_256_gcm()`, `RAND_bytes()`, `OPENSSL_cleanse()`, `CRYPTO_memcmp()` |
@@ -536,7 +542,7 @@ The keeper turns control characters and 0x7F in the kind, service, account and l
 | File | Contents |
 |---|---|
 | `$ROSLIN_HOME/Choices/Shares` | One line for each known share: name, address and an optional user, separated by spaces. Bytes up to and including space, `%` and 0x7F are written as `%XX`. It is written to `Shares.new` and renamed. roslin-shares reads the same format. |
-| `$ROSLIN_HOME/Choices/Time` | The lines `network on` or `network off`, `servers A,B` with spaces removed (only when servers are given), and `zone NAME`. With no file, network time is on and the zone is `UTC`. A zone that is not one of the 18 is ignored. |
+| `$ROSLIN_HOME/Choices/Time` | The lines `network on` or `network off`, `servers A,B` with spaces removed (only when servers are given), `zone NAME` (only when a zone is chosen) and `asked N`, how often "Later" was the answer. With no file, network time is on and the zone is `UTC`. A zone that is not one of the 43 is ignored. |
 | `/run/roslin-time` | The time status that roslin-init writes and `!Network` reads |
 
 ### 6.3 Variables and options
@@ -551,7 +557,7 @@ The keeper turns control characters and 0x7F in the kind, service, account and l
 | `ROSLIN_SHARES_HELPER`, `--shares-helper` | A program to run in place of roslin-shares. It is also asked `list` in place of reading `/proc/mounts`. |
 | `ROSLIN_KEYRING_STATE`, `--keyring-state` | A file whose first word replaces the keyring's state in `!Network` |
 | `NETWORK_DIR` | Where `!Network` finds its `!Sprites`. The default is the folder of the program itself. |
-| `PATH` | Its first entry is where `!Network` finds `!Keyring`. The default is `/roslin/bin`. |
+| `PATH` | `!Network` finds `!Keyring` in the `Apps` beside its first entry, or in that entry itself. The default is `/roslin/bin`. |
 
 The lock time is kept in the store body. It is 15 minutes by default.
 
@@ -582,6 +588,10 @@ The [build system](../key/K20-build-test.md) builds `!Network` and `!Keyring` as
 | `full` | The keyring is full |
 | `reserved` | Only the Wi-Fi and shares services keep items of that kind |
 | `interpreter` | An interpreter cannot use the keyring: every program it runs would be the same client |
+| `pin` | Type your key's PIN, then touch the key |
+| `nohelper` | The hardware key's helper is not running: restart the machine |
+| `busy` | The hardware key is busy: try again in a moment |
+| `nokeymachine` | No hardware key is enrolled on this machine |
 
 The message "The program that connected is not the one asking" is sent with the code `denied`.
 
@@ -646,7 +656,7 @@ The keeper has one thread. Its loop serves one request at a time. A waiting `GET
 |---|---|
 | `roslin-keyring selftest` | `none` from an unlock with no store; making a store; the `short` and `exists` errors; a secret holding a tab, a line end and `%`; that locking wipes; a wrong passphrase; case-insensitive lookup; the fall-back from `smb://nas/music` to `smb://nas`; replacement by `PUT`; `PASSWD`; labels stripped of control characters; items with no account; `DELETE`; that an altered body or header is refused; no clear text in `vault.old`; the format 1 conversion with the pound sign; and the interpreter check |
 | `krtest` (`tests/krtest.cpp`) | The self-test; `roslin-keyring status` exiting with 2 when no keeper runs; then a served keeper with the test as manager and copies of itself as clients: `CREATE` refused on the socket file; put and get; a refusal and a question under the client's full path; reserved services; a refusal after `exec` on a held connection; interpreters refused with no question; a ROSAPPS `!RunImage` served; `MANAGE` giving `START\tcreate`; a manager served past 40 idle connections, which are then closed; a locked store's bytes hold no secret; wrong and right unlocks; `PASSWD`; the socket removed on `SIGTERM`; and `!Keyring` refusing a socket pair not made by process 1 |
-| `apptest` (`tests/apptest.cpp`) | `!Network`'s Wi-Fi row and box against `tests/fakenetd`, its keys, the passphrase eye, forgetting, the radio switch, and the keep box with `--keyring-state` set to `none` or `unlocked`; the Shares box against a fake roslin-shares, with the password only on standard input and the `Choices/Shares` content; the Time box writing `Choices/Time` |
+| `apptest` (`tests/apptest.cpp`) | `!Network`'s Wi-Fi row and box against `tests/fakenetd`, its keys, the passphrase eye, forgetting, the radio switch, and the keep box with `--keyring-state` set to `none` or `unlocked`; the Shares box against a fake roslin-shares, with the password only on standard input and the `Choices/Shares` content; the Time box writing `Choices/Time`, and `--first-zone`'s box |
 | `nettest` (`tests/nettest.cpp`) | roslin-netd as user net with a root keeper: the socket folder's mode 0710 and the socket's mode 0660 with group 103; Wi-Fi keys moved into the keyring; a rejoin from the keyring; a refusal while the keyring is locked |
 | `stage0-hardkey`, `run-vm.sh arm\|intel --hardkey` | The key machine's keyring with the real helper: `reckey` on the link, Make asking nothing, the store sealed, the recovery code recovering it, the lock and the unlock with the screen |
 | `run-vm.sh arm --keyring` (`tests/vmtest.py`) | Two boots over one home: the first makes the store with `!Keyring --create` and keeps a share; the second unlocks with `!Keyring --unlock` and mounts the share from the keyring |
@@ -660,11 +670,11 @@ The suites are named in `tests/suites.tab`. The [build and test specification](.
 - `last_use` is not set by a non-manager's `PUT`, nor by `DELETE`, `ALLOW`, `PASSWD` or `TIMEOUT`. The lock time can therefore pass while roslin-shares or roslin-netd store secrets.
 - roslin-init sends no `LOCK` at shutdown. The keyring is locked by the keeper's signal handler.
 - There is no TPM slot. A key slot needs the hardware key's helper, which runs only on a machine whose Home is protected.
-- Interpreters are recognised by the names of their folders. A renamed or copied interpreter outside those folders is served under its own path.
+- Interpreters are recognised by the names of their folders and programs. An interpreter copied outside those folders under another name is served under its own path.
 - The keeper cannot tell apart two processes that hold one connection. An `exec` on a held connection is caught only by the executable check in `peer_same()`.
 - `MANAGE` requests inside the 2 s window get `OK` but start nothing.
 - `LIST` stops at the first line that does not fit in 64 KiB, and `!Keyring` shows at most 8192 bytes of it.
-- The threat model guards against mistakes and against programs that are not root. The desktop's programs are not root (from rr5), so they cannot read the keeper's memory; where the desktop stays root (`roslin.priv=off`, a system on a USB disc) they could while the keyring is unlocked.
+- The threat model guards against mistakes and against programs that are not root. The desktop's programs are not root, so they cannot read the keeper's memory; where the desktop stays root (`roslin.priv=off`, a system on a USB disc) they could while the keyring is unlocked.
 - `set_fixed()` works only on Linux and as root. It sets IPv4 only, and the setting does not survive a restart. There is no choice between DHCP and a fixed address.
 - `!Network` waits for roslin-shares with no timeout, so a mount that hangs freezes the panel.
 - The Wi-Fi row appears only when roslin-netd answers. With no netd, a radio is shown as a plain interface row.

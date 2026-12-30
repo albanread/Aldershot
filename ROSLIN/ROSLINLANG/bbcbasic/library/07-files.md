@@ -48,6 +48,8 @@ OPENOUT filename
 out% = OPENOUT("<Choices$Write>.Scores")
 ```
 
+The name `printer:` opens a print job, as [printing a page](../riscos/02-swis.md#printing-a-page) describes.
+
 See also: [OPENIN](#openin).
 
 ### OPENUP

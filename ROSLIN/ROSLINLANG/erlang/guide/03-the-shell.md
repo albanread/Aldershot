@@ -67,9 +67,9 @@ ok
 
 The emulator on ROSLIN has no termcap library, so the shell cannot learn the terminal's control codes. It therefore runs in its simple mode, in which the terminal passes it a whole line at a time:
 
-- The task window's own line editing works: Delete removes the character before the cursor, Ctrl-U removes the line and Ctrl-W the last word.
+- The terminal's own line editing works: Backspace deletes the last character, Ctrl-W the last word and Ctrl-U the whole line.
 - Return sends the line.
-- The cursor keys do not move within the line or recall earlier lines, and Tab does not complete names.
+- The cursor keys do not move within the line or recall earlier lines, and Tab does not complete names, although all of these work at the task window's own `*` prompt.
 - `Ctrl-G`, the user switch command of the full shell, is not available.
 
 To use an expression again, copy it from earlier in the window, or keep longer code in a module and compile it with `c/1`.

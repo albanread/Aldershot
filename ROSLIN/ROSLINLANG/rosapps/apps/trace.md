@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Trace`. Its sample, the poster "Dusk", opens.
+1. Double-click `Apps.Media.!Trace`. Its sample, the poster "Dusk", opens.
 2. Press M (or click the rectangle on the palette) and drag out a rectangle beside the poster. It is drawn and selected, and the properties pane shows its fill, its line, its position and its size.
 3. Under Fill, click the Colour field, press Ctrl-U, type `#FF8800` and press Return. The rectangle becomes orange.
 4. Under Fill, choose Linear from the menu beside Kind. The orange now fades into another colour. Click the marker at the right of the strip and choose its colour with `...` beside Stop colour.

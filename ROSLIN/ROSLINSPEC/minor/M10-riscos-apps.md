@@ -1,12 +1,12 @@
 # M10 RISC OS's applications: Edit, Draw, Paint, StrongED, PipeDream, ChangeFSI
 
-This component is the set of six classic RISC OS desktop applications that ROSLIN carries in its `Apps` directory. Edit is a text editor, Draw a vector drawing editor, Paint a sprite painter, StrongED a programmer's editor, PipeDream a spreadsheet and word processor, and ChangeFSI an image converter. The program code of all but Paint is not held in the ROSLIN repository. Each is staged at build time from source trees outside it and compiled into a [32-bit-clean process](../glossary.md#t). Paint is a fork: its sources, changed so that strokes follow the hand, are in `apps/paint/src` (`docs/PAINT.md`). ChangeFSI is the exception: it is a BBC BASIC program, run by the engine of `!BASIC`.
+This component is the set of six classic RISC OS desktop applications that ROSLIN carries in its `Apps` directory. Edit is a text editor, Draw a vector drawing editor, Paint a sprite painter, StrongED a programmer's editor, PipeDream a spreadsheet and word processor, and ChangeFSI an image converter. The program code of all but Paint is not held in ROSLIN's own directory. Each is staged at build time from the source trees beside it and compiled into a [32-bit-clean process](../glossary.md#t). Paint is a fork: its sources, changed so that strokes follow the hand, are in `apps/paint/src` (`docs/PAINT.md`). ChangeFSI is the exception: it is a BBC BASIC program, run by the engine of `!BASIC`.
 
 ## 1. Purpose
 
 This document specifies how ROSLIN builds, starts and serves these six applications, and what ROSLIN adds to the foreign code so that it runs as an ordinary Linux program. It covers these sources:
 
-- `apps/edit/`, `apps/draw/`, `apps/paint/`, `apps/stronged/`, `apps/pipedream/` and `apps/changefsi/`: the applications' Obey files, StrongED's two mode tool files and PipeDream's glue file `apps/pipedream/pd_roslin.c`.
+- `apps/edit/`, `apps/draw/`, `apps/paint/`, `apps/stronged/`, `apps/pipedream/` and `apps/changefsi/`: the applications' Obey files, StrongED's two mode tool files, Draw's `apps/draw/Keep.c` and PipeDream's glue file `apps/pipedream/pd_roslin.c`.
 - `apps/stronghelp/roslin_args.c`, the command-line rewriting that StrongED and PipeDream share with StrongHelp.
 - `apps/basic/cfsi_add.c`, which adds ChangeFSI's module to `!BASIC`'s engine, and `apps/basic/cfsi_jmem.c`, the memory manager that libjpeg-turbo needs for that module. The memory manager meets every request with `malloc()` and has no backing store.
 - `tools/stronged-stage.py`, `tools/stronged-modes.py`, `tools/pipedream-stage.py`, `tools/pipedream-build.sh` and `tools/changefsi-stage.py`.
@@ -41,15 +41,15 @@ Edit, Draw, Paint and PipeDream link `rlib.a`. StrongED does not link `rlib.a`. 
 
 ### 2.1 What ROSLIN owns
 
-The repository holds only what makes the foreign code run on ROSLIN:
+ROSLIN's own directory holds only what makes the foreign code run on ROSLIN:
 
 | Kind | Files |
 |---|---|
 | Obey files | `apps/<app>/!Boot,feb` and `apps/<app>/!Run,feb` for the six applications (ChangeFSI has only `!Run,feb`) |
 | StrongED mode tools | `apps/stronged/modes/BASIC/RosBasGT,feb`, `apps/stronged/modes/Mojo/MojoGT,feb` |
-| Glue code | `apps/pipedream/pd_roslin.c`, `apps/stronghelp/roslin_args.c`, `apps/basic/cfsi_add.c`, `apps/basic/cfsi_jmem.c` |
+| Glue code | `apps/draw/Keep.c` ([section 3.15](#315-the-copies-of-draws-and-paints-work)), `apps/pipedream/pd_roslin.c`, `apps/stronghelp/roslin_args.c`, `apps/basic/cfsi_add.c`, `apps/basic/cfsi_jmem.c` |
 | Staging scripts | `tools/stronged-stage.py`, `tools/stronged-modes.py`, `tools/pipedream-stage.py`, `tools/pipedream-build.sh`, `tools/changefsi-stage.py`, and `tools/rlib-stage.py` for Edit and Draw |
-| Paint's fork | `apps/paint/src`: RISC OS's sources with ROSLIN's changes, and ROSLIN's `Pixels`, `Canvas` and `Stroke` |
+| Paint's fork | `apps/paint/src`: RISC OS's sources with ROSLIN's changes, and ROSLIN's `Pixels`, `Canvas`, `Stroke` and `Keep` |
 
 ### 2.2 Where the foreign sources come from
 
@@ -57,7 +57,7 @@ The `Makefile` names each source tree by a variable. Each is read and never writ
 
 | Variable | Default | Holds |
 |---|---|---|
-| `ROSAPPS` | `BOX/src/A7232ToolChain/rosgd/ports/rosapps` | The base from which the others are found |
+| `ROSAPPS` | `src/A7232ToolChain/rosgd/ports/rosapps`, from the top of the tree that holds ROSLIN's `src/ROSLIN` | The base from which the others are found |
 | `RLIB_PRE` | `$(ROSAPPS)/../../build/capps/pre` | RISC OS's C sources of RISC_OSLib, Edit and Draw, as BOX prepared them for clang |
 | `EDIT_RES`, `DRAW_RES`, `PAINT_RES` | `$(ROSAPPS)/../../../../riscos-src/BCM2835/RiscOS/Sources/Apps/{EditApp,Draw,Paint}/Resources` | Sprites, `Messages` and `Templates,fec` |
 | `RLIB_RES` | `$(ROSAPPS)/../../../../riscos-src/BCM2835/RiscOS/Sources/Lib/RISC_OSLib/rlib/Resources` | RISC_OSLib's own `Messages` |
@@ -86,9 +86,9 @@ The edits fall into three kinds:
 1. `tools/rlib-stage.py` stages RISC_OSLib and Edit's and Draw's sources into `out/gen/rlib`, as [the RISC_OSLib specification](../key/K09-risc-oslib.md#8-behaviour) describes.
 2. `out/<t>/rlib.a` is built from the staged library, the veneers and ROSLIN's `rlib/flex.c`, with `RLIB_CFLAGS`.
 3. Each staged application `.c` file, and for Paint each in `apps/paint/src`, is compiled with `RLIB_CFLAGS`, `-Dmain=ro_main` and its own directory on the include path, into `out/<t>/!App/obj`.
-4. For Paint only, `brushtrans.c` is compiled as `brushtrans.o`.
+4. For Paint, `brushtrans.c` is compiled as `brushtrans.o`. For Draw, `apps/draw/Keep.c` is compiled with the staged sources.
 5. `libriscos/lowmem.c` is compiled with `-fno-PIE` into `obj/lowmem.o`.
-6. `zig c++ -static -no-pie` links the objects with the Draw module objects (`out/<t>/drawmod`), the RISC OS C objects (`out/<t>/rosc`), the JPEG objects, `rlib.a`, `lib.a` and the Skia libraries into `!RunImage`.
+6. `zig c++ -static -no-pie` links the objects with the Draw module objects (`out/<t>/drawmod`), the RISC OS C objects (`out/<t>/rosc`), the JPEG objects, `rlib.a`, `lib.a` and the Skia libraries into `!RunImage`. Draw and Paint also link `out/<t>/decl_keep.o`.
 7. `!Run,feb` is copied from `apps/<app>`. `!Sprites,ff9`, `Messages` and `Templates,fec` are copied from RISC OS's resources. Draw and Paint also receive `Sprites,ff9`.
 8. A separate rule copies RISC_OSLib's UK `Messages` to `Library/Messages`, where `RISC_OSLibrary$Path` finds it.
 9. A further rule, made by the `Makefile`'s `riscos_boot` definition, copies `apps/<app>/!Boot,feb` into the application directory once `!RunImage` is built.
@@ -98,7 +98,7 @@ The edits fall into three kinds:
 1. `tools/stronged-stage.py` copies the files that `STRONGED_SRCS` in BOX's `stronged.mk` names, and all headers, into `out/gen/stronged`. It applies its `PATCHES`, each of which must be found exactly once, and its `BLOCKS`, each of which must be found the stated number of times. It deletes each `.c` and `.h` file in `out/gen/stronged` that is not among the files it stages, so that a file BOX's tree has dropped is not built.
 2. Each staged `.c` file is compiled with StrongHelp's flags `SH_CFLAGS`, in which `StrongHelp` is replaced by `StrongED` and the StrongHelp staging directory by StrongED's.
 3. `apps/stronghelp/roslin_args.c` and `libriscos/lowmem.c` are compiled.
-4. The link takes the spelling objects (`out/<t>/spell`), `drawfile.o`, the Draw module, the RISC OS C objects, the JPEG objects, `lib.a` and Skia into `out/<t>/stronged/RunImage`.
+4. The link takes the spelling objects (`out/<t>/spell`), `drawfile.o`, the Draw module, the RISC OS C objects, the JPEG objects, `lib.a`, roslin-lang's `libroslin_lang.a` and Skia into `out/<t>/stronged/RunImage`.
 5. BOX's `mkapp.py` assembles the application directory from `SE_APP` and the program.
 6. `tools/stronged-modes.py` edits the assembled mode files, as [section 3.10](#310-strongeds-modes) describes.
 7. `!RunImage,ff8` is renamed `!RunImage`, ROSLIN's `!Run,feb` and `!Boot,feb` are copied in, `Resources/Global/!SpritesV,a6f` is removed so that StrongED's own icon shows, and an empty `Scrap` directory is made.
@@ -122,7 +122,7 @@ The staged edits to StrongED are these:
 3. The script writes the staged tree to `out/gen/pipedream/src` and a list of units to `units.txt`. The units are the `.c` files of the source root and `cmodules`, of the `cmodules` subdirectories except `coltsoft`, of `WimpLib` except the `nd-*` files and the files that PipeDream includes into others, and `external/OtherFree/wn_pnpoly.c`. `WimpLib/cs-boxshim.c` is left out, because it holds BOX's maths-library and debug veneers, which musl provides. Each unit whose name starts with `WimpLib/cs-` is listed with the extra flag `-DCOMPILING_WIMPLIB_EXTENSIONS`.
 4. `tools/pipedream-build.sh <t>` compiles the units with `PD_CFLAGS`, taken from the environment, followed by each unit's own flags. It runs 8 compiles at a time, and names each object after its source path in `out/<t>/pipedream/o/`.
 5. `apps/pipedream/pd_roslin.c`, `apps/stronghelp/roslin_args.c` and `libriscos/lowmem.c` are compiled.
-6. The link adds `drawfile.o`, the Draw module, the RISC OS C objects, the JPEG objects, `rlib.a`, `lib.a` and Skia.
+6. The link adds `drawfile.o`, the Draw module, the RISC OS C objects, the JPEG objects, `rlib.a`, `lib.a`, roslin-lang's `libroslin_lang.a` and Skia.
 7. BOX's `!PipeDream` resources are copied, the original `!RunImage,ff8` is removed, the new program is installed as `!RunImage`, and ROSLIN's `!Run,feb` and `!Boot,feb` are copied in.
 
 The staged edits to PipeDream are these:
@@ -139,6 +139,8 @@ The staged edits to PipeDream are these:
 | `cmodules/alloc.c` | The allocator is the C library's ([section 3.13](#313-pipedreams-memory)). |
 | `WimpLib/menu.c` | The pointer that ends a menu's list of submenu pointers is written as a pointer, not as a 4-byte `int`. A long entry's text address is moved by `sizeof(menu*)`. |
 | `riscdraw.c` | A notch of the mouse wheel scrolls 3 rows, where RISC OS scrolls 5. |
+| `cmodules/quickblk.c` | The values of a message that has been formatted are stepped over one by one, because the C library leaves the caller's list of values where it was. |
+| `spellchk.c` | A word is right when roslin-lang says so, in place of the master dictionary. A word added to a user dictionary is learnt for every ROSLIN program. Browsing, anagrams and the user dictionaries stay PipeDream's own. When there is no word list, the master dictionary is asked. |
 
 `PD_CFLAGS` define `__riscos`, `__APCS_32`, `CROSS_COMPILE=1`, `HOST_CLANG=1`, `TARGET_RISCOS=1` and `RELEASED=1`, rename `main` to `ro_main` and `signal` to `ro_signal`, and force-include `cmodules/coltsoft/target_riscos_host_box.h`.
 
@@ -318,6 +320,15 @@ PipeDream on RISC OS keeps its heaps in dynamic areas and in a flex heap. A dyna
 
 Before StrongED quits its task, the staged `main.c` runs `Remove <StrongED$ScrapDir>.<name>` through OS_CLI for each of its scrap files: `RunBasic`, `RosBasSrc`, `RosBasRun`, `RosBasImage`, `MojoRun`, `MojoSrc/mojo` and `MojoImage`. The Process mode's `in` and `out` scrap files are not removed.
 
+### 3.15 The copies of Draw's and Paint's work
+
+Draw and Paint keep a copy of each document that is not saved, so that a fault does not lose it. Draw's part is `apps/draw/Keep.c`, which the staged Draw sources call, and Paint's is `apps/paint/src/Keep.c`. Both use the C interface `declaritive/decl_keep.h`. `docs/UNSAVED.md` gives the rules that every application follows.
+
+1. `keep_start()` starts the keeping of copies, and offers what an earlier run left in the window "Work that was not saved".
+2. A copy holds what Save would write.
+3. A copy goes when its document is saved, or when it is closed with its changes given up. A proper Quit leaves none.
+4. A document that comes back is not saved until the user saves it.
+
 ## 4. Requirements
 
 - **M10-R01** Each of Edit, Draw, Paint, StrongED and PipeDream shall be built as a static, non-PIE Linux program linked with `libriscos/lowmem.c`, for `aarch64` and `x86_64` only.
@@ -341,11 +352,12 @@ Before StrongED quits its task, the staged `main.c` runs `Remove <StrongED$Scrap
 - **M10-R19** PipeDream shall allocate its memory from the C library's allocator and shall make no dynamic area.
 - **M10-R20** PipeDream shall scroll 3 rows for each notch of the mouse wheel.
 - **M10-R21** Each application shall end when it receives SIGTERM, including while one of its error boxes is open.
-- **M10-R22** Each application shall be proved by the suites listed in [section 8](#8-verification), and none of those suites shall run on the Mac development host.
+- **M10-R22** Each application shall be proved by the suites listed in [section 8](#8-verification), and no suite that runs one of the applications shall run on the Mac development host.
 - **M10-R23** In a stroke of the pixel tool, the brush or the spray can, Paint shall take every place the pointer went from the press to the release, in order, and paint along the line from each to the next.
 - **M10-R24** A dab shall read and write only the pixels it covers, and the windows shall draw only the box that changed, once for each event.
 - **M10-R25** A stroke that crosses itself shall be no more opaque where it crosses.
 - **M10-R26** Every window that shows a sprite shall show each change to it, whatever window it was made in.
+- **M10-R27** Draw and Paint shall offer a document that was not saved again at the next start after a fault.
 
 ## 5. Interfaces
 
@@ -388,6 +400,8 @@ Before StrongED quits its task, the staged `main.c` runs `Remove <StrongED$Scrap
 | [Shared libraries](M16-shared-libraries.md) | The spelling SWIs (`libriscos/swix_spell.c`) linked into StrongED |
 | [Development tools](M09-dev-tools.md) | The SDK with the ROSBAS and Mojo compilers |
 | [Build and test](../key/K20-build-test.md) | `zig cc` and `zig c++` for musl, Skia, `lib.a`, the image-library caches and `tests/suites.tab` |
+| roslin-lang (`docs/LANGUAGE.md`) | The word lists that PipeDream's spelling check asks, and the spelling SWIs of StrongED |
+| `declaritive/decl_keep.h` (`docs/UNSAVED.md`) | The copies of Draw's and Paint's work |
 | BOX and third-party trees | The read-only source trees of [section 2.2](#22-where-the-foreign-sources-come-from) |
 
 ## 6. Configuration and files
@@ -397,20 +411,22 @@ Before StrongED quits its task, the staged `main.c` runs `Remove <StrongED$Scrap
 | Application | Variables |
 |---|---|
 | Edit | `Edit$BootDir`, `Edit$Dir`, `Edit$Path`, `RISC_OSLibrary$Path` (`<Edit$Dir>.Library.`), `Edit$Detokenise` and `Edit$Tokenise` (both `1`) |
-| Draw | `Draw$BootDir`, `Draw$Dir`, `Draw$Path`, `RISC_OSLibrary$Path`, `Draw$PrintFile` (`printer:` when unset), `Wimp$ScrapDir` (`/tmp` when unset) |
-| Paint | `Paint$BootDir`, `Paint$Dir`, `Paint$Path`, `RISC_OSLibrary$Path`, `Wimp$ScrapDir` (`/tmp` when unset) |
+| Draw | `Draw$BootDir`, `Draw$Dir`, `Draw$Path`, `RISC_OSLibrary$Path`, `Draw$PrintFile` (`printer:` when unset), `Wimp$ScrapDir` (`/tmp` when unset), `OLEServer$Type_AFF` (`-N Draw -R /<Draw$BootDir>`) |
+| Paint | `Paint$BootDir`, `Paint$Dir`, `Paint$Path`, `RISC_OSLibrary$Path`, `Wimp$ScrapDir` (`/tmp` when unset), `OLEServer$Type_FF9` (`-N Paint -R /<Paint$BootDir>`) |
 | StrongED | `StrongED$Dir`, `StrongED$OSVsn` (`500`), `StrongED_Write$Path` and `StrongED_Read$Path` (`<StrongED$Dir>.Defaults.`), `StrongED$UseDA` (`0`), `StrongED$ScrapDir`, `StrongEDRes$Dir`, `StrongEDRes$Path`, and `StrongED$Tmp_FileName`, which `SetTmp()` sets |
 | PipeDream | `PipeDream$Dir`, `$Help`, `$Version` (`4.63.00`), `$Web`, `$Title`, `$Description`, `$Publisher`, `$Path`, `$TemplatesPath`, `$UserPath`; `Choices$Write` and `Choices$Path` |
 | ChangeFSI | `ChangeFSI$Dir`, `Alias$ChangeFSI`; it uses `BASIC$Dir` |
 | Used by StrongED | `StrongHelp$Dir`, `StrongHelp$BootDir`, `GraphTask$Dir` and `Wimp$ScrapDir` |
 
-The `!Run` files differ from RISC OS's in that they leave out `RMEnsure`, `WimpSlot`, `CDir`, `Copy` and `SetEval`. ROSLIN has no modules to ensure and no slot to set, and its command line has no `CDir`, `Copy` or `SetEval`. StrongED's `!Boot` leaves out the start-up files that need those commands or StrongED's ARM tools, and looks for no `!StrED_cfg`, so its settings are the application's own `Defaults`.
+`OLEServer$Type_AFF` and `OLEServer$Type_FF9` name the program that edits a drawing or a sprite held in another program's document (`docs/OLE.md`).
+
+The `!Run` files differ from RISC OS's in that they leave out `RMEnsure`, `WimpSlot`, `CDir`, `Copy` and `SetEval`. ROSLIN has no modules to ensure and no slot to set. StrongED's `!Boot` leaves out the start-up files that use those commands or StrongED's ARM tools. StrongED looks for no `!StrED_cfg`, so its settings are the application's own `Defaults`.
 
 StrongED's `!Run` obeys `!Boot` first. `!Boot` obeys `StartUp.AppVars` and `StartUp.ClaimFiles`, and `!Run` obeys `StartUp.OldTmps` and `StrongED_Read:StartUp.UserInit`. The compilers that the mode tools call find the SDK at `/roslin/sdk`, or where `ROSLIN_SDK` or `ROSLIN$SDK` says.
 
 StrongED chooses its scrap directory in this order: `Wimp$ScrapDir` when it is set, otherwise `/tmp`. It is never inside the application, which a machine has on its read-only system.
 
-PipeDream's `!Run` sets `Choices$Write` to `<PipeDream$Dir>.uChoices` only when it is unset, and `Choices$Path` to `<Choices$Write>.` only when that is unset. `PipeDream$Path` lists `Resources.UK.`, `Resources.UK.RISC_OS.WTemplates.`, `Resources.Neutral.` and `Resources.Neutral.RISC_OS.WTemplates.` under the application. When `PipeDream$UserPath` is set, it is put before `PipeDream$Path` and, with `.Templates.`, before `PipeDream$TemplatesPath`.
+PipeDream's `!Run` sets `Choices$Write` to `<PipeDream$Dir>.uChoices` only when it is unset, and `Choices$Path` to `<Choices$Write>.` only when that is unset. When `<Choices$Write>.PipeDream.Dicts.UserDict` does not exist, `!Run` obeys `<PipeDream$Dir>.uChoices.DoCopy`, which copies in the user's dictionary, library, templates and command files. `PipeDream$Path` starts with `<Choices$Write>.PipeDream.` and goes on with `Resources.UK.`, `Resources.UK.RISC_OS.WTemplates.`, `Resources.Neutral.` and `Resources.Neutral.RISC_OS.WTemplates.` under the application. `PipeDream$TemplatesPath` is `<Choices$Write>.PipeDream.Templates.` and then `Resources.UK.Templates.` under the application. When `PipeDream$UserPath` is set, it is put before `PipeDream$Path` and, with `.Templates.`, before `PipeDream$TemplatesPath`.
 
 ### 6.2 File types claimed
 
@@ -426,7 +442,7 @@ PipeDream's `!Run` sets `Choices$Write` to `<PipeDream$Dir>.uChoices` only when 
 | &FF0 | TIFF | ChangeFSI | `Run <Obey$Dir>.!Run %*0` |
 | &C85 | JPEG | ChangeFSI | `Run <Obey$Dir>.!Run %*0` |
 
-StrongED claims its types through its own `StartUp.ClaimFiles` Obey file. PipeDream's `!Boot` sets each of its variables only when it is unset, while its `!Run` sets them unconditionally.
+StrongED claims its types through its own `StartUp.ClaimFiles` Obey file. PipeDream's `!Boot` sets each of its variables only when it is unset, and does not set `PipeDream$Web`. Its `!Run` sets them unconditionally, but for the names of &DFE and &F0D.
 
 ### 6.3 Build variables and flags
 
@@ -484,7 +500,7 @@ The source variables are listed in [section 2.2](#22-where-the-foreign-sources-c
 
 ## 8. Verification
 
-The applications are proved by suites of `tests/rosappstest`, and the samples by `tests/samplestest`. The suites drive them through wimpd's [control connection](../glossary.md#c) as a user would: they move the pointer, press keys, read the [mirror](../glossary.md#m) and read saved files back. Each suite is a row of `tests/suites.tab`. The limits are in seconds, in a [box](../glossary.md#b), which is a QEMU virtual machine. None of these suites runs on the Mac, the development host, because the applications need a 32-bit-clean process and macOS maps nothing below 4 GB.
+The applications are proved by suites of `tests/rosappstest`, their copies of unsaved work by `tests/recovertest`, and the samples by `tests/samplestest`. The suites drive them through wimpd's [control connection](../glossary.md#c) as a user would: they move the pointer, press keys, read the [mirror](../glossary.md#m) and read saved files back. Each suite is a row of `tests/suites.tab`. The limits are in seconds, in a [box](../glossary.md#b), which is a QEMU virtual machine. No suite that runs one of the applications runs on the Mac, the development host, because the applications need a 32-bit-clean process and macOS maps nothing below 4 GB. `paintpixels`, which has Paint's drawing core and no Wimp, runs on both.
 
 | Suite | What it proves | Limit |
 |---|---|---|
@@ -497,6 +513,9 @@ The applications are proved by suites of `tests/rosappstest`, and the samples by
 | `rosapps-drawtools` | Every tool and edit, with objects read back by type and size | 600 |
 | `rosapps-paint`, `rosapps-paintwork`, `rosapps-paintpal`, `rosapps-paintnew`, `rosapps-paintsort` | Loading, painting in 16 million and 256 colours, new sprites in seven depths, error boxes, SIGTERM, and sorting by name and size | 400 each |
 | `rosapps-painttools` | Each painting tool on new sprites, saved and read back | 600 |
+| `rosapps-paintfast`, `rosapps-paintreplay`, `rosapps-paintscreen` | Paint's strokes: no gap between the places the pointer went, and the time from a move of the pointer to the panel's frame that shows it | 400 each |
+| `paintpixels` | Paint's drawing core on 24 kinds of sprite: values and masks at every depth, fast strokes, crossing strokes, zooms | 120 |
+| `recover-draw`, `recover-paint` | The program killed with work that is not saved, and started again: the work comes back, and a save or a proper Quit leaves no copy | 600 each |
 | `ports-print` | Edit prints by the printer protocol to a PDF file | 400 |
 | `ports-stronged` | Start, DataOpen, typing, Replace, save, RAM transfer, `StrongED_OpenDoc`, F1, the clipboard with Edit, throwback, drags, spelling, a mode's Run, printing as graphics and as text | 400 |
 | `ports-strongedlang` | BASIC and Mojo modes: run, compile, compile and run, the GraphTask entries, and errors reported with their lines and sent back by [throwback](../glossary.md#t) | 1200 |
@@ -505,7 +524,7 @@ The applications are proved by suites of `tests/rosappstest`, and the samples by
 | `ports-changefsi` | `*ChangeFSI` to mode 28, then a JPEG and a PNG dropped, converted, shown and saved, with size, mode and colours read back; Message_Quit ends it | 400 |
 | `classic-menus-edit`, `classic-menus-draw`, `classic-menus-paint`, `classic-menus-pipedream`, `classic-menus-stronged`, `classic-menus-changefsi` | Every menu item, submenu and dialogue box on a new and a loaded document, with the application alive and no unexpected error box after each step | 1200 each |
 | `taskwindow-edit` | Edit and StrongED claim `*TaskWindow` and show the child's output | 400 |
-| `samplestest` | Each sample document opens in its application | 2400 |
+| `samplestest-pipedream`, `samplestest-others` | Each sample document opens in its application | 1200 each |
 
 A classic-menus walk of one document has a budget of 150 steps. It also has a time budget of 840 s divided by one more than the application's number of documents, and never less than 180 s. When either budget is spent, the rest of the menus is not walked. Several suites may run their own copies of Paint at once, so the test finds its own Paint by the path of its `!RunImage` in `/proc/<pid>/exe`.
 
@@ -519,7 +538,7 @@ Edit's BASIC fixtures in `tests/rosappstest_editbasic.inc` are made by `tests/ed
 - ROSLIN has no escape condition, so Escape reaches each of these applications as an ordinary key. PipeDream installs no escape handler.
 - The Process mode's `in` and `out` scrap files are left in the scrap directory when StrongED quits.
 - On a machine the system is read-only, so StrongED cannot save an answer to ModeLock and cannot keep scrap files in its own directory.
-- The build depends on BOX's source trees and image-library caches being present outside the repository.
+- The build depends on the source trees of [section 2.2](#22-where-the-foreign-sources-come-from) and on the image-library caches being present.
 
 ## 10. Related documents
 

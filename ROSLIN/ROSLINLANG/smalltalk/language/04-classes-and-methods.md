@@ -131,7 +131,7 @@ Errors: `expected an integer after <primitive:`, `primitive id out of range 1..=
 ### FFI
 
 ```smalltalk
-Posix class >> getpid [ <primitive: FFI function: #getpid ret: #g args: #()> ]
+MyLib class >> getpid [ <primitive: FFI function: #getpid ret: #g args: #()> ]
 ```
 
 `<primitive: FFI function: #name ret: #shape args: #(shapes)>` calls the C function of that name. Each argument's shape is `g`, an integer or address passed as a `SmallInteger`, or `f`, a `Double`. The result's shape is `g`, `f`, or `v` for none. On ROSLIN, only the functions in the engine's table can be called (see [POSIX, files and sockets](../library/10-posix-files-and-sockets.md)). A form with `selector:` and `class:` sends an Objective-C message, which ROSLIN cannot do.

@@ -44,7 +44,7 @@ The component covers these groups of SWIs, each in one source file:
 | Workers | The Worker SWIs over the program's thread pool | `libriscos/swix_workers.c` |
 | Printing | The printer driver (PDriver) and `printer:` file handles | `libriscos/swix_pdriver.cpp` |
 
-OS_GBPB reasons 9 to 12 and OS_FSControl are handlers in `libriscos/swix.c`, which belongs to [the SWI layer](K05-swi-layer.md). They call into `libriscos/swix_fs.c` for directories inside archives. Some further Territory SWIs (the character tables, WriteDirection and NameToNumber), OS_DynamicArea, DragAnObject_Start and PDriver_SelectDriver are in `libriscos/swix_classic.c`, which is also outside this document. `libriscos/swix_dao.c` holds only the handler `wb_draganobject_stop()`. Its table entry is in `libriscos/swix_misc.c`.
+OS_GBPB reasons 9 to 12 and OS_FSControl are handlers in `libriscos/swix.c`, which belongs to [the SWI layer](K05-swi-layer.md). They call into `libriscos/swix_fs.c` for directories inside archives. Some further Territory SWIs (the character tables, WriteDirection and NameToNumber), OS_CheckModeValid, OS_ScreenMode, OS_Memory, OS_DynamicArea, DragAnObject_Start and PDriver_SelectDriver are in `libriscos/swix_classic.c`, which is also outside this document. `libriscos/swix_dao.c` holds only the handler `wb_draganobject_stop()`. Its table entry is in `libriscos/swix_misc.c`.
 
 ```mermaid
 flowchart LR
@@ -163,11 +163,13 @@ OS_File's reasons:
 | 8 | Create a directory. An existing directory is not an error. |
 | 9 | Stamp the file with the current time. An untyped file becomes type &FFD. |
 | 12, 14, 16, 255 | Load the file at the address in R2. Reasons 16 and 255 with a non-zero low byte in R3 ask for the file's own load address, and give &1E6. |
-
-Reasons 12 to 15 look for the file along a path: R4 is a path string for 12 and 13, and the name of a variable that holds one for 14 and 15. Each comma-separated prefix is put before the name in turn. A name that holds a filing system, a root or a variable is not looked for along the path. When no prefix finds the file, the name alone is tried.
 | 19 | Make FileSwitch's error for the object type in R2: &D6 for 0, &A8 for 2, and &41C otherwise. |
 
+Reasons 12 to 15 look for the file along a path: R4 is a path string for 12 and 13, and the name of a variable that holds one for 14 and 15. Each comma-separated prefix is put before the name in turn. A name that holds a filing system, a root or a variable is not looked for along the path. When no prefix finds the file, the name alone is tried.
+
 Any other reason gives &1E6 "OS_File n is not on ROSLIN".
+
+OS_File and OS_Find take `null:`, the filing system that is always empty and keeps nothing.
 
 OS_Find takes its reason in R0:
 
@@ -175,6 +177,7 @@ OS_Find takes its reason in R0:
 - &4x opens for reading.
 - &8x creates a file, or empties an existing one, and opens it for update (`w+b`). A new file has type &FFD (Data).
 - &Cx opens an existing file for update (`r+b`).
+- Bits 0 and 1 of R0 look for the file along a path in R2, as OS_File 12 to 15 do: 1 for a path string and 2 for the name of a variable that holds one.
 - Bit 2 of R0 makes a directory an error. Bit 3 makes a missing file an error. Without bit 3 a missing file gives handle 0.
 
 OS_Args takes its reason in R0:
@@ -189,9 +192,9 @@ OS_Args takes its reason in R0:
 | 7 | Write the canonical name into the buffer R2 of length R5. R5 returns the bytes spare, which is negative when the name did not fit. |
 | 8 | Read the image filing system: always 0. |
 | 254 | Read the handle's information: R0 &C0 and R2 &15. |
-| 255 | Flush the file. |
+| 255 | Flush the file, or every open file with handle 0. |
 
-Any other reason gives &1E6. With handle 0, every reason other than 0 returns without doing anything.
+Any other reason gives &1E6. With handle 0, every reason other than 0 and 255 returns without doing anything.
 
 ### 5.2 Kernel SWIs
 
@@ -200,12 +203,16 @@ Any other reason gives &1E6. With handle 0, every reason other than 0 returns wi
 | OS_Byte | &06 | Answers the reasons listed below and the byte variables &A8 to &FF. |
 | OS_Word | &07 | Clocks, the real-time clock and the pointer. |
 | OS_ReadVarVal | &23 | Reads a system variable. R2 < 0 asks whether it exists, and returns NOT its length in R2. A variable that does not exist gives R2 = 0 and the error &124. |
-| OS_SetVarVal | &24 | Writes or deletes a system variable. |
+| OS_SetVarVal | &24 | Writes or deletes a system variable. When it cannot be set, the error is &1E6 with the OS layer's reason. |
+| OS_GSInit, OS_GSRead | &25, &26 | Translate a string one character at a time. |
 | OS_GSTrans | &27 | Translates a string. The GSInit flags are R2's bits 29 to 31. The C flag is set if the result was cut short. |
 | OS_GenerateError | &2B | Returns the block in R0 as the SWI's error. |
 | OS_EvaluateExpression | &2D | Evaluates an expression. An integer result gives R1 = 0 and the value in R2. A string result gives its length in R2. |
 | OS_ReadVduVariables | &31 | Reads up to 256 VDU variables. |
 | OS_ReadModeVariable | &35 | Reads one mode variable of the desktop's screen. The mode in R0 is ignored. |
+| OS_CheckModeValid | &3F | Whether a mode can be had. RISC OS's numbered modes and sprite mode words can. A mode selector can if the desktop is as large. Otherwise C is set, R0 is -1 and R1 is 28. |
+| OS_ScreenMode | &65 | Reasons 1 (the mode: 28) and 2 (the list of modes: one, the desktop's size at 32 bits a pixel). The others are refused, as the desktop's mode is the user's to choose. |
+| OS_Memory | &68 | Reason 8 only, the amount of a kind of memory. The RAM is what OS_ReadMemMapInfo gives. There is none of the other kinds. |
 | OS_SubstituteArgs | &43 | Substitutes `%0` to `%9` and `%*n` into a command template. |
 | OS_ReadArgs | &49 | Parses a command tail against a keyword string of up to 64 keywords. |
 | OS_SubstituteArgs32 | &7E | As &43. R5 bit 31 stops the unused arguments being appended. |
@@ -214,23 +221,23 @@ Any other reason gives &1E6. With handle 0, every reason other than 0 returns wi
 
 The string SWIs are veneers over the [OS layer](K04-libriscos-os.md): `os_read_var()`, `os_set_var()`, `os_gstrans_flags()`, `os_evaluate_expression()`, `os_substitute_args()` and `os_read_args()`.
 
-System variable types follow RISC OS. A macro is held in the OS layer as the byte 1 followed by its text. OS_ReadVarVal with R4 = 3 expands a macro, and otherwise reports it as type 2. OS_SetVarVal with R4 = 1 stores the number in R1 as decimal text. Every other type is stored as a string.
+System variable types follow RISC OS. A macro is held in the OS layer as the byte 1 followed by its text. OS_ReadVarVal with R4 = 3 expands a macro, and otherwise reports it as type 2. OS_SetVarVal with R4 = 1 makes a number variable, which OS_ReadVarVal gives as a word with type 1. Every other type is stored as a string.
 
 OS_ReadArgs fills the buffer in RISC OS's layout: one word per keyword, then the values. A number evaluated with `/E` is the byte 0 followed by four bytes. A string evaluated with `/E` is the byte 1, a 16-bit length and the text.
 
-OS_Byte answers the reasons 0, 13, 14, 15, 19, 21, 71, 106, 112, 113, 117, 118, 121, 124, 125, 126, 128, 129, 130, 131, 132, 134, 135, 138, 152, 161, 163, 165, 166, 167 and 202, and reads and writes the variables &A8 to &FF. The notable answers are these.
+OS_Byte answers the reasons 0, 13, 14, 15, 16, 17, 19, 21, 70, 71, 106, 112, 113, 117, 118, 121, 122, 124, 125, 126, 127, 128, 129, 130, 131, 132, 134, 135, 138, 152, 161, 163, 165, 166, 167 and 202, and reads and writes the variables &A8 to &FF. The notable answers are these.
 
 | Reason | Answer |
 |---|---|
 | 0 | With R1 = 0, the error &F7 "RISC OS 5.30". Otherwise R1 = 6. |
+| 16 | Sets how many of the joysticks' channels are sampled, at most 4. The number is only kept, and call 189 reads it. |
+| 17 | Does nothing: a conversion needs no starting. |
 | 19 | Waits for the next fiftieth of a second through `swix_vdu_bank(3, 0)`. |
-| 71 | Alphabet 101 (Latin 1) and keyboard 1 (UK). |
+| 71 | Alphabet 101 (Latin 1) and the country of the keyboard layout in use. |
 | 106 | Selects the pointer shape, through `swix_pointer_select()`. |
 | 112, 113 | The screen banks, through `swix_vdu_bank()`. |
 | 121, 129 | Keyboard scans against the held-keys bitmap in wimpd's mirror. INKEY(-256) gives 6. |
 | 124, 125, 126 | The Escape state. |
-| 16 | Sets how many of the joysticks' channels are sampled, at most 4. The number is only kept, and call 189 reads it. |
-| 17 | Does nothing: a conversion needs no starting. |
 | 127 | EOF: R1 is a file's handle. Gives R1 0 while there is more to read, 255 at the end. A handle that is not open is error &DE. BASIC's `EOF#` |
 | 128 | ADVAL. Channels 0 to 4 are the game controllers ([M34](../minor/M34-game-controllers.md)), and give an error between `Joystick_CalibrateTopRight` and `Joystick_CalibrateBottomLeft`. The last channel read of 1 to 4 is what call 188 reads. Channels 7 and 8 are the pointer from the mirror. Other channels give 0. A buffer count (R1 = 255 - n) gives 0 for the input buffers 0, 1, 2 and 9, and 255 free bytes for every other buffer. |
 | 130 | &FFFF. |
@@ -268,20 +275,20 @@ These C entry points serve other parts of libriscos:
 |---|---|---|
 | MessageTrans_FileInfo | &41500 | Gives the size of buffer a messages file needs. |
 | MessageTrans_OpenFile | &41501 | Loads a messages file and fills the control block in R0. |
-| MessageTrans_Lookup | &41502 | Looks up a token. |
+| MessageTrans_Lookup | &41502 | Looks up a token. A result longer than the buffer is cut to it. |
 | MessageTrans_MakeMenus | &41503 | Builds menus from a menu definition. |
 | MessageTrans_CloseFile | &41504 | Closes the file and clears the control block's first word. |
 | MessageTrans_ErrorLookup | &41506 | Looks up an error's token and returns the error. |
 | MessageTrans_GSLookup | &41507 | The same as MessageTrans_Lookup. It does no GSTrans. |
 
-A control block is the program's 16-byte block. MessageTrans_OpenFile sets it to {&534D5452 ("RTMS"), slot, 0, 0}, where the slot is an index from 1 to 63. With R0 = 0, a lookup uses the global tokens `NoMem`, `BadParm`, `BadName`, `Escape` and `FileNotFound`.
+A control block is the program's 16-byte block. MessageTrans_OpenFile sets it to {&534D5452 ("RTMS"), slot, 0, 0}, where the slot is an index from 1 to 63. With R0 = 0, or a control block that is not of an open file, a lookup uses the global tokens `NoMem`, `BadParm`, `BadName`, `Escape` and `FileNotFound`.
 
 ### 5.4 Territory, dates and OS_Heap
 
 | SWI | Number | What it does |
 |---|---|---|
 | Territory_Number | &43040 | 1, the UK. |
-| Territory_NumberToName | &43043 | "UK". |
+| Territory_NumberToName | &43043 | "UK". It writes nothing to a buffer of 2 bytes or less. |
 | Territory_ReadCurrentTimeZone | &43048 | The zone's name and its offset in centiseconds. A zone called UTC is reported as GMT. |
 | Territory_ConvertTimeToUTCOrdinals | &43049 | A five-byte time to UTC ordinals. |
 | Territory_ReadTimeZones | &4304A | GMT and BST, with offsets 0 and 360000. |
@@ -291,6 +298,7 @@ A control block is the program's 16-byte block. MessageTrans_OpenFile sets it to
 | Territory_ConvertStandardTime | &4304E | The standard time format. |
 | Territory_ConvertTimeToOrdinals | &4304F | A five-byte time to local ordinals. |
 | Territory_ConvertOrdinalsToTime | &43051 | Local ordinals to a five-byte time. |
+| Territory_Collate | &4305D | Compares two strings in the UK territory's order. Case and accents count only between strings that are otherwise the same. R3 bit 0 ignores case, bit 1 accents, and bit 2 takes digits as numbers. |
 | Territory_ReadSymbols | &4305E | The UK's number and currency symbols. |
 | OS_ConvertStandardDateAndTime | &C0 | The standard format, in local time. |
 | OS_ConvertDateAndTime | &C1 | A format, in local time. |
@@ -360,7 +368,7 @@ The component also provides two RISC OS C library functions that the modules cal
 
 TaskManager_EnumerateTasks takes in R0 0, or the value the previous call returned, and a buffer in R1 of R2 bytes. It returns in R0 the value for the next call, which is negative when there are no more tasks, and in R1 the end of what it wrote.
 
-Squash_Decompress takes the flags in R0, the workspace in R1, the input and its size in R2 and R3, and the output and its size in R4 and R5. It returns the status in R0 (0 done) and R2 to R5 moved on past what was used. In the restartable form, bit 0 of R0 continues the operation that uses this workspace and bit 1 says that more input follows. The input is gathered in the process, keyed by the workspace's address, until its last piece, then decoded at once, and the output is given out over as many calls as the caller's buffers need. The status is then 0 done, 1 all the input taken and more wanted, or 2 the output buffer full. Any flags of 16 or more give &924. Squash_Decompress gives status 2 when the output buffer was too small. Its errors are &921 (bad address), &922 (bad input) and &924 (bad parameters).
+Squash_Decompress takes the flags in R0, the workspace in R1, the input and its size in R2 and R3, and the output and its size in R4 and R5. It returns the status in R0 (0 done) and R2 to R5 moved on past what was used. In the restartable form, bit 0 of R0 continues the operation that uses this workspace and bit 1 says that more input follows. The input is gathered in the process, keyed by the workspace's address, until its last piece, then decoded at once, and the output is given out over as many calls as the caller's buffers need. The status is then 0 done, 1 all the input taken and more wanted, or 2 the output buffer full. Any flags of 16 or more give &924. Squash_Decompress gives status 2 when the output buffer was too small. Its errors are &920 (no memory), &921 (bad address), &922 (bad input) and &924 (bad parameters). The pieces of up to four workspaces are kept at once.
 
 ### 5.7 Sockets and the Resolver
 
@@ -380,13 +388,13 @@ Some calls have fixed answers:
 
 - Socket_Stat gives 64 zero bytes with word 2 set to 0140666.
 - Socket_Gettsize gives 256.
-- Socket_Sysctl answers only CTL_KERN: 1 "RISC OS", 2 "5.30", 3 530, 4 "RISC OS 5.30 (ROSLIN)", 6 262144, and 10 the host name. Setting a value gives EPERM, and anything else gives ENOENT.
+- Socket_Sysctl answers only CTL_KERN: 1 "RISC OS", 2 "5.30", 3 530, 4 "RISC OS 5.30 (ROSLIN)", 6 262144, and 10 the host name. Setting a value gives EPERM, and anything else gives ENOENT. Too small a buffer gets what fits, with ENOMEM.
 - FIOASYNC is remembered, but no Internet event is ever raised.
 
 | SWI | Number | What it does |
 |---|---|---|
 | Resolver_GetHostByName | &46000 | An IPv4 look-up through `getaddrinfo()` into one static `hostent` with 32-bit pointers, up to 8 addresses with duplicates removed. A host that is not found gives R0 = 1 and R1 = 0. |
-| Resolver_GetHost | &46001 | The same handler. |
+| Resolver_GetHost | &46001 | The same look-up, with the name in R0 and not R1. A name that cannot be read is not found. |
 
 A program whose `hostent` would lie above 4 GB, which is one that is not 32-bit clean, gets &1E6 from the Resolver.
 
@@ -396,7 +404,7 @@ A socket's number is its Linux descriptor, moved below 256 so that a program's 2
 
 ### 5.8 AcornSSL and URL_Fetcher
 
-AcornSSL's SWIs are &50F80 to &50F8F: Creat, Ioctl, Connect, Shutdown, Close, Getsockopt, Write, Recv, CreateSession, Getpeername, Getsockname, Setsockopt, Stat, Version, Read and Send. AcornSSL_Version gives 109 (version 1.09). AcornSSL_Setsockopt understands two options at level &FFFF: SO_ACORNSSL_HOSTNAME (&11E0), the server's name for verification, and SO_ACORNSSL_PROMPTTIME (&11E1), whether the user may be asked about a certificate.
+AcornSSL's SWIs are &50F80 to &50F8F: Creat, Ioctl, Connect, Shutdown, Close, Getsockopt, Write, Recv, CreateSession, Getpeername, Getsockname, Setsockopt, Stat, Version, Read and Send. AcornSSL_Version gives 109 (version 1.09). AcornSSL_CreateSession gives error 22 when R1's low byte is above 1. AcornSSL_Setsockopt understands two options at level &FFFF: SO_ACORNSSL_HOSTNAME (&11E0), the server's name for verification, and SO_ACORNSSL_PROMPTTIME (&11E1), whether the user may be asked about a certificate.
 
 | SWI | Number | What it does |
 |---|---|---|
@@ -426,13 +434,13 @@ AcornSSL's SWIs are &50F80 to &50F8F: Creat, Ioctl, Connect, Shutdown, Close, Ge
 
 `libriscos/riscos_spell.h` is the C interface to the same code, for ROSLIN's own programs: `ro_spell_ready()`, `ro_spell_check()`, `ro_spell_suggest()`, `ro_spell_create_user()`, `ro_spell_user_name()`, `ro_spell_add_word()`, `ro_spell_ignore()`, `ro_spell_load_user()` and `ro_spell_save_user()`.
 
-Since rr17 the words are roslin-lang's ([K04](K04-libriscos-os.md) 8.15, docs/LANGUAGE.md): the English chosen in `Choices.Language`, the user's words, and the words ignored are every program's. Spell_CheckWord looks at the words ignored, then the user dictionaries loaded, then roslin-lang. Spell_Typo gives roslin-lang's suggestions, best first, at most 16; Spell_Fuzzy the same without the first. A word added with Spell_AddWord, and every word of a dictionary loaded, is also learnt into `Choices.Language.Words`; Spell_AddToIgnore also ignores it in roslin-lang. ImpressionSpell's user dictionaries (&D84) are read and written as before. `Spell$Dictionary` names no word list: the lists are `$ROSLIN_RES/Language/en`. SymSpell is no longer used.
+The words are roslin-lang's ([K04](K04-libriscos-os.md) 8.15, docs/LANGUAGE.md): the English chosen in `Choices.Language`, the user's words, and the words ignored are every program's. Spell_CheckWord looks at the words ignored, then the user dictionaries loaded, then roslin-lang. Spell_Typo gives roslin-lang's suggestions, best first, at most 16; Spell_Fuzzy the same without the first. A word added with Spell_AddWord, and every word of a dictionary loaded, is also learnt into `Choices.Language.Words`; Spell_AddToIgnore also ignores it in roslin-lang. ImpressionSpell's user dictionaries (&D84) are read and written. `Spell$Dictionary` names no word list: the lists are `$ROSLIN_RES/Language/en`.
 
 ### 5.10 Workers
 
 | SWI | Number | What it does |
 |---|---|---|
-| Worker_Submit | &C0180 | Submits a job to the program's pool: R1 the kernel, R2 the arguments, R3 how many words, R4 a poll word or 0, R5 a tag. R0 returns the job. |
+| Worker_Submit | &C0180 | Submits a job to the program's pool: R1 the kernel, R2 the arguments, R3 how many words, R4 a poll word or 0, R5 a tag. R0 returns the job. There are at most 16 argument words. Without a function of the program's own the kernel is 1, a row of the Mandelbrot set. |
 | Worker_Status | &C0181 | Gives the state of the job in R0: R0 its state, R1 its tag. |
 | Worker_Result | &C0182 | Gives the result of the finished job in R0: R0 its tag, R1 to R8 its eight result words. R1 bit 0 set on entry keeps the job. |
 | Worker_Cancel | &C0183 | Cancels the job in R0. |
@@ -457,6 +465,7 @@ These C entry points serve the rest of libriscos:
 | `swix_pdriver_find()` | OS_Find | Opens a `printer:` name, after GSTrans, as a handle from &C0 to &FF. |
 | `swix_pdriver_write()` | OS_BPut, OS_GBPB | Adds bytes to a `printer:` handle's raw text, up to 64 MB. |
 | `swix_pdriver_text_canvas()` | Font_Paint | Gives the canvas on which text is recorded as text. |
+| `swix_pdriver_image()` | BBC BASIC's printing | Adds a picture to the rectangle's recording, over what is there. |
 | `swix_pdriver_vectors()`, `swix_pdriver_path()` | The Draw module | Record a path as a vector path. |
 | `swix_font_work_origin` | Wimp_PlotIcon | A hook that sets and restores the work-area origin round a rectangle. |
 
@@ -485,7 +494,7 @@ The callers of these SWIs are the programs written for RISC OS: [RISC_OSLib and 
 The objects reach a program by three routes, set in the `Makefile`.
 
 1. `swix_fs.c`, `swix_os.c`, `swix_msgtrans.c`, `swix_socket.c`, `swix_ssl.c` and `swix_url.c` are in every program's `lib.a`. Their handlers are named in `swix.c`'s built-in table. `swix_pdriver.cpp`, `swix_territory.c`, `swix_heap.c` and `swix_workers.c` are in `lib.a` too, each with a table of its own. Each gives a function `swix_NAME_register()`, and the list of `libriscos/swix_tables.c`, which `swix.c` calls before its first search, registers them in every program. None of them uses a constructor, a function marked `__attribute__((constructor))` that runs before `main()`: a static link takes an archive's member only when something names one of its symbols, so a constructor alone left the table out (!Forth's f66 did not know OS_ConvertDateAndTime for that reason). `tools/swix-tables.py` fails the build when a file of `lib.a` falls back into that (K05-R25).
-2. `swix_ports.c` and `swix_dao.c` are built into `out/<target>/rosc/` and linked only into programs written for RISC OS, as objects, which a link takes whole. `swix_ports.c` registers its table from a constructor. The handler in `swix_dao.c` is named in the table of `swix_misc.c`, which is built in the same set.
+2. `swix_ports.c` and `swix_dao.c` are built into `out/<target>/rosc/` and linked only into programs written for RISC OS, as objects, which a link takes whole. !BASIC's engine links `swix_ports.c` too, built beside it. `swix_ports.c` registers its table from a constructor. The handler in `swix_dao.c` is named in the table of `swix_misc.c`, which is built in the same set.
 3. `swix_spell.c` is built as an object of its own, for StrongED, and registers its table from a constructor. The same object is in `lib.a`, where a program takes it, and its table, only when it calls `riscos_spell.h`, because it needs roslin-lang, which only such programs link. The Toolbox objects are built from staged sources and linked only into Toolbox programs, with `swix_toolbox.c`, which registers the chunks, the filters and the callbacks from a constructor.
 
 A table registered by `swix_register()` is searched before the built-in table, so a library's handler wins over the built-in one. Two libraries that register the same number are reported once on standard error.
@@ -632,7 +641,7 @@ OS_File 0, 7, 10 and 11 save or create a whole file.
 5. `write_file()` refuses with &C1 an existing ordinary target that cannot be written. It makes a temporary file `path.XXXXXX` beside the target with `mkstemp()`, or gives &CC when that name does not fit 1100 bytes. It writes every byte, or sets the length with `ftruncate()` for a create. It sets the mode to the target's old mode, or to 0666 less the umask, and copies the target's RISC OS attribute byte when the target existed (the `user.riscos.attr` extended attribute on Linux, `riscos.attr` on macOS).
 6. The temporary file is synced with `fsync()`, closed, and renamed over the target. The old differently-typed file is then removed.
 
-A symbolic link, a device, a pipe, a file with more than one hard link, or a file in a directory that refuses `mkstemp()` is written in place with `fopen()` instead. A write that fails gives &C1. If any step of the temporary-file route fails, the temporary file is removed and the target is left as it was. The in-place route has no such guarantee.
+A symbolic link, a device, a pipe, a file with more than one hard link, or a file in a directory that refuses `mkstemp()` is written in place with `fopen()` instead. A write that fails gives &C1, or &C6 when the disc is full. If any step of the temporary-file route fails, the temporary file is removed and the target is left as it was. The in-place route has no such guarantee.
 
 ```mermaid
 sequenceDiagram
@@ -671,7 +680,7 @@ An archive, such as a Zip file, appears as a directory through the archive libra
 
 ### 8.5 Looking up a message
 
-1. MessageTrans_OpenFile loads the whole file, found through `ro_file_path()`, so that `Messages` finds `Messages,fff`. If R2 is a buffer, its first word holds the length and the text follows at R2 + 4. Otherwise libriscos allocates the memory.
+1. MessageTrans_OpenFile loads the whole file, found through `ro_file_path()`, so that `Messages` finds `Messages,fff`. The name ends at any control character. If R2 is a buffer, its first word holds the length and the text follows at R2 + 4. Otherwise libriscos allocates the memory.
 2. The control block is set to {&534D5452, slot, 0, 0}.
 3. MessageTrans_Lookup reads the token from R1, up to a control character or `:`.
 4. Each line that does not start with `#` is scanned. A line may hold several tokens separated by `/`, and a `?` in a file's token matches any character.
@@ -889,7 +898,7 @@ A handler returns a RISC OS error block made by `swix_fail()`. The SWI layer ret
 | MessageTrans | &D6 messages file not found, &AC2 token not found, &1E4 buffer overflow |
 | OS_Heap | &180 bad reason, &181 cannot initialise, &182 bad heap, &183 heap corrupted, &184 heap full, &185 not a heap block, &186 cannot extend the heap, &187 cannot shrink |
 | OS_Module | &101 no memory, &102 module not found |
-| Squash | &921, &922, &924 |
+| Squash | &920, &921, &922, &924 |
 | Sockets | The BSD error number, with its text |
 | AcornSSL | &813F21 handshake, &813F22 certificate refused, &813F23 not a handle, &813F24 too many sessions, and the socket numbers 57 and 22 |
 | URL_Fetcher | &80DE01 too many sessions, &80DE02 not a session, &80DE03 bad method, &80DE04 no protocol module, &80DE05 no memory or pipe, &80DE06 fetcher not started, &80DE10 to &80DE1F fetch failed |
@@ -1014,7 +1023,7 @@ No test is dedicated to K08-R05, K08-R06, K08-R07, K08-R08 or K08-R09. They are 
 - OS_File never loads a file at its own load address.
 - OS_GBPB 5 to 8 are not provided, and OS_FSControl does not keep a current directory or library.
 - OS_Args 0 and 254 give filing system number &15, while OS_FSControl 21 gives &99.
-- One set of rules for names, types and errors, for every caller, is designed and not built: `docs/FILES.md`.
+- One set of rules for names, types and errors, for every caller, is designed, and built only in part: `docs/FILES.md`.
 - Files inside archives are read-only, and OS_File inside an archive supports only some reasons. Archives are not available on the Mac host.
 
 ### 15.2 Kernel
@@ -1033,7 +1042,7 @@ No test is dedicated to K08-R05, K08-R06, K08-R07, K08-R08 or K08-R09. They are 
 ### 15.4 Toolbox and others
 
 - The Toolbox needs a 32-bit-clean program on Linux. The modules' end entries are never called. ToolAction is not built.
-- Squash does only the all-at-once form.
+- Squash only decompresses: there is no Squash_Compress. The restartable form decodes nothing until it has all the input.
 - Worker_LoadKernel always fails, because worker kernel files are BOX's ARM code.
 
 ### 15.5 Network

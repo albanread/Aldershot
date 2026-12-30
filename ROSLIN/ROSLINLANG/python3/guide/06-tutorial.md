@@ -117,7 +117,7 @@ The program reads the file named on its command line, splits it into words, and 
 
 A double-click passes no arguments to a program, so this program would print its usage line. Run it from a task window instead:
 
-1. Choose Task window from the Task Manager's menu to open a task window.
+1. Press Ctrl-F12, or choose New task window from the Task Manager's icon bar menu, to open a task window.
 2. Type these commands:
 
 ```
@@ -175,7 +175,7 @@ while pane.getkey() != 27:             # until Escape is typed in the pane
 
 Drag `bounce.py` onto `!GamePane`, or onto `!GraphTask`. An orange square bounces around the pane at sixty frames a second until you press Escape in the window.
 
-If you double-click `bounce.py` instead, it runs in a task window, where there is no pane. `gamepane.attach()` then raises `RuntimeError` with the message `this program is not in a game pane: drag it onto !GamePane or !GraphTask`.
+If you double-click `bounce.py` instead, it runs in a Task window, which shows the picture among its text. The keys do not reach the program one at a time there, and Escape stops it with `KeyboardInterrupt`. In a task window of Edit, StrongED or `!Code` there is no pane, and `gamepane.attach()` raises `RuntimeError` with the message `this program is not in a game pane: drag it onto !GamePane or !GraphTask`.
 
 ## Where to go next
 

@@ -20,7 +20,7 @@ An [application directory](../glossary.md#a) is a directory whose name starts wi
 | `erts-17.1.1` | The run-time system: the emulator `beam.smp`, `erlexec`, `erl_child_setup` and `inet_gethost`. |
 | `lib` | OTP's applications, one directory each, such as `stdlib-8.1.1` and `kernel-11.0.4`. Each contains `ebin`, the compiled modules, and `src`, their source. |
 | `releases` | The release's description, for OTP 29. |
-| `usr` | The C headers and libraries for writing NIFs and C nodes. They are of little use on ROSLIN, which has no C compiler for programs to use. |
+| `usr` | The C headers and libraries for writing NIFs and C nodes. They are of little use on ROSLIN, because the emulator loads no NIF from a file. |
 
 The emulator is built for both processors that ROSLIN runs on, `aarch64` and `x86_64`. Each build of ROSLIN includes the one for its processor. The compiled modules in `lib` are the same for both.
 

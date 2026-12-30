@@ -52,13 +52,13 @@ The node types are these:
 
 | Group | Types |
 |---|---|
-| Containers | `stack`, `row`, `grid`, `form`, `card`, `toolbar`, `tabs`, `properties`, `cards` |
+| Containers | `stack`, `row`, `grid`, `form`, `card`, `split`, `toolbar`, `tabs`, `properties`, `cards` |
 | Furniture | `divider`, `spacer`, `text`, `heading`, `link`, `badge`, `image` |
 | Controls | `button`, `checkbox` (also `switch` and `option`), `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `table`, `tool-button`, `colour`, `tile` |
 | Drawn areas | `canvas`, `surface` |
-| ROSLIN's additions | `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `lamp`, `icon-button`, `parts-bar`, `fold`, `sprite-row`, `tree` |
+| ROSLIN's additions | `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `lamp`, `icon-button`, `parts-bar`, `fold`, `sprite-row`, `tree`, `rich-text`, `code`, `drawing`, `tiles`, `document`, `view3d` |
 
-Common keys of a node are `id`, by which the program reaches it; `text`, its text; `label`, a label beside it in a form; `event`, the event name it reports; `value`; `default`, for the button that Return presses; `width`; and `grow`, its share of spare room. A container's nodes are in `children`. The specification of Declaritive in ROSLINSPEC describes every type and key.
+Common keys of a node are `id`, by which the program reaches it; `text`, its text; `label`, a label beside it in a form; `event`, the event name it reports; `value`; `default`, for the button that Return presses; `width`; and `grow`, its share of spare room. A container's nodes are in `children`. The book [Declaritive and !Glazier](../../declaritive/README.md) describes every type and key.
 
 ## Events
 
@@ -78,6 +78,8 @@ An event, as `App.poll` returns it.
 | `value` | Its text: a field's text, a choice, `1` or `0` for a checkbox, a file's name |
 | `number` | A number: a choice's index, a slider's value, a file type, a key code, the buttons |
 | `window` | The handle of the window it happened in |
+| `linked` | Whether a [link](../../declaritive/guide/05-links-and-models.md) in the window has already acted on it |
+| `part` | Whether it concerns a part of the node, such as a row that was moved |
 
 ### Event kinds
 
@@ -99,6 +101,7 @@ An event, as `App.poll` returns it.
 | `RESIZE` | 13 | `resize` | A surface changed size |
 | `SAVE` | 14 | the save box's event name | A save box's file is to be written. The value is the path |
 | `PASTE` | 15 | `paste` | Pasted text has arrived. The number is its length |
+| `MODEL` | 16 | the model's name | A model has a new value, which is the event's value |
 
 ## App
 
@@ -145,7 +148,17 @@ app.poll() raises -> Event
 
 Waits for the next event that the program should handle (`decl_poll`). Redraws, window moves, menus, scrolling and similar events are handled by Declaritive, and do not return. Between events the program uses no processor time, because the poll asks for null events only when a window has a tick or another need for them.
 
-See also: [App.window](#appwindow), [App.close_down](#appclose_down).
+See also: [App.window](#appwindow), [App.stay](#appstay).
+
+#### App.stay
+
+```
+app.stay() -> None
+```
+
+Keeps the program running after a QUIT or CLOSE event, by setting `running` to True. A program calls it when it has work that is not saved.
+
+See also: [App.poll](#apppoll), [App.close_down](#appclose_down).
 
 #### App.close_down
 
@@ -225,7 +238,37 @@ win.update(spec: String) raises -> None
 
 Replaces the window's contents with a new spec.
 
-See also: [Window.patch](#windowpatch), [Window.open](#windowopen).
+See also: [Window.patch](#windowpatch), [Window.model_set](#windowmodel_set).
+
+#### Window.model_set
+
+```
+win.model_set(name: String, value: String, quiet: Bool = False) raises -> None
+```
+
+Sets a [model](../../declaritive/guide/05-links-and-models.md) of the window. Every node bound to the model shows the value, and the program receives a MODEL event unless `quiet` is True.
+
+See also: [Window.update](#windowupdate), [Window.model](#windowmodel).
+
+#### Window.model
+
+```
+win.model(name: String) raises -> String
+```
+
+A model's value.
+
+See also: [Window.model_set](#windowmodel_set), [Window.press](#windowpress).
+
+#### Window.press
+
+```
+win.press(id: String, value: String = "") raises -> Event
+```
+
+Does what the user's click on a node would do, and returns its event. A program's own tests use it.
+
+See also: [Window.model](#windowmodel), [Window.open](#windowopen).
 
 #### Window.open
 
@@ -235,7 +278,7 @@ win.open() raises -> None
 
 Opens the window, or brings it to the front.
 
-See also: [Window.update](#windowupdate), [Window.close](#windowclose).
+See also: [Window.press](#windowpress), [Window.close](#windowclose).
 
 #### Window.close
 
@@ -246,6 +289,18 @@ win.close() raises -> None
 Closes the window. It can be opened again.
 
 See also: [Window.open](#windowopen).
+
+## Controls with parts
+
+Three structs name the properties of a control that has parts, so that a program does not write them as text. Each is made from a window and a node's id, as `Tree(win, "files")`.
+
+| Struct | Node | Methods |
+|---|---|---|
+| `RichText` | [`rich-text`](../../declaritive/controls/05-rich-text.md), and [`code`](../../declaritive/controls/06-source-code.md), which has no styles | `text`, `set_text`, `length`, `insert`, `insert_styled`, `erase`, `apply`, `remove`, `range`, `styles`, `select`, `selected`, `caret`, `mark`, `mark_at`, `act` |
+| `Drawing` | [`drawing`](../../declaritive/controls/07-drawings.md) | `add`, `item`, `remove`, `move`, `moveto`, `raise_item`, `lower`, `tag`, `find`, `at`, `bbox`, `drag` |
+| `Tree` | [`tree`](../../declaritive/controls/04-the-tree.md) | `rows`, `add`, `remove`, `select`, `selection`, `children`, `cell` |
+
+A position in a `RichText` is a number of characters, given as text, or `end`, `caret`, `anchor` or a mark's name. The linked chapters describe what each method's property does.
 
 ## report
 
@@ -265,6 +320,8 @@ ROSLIN's `mojo_os.c` answers two Declaritive SWIs for a program that calls them 
 |---|---|---|
 | Declaritive_Find | &C038E | In: R1 a window's name (its spec's `id`). Out: R0 its handle, or 0 |
 | Declaritive_Open | &C0384 | In: R0 a window's handle, R1 flags |
+
+A scene in a `view3d` node is made and changed with the View3D SWIs, as [SWIs on ROSLIN](12-swis-on-roslin.md#other-modules) lists them.
 
 ## A complete program
 

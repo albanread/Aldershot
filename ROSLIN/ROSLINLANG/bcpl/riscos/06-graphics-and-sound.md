@@ -4,7 +4,7 @@ A BCPL program on ROSLIN draws in one of two ways. In GraphTask it sends VDU cod
 
 ## VDU graphics in GraphTask
 
-[VDU](../glossary.md#v) codes are bytes that RISC OS reads as commands. Some bytes print characters, and others select a screen mode, set colours or plot shapes. `!GraphTask` runs a program and draws what its VDU codes describe in a window. In a task window the same codes would appear as text, so run graphics programs in GraphTask, either by dragging the BCPL file onto `!GraphTask` or by choosing Run in, GraphTask in the IDE.
+[VDU](../glossary.md#v) codes are bytes that RISC OS reads as commands. Some bytes print characters, and others select a screen mode, set colours or plot shapes. `!GraphTask` runs a program and draws what its VDU codes describe in a window. The Task window draws them too, in the program's block, but the IDE's output pane does not. Run graphics programs in GraphTask, either by dragging the BCPL file onto `!GraphTask` or by choosing Run in, GraphTask in the IDE.
 
 The default screen in GraphTask is 640 by 480 pixels. Graphics coordinates are in [OS units](../glossary.md#o), two to a pixel, so the screen is 1280 by 960 OS units, with (0, 0) at the bottom left and y counting upwards.
 
@@ -57,7 +57,7 @@ Text written with `WRITES` and the other output routines is sent to the same VDU
 
 ## Sound
 
-The run-time system's own `Sound_*` and `Music_*` routines produce no sound on ROSLIN. See [other run-time names](../library/08-other-runtime-names.md#sound-and-music). A program makes sound through the game pane instead, which has two emulated sound chips, a player for tunes in ABC notation and a set of sound effects. These calls need `!GamePane`, so run the program there.
+The run-time system's own `Sound_*` and `Music_*` routines produce no sound on ROSLIN. See [other run-time names](../library/08-other-runtime-names.md#sound-and-music). A program makes sound through the game pane instead, which has two emulated sound chips, a player for tunes in ABC notation and a set of sound effects. Run the program in `!GamePane` or `!GraphTask`.
 
 | SWI | Number | Use |
 |---|---|---|

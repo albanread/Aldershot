@@ -64,7 +64,7 @@ See also: [PRINT](#print).
 
 ### Writing control codes
 
-A control character can be written with `PRINT CHR$(n);`. In a task window `PRINT CHR$(12);` clears the window. `CHR$` of a code from 128 makes a character that is written as two or more bytes of UTF-8, and `CHR$(0)` writes nothing. To write any single byte, including 0 and the [VDU codes](../glossary.md#v) of `!GraphTask`, call the SWI `OS_WriteC`:
+A control character can be written with `PRINT CHR$(n);`. In the Task window `PRINT CHR$(27); "[2J";` clears the window, and in `!GraphTask` `PRINT CHR$(12);` does. `CHR$` of a code from 128 makes a character that is written as two or more bytes of UTF-8, and `CHR$(0)` writes nothing. To write any single byte, including 0 and the [VDU codes](../glossary.md#v) of `!GraphTask`, call the SWI `OS_WriteC`:
 
 ```fasterbasic
 SYS "OS_WriteC", 12        ' VDU 12: clear the text window
@@ -191,7 +191,7 @@ See also: [GINKEY](#ginkey).
 
 ## The cursor and the screen
 
-These statements write ANSI terminal codes. A task window obeys the cursor codes and ignores the colour codes, and the IDE's output pane obeys none of them. `!GraphTask` reads output as VDU codes, in which the codes' characters appear as text, so do not use these statements in programs that run there.
+These statements write ANSI terminal codes. The Task window obeys them all, and the IDE's output pane obeys none of them. `!GraphTask` reads output as VDU codes, in which the codes' characters appear as text, so do not use these statements in programs that run there.
 
 ### LOCATE
 
@@ -202,7 +202,7 @@ LOCATE row [, column]
 `LOCATE` moves the cursor. Rows and columns count from 0 at the top left. Without a column, the cursor moves to column 0.
 
 ```fasterbasic
-PRINT CHR$(12);
+PRINT CHR$(27); "[2J";
 LOCATE 5, 10
 PRINT "Row 5, column 10"
 ```
@@ -215,11 +215,12 @@ See also: [CLS](#cls), [CURSOR_SAVE](#cursor_save).
 CLS
 ```
 
-`CLS` resets the runtime's record of the cursor position to the top left. In this build it writes nothing, so it does not clear a task window. Use `PRINT CHR$(12);` to clear one.
+`CLS` resets the runtime's record of the cursor position to the top left. In this build it writes nothing, so it does not clear a task window. Use `PRINT CHR$(27); "[2J";` to clear one, and `LOCATE 0, 0` to move to its top left.
 
 ```fasterbasic
 CLS
-PRINT CHR$(12);           ' clears a task window
+PRINT CHR$(27); "[2J";    ' clears a task window
+LOCATE 0, 0
 ```
 
 See also: [LOCATE](#locate), [writing control codes](#writing-control-codes).
@@ -230,7 +231,7 @@ See also: [LOCATE](#locate), [writing control codes](#writing-control-codes).
 COLOR foreground [, background]
 ```
 
-`COLOR` sets the text colour with an ANSI code. Colours 0 to 7 are the eight basic terminal colours, and 8 to 15 are their bright forms. The background is accepted and ignored. A task window ignores colour codes.
+`COLOR` sets the text colour with an ANSI code. Colours 0 to 7 are the eight basic terminal colours, and 8 to 15 are their bright forms. The background is accepted and ignored.
 
 ```fasterbasic
 COLOR 2
@@ -277,7 +278,7 @@ See also: [COLOR_RESET](#color_reset).
 CURSOR_HIDE
 ```
 
-`CURSOR_HIDE` writes the code that hides the cursor. A task window ignores it.
+`CURSOR_HIDE` writes the code that hides the cursor.
 
 ```fasterbasic
 CURSOR_HIDE
@@ -311,7 +312,7 @@ See also: [CURSOR_HIDE](#cursor_hide).
 CURSOR_SAVE
 ```
 
-`CURSOR_SAVE` writes `ESC [ s`, which asks the terminal to remember the cursor's position. A task window ignores this code, because it understands only `ESC 7`.
+`CURSOR_SAVE` writes `ESC [ s`, which asks the terminal to remember the cursor's position.
 
 ```fasterbasic
 CURSOR_SAVE
@@ -345,7 +346,7 @@ See also: [CURSOR_SAVE](#cursor_save).
 SCREEN_ALTERNATE
 ```
 
-`SCREEN_ALTERNATE` writes the code that switches a terminal to its alternate screen. A task window ignores it.
+`SCREEN_ALTERNATE` writes the code that switches a terminal to its alternate screen.
 
 ```fasterbasic
 SCREEN_ALTERNATE

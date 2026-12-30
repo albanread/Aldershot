@@ -28,6 +28,7 @@ flowchart LR
 | `world` | The world's sources: `world.list` and the files it names |
 | `boxworld` | The BOX layer: `box.list`, `00_shells.mst` to `06_roslin.mst`, and `start.mst` |
 | `Examples` | Example programs |
+| `Demos` | Short programs that start the world's demonstrations |
 | `!Help` | The application's help text |
 
 ## How the engine starts
@@ -58,13 +59,18 @@ From the engine to the front end, each line consists of fields separated by tabs
 | `decl update W JSON` | Update window W from a JSON spec |
 | `decl open W`, `decl close W`, `decl delete W` | Open, close or delete window W |
 | `ask N decl ...` | The same, answered with `answer N TEXT`; `create` answers the window's handle, or `error` and the text |
+| `ask N decl load FILE ID` | Create the window ID from a file of layouts, answered as `create` is |
+| `ask N both NAME` | Ask the user what to do with the file NAME, which another program has changed. The answer is the number of the button |
 | `ask N decl get W ID PROP` | Answered with the value of a property of a node in window W |
 | `ask N ...` | Any other question is answered with an empty `answer N` |
 | `clip TEXT` | Put the text on the clipboard |
 | `paste` | Ask for the clipboard's text, which is returned as `pasted TEXT` |
 | `say TEXT` | Show the text in an error box |
 | `saved W PATH` | The engine has written the file of Save box W |
-| `run WHERE PATH` | Run the file as a program: `wimp`, `graphtask` or `gamepane` |
+| `run WHERE PATH` | Run the file as a program: `wimp`, `graphtask`, `gamepane`, or `file` for the place that the file states |
+| `work ID REV PATH NAME KIND` | The text ID is not saved. REV is a number that grows with each change, PATH its file, if it has one, and KIND `workspace` or `appeditor` |
+| `workgone ID` | The text ID is saved, or its window is closed |
+| `recovered ID [WHY]` | The text of a `recover` line is open as ID, or ID is 0 and WHY says why not |
 | `restart` | Start the engine again |
 | `quit` | The engine has finished |
 
@@ -79,7 +85,9 @@ From the front end to the engine, each line consists of fields separated by spac
 | `start ide`, `start run FILE CLASS ARGS` | What to run |
 | `decl-event W KIND NAME ID VALUE NUMBER X Y [RISCOS-NAME]` | An event in one of the engine's windows. A dropped or saved file is given as a Linux path, with its RISC OS name last |
 | `pasted TEXT` | The clipboard's text |
-| `tool NAME` | An icon bar menu item: `workspace`, `browser`, `transcript`, `benchmarks` or `changes` |
+| `tool NAME` | An icon bar menu item: `workspace`, `browser`, `transcript`, `benchmarks`, `changes`, `appeditor` or `runfile`, or `appeditor:PATH` for a file given with `-app` |
+| `keepcopy ID PATH` | Write a copy of the text ID, which is not saved, to PATH |
+| `recover COPY PATH NAME LEAF KIND` | Open the text of the file COPY, not saved, in the tool KIND. PATH is its own file, if it had one |
 | `open PATH` | A file dropped on the icon bar icon, or given with `-edit` |
 | `notice TEXT` | Text for the Transcript |
 | `interrupt` | Escape was pressed |
@@ -132,6 +140,7 @@ Box query: 'read' , t , '/tmp/note.txt'                        "'Some text'"
 | `versions CLASS SIDE SELECTOR`, `version CLASS SIDE SELECTOR N`, `shipped CLASS SIDE SELECTOR`, `differences CLASS SIDE SELECTOR N`, `revert CLASS SIDE SELECTOR` | A method's versions |
 | `changed CLASS SIDE` | The selectors your layer changes in a class |
 | `changes`, `checkpoint NAME`, `checkpoints`, `goback NAME` | Your changes and checkpoints |
+| `hold ID TEXT`, `let-go ID`, `take PATH` | Keep a text that is not saved, forget it, or read a copy of one |
 | `pending`, `last-write` | The engine's own bookkeeping |
 
 #### sendFields:

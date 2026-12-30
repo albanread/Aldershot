@@ -425,7 +425,7 @@ Returns 0, with `*child` 0 if the command could not be run or did not become a t
 
 **Use**
 
-Wimp_StartTask. `wimpd` runs the command as a new process. The call waits until the child first polls, or until the child is seen not to become a task (8 s at most), or 30 s after the child's Wimp_Initialise if it never polls. A task may have 16 starts unanswered.
+Wimp_StartTask. `wimpd` runs the command as a new process, which has this task's `Obey$Dir`. The call waits until the child first polls, or until the child is seen not to become a task (8 s at most), or 30 s after the child's Wimp_Initialise if it never polls. A task may have 16 starts unanswered.
 
 ### `wimp_task_name()`
 
@@ -1175,11 +1175,11 @@ int wimp_gpu_layer(const struct wd_gpu_layer *l, const int *fds, int *block, int
 
 **On exit**
 
-`*block` receives a descriptor for the layer's block (`wl_gpu_block`, `WL_GPU_BLOCK` bytes, to be mapped for writing) and `*wake` the write end of its wake pipe. The caller closes both. Returns `WE_NO_GPU` if the display is not a presenter's.
+`*block` receives a descriptor for the layer's block (`wl_gpu_block`, `WL_GPU_BLOCK` bytes, to be mapped for writing) and `*wake` the write end of its wake pipe. The caller closes both. Returns `WE_NO_GPU` if there is no presenter and the display hardware has no layers of its own for it.
 
 **Use**
 
-Gives a window a layer that the program renders itself. The presenter shows `l->nbufs` DMA-BUFs over `l->box` of the window's work area, scaled to fit. The descriptors in `fds` remain the caller's. `l->nbufs` 0 removes the layer.
+Gives a window a layer that the program renders itself. The presenter, or a Raspberry Pi's display hardware, shows `l->nbufs` DMA-BUFs over `l->box` of the window's work area, scaled to fit. The descriptors in `fds` remain the caller's. `l->nbufs` 0 removes the layer.
 
 ### Menus
 
@@ -1918,7 +1918,7 @@ int os_read_var(const char *name, char *buf, size_t n);
 
 **Use**
 
-OS_SetVarVal and OS_ReadVarVal. `wimpd` keeps the variables and every task sees the same ones. A value of NULL unsets the variable. `os_read_var()` gives "" and returns `WE_BAD_PATH` if the variable is unset. Both work before `wimp_initialise()`.
+OS_SetVarVal and OS_ReadVarVal. `wimpd` keeps the variables and every task sees the same ones, except `Obey$Dir`. Each process that obeys a file has its own, which `os_obey_dir()` sets (volume 1, *The program environment*). A value of NULL unsets the variable. `os_read_var()` gives "" and returns `WE_BAD_PATH` if the variable is unset. Both work before `wimp_initialise()`.
 
 ### `os_enum_vars()`
 
@@ -2001,6 +2001,28 @@ void set_window_painter(bool (*paint)(int32_t handle, int32_t ox, int32_t oy), v
 **Use**
 
 Lets another part of libriscos paint in windows' work areas (an engine's page). `wimp_redraw()` calls `paint` after clearing the work area and before the program's painter, with the same origin, and calls `done` when the redraw has been handed back.
+
+### `riscos::set_window_coverer()`
+
+**Prototype**
+
+```
+void set_window_coverer(bool (*covers)(int32_t handle, int32_t ox, int32_t oy, int ph,
+                                       int x0, int y0, int x1, int y1));
+const SkRegion *paint_clip();
+```
+
+**On entry**
+
+*covers* returns true if the painter given to `set_window_painter()` will cover every pixel of the box with opaque ones. The box is in the canvas's pixels, and *ph* is the canvas's height.
+
+**Use**
+
+Saves time in a redraw, because the work area's colour is not painted where the painter covers it. `paint_clip()` returns the region that a redraw paints in, in the canvas's pixels, while its painters run. It returns null at other times, and when the canvas has another clip.
+
+**Related calls**
+
+`set_window_painter()`
 
 ### `riscos::set_paint_target()`
 

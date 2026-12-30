@@ -11,7 +11,7 @@ This document specifies how ROSLIN builds or takes each of the four, what it cha
 | `apps/fireworkz/fz_roslin.c` | 182 | Fireworkz's three assembler files, written in C |
 | `apps/fireworkz/!Run,feb` | 85 | !Fireworkz's `!Run`: Colton's, less what needs RISC OS's modules, with the paths its Loader sets |
 | `apps/fireworkz/!Boot,feb` | 64 | !Fireworkz's `!Boot`: Colton's, less the module checks |
-| `tools/fireworkz-stage.py` | 256 | Stages Fireworkz's source into `out/gen/fireworkz`, with asserted edits |
+| `tools/fireworkz-stage.py` | 315 | Stages Fireworkz's source into `out/gen/fireworkz`, with asserted edits |
 | `tools/fireworkz-build.sh` | 27 | Compiles the staged units for one target |
 | `tools/zip-typed.py` | 64 | Unpacks a RISC OS zip archive with its file types as `,xxx` suffixes |
 | `apps/maestro/!Run,feb` | 18 | !Maestro's `!Run` on ROSLIN |
@@ -125,7 +125,7 @@ It leaves out RISC OS's module checks and `WimpSlot`. `!BASIC`'s engine carries 
 
 ### 3.7 The installer
 
-`tools/install-groups.tab` puts Impression Style, Ovation Pro and Maestro in the `classic` group, on by default. Maestro needs `basic`, and its tunes are installed in Home. An item none of whose paths is staged is left out of the catalogue, so a build without a private input offers nothing for it. Fireworkz has no line of its own, so it is offered in the `apps` group under its own name.
+`tools/install-groups.tab` puts Impression Style, Ovation Pro and Maestro in the `classic` group, on by default. Maestro needs `basic`, and its tunes are installed in Home. An item none of whose paths is staged is left out of the catalogue, so a build without a private input offers nothing for it. Fireworkz is in the `apps` group, on by default.
 
 ## 4. Requirements
 
@@ -197,6 +197,7 @@ Fireworkz runs as the desktop user with no special privileges. Ovation Pro runs 
 | `classic-menus-fireworkz` | 1200 s | classic-menus | Every menu item, submenu and dialogue box of !Fireworkz, on a new and a loaded document |
 | `arm32-ovation` | 120 s | manual | Ovation Pro's own `!Run` in runarm32 reaches Wimp_Initialise and Wimp_Poll |
 | `ports-ovation`, `ports-ovation-book`, `ovation-samples` | 400 s to 900 s | manual | Ovation Pro on the desktop, with documents |
+| `ports-ovation-round` | 600 s | manual | Documents taken from Ovation Pro to !Publish and back |
 | `ports-ole-ovation` | 500 s | | Ovation Pro as an OLE client |
 | `arm26-q5` | 120 s | arm26 | Cases found by running Impression Style, as cases of ROSLIN's own |
 | `arm26-impression`, `ports-impression`, `ports-ole-impression` | 400 s to 1500 s | manual | Impression Style itself, from the private input |

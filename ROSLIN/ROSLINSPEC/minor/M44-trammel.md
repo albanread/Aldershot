@@ -1108,10 +1108,14 @@ flowchart LR
 | `apps/trammel/win_export.cpp`, `win_print.cpp`, `win_show.cpp` | The Export and Print windows, and full screen | Yes |
 | `apps/trammel/settings.*` | The choices, their file, and a new document made by them | No |
 | `apps/trammel/recent.*` | The documents used lately | No |
-| `apps/trammel/recover.*` | The copies of what is not saved | No |
+| `apps/trammel/recover.hpp` | The copies of what is not saved, by `libriscos/riscos_recover.hpp`, which other programs use too | No |
+| `apps/trammel/sum.*`, `connector.*`, `style.*`, `colours.*` | The sums of a stencil; a connector to a display list; named styles; a colour that is dropped | No |
+| `apps/trammel/view.*`, `acts.*`, `layers.*`, `pane.*`, `bar.*`, `menus.*`, `menukeys.*`, `keys.*`, `listedit.*`, `typing.*` | What the window shows and what is done in it, without the window: the page, the panes, the bar, the menus, the keys and the fields | No |
 | `apps/trammel/say.*` | What a shape is and is joined to, in words, and the cursor keys over the tiles | No |
 | `apps/trammel/win_start.*`, `win_choices.*` | The starting window, the offer of work not saved, and the Choices window | Yes |
+| The other `apps/trammel/win_*` files | The Find, Grid and Styles windows, the pages, the bar, the fields, the menus and the ColourPicker | Yes |
 | `apps/trammel/trammel.cpp` | The main window, its panes and the menus | Yes |
+| `apps/trammel/trammeldraw.cpp` | A page or a stencil's sheet to SVG or PNG, from the command line | No |
 | `src/trammel-pdf/` | The display list to PDF, in Rust, linked as a static library | No |
 
 It is one program. Nothing in it is linked with code under the GPL. All but the windows can be tested with no desktop.
@@ -1224,7 +1228,7 @@ Stages 1 to 4 make it useful for small diagrams, and 5 and 6 for all of its purp
 - A page tab is not dragged. The Pages tab puts the pages in another order.
 - A document has one window, not several views.
 - A picture's shadow is kept in the file and is not drawn.
-- The targets of section 7.3 have been measured on one computer, which is not a slow one, and without the window.
+- The targets of section 7.3 are not met on the large page on an Intel Mac of 2013, but for scrolling.
 - One picture of a drag may take longer than its target on a busy computer, and one connector usually takes longer than its own (section 7.3).
 - A long line across a full page takes longer to route than its target, and is not always the cheapest (sections 6.2 and 7.3).
 - The mock-ups were drawn with a font that is like Homerton. The sizes of the words in the windows will differ a little.

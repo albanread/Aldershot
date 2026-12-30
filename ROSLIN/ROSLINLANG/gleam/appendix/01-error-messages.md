@@ -107,7 +107,8 @@ In `!Services` and the service's log:
 | Message | Means |
 |---|---|
 | `line N: no setting NAME` | The description has a setting the manager does not know |
-| `line N: listen tcp\|udp PORT machine\|network\|anywhere` | A `listen` line is not of that form |
+| `line N: listen tcp\|udp PORT machine\|network\|anywhere, or listen unix desktop` | A `listen` line is not of that form |
 | `no run line` | The description has no `run` |
 | `start connection needs a listen line` | A service started by connection names no port |
-| `marked failed` | It ended quickly ten times in a row; restart it by hand after correcting the fault |
+| `a service in Home: not started by its rule (start ...) until you have started it yourself once` | It is in `Home.Services` and has not been started by hand; start it once |
+| `ended quickly ten times in a row: failed, and not started again until asked` | It ended quickly ten times in a row; restart it by hand after correcting the fault |

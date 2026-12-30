@@ -840,7 +840,7 @@ A **signal** is a notice that Linux delivers to a process, such as an interrupt 
 | `signal.SIGALRM` | 14 | A timer set by `signal.alarm()` runs out |
 | `signal.SIGPIPE` | 13 | A write to a pipe with no reader; Python ignores it and raises `BrokenPipeError` instead |
 | `signal.SIGCHLD` | 17 | A child process ends |
-| `signal.SIGWINCH` | 28 | The terminal changes size, as when a task window is resized |
+| `signal.SIGWINCH` | 28 | The terminal changes size, as when the Task window is resized |
 
 #### signal.signal
 
@@ -863,7 +863,7 @@ while True:
     time.sleep(1)
 ```
 
-A task window that is closed waits 0.5 s after `SIGHUP` before it kills the program, so a handler must be quick.
+A task window that an editor shows kills the program 0.5 s after `SIGHUP`, so a handler must be quick.
 
 #### signal.getsignal
 
@@ -1241,7 +1241,7 @@ The signal number 14: the timer of `signal.alarm()` or `ITIMER_REAL` has run out
 signal.SIGTERM
 ```
 
-The signal number 15: a request to end. GraphTask sends it to a program that has not ended a second after its pipes close.
+The signal number 15: a request to end. GraphTask sends it to a program that is still running when its window closes.
 
 #### signal.SIGCHLD
 
@@ -1257,7 +1257,7 @@ The signal number 17: a child process has stopped or ended.
 signal.SIGCONT
 ```
 
-The signal number 18: continue after a stop. A task window sends it when it is resumed.
+The signal number 18: continue after a stop. An editor's task window sends it when it is resumed.
 
 #### signal.SIGSTOP
 
@@ -1265,7 +1265,7 @@ The signal number 18: continue after a stop. A task window sends it when it is r
 signal.SIGSTOP
 ```
 
-The signal number 19: stops the process. It cannot be caught. A task window sends it when it is suspended.
+The signal number 19: stops the process. It cannot be caught. An editor's task window sends it when it is suspended.
 
 #### signal.SIGTSTP
 
@@ -1337,7 +1337,7 @@ The signal number 27: the `ITIMER_PROF` timer has run out.
 signal.SIGWINCH
 ```
 
-The signal number 28: the terminal's size has changed. A task window sends it when its window is resized.
+The signal number 28: the terminal's size has changed. The Task window causes it when it is resized.
 
 #### signal.SIGIO
 

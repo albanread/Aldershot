@@ -4,7 +4,7 @@
 
 ![A module and its types](../pictures/ide.png)
 
-A project is a directory that contains your modules. Drag the directory, or one of its modules, to the icon of `!OberonIDE`. Otherwise it opens a first project, in `Programs` in your home.
+A project is a directory that contains your modules. Drag the directory, or one of its modules, to the icon of `!OberonIDE`. Otherwise it opens the project that you used last, or the first time a first project, in `Programs` in your home.
 
 **New project** creates another project there, either a program or an application with a window, a menu and documents. The new project runs before you have changed anything.
 
@@ -23,18 +23,19 @@ A project is a directory that contains your modules. Drag the directory, or one 
 |---|---|
 | F5 | saves the modules and runs the program. The program is the current module if no other module imports it, and otherwise a module that no other imports |
 | Escape | stops the program, if the caret is in the editor. If the program has the caret, use the Stop button |
-| Ctrl-F6 | saves the modules and builds an application, for both kinds of computer, and opens the directory that contains it |
-| Ctrl-L | opens the program's window in `!Glazier`, if it has a [layout](../desktop/05-windows-and-programs.md). The layout is the one selected in the project, or the one that the module names |
+| Ctrl-F9 | saves the modules and builds an application, for both kinds of computer, and opens the directory that contains it. Ctrl-F6 does the same |
+| Ctrl-E | opens the program's window in `!Glazier`, if it has a [layout](../desktop/05-windows-and-programs.md). The layout is the one selected in the project, or the one that the module names. Ctrl-L does the same |
 | Ctrl-Z, Ctrl-Y | undo and redo, separately for each module |
 | Ctrl-X, Ctrl-C, Ctrl-V, Ctrl-A | cut, copy, paste and select all. These and Undo are in the menu under Edit |
 | F3 | saves every module that has changes |
-| F8 | goes to the next problem |
+| F8, Shift-F8 | go to the next problem, and to the previous one |
 | Ctrl-F | finds words, in all the project's modules or in the current one. The results are listed at the foot. Click one to go there |
 | Ctrl-G | goes to the next result |
+| Ctrl-J | goes to a line |
 | F4 | goes to the declaration of the name at the caret, including names in the library |
 | Ctrl-B | returns to where the caret was before F4, a click or a search moved it |
 | Shift-F4 | lists where that name is used, excluding other items with the same name |
-| Ctrl-R | renames it in every module of the project that uses it. The modules must have no mistakes. If the new name would mean something else somewhere, nothing is changed and the reason is shown |
+| F2, Ctrl-R | renames it in every module of the project that uses it. The modules must have no mistakes. If the new name would mean something else somewhere, nothing is changed and the reason is shown |
 
 Show types, in the menu, hides and shows the diagram, which gives more room on a small screen. A `*` after a module's name in the project means that it has unsaved changes.
 

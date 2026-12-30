@@ -567,7 +567,7 @@ See also: [`expand-output`](#expand-output).
 (load path eval-procedure)
 ```
 
-`load` reads and evaluates each form of the file at `path`, a Linux path, in order. The file may be source or compiled code. `*Scheme --load FILE`, the IDE's Run buffer and the libraries loaded by `load-module` all use `load`. A relative path is relative to the current directory.
+`load` reads and evaluates each form of the file at `path`, a Linux path, in order. The file may be source or compiled code. `*Scheme --load FILE` and `load-module` both use `load`. A relative path is relative to the current directory.
 
 Returns an unspecified value.
 

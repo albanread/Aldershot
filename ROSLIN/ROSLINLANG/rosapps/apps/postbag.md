@@ -62,7 +62,7 @@ Accounts, in the icon's menu, adds another. All inboxes, above your mailboxes, s
 
 ### Messages made as pages
 
-A newsletter is shown as a page, if !NetSurf is in Apps. Pictures held on somebody's server are not fetched until you click Show pictures, because fetching them tells the sender that you read the message. Nothing in a message can run. The foot of the window shows where the link under the pointer leads. The page is laid out to the width of the window. If it cannot be made that narrow, it scrolls sideways. A subject, a name or a link too long for the window ends in "...". Make the window wider to see more of it.
+A newsletter is shown as a page, if !NetSurf is in Apps. Pictures held on somebody's server are not fetched until you click Show pictures, because fetching them tells the sender that you read the message. Nothing in a message can run. The foot of the window shows where the link under the pointer leads. Click a link to open it in the browser. If the words of the link name another site than the one it goes to, !Postbag tells you and asks first. The page is laid out to the width of the window. If it cannot be made that narrow, it scrolls sideways. A subject, a name or a link too long for the window ends in "...". Make the window wider to see more of it.
 
 ### Writing
 

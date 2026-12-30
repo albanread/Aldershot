@@ -91,7 +91,7 @@ These are the keys of the entry, while it has them:
 | Ctrl-Q | Quits the shell, as File's menu does |
 | F1 | Shows the help of the word at the caret |
 
-The shell remembers the last 64 entries for Up and Down, and keeps them from one session to the next in `<Choices$Write>.Forth.History`. For one release, a shell that finds no `Forth.History` reads `F66.History`, the file it wrote before the application was renamed.
+The shell remembers the last 64 entries for Up and Down, and keeps them from one session to the next in `<Choices$Write>.Forth.History`. A shell that finds no `Forth.History` reads `F66.History`, the file's name when the application was called F66.
 
 ### Completion and help
 
@@ -173,6 +173,8 @@ A word's source opened there by `edit NAME` has no file. It is run as the pane's
 Ctrl-S, or Save in File's menu, saves the file. Save as opens a submenu with one writable field, `Name`, holding the file's name, or `Program` for a text with no file. Type a name in it and press Return, and the pane's text is saved under that name as a file of type Forth (&A74), which becomes the pane's file.
 
 Close the file, or Escape while the pane has the keys, closes the file. If its changes are not saved, the desktop's question is asked first, with the choices Discard, Cancel or Save. A text with no file has no Save, so choose Cancel and then use Save as. New, Open, Recent, Examples, another file dropped on the pane, `edit FILE` and Quit ask the same question.
+
+The shell keeps a copy of the pane's text while it is not saved. If the shell stops, or the machine does, it offers the text when you next start it. Open puts it back in the pane, not saved, for you to look at. Later keeps it until the next start, and Delete removes it.
 
 ### Examples
 

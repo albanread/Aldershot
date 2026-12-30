@@ -221,13 +221,13 @@ See also: [`interaction-environment`](11-evaluation-and-environments.md#interact
 ### `ieee`
 
 ```scheme
-(import (ieee))
+(import ieee)
 ```
 
-`(ieee)` is a library that Chez Scheme provides. It exports the bindings of the IEEE Scheme standard, IEEE 1178-1990. The name `ieee` is also bound in the main environment so that it can serve as a library reference.
+`ieee` is a [module](#module) that Chez Scheme provides. It exports the bindings of the IEEE Scheme standard, IEEE 1178-1990. It is a module and not a library, so its name is written without parentheses, and `environment` does not accept it.
 
 ```scheme
-(eval '(car '(1 2)) (environment '(ieee)))   ; => 1
+(let () (import ieee) (car '(1 2)))  ; => 1
 ```
 
 Errors: A form that does not match the syntax shown is a syntax violation, reported when the form is expanded.
@@ -237,13 +237,13 @@ See also: [`r5rs`](#r5rs), [`scheme`](#scheme), [`ieee-environment`](11-evaluati
 ### `r5rs`
 
 ```scheme
-(import (r5rs))
+(import r5rs)
 ```
 
-`(r5rs)` is a library of the bindings of the Revised^5 Report on Scheme, the standard before R6RS.
+`r5rs` is a module, as [`ieee`](#ieee) is, of the bindings of the Revised^5 Report on Scheme, the standard before R6RS.
 
 ```scheme
-(eval '(exact->inexact 1/3) (environment '(r5rs)))
+(let () (import r5rs) (exact->inexact 1/3))
 ```
 
 Errors: A form that does not match the syntax shown is a syntax violation, reported when the form is expanded.
@@ -253,13 +253,13 @@ See also: [`r5rs-syntax`](#r5rs-syntax), [`scheme-report-environment`](11-evalua
 ### `r5rs-syntax`
 
 ```scheme
-(import (r5rs-syntax))
+(import r5rs-syntax)
 ```
 
-`(r5rs-syntax)` is a library of only the syntactic forms of the Revised^5 Report.
+`r5rs-syntax` is a module, as [`ieee`](#ieee) is, of only the syntactic forms of the Revised^5 Report.
 
 ```scheme
-(environment '(r5rs-syntax))
+(let () (import r5rs-syntax) (if #t 1 2))   ; => 1
 ```
 
 Errors: A form that does not match the syntax shown is a syntax violation, reported when the form is expanded.

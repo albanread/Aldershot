@@ -23,12 +23,21 @@ The component covers these sources:
 | `wimpd/compose.h`, `wimpd/compose.cpp` | The scene's types, surface buffer exchange, the `Composer` that draws a frame, and the compose thread `Screen` |
 | `wimpd/display.h`, `wimpd/display.cpp` | The `Display` interface, the `mem` and picture back ends, and the mode tables |
 | `wimpd/display_drm.cpp` | The `drm` back end: a KMS dumb buffer |
+| `wimpd/screen_layers.h`, `gfx/planes/planes.h` | Programs' GPU buffers shown on the display hardware's own layers, for the `drm` back end on a Raspberry Pi (`docs/SCREEN-LAYERS.md`) |
 | `wimpd/display_evdev.cpp`, `wimpd/display_pad.h`, `wimpd/pad_input.h` | Input from evdev devices, and the touchpad rules |
 | `wimpd/display_layers.cpp` | The `layers` back end: the layer list for a presenter |
 | `wimpd/hourglass.h` | The Hourglass and percentage pictures drawn in place of the pointer |
+| `wimpd/hostchan.h`, `wimpd/hostchan.cpp` | The memory shared with our QEMU, for a page that the Mac draws ([M29](../minor/M29-qemu-and-pi.md)) |
 | `proto/wimpd_layers.h` | The wire format of the layer list and of a GPU layer's block |
+| `proto/wimpd_lens.h`, `proto/wimpd_depth.h`, `proto/wimpd_night.h` | The sums of the magnifier, the colour depth and the night light, for wimpd and the presenter alike |
 | `presenter/roslin-present.c`, `presenter/shot.h` | The GPU presenter process and its screenshot file |
+| `presenter/late.h` | The late take: when a list is taken before a refresh |
+| `presenter/gpuclock.h` | The floor under an Intel graphics processor's clock while a program draws |
+| `presenter/glow.h`, `presenter/snow.h`, `presenter/seasons.h` | The red glow of developer mode, and what moves over the backdrop |
+| `presenter/present_soft.h` | A stand-in for the card and the page flip, for a test on software GL |
 | `gfx/gpulayer/gpulayer.h`, `gfx/gpulayer/gpulayer.c` | The frame loop shared by the GPU helper programs |
+| `gfx/gpulayer/gpl_density.h` | How many of the panel's pixels a frame is drawn at, and how frames are paced (`docs/GPU-LAYER.md`) |
+| `gfx/gpulayer/gpl_quick.h` | On a Raspberry Pi, a picture that the GPU draws and the processor can read quickly |
 | `gfx/gpulayer/gpl_files.h` | The helpers' log and statistics files, and the sweep of stale ones |
 | `gfx/gpulayer/gpl_soft.h` | The helper loop on Mesa's software GL, with a stand-in presenter that schedules frames as `roslin-present` does, for machines with no GPU |
 
@@ -59,7 +68,7 @@ flowchart LR
     Ev -- "keys, pointer, touch" --> Wimp
 ```
 
-The user sees one of two arrangements. On a machine started with the presenter, wimpd uses the `layers:evdev` display and `roslin-present` shows the screen. Without it, wimpd uses the `drm` display, becomes the DRM master itself, and copies each frame into a dumb buffer on the processor. The `mem` and picture back ends serve tests and pictures.
+The user sees one of two arrangements. On a machine started with the presenter, wimpd uses the `layers:evdev` display and `roslin-present` shows the screen. Without it, wimpd uses the `drm` display, becomes the DRM master itself, and copies each frame into a dumb buffer on the processor. A Raspberry Pi has this arrangement, and there wimpd shows programs' GPU layers on the display hardware's own layers ([the display's own layers](#812-the-displays-own-layers)). The `mem` and picture back ends serve tests and pictures.
 
 ## 3. Responsibilities
 
@@ -74,16 +83,17 @@ The component is responsible for these tasks:
 - Publishing the layer list: the composed layer and its damage, the window layers, the GPU layers and the pointer.
 - Pacing publication against the presenter's acknowledgement, and giving the presenter up after 250 ms.
 - Keeping a one-pixel rim of window pixels in the composed layer around every hole, so that a GPU that filters or rounds its samples still shows correct pixels.
+- Showing GPU layers on the display's own layers where wimpd has a Raspberry Pi's display itself.
 - Serving descriptors to a presenter over `WD_CTL_LAYERS` on a presenter socket of mode 0600.
 - Accepting and checking programs' GPU layers (`WD_GPU_LAYER`, `WD_GPU_WAKE`), and making each layer's block and wake pipe.
 - In `roslin-present`: becoming DRM master, scaling the desktop to the panel, uploading changed texels, drawing with buffer-age scissoring, page flipping, using the cursor plane, importing GPU layers, darkening the panel, recovering from loss of wimpd or of the display, and writing screenshots.
-- In `gfx/gpulayer`: giving each GPU helper program an EGL context on a render node, three GBM buffers, the shell's line protocol, frame posting and pacing, and readback when its frames are not shown.
+- In `gfx/gpulayer`: giving each GPU helper program an EGL context on a render node, three or four buffers, the shell's line protocol, frame posting and pacing, and readback when its frames are not shown.
 
 ## 4. Requirements
 
 - **K11-R01** The compose thread shall draw a frame only from a scene that does not change after it is made (HLD-R10).
 - **K11-R02** The Wimp thread shall never wait for the compose thread, and the compose thread shall wait at most 2 ms for a scene before it draws from the last one (HLD-R10).
-- **K11-R03** The compose thread shall start a frame no sooner than 16000 µs after the start of the previous frame.
+- **K11-R03** The compose thread shall start a frame no sooner than 16000 µs after the start of the previous frame, or 4000 µs when a presenter says in `take_at` when it takes its next list.
 - **K11-R04** When nothing in the scene, the surfaces or the pointer changes, the compose thread shall compose no frame.
 - **K11-R05** An incrementally composed frame shall be identical, pixel for pixel, to the same scene composed whole.
 - **K11-R06** wimpd shall read a surface buffer only while it is the front buffer, and shall exchange the buffers only when no reader holds the front one (HLD-R03, HLD-R05).
@@ -92,13 +102,13 @@ The component is responsible for these tasks:
 - **K11-R09** wimpd shall give up a presenter that has not acknowledged a list within 250 ms of its publication or of the presenter's attachment, and shall then raise the epoch (HLD-R11).
 - **K11-R10** wimpd shall never read a count or an index back from the layer table, which the presenter can write.
 - **K11-R11** The composed layer together with the window layers' rectangles and the pointer shall equal wimpd's own picture of the same scene, pixel for pixel.
-- **K11-R12** No two layers' rectangles shall overlap, and only the pointer shall be blended.
+- **K11-R12** No two window or GPU layers' rectangles shall overlap, and of the desktop's own layers only the pointer shall be blended. The magnifier's layer lies over the others, and what moves over the backdrop is drawn through the composed layer's alpha.
 - **K11-R13** The composed layer shall hold correct window pixels in a one-pixel rim inside every hole, at its sides and corners.
 - **K11-R14** A window whose own visible region needs more than 16 rectangles, or that is not opaque, shall be composed by wimpd and not shown from its surface.
-- **K11-R15** wimpd shall obey only `WD_CTL_LAYERS` on its presenter socket, and only from a peer with wimpd's effective user id (HLD-R12).
+- **K11-R15** wimpd shall obey only `WD_CTL_LAYERS` on its presenter socket, and only from a peer with wimpd's effective user id or root's (HLD-R12).
 - **K11-R16** The presenter socket shall be created with mode 0600 and shall never be open to other users, even for a moment.
-- **K11-R17** wimpd shall accept a GPU layer only for a window that the requesting task owns, in one of the four accepted 32-bit formats, with checked sizes, stride, offset and box, and with buffers of at least the size the request states.
-- **K11-R18** wimpd shall refuse a GPU layer with `WE_NO_GPU` when its display is not a layers display.
+- **K11-R17** wimpd shall accept a GPU layer only for a window that the requesting task owns, in one of the four accepted 32-bit formats, or as a film's `YU12` where the display has layers of its own, with checked sizes, stride, offset and box, and with buffers of at least the size the request states.
+- **K11-R18** wimpd shall refuse a GPU layer with `WE_NO_GPU` when its display is neither a layers display nor a `drm` display that shows programs' pictures on layers of its own.
 - **K11-R19** Only one process shall be DRM master of the display card: `roslin-present` when it runs, and otherwise wimpd's `drm` display (HLD-R19).
 - **K11-R20** The presenter shall check the size of every mapping it uses, and every offset into it, before it reads from it.
 - **K11-R21** The presenter shall upload to the GPU only the pixels that changed since the texture was last filled, unless the epoch changed, the list marks the whole composed layer changed, or the texture is new.
@@ -137,8 +147,16 @@ The layer list is `struct wd_layers` in `proto/wimpd_layers.h`. It lives in a sh
 | `pointer` | wimpd | The pointer, with a sequence count of its own |
 | `blank` | wimpd | Non-zero when the panel is to be dark |
 | `blanked` | presenter | 1 when the presenter has darkened the panel, 0 when it is lit |
+| `depth` | wimpd | The colour depth to show the screen in, a `WDEPTH_` number |
+| `night` | wimpd | The night light's strength, 0 (off) to 100 |
+| `take_at`, `take_flags` | presenter | When the presenter means to take its next list, and whether the pointer is passed on meanwhile (`WL_TAKE_POINTER`). See [pacing](#85-pacing-and-giving-up) |
+| `lens_at` | wimpd | The desktop pixel at the middle of the magnifier's picture |
+| `panel` | presenter | The panel's size, `width << 16 \| height`, or 0. wimpd's desktop follows it in our QEMU |
+| `remote` | wimpd | 0 unless developer mode is on. Then odd, and changed when a remote control request has been obeyed, at most ten times a second |
 
-`blank` and `blanked` are the last fields. A presenter accepts a table at least as long as the offset of `blank`. It reads `blank` and writes `blanked` only when the table's memory holds the whole structure, so that a table without the two words leaves the panel lit.
+While `remote` is not 0 the presenter draws a red glow along the panel's four edges (`presenter/glow.h`): faint while the word stands still, bright for 150 ms after it changes, and faint again after another 1.1 s. It draws it after the colour depth and the night tint and before the pointer. A table too short to hold the word has no glow.
+
+A presenter accepts a table at least as long as the offset of `blank`. It uses `blank` and each field after it only when the table's memory holds that field, so that a table without the blanking words leaves the panel lit.
 
 A rectangle (`wl_rect`) is `{x0, y0, x1, y1}` in pixels, with y counting down and with `x1` and `y1` outside the rectangle.
 
@@ -149,7 +167,9 @@ Each layer (`wl_layer`) has a kind:
 | `WL_COMPOSED` | 1 | Layer 0: everything wimpd draws itself, the size of the screen |
 | `WL_WINDOW` | 2 | A window's own pixels from one buffer of its surface |
 | `WL_GPU` | 3 | A program's GPU buffers, over part of its window |
+| `WL_BACKDROP` | 4 | What moves over the backdrop, such as snow or leaves (`docs/SEASONS.md`). It comes directly after layer 0, and its rectangles are where nothing covers the backdrop |
 | `WL_LENS` | 5 | A part of the layers below it, enlarged. It is the last layer when there is one |
+| `WL_HOST` | 6 | A page that the Mac draws over our QEMU's picture. The presenter draws nothing for it, and writes its place where QEMU reads it just before the flip |
 
 The fields of a layer are these:
 
@@ -165,6 +185,8 @@ The fields of a layer are these:
 For a window layer, screen pixel (x, y) is surface pixel (x − `box.x0`, y − `box.y0`) of buffer `buf`. For a GPU layer, `format` is a DRM fourcc, `w`, `h` and `stride` are each buffer's, and the buffer's rows run from the bottom up.
 
 For a `WL_LENS` layer the presenter draws the layers below it once more, through a view that enlarges the desktop round the table's `lens_at`, cut to the layer's rectangles. `proto/wimpd_lens.h` has the sums, which wimpd's composer uses too. wimpd writes `lens_at` whenever the place moves, without a new list. The presenter draws a frame when it changes, or when something in the part shown does.
+
+While the list has a `WL_BACKDROP` layer, the composed layer's alpha is a mask: 0 where the backdrop alone was drawn, 255 where something opaque lies over it. The presenter draws the moving things at (255 − alpha) / 255 of their strength, after the composed layer and before the windows, by a clock of its own of at most 30 frames a second. wimpd publishes nothing for these frames.
 
 The formats are `WL_FORMAT_BGRA8888_PREMUL` (1) and `WL_FORMAT_RGBA8888_PREMUL` (2). Both carry premultiplied alpha, and every row runs top first. The composed layer and the pointer are always BGRA in memory. A window layer has the order of Skia's native 32-bit colour type: BGRA on Linux and RGBA in a wimpd built for the Mac host.
 
@@ -194,6 +216,7 @@ A presenter asks for each descriptor it needs with `WD_CTL_LAYERS`, whose payloa
 | `WL_FD_WAKE` (2) | The read end of wimpd's wake pipe |
 | `WL_FD_CAPTURE` to `WL_FD_CAPTURE_DONE` (16 to 18) | A picture's request page, its pixels' memory and the write end of the pipe that says it is done |
 | `WL_FD_STREAM` (19) | A recording's memory |
+| `WL_FD_HOST` (20) | The memory shared with our QEMU, for the places of `WL_HOST` layers |
 | A window's handle | That window's surface |
 | `WL_FD_GPU(id, 0)` | A GPU layer's block |
 | `WL_FD_GPU(id, 1)` | The read end of a GPU layer's wake pipe |
@@ -203,10 +226,10 @@ A presenter asks for each descriptor it needs with `WD_CTL_LAYERS`, whose payloa
 
 ### 5.3 The presenter socket
 
-`wimpd --presenter PATH` makes a second listening Unix stream socket. On a machine the path is `/run/roslin/present.sock`. Its properties are these:
+`wimpd --presenter PATH` makes a second listening Unix stream socket. On a machine the path is `/run/roslin/wimp/present.sock`. Its properties are these:
 
 - It is created under umask 0177 and then given mode 0600, with a listen backlog of 4.
-- It accepts only a peer whose user id equals wimpd's effective user id. wimpd closes any other connection at once and counts it as refused.
+- It accepts only a peer whose user id is wimpd's effective user id or root's: the presenter is root, and wimpd may be the desktop's user. wimpd closes any other connection at once and counts it as refused.
 - Four of wimpd's 256 client places (`PRESENTER_PLACES`) are kept for it, so that tasks cannot fill them.
 - It obeys `WD_CTL_LAYERS` only. Every other request, `WD_INITIALISE` included, has the reply `WE_NO_CONTROL`.
 
@@ -218,12 +241,12 @@ A task gives a window a GPU layer with `WD_GPU_LAYER` (54). The request is a `wd
 |---|---|
 | `handle` | The window, which the task must own |
 | `box` | Where the buffers are shown, in [OS units](../glossary.md#o) in work-area coordinates |
-| `flags` | `WG_PINNED` (1): the box is measured from the visible area's top left and does not scroll |
-| `nbufs` | The number of buffers, 0 to 4. Zero removes the layer |
+| `flags` | `WG_PINNED` (1): the box is measured from the visible area's top left and does not scroll. `WG_HOST` (2), with no buffers: a page that the Mac draws in our QEMU, whose number is in `modifier_lo` |
+| `nbufs` | The number of buffers, 0 to 4. Zero without `WG_HOST` removes the layer |
 | `w`, `h`, `format`, `stride`, `offset` | Each buffer's size, DRM fourcc, stride and offset |
 | `modifier_hi`, `modifier_lo` | The DRM format modifier |
 
-The reply carries the descriptor of the layer's block. `WD_GPU_WAKE` (55) returns the write end of the layer's wake pipe. The errors are `WE_BAD_REQUEST`, `WE_BAD_HANDLE`, `WE_NOT_OWNER`, `WE_NO_GPU` and `WE_NO_ROOM`. Programs make the request through `wimp_gpu_layer()` in [the Wimp client](K03-libriscos-wimp.md).
+The reply carries the descriptor of the layer's block. `WD_GPU_WAKE` (55) returns the write end of the layer's wake pipe. The errors are `WE_BAD_REQUEST`, `WE_BAD_HANDLE`, `WE_NOT_OWNER`, `WE_NO_GPU` and `WE_NO_ROOM`. Programs make the request through `wimp_gpu_layer()` in [the Wimp client](K03-libriscos-wimp.md). The format `YU12`, a film's own Y, Cb and Cr with the top row first, is accepted only where the display has layers of its own.
 
 ### 5.5 A GPU layer's block
 
@@ -251,10 +274,16 @@ The block (`wl_gpu_block`) is 4096 bytes of shared memory between a rendering pr
 | `frame_memory()` | Gives memory to compose into, or null for the composer's own |
 | `direct()` | True when windows' pixels and the pointer are shown by someone else |
 | `ready()` | False while the back end cannot take a frame |
+| `compose_at()`, `pace()`, `watch()` | When to begin the next frame, the least time between frames, and a call about every millisecond while a frame waits |
 | `show()` | Shows a composed frame |
 | `pointer()` | Shows a pointer change alone |
 | `input_fds()`, `read_input()`, `rescan()` | The input descriptors and their reading |
 | `layers_fd()` | A layer list descriptor, or −1 |
+| `planes()`, `plane_frames()`, `plane_lit()` | True when programs' pictures are shown on the display's own layers, how many frames those have shown, and whether a given one is seen |
+| `host_pages()` | True when a page can be drawn by the Mac outside our QEMU |
+| `panel_told()` | The panel's size as the presenter gave it, or 0 |
+| `set_depth()`, `set_night()`, `set_remote()` | The colour depth, the night light and the glow of developer mode |
+| `capture()` and the calls beside it | A picture or a recording of the screen ([M30](../minor/M30-capture.md)) |
 | `blank()` | Darkens or lights the panel. It returns 0 when it cannot, 1 when it set DPMS, and 2 when it asked the presenter |
 
 `show()` and `pointer()` receive a `DisplayFrame`:
@@ -310,7 +339,7 @@ The Wimp thread drives the compose thread through `Screen` (`wimpd/compose.h`):
 
 ### 5.9 The presenter's command line and signals
 
-`roslin-present SOCKET [--log FILE] [--shot FILE] [--pid FILE] [--card N]` attaches to wimpd's presenter socket and shows its screen. `roslin-present --mode [--card N]` prints `WIDTH HEIGHT HZ` of the panel and ends.
+`roslin-present SOCKET [--log FILE] [--shot FILE] [--pid FILE] [--card N]` attaches to wimpd's presenter socket and shows its screen. `roslin-present --mode [--card N]` prints `WIDTH HEIGHT HZ` of the panel and ends, with a socket or without. Any argument that does not begin with `-` is the socket, and the last one counts. An unknown option is ignored.
 
 | Exit status | When |
 |---|---|
@@ -322,20 +351,24 @@ The Wimp thread drives the compose thread through `Screen` (`wimpd/compose.h`):
 |---|---|
 | SIGUSR1 | Reads back the next frame and writes a binary PPM (P6) of the panel, pointer included, to `--shot` or `/run/roslin/present-shot.ppm` |
 | SIGUSR2 | Rebuilds the display |
-| SIGTERM, SIGINT | Lights the panel if it is dark, clears `attached`, hides the cursor, drops DRM master, removes the pid file and ends |
+| SIGTERM, SIGINT | Lights the panel if it is dark, clears `attached`, hides the cursor, drops DRM master, removes the pid file, puts a graphics clock it held back, and ends |
 | SIGPIPE | Ignored |
 
 The presenter writes a timing line to its log once a second while it shows frames. The line gives the frames and lists, the upload time a list and the longest, the megapixels uploaded, the draw, swap and flip time a frame, the GPU layer frames, how many of them had nothing under them drawn, and the share of the panel drawn. A message identical to the last is not repeated.
 
 ### 5.10 The GPU helper library
 
-`gfx/gpulayer/gpulayer.h` is the API of the GPU helper programs, which [ROSAPPS](K14-rosapps.md) starts in the [Mesa root](../glossary.md#m): `roslin-tower-gl`, `roslin-scene-gl`, `roslin-tiles-gl` and `roslin-film-gl`.
+`gfx/gpulayer/gpulayer.h` is the API of the GPU helper programs, which [ROSAPPS](K14-rosapps.md) starts in the [Mesa root](../glossary.md#m): `roslin-tower-gl`, `roslin-scene-gl`, `roslin-tiles-gl`, `roslin-film-gl`, `roslin-glass-gl` (`!Terminal`'s old screens) and one for each of the 3D games. `tools/build-gl-presenters.sh` lists them all.
 
 | Function | Purpose |
 |---|---|
 | `gpl_start(name, why, len)` | Sets up EGL, the files and the shared page. It fails with a reason |
 | `gpl_buffer(&len)` | The engine's shared buffer on descriptor 4 |
 | `gpl_run(draw, note)` | Runs the frame loop until `quit` |
+| `gpl_dense(most)`, `gpl_dense_late()`, `gpl_dense_own()` | Let frames be drawn at the panel's pixels, and say who lowers that when they take too long |
+| `gpl_early()`, `gpl_steady()` | Let the next frame be prepared while this one is drawn, and on a Raspberry Pi show one at every second refresh |
+| `gpl_cost(&w)`, `gpl_took()`, `gpl_late_ms()` | What the last frame cost, and what a late one is |
+| `gpl_film(f)` | Gives frames as a film's own Y, Cb and Cr, on a Raspberry Pi |
 | `gpl_log(fmt, ...)` | Writes to the program's log |
 | `gpl_say(line)` | Sends a line to the shell |
 
@@ -346,12 +379,14 @@ The helper and its shell exchange text lines on descriptor 3:
 | Direction | Line | Meaning |
 |---|---|---|
 | shell to helper | `page W H`, `page W H X Y PW` | The page size, or a part of a wider page |
+| shell to helper | `density N`, `density N fixed` | The panel has N/1000 pixels to one of the page's, each way |
 | shell to helper | `gpu on` | The GPU layer is accepted. The block and wake descriptors come with it |
 | shell to helper | `gpu off WHY` | No GPU layer. The helper reads every frame back |
 | shell to helper | `draw ARGS`, `check`, `quit` | Draw a frame, compare with the [twin](../glossary.md#t), end |
 | helper to shell | `ready RENDERER`, `nogpu WHY` | Start-up succeeded or failed |
 | helper to shell | `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` | N DMA-BUF descriptors follow. `gpu 0` means none could be made |
 | helper to shell | `drawn` | A frame was read back into the page, to be shown |
+| helper to shell | `redrawn` | The last frame was read back again, as the buffers are made another size. The engine is told nothing |
 | helper to shell | `posted` | A frame is on the panel, was passed over for a newer one, or there was nothing to draw. The engine may then make its next frame |
 | helper to shell | `checked NOTE ARGS` | A checked frame was read back. NOTE says what it was drawn from, or `-` |
 
@@ -429,7 +464,7 @@ The composer makes the pointer picture as a 64 × 64 BGRA bitmap (`MAX_POINTER`)
 A `DisplayMode` is a resolution of `w × h` display pixels at a whole-number scale. The desktop is `w / scale × h / scale`.
 
 - The layers and `mem` displays offer `looks_like_modes()`: the widths 800, 1024, 1152, 1280, 1366, 1440, 1600, 1680, 1920, 2048, 2304, 2560, 2880, 3072, 3200, 3840, 4096 and 5120 that are below the panel's width, each with the panel's aspect, its height rounded and made even and kept when at least 480, plus the panel itself. Each is offered at scale 1 and 2 when the desktop is at least 640 × 480.
-- The `drm` display offers the connector's modes: at most the preferred size, at least 640 × 480, one for each resolution (the preferred one, else the highest refresh), at most 24, sorted by area. Each is offered at scale 1 and 2 when the desktop is at least 640 × 480, plus the native mode at its first scale. `DrmDisplay::set_mode()` accepts scales 1 to 4.
+- The `drm` display offers the connector's modes: at most the preferred size, at least 640 × 480, one for each resolution (the preferred one, else the highest refresh), at most 24, sorted by area. Each is offered at scale 1 and 2 when the desktop is at least 640 × 480, plus the native mode at its first scale. When the native mode would only double the desktop's pixels and the connector has a mode of the desktop's own size that is quicker, that mode is used, for the same picture with less copying. `DrmDisplay::set_mode()` accepts scales 1 to 4.
 - The layers display's native mode is the panel at a first scale of the panel's width divided by the desktop's, rounded. The `mem` display's is its size at scale 1.
 - Without a display, wimpd makes up modes from a panel at least 1920 pixels wide with the desktop's shape.
 
@@ -452,7 +487,7 @@ The compose thread keeps `wcomp::Stats`, reported by `WD_CTL_STATS`: `swaps`, `c
 
 1. It waits on its condition variable until it is told to quit, a picture is queued, or a display exists and the scene, a surface or the pointer has changed.
 2. It serves a queued picture first. It composes the whole scene into a bitmap, writes the PNG through a picture display, records the result and wakes the Wimp thread.
-3. It waits until 16000 µs have passed since the start of the last frame.
+3. It waits until the display's `pace()` has passed since the start of the last frame: 16000 µs, or 4000 µs when a presenter says when it takes its lists.
 4. It calls `display->ready()` with its lock released. If the display is not ready, it waits 500 µs and starts again.
 5. If a mode change is due, it calls `display->set_mode()`. On failure it records the failure and wakes the Wimp thread.
 6. If the scene changed, it asks the Wimp thread for a scene through the notify pipe and waits at most 2 ms. Without an answer it draws from the last scene and asks again at the next frame.
@@ -556,14 +591,14 @@ stateDiagram-v2
 2. It writes its pid file.
 3. It attaches to wimpd, retrying every 250 ms for as long as it takes. It connects to the socket and asks for the table, the composed layer and the wake. It maps the table read and write, and refuses a table whose memory is shorter than the offset of `blank`. It checks the magic, the version, a positive size and `composed_stride == width * 4`. It maps the composed layer read-only only if its size is at least `width * height * 4`. It makes the wake non-blocking and sets `attached` to 1.
 4. It makes the display, trying every 250 ms for about 5 s (21 tries), and otherwise ends with status 1:
-   - When `/dev/dri` has neither `card0` nor `card1`, it mounts a tmpfs on `/dev/dri` once and makes the device nodes `card0` to `card7` and `renderD128` to `renderD135` in it from the numbers in `/sys/class/drm`.
+   - When `/dev/dri` has neither `card0` nor `card1`, nor BOX's `.rosgd-present`, it mounts a tmpfs on `/dev/dri` once (`nosuid`, mode 0755) and makes the device nodes `card0` to `card7` and `renderD128` to `renderD135` in it, with mode 0600, from the numbers in `/sys/class/drm`.
    - It opens the first of `card0` to `card7` (only card N with `--card N`) that has a connector listing modes and a CRTC that one of the connector's encoders can use. A connected connector is preferred, and otherwise the first connector that lists modes is used, because a sleeping panel still lists its modes. It takes the connector's preferred mode, else the largest; if that runs at under 50 Hz, it takes the largest mode of 50 Hz or more that goes into it a whole number of times each way (a 4K panel the link carries at 30 Hz is driven at 1920 x 1080 at 60 Hz, which halves a change's time to the panel and lets the pointer fit the cursor plane).
    - It becomes DRM master. If another process is master, the try fails.
    - It sets up GBM, EGL and a GLES 3 context, with a GBM surface the panel's size for scan-out and rendering. It ends if the renderer is `llvmpipe` or `softpipe`.
    - It builds one shader program and a unit quad.
 5. It uses the buffer age when EGL offers `EGL_EXT_buffer_age` and `ROSLIN_PRESENT_WHOLE` is not set.
 6. It works out the **scale**, the panel pixels to a desktop pixel along a side: the smaller of `panel_w / dw` and `panel_h / dh`, rounded down to a whole number when it is less than 0.02 above it. A whole scale gives exact squares with nearest sampling. Any other scale uses linear filtering. The desktop is centred on the panel.
-7. It uses the hardware cursor plane when the scale is whole and `64 * scale` fits the card's cursor size.
+7. It uses the hardware cursor plane when the scale is whole and `64 * scale` fits the card's cursor size. The plane's buffer has the size that the card gives for its cursor, because some displays show no other size. If the plane refuses the picture, the pointer is drawn in the frame from then on.
 
 #### The main loop
 
@@ -588,12 +623,12 @@ flowchart TD
 Each pass of the loop does this:
 
 1. Without wimpd, it tries to attach every 250 ms. A new desktop size marks the display for a rebuild.
-2. It rebuilds the display when marked, or once a second while it has none. Every 2 s, when no flip is in flight, it checks that the connector is still connected with the same preferred size. A flip not answered in 1000 ms also means a rebuild.
-3. It polls the wake, the card and up to 16 GPU wakes, for 250 ms, or 100 ms without wimpd or a display.
+2. It rebuilds the display when marked, or once a second while it has wimpd and no display. Every 2 s, when no flip is in flight, and at once after a uevent with `HOTPLUG=1`, it checks that the connector is still connected with the same preferred size. After each rebuild it writes the panel's size in the layers table's `panel` word, for wimpd in our QEMU ([M29](../minor/M29-qemu-and-pi.md)). A flip not answered in 1000 ms also means a rebuild.
+3. It polls the wake, the card, the kernel's uevents and up to 16 GPU wakes, for 250 ms, or 100 ms without wimpd or a display. The sleep is shorter when a frame of the moving backdrop, of the glow, of a recording or one held back is due.
 4. A readable card delivers the flip event. The handler releases the old buffer and reports GPU frames shown.
 5. A hang-up on the wake means wimpd has gone. It lights the panel if dark, logs that the last frame stays, and detaches.
 6. It drains the wake and the GPU wakes. When no flip is in flight, it applies a change of `blank` ([blanking](#89-blanking)). Lighting the panel marks the whole desktop for the next frame.
-7. It takes the pointer under its sequence count, with up to 2000 tries. Unless the panel is dark, it moves the cursor plane at once. A pointer not on the plane needs a frame, and so does a screenshot asked for by SIGUSR1.
+7. It takes the magnifier's place, and the pointer under its sequence count, with up to 2000 tries. Unless the panel is dark, it moves the cursor plane at once. A pointer not on the plane needs a frame, and so does a screenshot asked for by SIGUSR1.
 8. With a flip in flight it goes round again. It also goes round again while the next refresh is still some way off (the late take, `presenter/late.h`): the list is taken 5 to 6 ms before a refresh, or earlier on a GPU that was found to need it, so that what is shown is as new as it can be. The sleep of step 3 ends then. Nothing is held back after a rest, or while a program draws frames of its own.
 9. If wimpd cleared `attached`, it sets it again and forgets the epoch, so that a full upload follows.
 10. If the table's frame differs from the last one taken, it takes the list with `take_list()`: a sequence-counted copy of the table, with up to 2000 tries 50 µs apart, accepted with 1 to 256 layers. A list of another size makes it detach and attach again. Otherwise it uploads the list and acknowledges it.
@@ -619,7 +654,12 @@ Each pass of the loop does this:
 3. If the whole scissor lies inside one rectangle of a GPU layer that has posted a frame, it draws nothing under that layer.
 4. Otherwise it clears to black, draws the composed texture over the desktop without blending, and draws each window's rectangles from its texture.
 5. It draws each GPU layer from its newest posted buffer. A buffer index out of range draws the last valid one. It samples linearly when the scale is not whole or the box differs from the buffer's size, and flips the rows.
-6. It blends the pointer, if it is drawn in the frame, with `GL_ONE, GL_ONE_MINUS_SRC_ALPHA`.
+6. For any colour depth but 16 million, and for the night light, the frame is drawn into a texture of the panel's size, and a last pass draws it on the panel.
+7. It blends the pointer, if it is drawn in the frame, with `GL_ONE, GL_ONE_MINUS_SRC_ALPHA`.
+
+#### The graphics processor's clock
+
+An Intel graphics processor lowers its clock when a frame leaves it time to spare, and the next heavy frame is then late. While programs' own frames come at 40 a second or more, the presenter holds the least clock (`gt_min_freq_mhz`) at 92 hundredths of the greatest, in steps of 50 MHz. It lets go when fewer than 25 come in a second, on battery, or when the heat guard's reading is over 85 °C, missing or more than 10 s old. After heat it waits for 75 °C. The machine's own value is written in `/run/roslin/gpu-clock` before the floor is set, so that the next presenter can put it back if this one is killed. A graphics processor with no such file is left alone.
 
 #### Pictures and recordings
 
@@ -667,17 +707,19 @@ sequenceDiagram
     P->>H: store shown, futex wake
 ```
 
-1. On a `page` line of a new size, the helper makes three GBM `ABGR8888` buffers in the driver's own layout. It makes them linear instead when the driver's buffer fails or has more than one plane, or when `ROSLIN_GP_LINEAR` is set. All three must have the same stride, offset and modifier. It imports them as EGL images, textures and framebuffers, and sends the `gpu` line with the DMA-BUFs to its shell. A `page` line of the same size drops the layer and sends the `gpu` line again.
+1. On a `page` line of a new size, the helper makes three GBM `ABGR8888` buffers in the driver's own layout, or four when its frames may be prepared early. They are the page's size, or larger when the panel has more pixels than the desktop and the helper has called `gpl_dense()`. On a Raspberry Pi they are from the kernel's heap of memory in one piece, which its display needs. It makes them linear instead when the driver's buffer fails or has more than one plane, or when `ROSLIN_GP_LINEAR` is set. All of them must have the same stride, offset and modifier. It imports them as EGL images, textures and framebuffers, and sends the `gpu` line with the DMA-BUFs to its shell. A `page` line of the same size drops the layer and sends the `gpu` line again.
 2. The shell gives them to wimpd with `WD_GPU_LAYER`. wimpd checks the request ([security](#12-security)), makes the block with its magic and the wake pipe, raises its generation count and publishes.
 3. The shell sends `gpu on` with the block and wake. The helper maps the block, checks the magic and starts a watcher thread. The watcher waits on `shown` as a futex with a 50 ms limit and writes a byte on a pipe each time `shown` changes, so that the helper's one `poll()` sees both the shell's lines and frames shown.
 4. The presenter sees the GPU layer and asks for its block, its wake and each buffer. It checks the block's size and magic, and imports each buffer with `eglCreateImageKHR(EGL_LINUX_DMA_BUF_EXT)`, with its modifier unless that is `0x00FFFFFFFFFFFFFF` (`DRM_FORMAT_MOD_INVALID`). It shows no GPU layer when EGL lacks `EGL_EXT_image_dma_buf_import`.
-5. The helper draws into `next_buffer()`, which is neither the posted buffer, nor the shown one, nor one queued. It calls `glFinish()`, stores `posted` as `(frame << 4) | buffer` with a 28-bit frame number that is never 0, wakes the futex and writes a byte to the wake.
+5. The helper draws into `next_buffer()`, which is neither the posted buffer, nor the shown one, nor one queued. It calls `glFinish()`, or, for a frame prepared early, waits for that frame's fence. Then it stores `posted` as `(frame << 4) | buffer` with a 28-bit frame number that is never 0, wakes the futex and writes a byte to the wake.
 6. On the flip event, the presenter stores `shown`, counts the flip and wakes the futex.
 7. The helper drops queued frames up to the one shown, says `posted` for each that waited, and counts those passed over.
 8. When the oldest queued frame has not been shown for 100 ms, the helper is **stalled**. It reads frames back into the page, at most one every 40 ms, and says `drawn`. While stalled it draws one frame at a time and waits up to 16 ms for each to be shown. When frames are shown again it logs that. Without a GPU layer (`gpu off`), it reads every frame back.
 9. A request with no buffers, or the window's deletion, removes the layer. A new generation makes the presenter drop the old import and import again.
 
 wimpd places a GPU layer at the request's box offset by the visible area's origin, less the scroll offsets unless `WG_PINNED` is set. The box is clamped to ±2^20 pixels and converted to pixels. Its rectangles are the window's `seen_work_` region within the box. The region does not depend on whether the window is opaque.
+
+The presenter's part in this section is played by wimpd itself where the display has layers of its own ([the display's own layers](#812-the-displays-own-layers)).
 
 ### 8.8 Mode changes
 
@@ -730,9 +772,21 @@ stateDiagram-v2
 
 A one-finger tap holds SELECT until the 250 ms deadline, so that a tap and a half becomes a drag. A tap with two or three fingers presses and releases its button at once. Two fingers on the pad cancel any tap state.
 
+### 8.12 The display's own layers
+
+The display hardware of a Raspberry Pi puts the screen together from layers as it sends it out. The `drm` display uses them for programs' GPU layers (`wimpd/screen_layers.h`, `docs/SCREEN-LAYERS.md`), so that no frame is copied.
+
+1. It looks for the layers when the display opens, if the kernel's driver is `vc4`. `ROSLIN_DRM_PLANES=0` turns this off, and `=1` tries it on another machine.
+2. With each frame the compose thread says where every GPU layer lies and which parts of it have nothing in front. The desktop is composed whole underneath.
+3. A thread of `ScreenLayers` waits for a program's wake and puts the newest frame posted on its layer. When the display says that it is on the panel, the thread stores it in the block's `shown`, as a presenter does.
+4. Each uncovered part of a picture is one layer, at most 8 for a picture and 16 pictures in all. Every new set is tried with `TEST_ONLY` before it is shown.
+5. The pointer is composed with the desktop. While a program's layer is lit, the pointer is also a layer of its own above it.
+6. A picture that the hardware refuses is not shown and `shown` does not move, so the program reads its frames back into its page.
+7. No layer is used while a colour depth, the night light, the magnifier or a recording is on.
+
 ## 9. Concurrency and resources
 
-wimpd has two threads that this component touches:
+wimpd has two threads that this component touches, and a third on a display with layers of its own ([8.12](#812-the-displays-own-layers)):
 
 - The **Wimp thread** runs the main poll loop. It reads the input descriptors, serves the presenter socket and calls `Display::blank()` and `input_size()`.
 - The **compose thread** runs `Screen::run()`. It calls `ready()`, `direct()`, `show()`, `pointer()`, `set_mode()` and `frame_memory()`.
@@ -743,7 +797,7 @@ Surface exchanges happen under each surface's own mutex, held only for a compare
 
 The layer table uses a seqlock with acquire and release atomics. The pointer has its own sequence count, so that a pointer move needs no new list. The presenter's acknowledgement guards the pixels that the list names.
 
-The presenter has one thread. One poll loop serves the wake, the DRM descriptor and up to 16 GPU wakes, with page-flip events as its pacing. A GPU helper has its main loop and a watcher thread. The helper and the presenter share only the block's words and futex wakes.
+The presenter draws on one thread. A second, small one reads the frames counted and holds the graphics clock, four times a second. One poll loop serves the wake, the DRM descriptor and up to 16 GPU wakes, with page-flip events as its pacing. A GPU helper has its main loop and a watcher thread. The helper and the presenter share only the block's words and futex wakes.
 
 ```mermaid
 flowchart LR
@@ -779,7 +833,7 @@ The request errors are these:
 | `WE_BAD_HANDLE` | No such descriptor for `WD_CTL_LAYERS`, no such window or a handle at or above `1 << 24` for `WD_GPU_LAYER`, or a window with no GPU layer for `WD_GPU_WAKE` |
 | `WE_BAD_REQUEST` | A GPU layer request that is short, names more than 4 buffers, carries fewer descriptors than it names, or fails its checks |
 | `WE_NOT_OWNER` | `WD_GPU_LAYER` or `WD_GPU_WAKE` for a window the task does not own |
-| `WE_NO_GPU` | A GPU layer with no layers display |
+| `WE_NO_GPU` | A GPU layer with neither a layers display nor a display with layers of its own, a film's `YU12` without the second, or `WG_HOST` with no host to draw it |
 | `WE_NO_ROOM` | No memory or pipe for a GPU layer, or 16 pictures waiting |
 | `WE_BAD_PATH` | A picture that could not be written |
 
@@ -812,26 +866,31 @@ A GPU helper reports `nogpu WHY` when `gpl_start()` fails and `gpu 0` when it ca
 | `roslin.present=on`, `roslin.scale=N` | Kernel command line words that roslin-init reads ([roslin-init](K12-init.md)) |
 | `roslin-present` options | `--log`, `--shot`, `--pid`, `--card` and `--mode` ([the presenter's command line](#59-the-presenters-command-line-and-signals)) |
 | `ROSLIN_PRESENT_WHOLE` | The presenter draws every frame whole |
+| `ROSLIN_PRESENT_TIMER` | 0 or 1: the graphics processor's timer for the timing line off or on. It is off on a Raspberry Pi unless asked for |
+| `ROSLIN_DRM_PLANES` | 0 or 1: the display's own layers off or on, whatever the display ([8.12](#812-the-displays-own-layers)) |
+| `ROSLIN_FOLLOW_PANEL` | The desktop follows the panel's size as the presenter gives it: our QEMU's window |
+| `ROSLIN_GL_QUICK`, `ROSLIN_GPL_CHAIN`, `ROSLIN_FILM_PLANES` | 0 turns off, on a Raspberry Pi, the picture that is quick to read, frames prepared early, and films shown as their own layer |
 | `ROSLIN_RENDER_NODE` | The render node for GPU helpers |
 | `ROSLIN_GP_LINEAR` | GPU helpers make linear buffers |
 | `MESA_SHADER_CACHE_DIR` | Set to `/tmp/roslin-mesa-cache` by GPU helpers unless already set |
+| `ROSLIN_SOFT_PANEL`, `ROSLIN_SOFT_STAT` | For the presenter's own software build (`presenter/present_soft.h`) |
 | `/tmp/roslin-gl-soft-present` | For the software build: `hz` (10 to 500, default 60), `lists` (0 to 1000 a second, default 30) and `compose` (0 to 50 ms, default 1.5) |
 
 Without `ROSLIN_RENDER_NODE`, a GPU helper takes the render node of the card with a connected panel or monitor connector, and otherwise `/dev/dri/renderD128`.
 
-`tools/build-present.sh` builds `roslin-present` with zig 0.15 for `x86_64-linux-gnu` with glibc 2.38, against a sysroot of BOX's WPE root (glibc and Mesa), and links libEGL, libGLESv2, libgbm and libdrm. `tools/build-gl-presenters.sh` builds the four GPU helpers and `glshot`.
+`tools/build-present.sh` builds `roslin-present` with zig 0.15 against the headers and libraries of the root it runs in (glibc and Mesa), for x86-64 (the Intel Macs) or, with `ARCH=aarch64`, for arm64 (the Apple Silicon Macs). It links libEGL, libGLESv2, libgbm and libdrm. `tools/build-gl-presenters.sh` builds the GPU helpers and `glshot`.
 
 ## 12. Security
 
-- The presenter socket is made closed to other users and accepts only wimpd's own user. It obeys only `WD_CTL_LAYERS`. A machine's wimpd therefore needs no `--control`, which would let any program move the pointer, press keys and take pictures (HLD-R12).
+- The presenter socket is made closed to other users and accepts only wimpd's own user and root. It obeys only `WD_CTL_LAYERS`. A machine's wimpd therefore needs no `--control`, which would let any program move the pointer, press keys and take pictures (HLD-R12).
 - wimpd never reads a count back from the table, because the presenter can write the table and a count would be used as an index.
 - wimpd trusts nothing in a GPU block beyond the magic it set. It never maps the block again, and reads `posted` only with `pread()`.
-- `WD_GPU_LAYER` checks ownership and a handle below `1 << 24`. It accepts only the formats `XR24` (`0x34325258`), `AR24` (`0x34325241`), `XB24` (`0x34324258`) and `AB24` (`0x34324241`), and no flag but `WG_PINNED`. The width and height must be 1 to 8192, the stride at least `w * 4` and at most 65536, the offset at most 1 MiB, and the box not empty (`x0 < x1`, `y0 < y1`) and within wimpd's coordinate limit of ±2^28 OS units. Each descriptor must not be a directory, socket, FIFO, character or block device, and must be at least `offset + stride * h` bytes long.
+- `WD_GPU_LAYER` checks ownership and a handle below `1 << 24`. It accepts only the formats `XR24` (`0x34325258`), `AR24` (`0x34325241`), `XB24` (`0x34324258`) and `AB24` (`0x34324241`), and `YU12` (`0x32315559`) where the display has layers of its own, and no flag but `WG_PINNED` (`WG_HOST` comes with no buffers). The width and height must be 1 to 8192, the stride at least `w * 4` and at most 65536, the offset at most 1 MiB, and the box not empty (`x0 < x1`, `y0 < y1`) and within wimpd's coordinate limit of ±2^28 OS units. Each descriptor must not be a directory, socket, FIFO, character or block device, and must be at least `offset + stride * h` bytes long.
 - Descriptors that wimpd keeps are close-on-exec. The wake pipes are close-on-exec, so that programs wimpd starts cannot drain them.
 - The presenter guards against `SIGBUS` by checking the size of every mapping (table, composed layer, surfaces, block) before use. It checks every buffer offset against its mapping, uses its own stride rather than the list's, and clamps damage to the layer.
 - roslin-init runs the presenter in its own session, chrooted in the Mesa root (`/roslin/gl`) with `PR_SET_NO_NEW_PRIVS`, and with standard input, output and error on `/dev/null`. Its log and pid file are in `/run/roslin`, which is root's and has mode 0711, so other users can pass through it but cannot list it or make files in it.
 - `present_shot_open()` (`presenter/shot.h`) unlinks whatever has the screenshot's name and creates it with `O_EXCL | O_NOFOLLOW` and mode 0600.
-- The presenter maps the table for writing only to store `ack`, `attached` and `blanked`.
+- The presenter maps the table for writing only to store `ack`, `attached`, `blanked`, `take_at`, `take_flags` and `panel`.
 - GPU helpers keep files named by their process id and remove them when they end. At start a helper sweeps the files of its name that belong to no living process, and the unnumbered `NAME.log` and `NAME.stat`.
 
 ### 12.1 Planned: the presenter as a user of its own
@@ -883,7 +942,8 @@ A frame that was shown is what the kernel says, not what a person sees: a panel 
 | GPU layers the presenter shows at once | 16 |
 | Windows the presenter maps | 256 |
 | Acknowledgement limit | 250 ms |
-| Minimum time between frames | 16000 µs, about 60 frames a second |
+| Minimum time between frames | 16000 µs, about 60 frames a second; 4000 µs when the presenter says when it takes its lists |
+| Layers of the display's own | 32 of one output, 16 pictures, 8 parts of a picture |
 | Wait for a scene | 2 ms |
 | Readiness retry | 500 µs |
 | Pictures waiting | 16 |
@@ -899,7 +959,7 @@ A frame that was shown is what the kernel says, not what a person sees: a panel 
 | List copy tries | 2000, 50 µs apart |
 | Missing surface retries | 40 passes |
 | Buffer age history, scissor margin | 4 frames, 2 pixels |
-| GPU helper buffers, stall time, readback rate | 3, 100 ms, at most 25 a second |
+| GPU helper buffers, stall time, readback rate | 3 or 4, 100 ms, at most 25 a second |
 | GPU frame numbers | 28 bits |
 | Presenter restarts by roslin-init | at most 5 |
 
@@ -921,9 +981,12 @@ The presenter's costs on an Intel UHD 630 driving a 4K panel at 60 Hz are these.
 | `tests/vmkeys.py` types into RISC OS applications through the virtio keyboard, so that keys arrive through evdev | run by `tests/run-vmkeys.sh` | [evdev input](#810-evdev-input) |
 | `tests/blanktest.cpp` checks the blanker rule that drives `Display::blank()` | `blanktest` | [blanking](#89-blanking) |
 | `tests/filmglsoft.c` runs the GPU helper loop on software GL with a stand-in presenter that schedules as `roslin-present` does. At least 57 frames a second must reach its panel | `rosapps-movies-gl` | K11-R27, K11-R28 |
-| `tests/tilesglsoft.c` runs the same loop with the tiles shaders against the twin | `rosapps-metropole-gl` | K11-R27 |
+| `tests/tilesglsoft.c` compares the tiles shaders with the twin, in a loop of its own | `rosapps-metropole-gl` | none |
+| `tests/snowtest.cpp` and `tests/snowglsoft.c` try the moving backdrop's clock and pieces on made-up times, and run it on software GL | `snowtest` | [the presenter](#86-the-presenter) |
 | `tests/gplfilestest.c` checks the helpers' log and stat files and their sweep | `gplfilestest` | [security](#12-security) |
 | `tests/latetest.c` plays the late take through on made-up times: how old a frame is when it is shown, that no refresh is missed, slow GPUs, 30 and 120 Hz panels | `latetest` | [the presenter's loop](#86-the-presenter) |
+| `tests/gpuclocktest.c` checks the floor under an Intel graphics processor's clock on made-up times and a made-up `/sys` | `gpuclocktest` | [the presenter](#86-the-presenter) |
+| `tests/screenlayertest.cpp`, `tests/planestest.c` run the display's own layers on made-up displays | `screenlayertest`, `planestest` | [the display's own layers](#812-the-displays-own-layers) |
 | `tests/smalltest.c` checks that `present_shot_open()` neither follows a planted link nor waits on a pipe, and writes a regular file of mode 0600 | `smalltest` | K11-R29 |
 | `tests/glshot.c` runs the GPU helpers on a buffer in a file with no desktop | built by `tools/build-gl-presenters.sh` | none |
 
@@ -931,9 +994,9 @@ The presenter's costs on an Intel UHD 630 driving a 4K panel at 60 Hz are these.
 
 ## 15. Known limitations
 
-- The presenter drives one panel: the connector chosen at start, in its preferred mode. It has no second output, no rotation and no HDR. It uses legacy KMS calls and no atomic mode setting.
-- `roslin-present` is built only for x86-64 glibc against a sysroot of BOX's WPE root. Its use of the card, GBM, EGL and the page flip follows the presenter of [BOX](../glossary.md#b), which targets Mesa's `iris` driver on Intel UHD 630.
-- Windows' pixels are always shared memory uploaded with `glTexSubImage2D()`. Only GPU layers are shown with no copy.
+- The presenter drives one panel: the connector chosen at start, in its preferred mode. It has no second output, no rotation and no HDR. It uses legacy KMS calls and no atomic mode setting. (The display's own layers of [8.12](#812-the-displays-own-layers) are set atomically.)
+- Its use of the card, GBM, EGL and the page flip follows the presenter of [BOX](../glossary.md#b), which targets Mesa's `iris` driver on Intel UHD 630.
+- Windows' pixels are always shared memory uploaded with `glTexSubImage2D()`. Only GPU layers are shown with no copy, by the presenter or by the display's own layers.
 - A window whose visible region needs more than 16 rectangles is composed by wimpd. A GPU layer that needs more than 16 is not shown, and its program falls back to readback at most 25 times a second, which costs the shell and wimpd a page copy each.
 - More than 256 listed layers make wimpd compose everything. The presenter ignores GPU layers beyond 16.
 - The presenter's damage is one bounding rectangle a frame, joined over up to 4 buffer ages.

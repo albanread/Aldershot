@@ -151,6 +151,8 @@ Passes the event to Declaritive, which works out what happened to which widget, 
 | 9 | A tick of the window's clock |
 | 10 | A key was pressed that Declaritive did not use |
 | 11 to 15 | Events of a canvas widget, the pointer, a resize, a save and a paste |
+| 16 | A model changed |
+| 17 | A 3D view started, wants its next frame, or stopped |
 
 A program can ignore the kinds it does not need. After `decl-dispatch`, `decl-id` and `decl-value` report which widget the event was for and its value.
 

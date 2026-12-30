@@ -106,6 +106,8 @@ This appendix lists every keyword and every symbol of the language, with its mea
 | `WHILE` | A loop while a condition is true | [WHILE](../language/05-statements.md#while) |
 | `XOR` | Logical exclusive OR | [XOR](../language/04-expressions.md#xor) |
 
+`ABSTRACT` has a meaning only before `CLASS`, `ROUTINE` and `FUNCTION`, and is an ordinary name elsewhere. See [ABSTRACT](../language/14-classes-and-objects.md#abstract).
+
 These names are not keywords but have a fixed meaning: `START`, the program's entry point, and the names of the built-in routines, such as `WRITES`, which the [library reference](../library/01-output.md) describes.
 
 ## Symbols

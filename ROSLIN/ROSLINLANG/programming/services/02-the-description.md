@@ -9,7 +9,7 @@ Each setting is checked as it is read. If the manager does not know a setting, a
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A program and its arguments | Required. What to run. See [The run line](#the-run-line) |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs. `boot` and `desktop`: as soon as the manager reads it. `asked`: only when it is started from `!Services` or by `*ServiceStart`. `connection`: the manager binds its ports and starts it when the first connection arrives. `connection` needs a `listen` line |
+| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs. `boot` and `desktop`: as soon as the manager reads it, for a service that [the user has allowed](#a-service-in-home). `asked`: only when it is started from `!Services` or by `*ServiceStart`. `connection`: the manager binds its ports and starts it when the first connection arrives. `connection` needs a `listen` line |
 | `restart` | `always` (the default), `failed`, `never` | Whether it is restarted after an end that was not asked for: always, only after a status other than 0 or a signal, or never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | 1 to 600 seconds, 10 by default | How long a stop waits before the service is killed |
@@ -22,12 +22,17 @@ Each setting is checked as it is read. If the manager does not know a setting, a
 | `reads` | `Home`, or a folder of Home such as `Home.Documents` | A folder it may read. One line for each |
 | `writes` | A folder of Home | A folder it may read and write. One line for each |
 | `needs` | Another service's name, without its `!` | It is started only once that service is up. One line for each |
+| `network` | `on`, `off` | Whether it can reach the network. Without this line, a service whose ports are all `machine` ports, or that has none, cannot reach other machines, and any other service can. A `machine` port that is `own`, `distribution loopback` and `user desktop` each let it reach them too. A service that fetches from other machines and has no `network` port, such as `!Feeds`, needs `network on` |
 | `environment` | `NAME=value`, with no spaces | A variable set in its environment. One line for each |
 | `distribution` | `off` (the default), `loopback` | For a BEAM service, its own node on 127.0.0.1, which `*ServiceShell` can reach |
 
 Only a service in `System.Services` may use the settings `user desktop`, which runs it as the desktop's user, `listen ... kernel`, `keyring mail:`, which lets it use the mail passwords in the keyring, and `writes Disc.NAME` or `writes Share.NAME` for a removable disc or a network share. Those are for ROSLIN's own services, such as `!Backup`.
 
 Each service in `System.Services` specifies `start asked`, so that none of ROSLIN's services runs until the user starts it.
+
+## A service in Home
+
+Any program can write a directory in `Home.Services`, so the manager does not follow the `start` rule of a service there until the user has started it once, from `!Services` or with `*ServiceStart`. Dropping a service on `!Services` and clicking Copy also counts. The manager keeps a copy of the description that was allowed. If the description changes later, the service again waits for the user to start it.
 
 ## The run line
 

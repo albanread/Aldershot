@@ -71,6 +71,7 @@ The exit value is the reason followed by the stack trace, with the most recent c
 | `Module name 'x' does not match file name 'y'` | The `-module` attribute and the file's name differ |
 | `undefined callback function f/1 (behaviour 'gen_server')` | A warning: a required callback is missing |
 | `matches using '=' are not allowed in comprehension qualifiers` | A match among a comprehension's generators and filters; see [Pattern matching](../language/03-pattern-matching.md#comprehensions-and-patterns) |
+| `'catch ...' is deprecated; ...` | A warning: `catch` as an expression. Use `try ... catch ... end` |
 | `exporting variables out of a subexpression` | A warning, new in OTP 29: a variable bound inside an argument is used afterwards |
 
 ## Starting the emulator

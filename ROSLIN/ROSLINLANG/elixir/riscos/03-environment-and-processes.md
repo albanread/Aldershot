@@ -11,7 +11,7 @@ An Elixir program on ROSLIN is the Linux process `beam.smp`. This chapter descri
 | `HOME` | ROSLIN, the service manager, or `!Elixir` | `/home`; a service's state folder; or, for a program given `--cookie`, its own folder |
 | `PATH` | ROSLIN | Where Linux programs are found; `!Elixir`'s and `!Erlang`'s `bin` are not on it |
 | `ROSLIN_TASKWINDOW` | A task window | `1` |
-| `TERM` | A task window | `vt100`, or `dumb` in an editor's |
+| `TERM` | A task window | `xterm-256color`, or `dumb` in an editor's |
 | `MIX_ENV`, `MIX_HOME`, `HEX_HOME`, `MIX_INSTALL_DIR` | You, or Livebook | Mix's settings |
 | `ELIXIR_ERL_OPTIONS` | You | Switches for the emulator |
 | `SERVICE_NAME`, `SERVICE_STATE`, `LISTEN_FDS`, `SERVICE_NOTIFY` and others | The service manager | See [Writing a service](04-writing-a-service.md#what-the-manager-gives-it) |
@@ -90,7 +90,7 @@ Use `{:spawn_executable, path}`, because `{:spawn, command_line}` needs the shel
 
 - A `*` command, or an Obey file. These belong to RISC OS and are not Linux programs, and Elixir has no way to call the RISC OS command line.
 - A shell script.
-- A mix release's `bin/NAME` script, and `mix cmd`.
+- A mix release's `bin/NAME` script, and `mix cmd --shell`.
 
 ## See also
 

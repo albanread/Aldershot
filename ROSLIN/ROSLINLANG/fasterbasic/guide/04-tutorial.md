@@ -5,7 +5,7 @@ This chapter follows a short session with FasterBASIC on ROSLIN. You write a pro
 ## Step 1: start the IDE
 
 1. Open the Filer window that contains `!FasterBASIC`.
-2. Double-click `!FasterBASIC`. The IDE opens with a new program:
+2. Double-click `!FasterBASIC`. The first time, the IDE opens with the program below. Later it opens the program you used last. Then choose File, New, which gives you an empty program, and type this one:
 
 ```fasterbasic
 ' A FasterBASIC program: F5 runs it
@@ -52,7 +52,7 @@ PRINT "Hello, "; who$; ". In ten years you will be "; years + 10; "."
 
 Press F5, click in the window and type your answers. Each answer ends with Return.
 
-`INPUT` prints its prompt and reads one line into a string variable. In this build, `INPUT` must read into a string, so convert the text to a number with `VAL`. See [INPUT](../library/01-console-io.md#input).
+`INPUT` prints its prompt and reads one line of text into a string variable, or a number into a numeric one. This program reads the age as text and converts it to a number with `VAL`. See [INPUT](../library/01-console-io.md#input).
 
 ## Step 4: a function and a procedure
 

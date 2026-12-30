@@ -956,12 +956,12 @@ See also: [`pretty-initial-indent`](#pretty-initial-indent).
 (pretty-maximum-lines n)
 ```
 
-`pretty-maximum-lines` is a parameter whose value is the largest number of lines `pretty-print` writes for one object, or `#f` (the default) for no limit. Output that is cut short ends with `...`.
+`pretty-maximum-lines` is a parameter whose value is the largest number of lines `pretty-print` writes for one object, or `#f` (the default) for no limit. When an object needs more, `pretty-print` stops with the condition `maximum-lines parameter exceeded`.
 
 Returns the current value when called with no argument. With one argument it sets the value and returns an unspecified value.
 
 ```scheme
-(parameterize ([pretty-maximum-lines 2]) (pretty-print (iota 1000)))
+(parameterize ([pretty-maximum-lines 2]) (pretty-print (iota 20)))
 ```
 
 Errors: An argument of the wrong type raises a condition of type `&assertion`, whose message names the procedure.
@@ -1034,12 +1034,12 @@ See also: [`print-level`](#print-level).
 (print-level n)
 ```
 
-`print-level` is a parameter whose value is the depth to which nested lists and vectors are printed, or `#f` (the default) for any depth. Deeper parts appear as `...`.
+`print-level` is a parameter whose value is the depth to which nested lists and vectors are printed, or `#f` (the default) for any depth. A list or vector at a deeper level appears as `(...)` or `#(...)`.
 
 Returns the current value when called with no argument. With one argument it sets the value and returns an unspecified value.
 
 ```scheme
-(parameterize ([print-level 2]) (format "~s" '(1 (2 (3 (4))))))   ; => "(1 (2 ...))"
+(parameterize ([print-level 2]) (format "~s" '(1 (2 (3 (4))))))   ; => "(1 (2 (...)))"
 ```
 
 Errors: An argument of the wrong type raises a condition of type `&assertion`, whose message names the procedure.

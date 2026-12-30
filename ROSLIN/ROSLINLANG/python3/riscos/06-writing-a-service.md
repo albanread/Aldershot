@@ -22,7 +22,7 @@ Home.Services.!Ticker.ticker/py
 
 To Python, the same files are `/home/Services/!Ticker/!Service` and `/home/Services/!Ticker/ticker.py`. [File names and file types](02-file-names-and-types.md) describes how the two kinds of name correspond.
 
-The manager reads every description when it starts, and again when anything in either folder changes. A new service directory copied into `Home.Services` is noticed immediately. A description the manager cannot read is refused, with the line and the reason shown in `!Services` and in the service's log, and the service is not run. When both folders contain a service of the same name, the one in `System.Services` is used.
+The manager reads every description when it starts, and again when anything in either folder changes. A new service directory copied into `Home.Services` is noticed immediately, but it does not start by its own `start` rule until you have allowed it, as [Installing it](#installing-it) describes. A description the manager cannot read is refused, with the line and the reason shown in `!Services` and in the service's log, and the service is not run. When both folders contain a service of the same name, the one in `System.Services` is used.
 
 ## The description
 
@@ -37,7 +37,7 @@ ready      notify
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A command | The program and its arguments. Required |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; once the desktop has started; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
+| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again: whenever it ends; only when it ends with an error status or a signal; never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | Seconds, 1 to 600 | How long it has to stop before it is killed; 10 by default |
@@ -48,6 +48,7 @@ ready      notify
 | `files` | A number, 16 to 65536 | Its limit of open files; 1024 by default |
 | `reads`, `writes` | A folder of Home, such as `Home.Documents` | A folder it may read, or read and write; one line for each |
 | `environment` | `NAME=value`, with no spaces | A variable set in its environment; one line for each |
+| `network` | `on`, `off` | Whether it can reach the network. Without the line, it can if one of its ports has the scope `network` or `anywhere` or is its `own`, and cannot otherwise |
 | `needs` | Another service's name, without its `!` | It is started only once that one is running; one line for each |
 
 A setting that the manager does not recognise is refused, with `no setting NAME`, so that a misspelt `listen` does not silently leave a port closed. Two further settings are not for Python services: `distribution` gives an Erlang service its own node, and `user desktop` is allowed only for the services in `System.Services`.
@@ -82,7 +83,7 @@ A service runs in a **cell**: a part of the system arranged for it alone.
 - **The system**, read-only, as every program sees it, including `/roslin/Apps` and so `!Python3` and its standard library.
 - **Not** `/state`, `/run`, `/sys`, `/boot`, `/root`, or the keyring's and installer's folders.
 - **Its own processes** only. It is process 2 of its cell.
-- **The network**, outbound as any program has it, and inbound only on the ports its `listen` lines name.
+- **The network** only when it needs it. A service whose ports are all on the scope `machine`, or that has none, has a network of its own that holds only 127.0.0.1, and cannot connect to another machine or to another program on this one. The ports the manager passes to it work all the same. A service that fetches from other machines needs the line `network on`. Inbound, a service is reached only on the ports its `listen` lines name.
 - **No desktop.** A service is not a Wimp task and does not reach the desktop's window server, so `tkinter`, `gamepane` and `*` commands cannot be used in it.
 
 ## Its environment
@@ -307,7 +308,7 @@ with open(os.path.join(home, "Inbox", "summary.txt"), "w") as f:
     f.write(open(notes).read()[:200])
 ```
 
-A folder named by `writes` is created if it does not exist. Whatever the service creates in it belongs to Home's owner, so that the desktop can use it, although to the service it appears to be its own. A folder named by `reads` that does not exist is not shown to the service, and its log records this. A name that leads out of Home, through a link, is refused, and the service is not started.
+A folder named by `writes` is created if it does not exist. Whatever the service creates in it belongs to Home's owner, so that the desktop can use it, although to the service it appears to be its own. A folder named by `reads` that does not exist is not shown to the service, and its log records this. A name that leads out of Home, through a link, is refused, and so is one of the system's own folders at the top of Home, such as `.roslin` and `.ssh`. The service is then not started.
 
 ## Its log
 
@@ -345,7 +346,9 @@ A service that ends is started again according to its `restart` rule. A run of l
 | 5 to 9 | 60 s |
 | 10 | Not started: the service is marked failed |
 
-A run that lasts longer than ten seconds resets the count to zero. A failed service is shown in red in `!Services`, with the last lines of its log, and is not started again until you start it.
+A service with `start connection` does not wait. Its ports stay open, and the next connection starts it again.
+
+A run that lasts ten seconds or more resets the count to zero. A failed service is shown in red in `!Services`, with the last lines of its log, and is not started again until you start it.
 
 An uncaught exception is therefore not the end of a service. The program ends with status 1 and its traceback in the log, and the manager starts it again. A service that fails on every start, because of a mistake in its script or its settings, is marked failed after ten tries.
 
@@ -409,11 +412,11 @@ if "run" in check_asked():
 
 1. Make a directory for the work, such as `Home.projects.python.ticker`, and save `ticker.py` and `!Service` in it.
 2. Try the script by hand in a task window there, with `*Python3 ticker.py`. A service that listens answers on 127.0.0.1 only when run by hand.
-3. Make `Home.Services.!Ticker`, and copy `!Service` and `ticker.py` into it. The manager notices it immediately. When a service directory is dropped on the `!Services` window, the window also offers to copy it into `Home.Services`.
-4. A service with `start boot`, the default, starts immediately. Others are started with `*ServiceStart Ticker`, or Start in `!Services`.
+3. Make `Home.Services.!Ticker`, and copy `!Service` and `ticker.py` into it. The manager notices it immediately. Alternatively, drop the service directory on the `!Services` window and click Copy, which copies it into `Home.Services` and allows it.
+4. Type `*ServiceStart Ticker`, or click Start in `!Services`. This starts the service and allows it, so that from then on it also starts by its own `start` rule. A service allowed by Copy that has `start boot`, the default, starts immediately.
 5. `*ServiceLog Ticker` shows `ticker: started at 0 minutes`.
 
-To change a service, change its files in `Home.Services`. A changed description is read immediately, and a change to its `run` line, ports, limits or other settings stops the service and starts it again with the new values. A change to its `reads` or `writes` lines alone takes effect only when the manager next starts. A changed script is used at the service's next start, and `*ServiceRestart Ticker` restarts it now. To remove a service, stop it and delete its directory. Its state folder is kept.
+To change a service, change its files in `Home.Services`. A changed description is read immediately, and a change to its settings stops the service. It waits until you start it again, because you allowed the old description and not the new one. A changed script is used at the service's next start, and `*ServiceRestart Ticker` restarts it now. To remove a service, stop it and delete its directory. Its state folder is kept.
 
 ## Starting and watching it
 
@@ -455,6 +458,7 @@ The name is the directory's, without its `!`. A service is in one of these state
 | `ended quickly ten times in a row: failed, and not started again until asked` | The program ends at every start | Read the traceback above it in the log, correct the script, and start it |
 | `OSError: [Errno 30] Read-only file system` | The program writes to its own directory | Write to `SERVICE_STATE` instead |
 | `FileNotFoundError` for a file of Home | The folder is not named by a `reads` or `writes` line | Add the line |
+| Every connection to another machine fails | The service has no `network` line, and no port open to other machines | Add `network on` |
 | `Home.Away leads out of Home` | A `reads` or `writes` folder is a link to a place outside Home | Name a real folder of Home |
 | `waits for Notes (there is no such service)` | A `needs` line names a service that is not installed | Install it, or correct the name |
 | `FileNotFoundError: ... 'ls'` | `ls`, `cat` and the like are inside the shell, and are not programs | Do the work in Python, or use `shell=True` |

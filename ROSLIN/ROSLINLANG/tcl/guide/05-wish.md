@@ -25,7 +25,7 @@ Set Alias$@RunType_A6B Run <Tcl$Dir>.bin.wish %%0
 
 | To | Do this |
 |---|---|
-| Type Tk commands and see them run | Open `!Wish` in `Apps`, and click its icon on the icon bar |
+| Type Tk commands and see them run | Open `!Wish` in the Languages folder of `Apps`, and click its icon on the icon bar |
 | Run a Tk script | Double-click a TkScript file, or a file whose name ends in `.tk` |
 | Run a Tk script from a command line or an Obey file | `*Wish script [arguments]` |
 | Get wish's prompt in a task window | `*Wish` with no script |
@@ -33,7 +33,7 @@ Set Alias$@RunType_A6B Run <Tcl$Dir>.bin.wish %%0
 
 ### !Wish
 
-`!Wish`, in `Apps`, is the easiest way to start. It is a short Tk script run by `!Tcl`'s `wish`, so `!Tcl` must have been seen first, and `!Wish` tells you if it has not. When double-clicked, it places its icon on the icon bar.
+`!Wish`, in the Languages folder of `Apps`, is the easiest way to start. It is a short Tk script run by `!Tcl`'s `wish`, so `!Tcl` must have been seen first, and `!Wish` tells you if it has not. When double-clicked, it places its icon on the icon bar.
 
 | Do this | And |
 |---|---|

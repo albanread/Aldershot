@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Publish`. A new A4 document opens, with its margins drawn in pink.
+1. Double-click `Apps.Office.!Publish`. A new A4 document opens, with its margins drawn in pink.
 2. Choose the text tool (T on the palette) and drag out a frame on the page. The caret appears in the frame. Type a heading, press Return and type a paragraph.
 3. Choose Text > Sample text to fill the frame with words and see how a page will look.
 4. Choose the picture frame tool (the third on the palette), drag out a frame, and drag a JPEG from a Filer window into it.

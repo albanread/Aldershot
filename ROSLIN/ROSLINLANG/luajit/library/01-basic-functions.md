@@ -490,7 +490,7 @@ The string `"Lua 5.1"`. See [\_VERSION](../language/03-variables-and-scope.md#_v
 
 ### arg
 
-A table that contains the command line of a script. `arg[0]` is the script's name, `arg[1]` onwards are its arguments, and `arg[-1]` is the `luajit` program. At the prompt `arg[0]` is `nil`. See [the arg table](../guide/02-running-programs.md#the-arg-table).
+A table that contains the command line of a script. `arg[0]` is the script's name, `arg[1]` onwards are its arguments, and `arg[-1]` is the `luajit` program. The script also receives its arguments as `...`. At the prompt `arg[0]` is `nil`. See [the arg table](../guide/02-running-programs.md#the-arg-table).
 
 ```lua
 print(#arg .. " arguments")

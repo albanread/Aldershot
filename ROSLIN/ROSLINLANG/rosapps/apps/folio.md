@@ -10,7 +10,7 @@
 4. Choose the highlight tool on the palette and drag over a line of text to highlight it.
 5. Press F3 and save the document under a new name, so that the original is unchanged.
 
-When started on its own (`Apps.!Folio`), !Folio opens an empty page.
+When started on its own (`Apps.Office.!Folio`), !Folio opens an empty page.
 
 ![!Folio with an empty document](../pictures/folio-01.jpg)
 

@@ -2,13 +2,13 @@
 
 ## Introduction and Overview
 
-This chapter describes the small pieces a program can borrow or put beside its own: the ColourPicker dialogue, the line editor of a task window's prompts, and the desktop gadgets on the icon bar (!Clock, !CPUMon and !Battery) with the bar kit they are built on.
+This chapter describes the small pieces a program can borrow or put beside its own: the ColourPicker dialogue, the line editor of a task window's prompts, and the desktop gadgets on the icon bar (!Clock, !CPUMon, !Battery and !Lights) with the bar kit they are built on.
 
 The ColourPicker is RISC OS's colour dialogue. On RISC OS it is a module, but on ROSLIN it is a Declaritive window belonging to the calling task, run by filters on the task's poll, so the dialogue needs no other process. Its interface is `libriscos/riscos_colourpicker.h`.
 
 The line editor (`libriscos/riscos_lineedit.h`) lets a line typed at a prompt in a task window be edited at any point, and recalls earlier lines with Up and Down. One editor serves the `*` prompt, Tcl's prompt and OS_ReadLine.
 
-The desktop gadgets are programs whose main presence is an icon on the icon bar that shows changing state. !Clock and !CPUMon draw their icons at run time with the bar kit, `apps/barkit/barkit.h`, whereas !Battery changes between drawn sprites.
+The desktop gadgets are programs whose main presence is an icon on the icon bar that shows changing state. !Clock and !CPUMon draw their icons at run time with the bar kit, `apps/barkit/barkit.h`, whereas !Battery changes between drawn sprites and !Lights has one sprite.
 
 ## Technical details
 
@@ -75,8 +75,9 @@ A Choices file consists of lines of a key and a value, split at the first space,
 | !Clock | `Clock` | `clock [--open]` | `Choices/Clock`: `hours 24` or `12`, `seconds`, `sweep`, `date`, `face digital` or `analogue`, `weeks` |
 | !CPUMon | `CPU Monitor` | `cpumon [--open]` | `Choices/CPUMon`: `style history`, `bars` or `text`; `colour`; `rate 50`, `100`, `200` or `500` (centiseconds) |
 | !Battery | `Battery` | `battery [--open]` | none |
+| !Lights | `Lights` | `lights [--open]` | `Choices/Lights`: `panel LEVEL MAX`, `keyboard LEVEL MAX`, in the device's own units |
 
-!Clock follows the machine's time zone, from `Choices/Time`. On Linux it holds a kernel timer that is cancelled whenever the clock is set, watched with `wimp_poll_word()`, so a change of the clock is shown immediately. !CPUMon's SELECT opens its Performance window, and ADJUST the Task Manager's task display. !Battery reads the battery record and the power supplies, and controls soundd's level and mute (see Volume 4, *Power*). `Choices/IconBar` with the line `Clock off` or `CPUMon off` prevents a gadget from starting with the desktop.
+!Clock follows the machine's time zone, from `Choices/Time`. On Linux it holds a kernel timer that is cancelled whenever the clock is set, watched with `wimp_poll_word()`, so a change of the clock is shown immediately. !CPUMon's SELECT opens its Performance window, and ADJUST the Task Manager's task display. !Battery reads the battery record and the power supplies, and controls soundd's level and mute (see Volume 4, *Power*). !Lights sets the brightness of the screen and of the keyboard's light, by asking roslin-init. `Choices/IconBar` with the line `Clock off`, `CPUMon off` or `Lights off` prevents a gadget from starting with the desktop.
 
 ## The calls
 
@@ -411,7 +412,7 @@ Cancel was clicked with ADJUST. The program restores the dialogue's colour with 
 
 **ROSLIN**
 
-As `colourpicker_open_dialogue()`. ColourPicker_CloseDialogue (&47703), ColourPicker_UpdateDialogue (&47704) and ColourPicker_ReadDialogue (&47705) are answered likewise. ColourPicker_RegisterModel, DeregisterModel and SetColour (&47700, &47701, &47706) are answered by one handler of the colour models, and ColourPicker_HelpReply (&47707) does nothing.
+As `colourpicker_open_dialogue()`. ColourPicker_CloseDialogue (&47703), ColourPicker_UpdateDialogue (&47704) and ColourPicker_ReadDialogue (&47705) are answered likewise. ColourPicker_RegisterModel, DeregisterModel and SetColour (&47700, &47701, &47706) concern colour models of a program's own, and give the error &20D06 `Unknown colour model`, because the picker has its own models (RGB, CMYK and HSV). ColourPicker_HelpReply (&47707) does nothing.
 
 ## Application notes
 

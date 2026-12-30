@@ -1,6 +1,6 @@
 # The program's files
 
-**Make files for**, on the editor's menu, creates two files beside the layout, for the chosen language:
+**Make files for**, on the editor's menu, creates two files beside the layout, for the chosen language (WimpBASIC needs only the second):
 
 - *The made file* loads the window, names its controls, and calls a handler for each event. It is rewritten completely each time. Do not edit it.
 - *Your file* is written once, with an empty handler for each event and the few lines that start the program. After that it is yours.
@@ -10,12 +10,14 @@ The names are derived from the window's **Name**, so give a new window its name 
 | Language | The made file | Your file |
 |---|---|---|
 | BBC BASIC | `ShoppingLayout` (&FFB, a library) | `Shopping` (&FD1, text) |
+| Beef | `ShoppingLayout` (&A8D) | `Shopping` (&A8D) |
 | C++ | `ShoppingLayout.hpp` | `Shopping.cpp` |
 | Lisp, and Lisp with classes | `shopping-layout.lisp` | `shopping.lisp` |
 | Logo | `ShoppingLayout` (&A72) | `Shopping` (&A72) |
 | Modula-2 | `ShoppingLayout` (two files, &A7C and &A7B) | `Shopping` (&A7B) |
 | Oberon | `ShoppingLayout` (&A8A) | `Shopping` (&A8A) |
 | Python | `shopping_layout.py` | `shopping.py` |
+| WimpBASIC | none | `Shopping` (&FD1, text) |
 
 ## What is never changed
 
@@ -42,6 +44,7 @@ Keep names to letters, digits and hyphens or underscores, with a letter first. E
 | Language | The handler | Reading the control | Setting it |
 |---|---|---|---|
 | BBC BASIC | `PROCshopping_add(id$,value$)` | `FNshopping("what")` | `PROCshopping_set("what","")` |
+| Beef | `Add(Event e)` | `GetValue("what", into)` | `SetValue("what", "")` |
 | C++ | `shopping_add(shopping &w, const decl_result &e)` | `w.what.get("value")` | `w.what.set("value", "")` |
 | Lisp | `(on-add)` | `(value "what")` | `(setf (value "what") "")` |
 | Lisp, with classes | `(command shopping :add)` | `(shopping-what w)` | `(setf (shopping-what w) "")` |
@@ -49,6 +52,7 @@ Keep names to letters, digits and hyphens or underscores, with a letter first. E
 | Modula-2 | `DoAdd` | `what.GetValue(s)` | `what.SetValue("")` |
 | Oberon | `p.DoAdd` | `p.what.Get(s)` | `p.what.Put("")` |
 | Python | `self.add(event)` | `self["what"]` | `self["what"] = ""` |
+| WimpBASIC | `PROCshopping_add` | `TEXT$("what")` | `TEXT$("what") = ""` |
 
 Where a name is a keyword of the language, as `new` and `delete` are in C++, it is followed by `_`: `shopping_delete_`.
 
@@ -64,6 +68,16 @@ LOCAL what$
 what$=FNshopping("what")
 PROCshopping_set("what","")
 ENDPROC
+```
+
+Beef:
+
+```beef
+	public override void Add(Event e) {
+		let what = scope String();
+		GetValue("what", what);
+		SetValue("what", "");
+	}
 ```
 
 C++:
@@ -138,11 +152,22 @@ class Shopping(ShoppingLayout):
         self["what"] = ""
 ```
 
+WimpBASIC:
+
+```bbcbasic
+DEF PROCshopping_add
+LOCAL what$
+what$ = TEXT$("what")
+TEXT$("what") = ""
+ENDPROC
+```
+
 ## What each language needs
 
 | Language | To know |
 |---|---|
 | BBC BASIC | Your file contains the poll loop, in which `FNshopping_poll` waits for one event and calls its handler. The program finds the library and the layout through `<Shopping$Dir>`, which an application's `!Run` sets |
+| Beef | Your class `ShoppingWindow` is derived from `ShoppingLayout`, and a handler is a method that overrides one of the same name there. `!BeefIDE` creates and runs [such applications](../../beef/guide/04-beefide.md#an-application-with-a-window) |
 | C++ | The layout is also found through `<Shopping$Dir>`. Each control with a name is a member of `shopping`. Your own data for the window is kept in `struct shopping_own`, which you define, and `w.own` points to it. `!CppIDE` starts a project of this kind from *New project...* |
 | Lisp | The handlers take no arguments. `declaritive:event-value` has the event's value. A handler that returns `:quit` ends the program |
 | Lisp, with classes | The window is a class, `shopping`, for the package `desktop`, which [the Lisp book](../../lisp/guide/09-objects-and-windows.md) teaches. A handler is a method: `command` for a button or a menu item, `changed` for a control with a value, `part-event` for a piece of a control. The package asks about work not saved itself, so Quit has no handler |

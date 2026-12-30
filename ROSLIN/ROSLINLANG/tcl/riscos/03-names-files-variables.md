@@ -1,6 +1,6 @@
 # Names, files and variables
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs, so its files are Linux files and its Tcl is a Linux program. RISC OS's own concepts, such as dotted file names, file types and system variables, are layered on top. This chapter explains how a Tcl script sees each of them.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs, so its files are Linux files and its Tcl is a Linux program. RISC OS's own concepts, such as dotted file names, file types and system variables, are layered on top. This chapter explains how a Tcl script sees each of them.
 
 ## Two names for every file
 

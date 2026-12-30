@@ -74,7 +74,7 @@ If `wimpd` ends, because it failed or the desktop was shut down, a task cannot c
 
 ### Starting a program
 
-`wimp_start_task()` (Wimp_StartTask) runs a command as a new process. `wimpd` runs it with its own environment, adding `ROSLIN_WIMPD` (the path of its socket) and `ROSLIN_START_TOKEN`, by which it recognises the child when it calls `wimp_initialise()`. The parent receives the child's task handle at the child's first poll. It receives 0 if the command could not be run, or if the child does not become a task. The chapter *wimpd* gives the timeouts.
+`wimp_start_task()` (Wimp_StartTask) runs a command as a new process. `wimpd` runs it with its own environment, adding `ROSLIN_WIMPD` (the path of its socket) and `ROSLIN_START_TOKEN`, by which it recognises the child when it calls `wimp_initialise()`. The child also has the `Obey$Dir` of the task that started it. The parent receives the child's task handle at the child's first poll. It receives 0 if the command could not be run, or if the child does not become a task. The chapter *wimpd* gives the timeouts.
 
 ### Programs written for RISC OS
 

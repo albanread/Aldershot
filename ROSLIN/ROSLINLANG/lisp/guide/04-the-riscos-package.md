@@ -77,7 +77,9 @@ form ends:
 ```
 
 `block-ref` reads and writes a word of the block, and `block-string` reads the
-NUL-terminated string at an address. A file is read into such a block by two
+NUL-terminated string at an address. When the size of a second block is known only
+inside the form, `(riscos:make-block size)` returns the address of another one,
+cleared to zero, which is freed with the first. A file is read into such a block by two
 SWIs, `OS_Find` to open it and `OS_GBPB` to read from it:
 
 ```lisp
@@ -109,6 +111,7 @@ that draws two squares with them.
 | `riscos:file-type` path | `OS_File` 17 | returns the type: 4095 for Text, 4096 for a directory, 3362 for LispText, 0 for none |
 | `riscos:set-var` name value | `OS_SetVarVal` | sets a system variable and returns the value |
 | `riscos:read-var` name | `OS_ReadVarVal` | returns the variable's value as a string, or `NIL` when there is none |
+| `riscos:cli` command | `OS_CLI` | obeys the string as a `*` command |
 
 ```lisp
 (riscos:set-var "LispManual$Greeting" "Hello")   ; => "Hello"

@@ -1,5 +1,7 @@
 # The 2019 16-inch MacBook Pro
 
+[Home](../../README.md) · [Download](../../README.md#download) · [Machines](README.md) · [Applications](../applications.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+
 *24 December 2026*
 
 This page shows how the 16-inch MacBook Pro of 2019 (`MacBookPro16,1`) is

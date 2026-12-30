@@ -42,11 +42,11 @@ A value that looks like a number is a number, so `control :win "count` can be us
 | `when "name [instructions]` | sets what an event does |
 | `eventloop` | runs what `when` set, for each event in turn |
 | `stopevents` | ends `eventloop` after this event |
-| `stay` | in the instructions of `when "quit`: `eventloop` continues |
+| `stay` | in the instructions of `when "quit` or `when "close`: `eventloop` continues |
 | `event` | the event: `[kind name id value number window x y]` |
 | `nextevent` | one event by hand, or `[]` |
 
-An event's name is the control's `event`, if it has one. Otherwise `when` is looked up by the event's kind: `click`, `change`, `submit`, `menu`, `close`, `iconbar`, `quit`, `drop`, `tick`, `key`. `when "*` handles every event that nothing else handles.
+An event's name is the control's `event`, if it has one. Otherwise `when` is looked up by the event's kind: `click`, `change`, `submit`, `menu`, `close`, `iconbar`, `quit`, `drop`, `tick`, `key`, `canvas`, `pointer`, `resize`, `save`, `paste`, `model`. `when "*` handles every event that nothing else handles.
 
 `eventloop` ends at Quit, or when the last window is closed and there is no icon on the icon bar. A program with unsaved work calls `stay` in its `when "quit` instructions, asks the user, and calls `stopevents` if the answer is to leave. [Work that is not saved](../../declaritive/guide/06-menus-save-boxes-and-files.md#work-that-is-not-saved) describes this in full.
 

@@ -1,6 +1,6 @@
 # !Code
 
-!Code is ROSLIN's integrated development environment for C, C++ and Mojo, and for running programs in many other languages. For Mojo it colours the source, runs Mojo's language server for errors and completion as you type, builds and runs a program with one key, packages it as an application, and debugs it with `lldb`. This chapter covers !Code's support for Mojo, and ROSLIN's specification of development tools describes the rest.
+!Code is ROSLIN's integrated development environment for C, C++ and Mojo, and for running programs in many other languages. For Mojo it colours the source, runs Mojo's language server for errors and completion as you type, builds and runs a program with one key, packages it as an application, and debugs it with `lldb`. This chapter covers !Code's support for Mojo, and [its own page](../../rosapps/apps/code.md) in the applications' guide describes the rest.
 
 ## Opening a Mojo file
 
@@ -71,6 +71,7 @@ Build for packages the program, after building it:
 | A command (Shift-F6, when Run is the task window) | Only the program, with a note |
 | The desktop (Ctrl-F6) | An application directory `!Name` beside the source |
 | GraphTask or the game pane (Shift-F6) | An application directory whose `!Run` runs the program there |
+| Deploy to Apps, on the Project menu | The application that Ctrl-F6 makes, copied into `Apps` in your Home, where a double-click starts it. An application of the same name that !Code did not make is left unchanged |
 
 The application's name is the program's leaf name, letters, digits and underscores, with its first letter in upper case. Its directory holds:
 
@@ -101,13 +102,14 @@ The program's own output goes to the Output tab, and its end is reported as `-- 
 
 ## The SDK's examples
 
-The SDK's `examples` directory contains three Mojo programs that you can open in !Code:
+The SDK's `examples` directory contains four Mojo programs that you can open in !Code:
 
 | Example | Shows |
 |---|---|
 | `twice.mojo` | A function and `print`, linked with the Mojo runtime alone |
 | `hello.mojo` | The riscos package's `os.write0` and `demos.vdu`, in the task window |
 | `picture.mojo` | Drawing with `riscos.vdu`. Run it in GraphTask (press F7 until Run shows GraphTask, then Ctrl-F5) |
+| `tkhello.mojo` | A window made with the [`tk` package](../riscos/13-tk.md) |
 
 ## See also
 

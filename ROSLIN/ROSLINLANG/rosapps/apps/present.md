@@ -4,9 +4,9 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Present`. Its sample, "Northern Lights", opens at its first slide of eight.
+1. Double-click `Apps.Office.!Present`. Its sample, "Northern Lights", opens at its first slide of eight.
 2. Click the Show button, the screen at the right of the toolbar. The presentation fills the screen. Press Space or Right to go on, Left to go back, and Escape to end the show.
-3. In the properties pane, type `3` in Go to and press Return to see the third slide.
+3. In the properties pane, open the list beside Go to and choose the third slide.
 4. Click the coloured band at the foot of the first slide. In the properties pane, beside Ready made, choose Dusk. Then drag the small square or the small circle at the ends of the line on the band, and watch the colours follow.
 5. Click Select on !Present's icon on the icon bar for a new presentation. Choose the text tool (T on the palette), click on its first slide and type a title.
 
@@ -34,6 +34,16 @@
 - The Insert menu adds a Text box, a Table, a Chart, a Painting, a Drawing, the Slide number or the Date.
 - With the selection tool, drag an object to move it, and its handles to resize it. The inspector's X, Y, W and H fields position it exactly, and its Colour field sets its colour.
 - The Arrange menu brings an object to the front, sends it back, groups and ungroups, turns and flips it.
+
+### Tables
+
+1. Choose Insert > Table, and click in a cell to type in it.
+2. Drag from one cell to another to select the cells between them. Copy, Cut and Delete then act on those cells. Cut and Delete clear their words.
+3. The Table part of the properties pane adds and deletes rows and columns, joins the selected cells (Merge cells) and makes the columns equally wide (Even columns). It also has the table's Style, and ticks for its heading row, banded rows and first column.
+
+### Copying to and from other applications
+
+Copy gives other applications the words of what is selected and, for an object or a slide, a picture of it. Paste puts words or a picture from another application on the slide.
 
 ### Colours and gradients
 
@@ -93,7 +103,7 @@ A saved presentation opens in !Present exactly as it was. PowerPoint has fewer k
 ## The window
 
 - **The palette** has the selection tool, the text tool and the shapes (rectangle, rounded rectangle, oval, triangle, star, arrow and line), the hand and the magnifier; then Bold, Italic and Underline, the three alignments, Bullets, Numbers, Outdent and Indent, and New slide.
-- **The properties pane** has three parts. Slide shows which slide is in view (Go to), its Layout, whether it is hidden, its Notes and its Background, then New slide, Copy slide and Delete, and Put in with Text box, Word art, New table and the rest. Design and Show contain the presentation's look and the show's settings. When something is selected there are more parts: Shape, with its size, style, fill and line, Text, Effects, and Table for a table.
+- **The properties pane** has three parts. Slide shows which slide is in view (Go to), its Layout, whether it is hidden, its Notes and its Background, then New slide, Copy slide, Delete slide, Move up and Move down, and Put in with Text box, Word art, New table and the rest. Design and Show contain the presentation's look and the show's settings. When something is selected there are more parts: Shape, with its size, style, fill and line, Text, Effects, and Table for a table.
 - **The inspector** shows the slide in view and the number of slides, what is selected, its position and size, its colour and its text size.
 
 ## The menus

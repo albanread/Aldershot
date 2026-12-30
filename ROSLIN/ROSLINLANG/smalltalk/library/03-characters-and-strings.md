@@ -89,7 +89,7 @@ Internal methods, used by the class itself: `setValue:`.
 ### String
 
 - Superclass: `ArrayedCollection`.
-- Defined in: `12_string.mst`, `19_printing.mst`, `41_string_text.mst`, `50_cocoastring.mst`, `53_string_stream_ext.mst`, `54_object_ext.mst`, `58_final_ext.mst`, `80_numeric_completion.mst`, `82_vm_errors.mst`, `83_string_completion.mst`, `84_object_stream_completion.mst`.
+- Defined in: `12_string.mst`, `19_printing.mst`, `41_string_text.mst`, `53_string_stream_ext.mst`, `54_object_ext.mst`, `58_final_ext.mst`, `80_numeric_completion.mst`, `82_vm_errors.mst`, `83_string_completion.mst`, `84_object_stream_completion.mst`.
 
 A `String` is a fixed-size sequence of bytes, shown as characters. A literal is text in single quotes, with a quote inside written twice: `'it''s'`. A literal string is created once, when its method is compiled, and equal literals in one method are the same object. It can be changed with `at:put:`, but the change is then seen by every later evaluation of the literal, so change a `copy` instead. Strings compare by their bytes, so `'B' < 'a'` is true.
 
@@ -263,7 +263,7 @@ Instance side of `String`:
 | `> other` | Compares by byte values. |
 | `>= other` | Compares by byte values. |
 | `asByteArray` | Answers a `ByteArray` of the bytes. |
-| `asCocoaString` | Answers a `CocoaString`. It needs the Mac's Cocoa bridge and fails on ROSLIN. |
+| `asCocoaString` | Answers a `CocoaString`. It is on macOS only. |
 | `asInteger` | Answers the signed decimal integer the string holds, or `nil` when it holds anything else. |
 | `asLowercase` | Answers a copy with `A` to `Z` in lower case. |
 | `asNumber` | Answers the number the string holds, which is an integer, or a `Double` for digits with a decimal point. Separators around it are ignored. An empty string answers 0. |

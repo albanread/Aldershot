@@ -20,6 +20,8 @@ The component covers:
 - the printer manager `!Printers` (`apps/printers/printers.cpp`);
 - the commands `*PrintTo` and `*Printers`.
 
+BBC BASIC programs reach the same jobs through `apps/basic/print_bridge.c`, which [BBC BASIC](K15-bbc-basic.md) describes.
+
 It does not cover the painting calls that a rectangle's drawing uses, which [the Wimp client](K03-libriscos-wimp.md) describes, or the VDU picture into which RISC OS programs draw, which [the Wimp and VDU on RISC OS blocks](K06-swi-wimp-vdu.md) describes. The Font Manager and the Draw module belong to [the graphics SWIs](K07-swi-graphics.md). The PDF rasteriser that `roslin-ipp` uses belongs to [web and documents](../minor/M11-web-documents.md).
 
 Terms used throughout:
@@ -222,6 +224,7 @@ These internal calls are declared in `libriscos/swix_internal.h`.
 - `swix_pdriver_text_canvas()` gives Font_Paint the page's recording as its paper while a rectangle is drawn (`libriscos/swix_fontmgr.cpp`).
 - `swix_pdriver_vectors()` tells the Draw module that its fills and strokes may go to the page (`libriscos/swix_draw.c`).
 - `swix_pdriver_path()` puts one Draw path on the page, in 1/256 OS unit coordinates, clipped to the graphics window. It returns 0, and the caller plots the path as pixels, when a GCOL action is set, when the VDU is redirected, or when no VDU picture is in use for the rectangle. A thin stroke is drawn as a hairline, and an even-odd fill keeps its fill rule.
+- `swix_pdriver_image()` puts RGBA pixels on the rectangle being drawn, over what is there. BASIC's printing uses it, since a BASIC program draws a page in a sprite of its own.
 
 ### 5.7 The IPP and DNS-SD calls
 
@@ -581,7 +584,7 @@ The CUPS list comes from `lpstat -l -p`, run with a 3 s limit and kept for 10 s.
 `pdriver_print_text()` prints text as a text printer would.
 
 1. The title is `Text` when none is given. The font is `Corpus.Medium` at 10 pt. The printable area in OS units is the area in millipoints divided by 400. The column width is the width of `M`, or 15 OS units when there is no font. The number of columns is the width divided by the column width, or 80 when the column width is 0, and is at least 8. The line pitch is 30 OS units (12 pt), and there is at least 1 row.
-2. A carriage return is dropped. A line feed ends a line. A form feed ends a line and starts a new page. A tab moves to the next multiple of 8 columns. Other control characters become spaces. A line longer than the columns is folded.
+2. A carriage return is dropped. A line feed ends a line. A form feed ends a line and starts a new page. A tab moves to the next multiple of 8 columns. Other control characters become spaces. The text is UTF-8: a byte that is no part of a UTF-8 character is taken as Latin-1. A line longer than the columns, counted in characters, is folded.
 3. A page up to 5/4 of the rows long is printed on one page at a closer pitch. A longer page is split every full page of rows.
 4. Each page is one rectangle at the printable area's bottom left, with a white background. On an error the job is aborted and closed.
 
@@ -624,7 +627,7 @@ A document dragged from a save box to the icon bar icon arrives as Message_DataS
 
 | Type | How it is printed |
 |---|---|
-| &FFF, &FEB, &FFE, &FD7, &FEA | As text |
+| &FFF (Text), &FEB (Obey), &FFE (Command), &FD7 (TaskObey), &FEA (Desktop), &A8C (Markdown) | As text |
 | &FF9 (sprite) | One sprite to a page, scaled down to fit, at the top left, through `pdriver_paint_rgba()` |
 | &ADF (PDF) | As it is, through `pdriver_print_pdf()` |
 | Any other | Offered to the other tasks with a recorded broadcast of PrintTypeOdd |
@@ -709,6 +712,7 @@ An aborted job, a cancelled job and a job with no page leave no file. An error o
 | `ROSLIN_PRINT_FILES_ONLY` | When set to any value, only the PDF printer works. The tests set it. `init/machine.c` leaves it unset on a disc boot |
 | `ROSLIN_MDNS=off` | Turns the network search off |
 | `ROSLIN_IPP` | The path of `roslin-ipp` |
+| `ROSLIN_PRINTERS` | The path of `roslin-printers`, the printer finder. Without it, the finder is the one beside the running program, or `/roslin/bin/roslin-printers` |
 | `ROSLIN_SWI_TRACE` | Makes `!Printers` log each DataLoad path on standard error |
 | `Choices/Printers/PrintTo` | The default printer |
 | `Choices/Printers/Printers` | The printers added by address |
@@ -768,7 +772,9 @@ The suites are named in `tests/suites.tab` (HLD-R28). The [build and test system
 | `tests/printtest.cpp` (suite `printtest`, 300 s on the host and in a box) | Info, PageSize and CheckFeatures values; PE_NO_JOB without a job; PE_NOT_OPEN for an unknown handle; a two-page job read back for page count, A4 MediaBox, text, images, fills and strokes; PE_IN_JOB for SetPageSize in a job; two copies giving two pages; an aborted job leaving no file; a job to a named file not queued; `pdriver_paint_window()` and `pdriver_paint_page()` | K19-R02 to R09 |
 | `tests/printtest.cpp`, the `!Printers` part | PrintInit on start, the icon, the windows, one card for each printer, SetPrinter on a change of default or paper; the printer protocol in each of its orders, PrintError, an unknown type printed through `Printer$Temp`, a look-alike scrap directory left in place, a sprite file printed one sprite to a page, a dragged text file left in place; queue Remove keeping the PDF, Clear done and Message_Quit | K19-R12, R21 to R24 |
 | `tests/printtest.cpp`, the network part | A printer that sends four malformed HTTP replies, each refused without a crash; out-of-range `*PrintTo` numbers refused; delivery to two simulated IPP printers, one taking PDF and one taking only PWG Raster, with the raster's page count and size checked | K19-R13, R15, R17, R18, R25 |
+| `tests/printtest.cpp`, the BBC BASIC part | A program run by !BASIC's engine that prints a page and a text: the picture over the rectangle's background, and the text sent to `printer:` | K19-R09, R20 |
 | `tests/rosapps_print.h` (suite `ports-print`, 400 s, box only) | StrongHelp printing through the PDriver SWIs; Draw printing through the printer protocol and RISC_OSLib, with paths, text and images checked; Edit printing 2.5 pages of text as 3 pages | K19-R03, R04, R20, R21 |
+| `tests/mdnstest.c` (suite `mdnstest`) | The search in its cell: damaged answers, a finder that lies, dies or says nothing, and, in a box, the network but no Home and no files | K19-R19 |
 | `tests/smalltest.c` | `libriscos/mdns.c` and `libriscos/printtext.h` built on their own | K19-R19 |
 
 The tests read the PDFs back with `tests/pdfread.h`, a small PDF reader that understands objects, Flate streams, MediaBox, images, fills, strokes and text through ToUnicode. `tests/run-box.sh` starts two `ippeveprinter` instances for `printtest`, on ports 8640 + 2 × the slot index and the port after it, and stages `roslin-ipp`. In box mode `printtest` sets `ROSLIN_PRINT_FILES_ONLY`, `ROSLIN_MDNS=off` and `ROSLIN_IPP`, and unsets `ROSLIN_PRINT_FILES_ONLY` only while it prints to the simulated printers. Run by hand, it sets `ROSLIN_PRINT_FILES_ONLY` and refuses to run when `ROSLIN_HOME` lies outside its output directory.
@@ -786,7 +792,8 @@ The tests read the PDFs back with `tests/pdfread.h`, a small PDF reader that und
 - The PWG conversion reads only the cross-feed resolution and assumes dots per inch. Only five paper sizes have PWG names.
 - There is no daemon. A CUPS job blocks the closing program while `lp` runs. A CUPS job's completion is seen only when some program calls `pdriver_queue()`.
 - `pdriver_print_pdf()` counts pages by a text scan.
-- Text printing replaces control characters with spaces and assumes one character to a byte.
+- Text printing replaces control characters with spaces.
+- What a BBC BASIC program draws on a page is a picture in the PDF, its text too, so that it cannot be searched.
 - `ipp_t_cups_printers()` and `ipp_format_name()` have no callers.
 - QEMU's user network carries no multicast, so the network search finds nothing in a test box.
 

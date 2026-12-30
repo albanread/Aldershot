@@ -81,13 +81,13 @@ It stops when its standard input closes. So Cancel, the application's end and a 
 2. If the destination has every file at its right length, it reads them all. If they are right it is done.
 3. It compares the room on the disc with what is still to come: the rest of the archive, the unpacked files, and 64 MB over.
 4. It reads the part of the archive kept from before, for its SHA-256, and asks the server for the rest from there. A server that sends it all again is taken from the start. A server whose file has another length is refused before anything is written.
-5. If the connection breaks, or nothing comes for 30 seconds, it tries again after 2, 5, 10, 20 and 30 seconds. Any progress starts that count again. If the first attempt gets nothing at all, it says so at once.
+5. If the connection breaks, or nothing comes for 30 seconds, it tries again after 2, 5, 10, 20 and 30 seconds. Any progress starts that count again. If the first attempt gets nothing at all, it says so at once. Each attempt begins at the recipe's address, because one that a redirection gave may be good for a short time only.
 6. It compares the archive's SHA-256. If it is wrong the archive is deleted, and nothing is unpacked.
 7. It unpacks only the files that the recipe names, to the names in the recipe, and compares the length and SHA-256 of each. A name in the archive is only ever compared. It is never used to make a file, so no name can lead out of the folder, and links and devices are passed over.
 8. It puts the finished folder in place with one rename. If there is a folder there already, damaged or older, the two change places in one step. The files the recipe names are then deleted from the old one. Anything else in it was the user's, and is kept beside the destination as `NAME-old`.
 9. It deletes the archive and the work folder.
 
-The work folder is `.box/GetData/NAME` beside the destination, which the Filer does not show, and which is on the same disc so that the rename is possible. If the destination is a symbolic link, the folder it leads to is the destination.
+The work folder is `.box/GetData/NAME` beside the destination, which the Filer does not show, and which is on the same disc so that the rename is possible. A file `whose` in it has the SHA-256 of the archive that the part belongs to. A part that was begun for another recipe does not count, and is deleted. If the destination is a symbolic link, the folder it leads to is the destination.
 
 ### 3.4 !Antiquity
 

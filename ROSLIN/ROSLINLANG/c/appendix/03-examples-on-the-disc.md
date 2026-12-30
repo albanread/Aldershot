@@ -4,7 +4,7 @@ Every ROSLIN machine carries C and C++ programs to read, build, run and change, 
 
 ## The SDK's examples
 
-These are in `/roslin/sdk/examples` (in the Filer, through `$.roslin.sdk.examples`). Drop one on `!Code` and press Ctrl-F5. `!Code` builds an example into its own folder in `/tmp`, so that the SDK is left unchanged. To change one, copy it somewhere in your home first.
+These are in `/roslin/sdk/examples` (in the Filer, through `$.roslin.sdk.examples`). Drop one of a single file on `!Code` and press Ctrl-F5. `!Code` builds it in its own folder in `/tmp`, so that the SDK is left unchanged. Copy a project somewhere in your Home first and build the copy. Do the same with any example that you want to change.
 
 | Example | Kind | Shows |
 |---|---|---|
@@ -14,6 +14,7 @@ These are in `/roslin/sdk/examples` (in the Filer, through `$.roslin.sdk.example
 | `window.c` | Desktop | A Declaritive window with a button that responds |
 | `window.cpp` | Desktop, C++ | The same in C++, with the program's state in an object and a lambda for the handler |
 | `counter.c` | Desktop, RISC_OSLib | A window made from a block, an indirected icon that counts clicks, on `wimpt`, `win` and `event` |
+| `counterproj` | Project | `counter.c` built by make: the Makefile includes `rlib.mk`, which gives RISC_OSLib's options |
 | `vdu.c` | GraphTask | VDU codes: a mode, a filled rectangle, a filled circle, text at a place |
 | `gamepane.c` | Game pane | Drawing on `!GamePane`'s canvas through `gpcanvas.h`: a red box, a green ball, a dot moved by the arrow keys |
 | `tkhello.c` | Desktop, Tk | A Tk window from C, with a command written in C |
@@ -36,8 +37,18 @@ The samples are whole programs, each a project with a README that describes what
 | `Mines` | C | A game on Declaritive: a canvas drawn from commands, clicks with Select and Adjust, a menu, the icon bar; the rules in their own file |
 | `Reversi` | C | A game on the Wimp's own SWIs through `_swix`: a window block, a poll loop, a redraw loop with ColourTrans and OS_Plot, a menu block, an Info box as a menu's dialogue, null events with Wimp_PollIdle, and every block kept below 4 GB |
 | `Meteors` | C | One game with two front ends: a Wimp task with null events 30 times a second and keys held read by OS_Byte 129, and a game pane program |
+| `Teapot`, `StillLife` | C | 3D views made as scenes: a spinning teapot in china, metal or glass, and a table of glass and brass drawn by following the light |
+| `Gears`, `Vase`, `Fells` | C | 3D views drawn with OpenGL ES: three gear wheels (the shortest), a pot turned with the mouse, and hills to walk in |
 | `calc` | C++ | A command: a calculator with a tokeniser and a parser, C++23's `std::expected`, `std::variant` and `std::print` |
 | `Meteors` | C++ | The game in `!GamePane`, in classes: a vector value type with operators, the game's state in `std::vector`s, the canvas mapped by a constructor and unmapped by a destructor |
+| `Abacus` | C++ | A desk calculator with a window drawn in `!Glazier`: keys in a grid, memory, a history |
+| `Folders` | C++ | A file browser: a tree beside a table of files, a toolbar, sorting |
+| `Seek` | C++ | Finds words in a folder's files, a little at each tick, with a progress bar and a table |
+| `Settings` | C++ | A settings dialogue: tabs, options, sliders and colours, saved in Choices |
+| `Orrery`, `Soldiers` | C++ | 3D scenes of ready shapes: a model of the planets, and toy soldiers on parade |
+| `ModelView` | C++ | Shows 3D models from glTF, OBJ and STL files, measures them and cuts through them |
+
+Open `Abacus`, `Folders`, `Seek`, `Settings`, `Orrery`, `Soldiers` and `ModelView` in [!CppIDE](../guide/09-cppide.md), where F5 builds and runs them. `!CppIDE` has three samples too, on its own menu.
 
 The rules every language's Mines, Reversi and Meteors follow are in `Home.Documents.Samples.Languages.games`.
 
@@ -53,6 +64,7 @@ A template is the smallest start for each kind of program. `!Code`'s Project men
 | `c-gamepane` | A game pane program on `riscos_gamepane.h` |
 | `cpp-cli` | A C++ command with a class in its own file |
 | `cpp-wimp` | A C++ desktop application: an icon bar icon, a window, a menu with Info and Quit |
+| `cpp-glazier` | A C++ desktop application whose window is drawn, for `!CppIDE` |
 | `cpp-graphtask` | A C++ GraphTask program |
 | `cpp-gamepane` | A C++ game pane program: a canvas class over `gpcanvas.h` |
 | `cpp-boost-cli` | A C++ command on Boost.Program_options and Boost.Filesystem |

@@ -412,7 +412,7 @@ DISPOSE(l)
 
 `p^` is the variable that `p` points to. `p^.field` may be written `p.field`. `NIL` points to nothing and is compatible with every pointer type. Dereferencing `NIL` raises the language exception `invalidLocation`.
 
-Memory is not collected automatically. `DISPOSE` frees a variable, and a variable that is never freed stays allocated until the program ends.
+The memory of a pointer's variable is not collected automatically. `DISPOSE` frees a variable, and a variable that is never freed stays allocated until the program ends. The objects of a [`TRACED` class](10-classes.md#the-collector) are collected.
 
 See also: [NEW](../library/01-standard-identifiers.md#new), [DISPOSE](../library/01-standard-identifiers.md#dispose).
 

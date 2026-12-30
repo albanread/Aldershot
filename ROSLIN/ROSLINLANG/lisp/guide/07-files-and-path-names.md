@@ -37,8 +37,9 @@ on the host filing systems.
 ## Where the engine looks
 
 The engine is in !Lisp's directory, with ROSLIN's entry beside it, and
-that directory is the working directory of the Lisp it starts: `*Lisp --load hello.lisp` finds the file where the command was given, as any
-program does. A program reaches a file beside the engine through
+that directory is the working directory of the Lisp it starts. A file that is not
+there is therefore given to `*Lisp --load` and `*Lisp --check` by its full path
+name. A program reaches a file beside the engine through
 `ROSLIN_LISP_HOME`, the variable the engine sets to its own directory:
 `(merge-pathnames "riscos.lisp" (sb-ext:posix-getenv "ROSLIN_LISP_HOME"))`.
 `XDG_CACHE_HOME` names where ASDF keeps what it compiles. The engine sets it

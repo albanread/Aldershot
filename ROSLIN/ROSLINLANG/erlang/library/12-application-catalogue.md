@@ -62,7 +62,7 @@ OTP is a set of **applications**, each a directory in `!Erlang`'s `lib` with its
 
 | Application | Version | Holds |
 |---|---|---|
-| `erl_interface` | 5.8.2 | The C library for C nodes and for encoding terms. ROSLIN has no C compiler for programs, so it is of little use there |
+| `erl_interface` | 5.8.2 | The C library for C nodes and for encoding terms |
 | `odbc` | 2.17.2 | The Erlang modules only. The program that talks to ODBC is not built, so `odbc:connect/2` cannot succeed |
 
 ## Left out
@@ -81,7 +81,7 @@ OTP is a set of **applications**, each a directory in `!Erlang`'s `lib` with its
 
 ## Native parts linked in
 
-On other systems several applications load native code from shared libraries in their `priv` directories at run time. A ROSLIN program cannot load a shared library, so these are linked into the emulator:
+On other systems several applications load native code from shared libraries in their `priv` directories at run time. `!Erlang`'s emulator is one static program that loads no shared library, so these are linked into the emulator:
 
 - `crypto`'s NIF, with OpenSSL;
 - `asn1`'s NIF;

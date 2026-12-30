@@ -47,7 +47,7 @@ a string of C's
 
 ## Libraries
 
-A module that begins `MODULE Name ["lib"]` is linked with `liblib.a`, which is in a directory `aarch64` or `x86_64` beside the module. The name `"roslin"` refers to ROSLIN's own library, through which a program reaches RISC OS.
+A module that begins `MODULE Name ["lib"]` is linked with `liblib.a`, which is in a directory `aarch64` or `x86_64` beside the module. The name `"roslin"` refers to ROSLIN's own library, through which a program reaches RISC OS. [The RiscOS module](03-the-riscos-module.md) already has the calls that are wanted most.
 
 ## The collector and C
 

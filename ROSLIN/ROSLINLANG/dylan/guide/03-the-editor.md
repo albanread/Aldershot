@@ -24,11 +24,14 @@ One mistake often causes several errors. Correct the first, and press F9 again.
 | F9 | Compile only |
 | Escape | Stop the program |
 | F8, Shift-F8 | The next error, the previous error |
+| F7 | The next place to run in: see [The menus](#the-menus) |
+| F6 | Build the program for that place, as a file beside it |
 | Ctrl-N, Ctrl-O, Ctrl-S, Ctrl-Q | New, open, save, quit |
 | Ctrl-Z, Ctrl-Y | Undo, redo |
 | Ctrl-X, Ctrl-C, Ctrl-V, Ctrl-A | Cut, copy, paste, select all |
 | Ctrl-F, F3, F4 | Find, find the next, replace all |
 | Ctrl-G, Ctrl-K | Go to a line, delete the line |
+| Ctrl-L | Open the window layout beside the program in `!Glazier` |
 | Ctrl-Left, Ctrl-Right | The start and the end of the line |
 | Ctrl-Up, Ctrl-Down | The start and the end of the program |
 
@@ -44,10 +47,12 @@ The menus are at the top of the window, and the Menu button also shows them.
 |---|---|
 | File | Recent, which lists the last eight programs. Examples, which opens each as a new program without a name, so that it can be changed freely. Save as |
 | Edit | |
-| Run | Where the program runs: in the lower part of the window, in `!GraphTask` or `!GamePane`, or as a desktop program. Dylan programs use the first, even when they have their own windows |
+| Run | Run in, which sets where the program runs: in the lower part of the window, in `!GraphTask` or `!GamePane`, or as a desktop program. Dylan programs use the first, even when they have their own windows |
 | Help | Manual, which opens this book. Keys |
 
-Closing the window, or quitting, is refused once if the program is not saved. Do it again to discard the changes.
+Closing the window, opening another program or quitting asks what to do if the program is not saved: Save, Discard or Cancel.
+
+`!Dylan` keeps a copy of a program that is changed and not saved. If it stops, or the machine does, it offers the program when you next start it, and opens it not saved, for you to look at.
 
 ## Examples
 

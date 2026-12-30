@@ -1,6 +1,6 @@
 # Ports, the firewall and the desktop
 
-This chapter describes who can reach a port that an Erlang program listens on, how ROSLIN's firewall decides, how to open a port for a program that is not a service, and what access Erlang has to the RISC OS desktop.
+This chapter describes who can reach a port that an Erlang program listens on, how ROSLIN's firewall decides, how to open a port for a program that is not a service, and what access Erlang has to the desktop.
 
 ## The firewall
 
@@ -10,7 +10,7 @@ ROSLIN has a firewall, loaded when the machine starts and before its network is 
 2. replies to connections this machine made, such as web pages it requested;
 3. the network control messages that keep IPv4 and IPv6 working;
 4. printer and share discovery on the local network, and the network's address offers;
-5. the control shell, on our own machines;
+5. the remote shell, from the local network, while it is turned on in `!Services`;
 6. each port that a running service's description names, from that line's scope;
 7. each port opened by hand, from its scope.
 
@@ -56,7 +56,7 @@ A service's ports are opened by its description, as [Writing a service](04-writi
 
 ## The desktop
 
-Erlang on ROSLIN has no binding to the RISC OS desktop. It cannot open windows, menus, icons or dialogue boxes, send or receive Wimp messages, or call SWIs. OTP's own graphical toolkit, `wx`, needs wxWidgets, which ROSLIN does not have, so `wx` and the tools built on it, `observer` and `debugger`, are omitted from `!Erlang`.
+Erlang on ROSLIN has no binding to the desktop. It cannot open windows, menus, icons or dialogue boxes, send or receive Wimp messages, or call SWIs. OTP's own graphical toolkit, `wx`, needs wxWidgets, which ROSLIN does not have, so `wx` and the tools built on it, `observer` and `debugger`, are omitted from `!Erlang`.
 
 A program that needs a user interface has these choices:
 

@@ -30,7 +30,7 @@
 - A string, list or vector that is written in the program is one object. Change a copy of it: see [A literal is one object](../library/03-characters-and-strings.md#a-literal-is-one-object).
 - Two expressions with nothing between them, such as `2 3`, are treated as two, and the first is discarded. A missing `;` or operator is therefore not always detected.
 - `a[i, j]` uses the first number only. Use `aref(a, i, j)`.
-- A slot declared with a type that is not a class accepts anything: see [What is checked](../language/07-types.md#what-is-checked).
+- A type name that nothing defines is not reported, and what is declared with it is not checked: see [What is checked](../language/07-types.md#what-is-checked).
 - The names `<size>`, `<point>`, `<rect>` and a few others belong to structures in the library. A class of the program may use them. However, a constant that names a type may not, and `define constant <size> = one-of(...)` is not seen.
 - `limited(<vector>, of: T)` does not check the elements.
 - `==` is true for two strings with the same characters.

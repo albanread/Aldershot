@@ -28,14 +28,14 @@ ROSLIN has no `/bin/sh`. Therefore:
 
 - `System.shell/1` and `:os.cmd/1` do not work, but `System.cmd/3` does.
 - `Port.open({:spawn, command}, ...)` does not work, but `{:spawn_executable, path}` does.
-- `mix cmd` does not work.
+- `mix cmd` runs a program, but its option `--shell` does not work.
 - A release's start scripts, from `mix release`, cannot be run.
 - A file's `#!` line is not obeyed. Run scripts with `*Elixir`.
 
 ## Packages
 
 - Hex must be installed with `mix local.hex`, and packages fetched with `mix deps.get`, over the network.
-- Packages with native code, NIFs in C or Rust, cannot be built or loaded.
+- Packages with native code, NIFs in C or Rust, cannot be loaded.
 
 ## Files and the desktop
 
@@ -46,7 +46,7 @@ ROSLIN has no `/bin/sh`. Therefore:
 
 ## The terminal
 
-IEx runs in a task window in its simple mode, in which the window's own line editing works but history, completion and moving within a line do not. Escape shows the emulator's break menu.
+IEx runs in a task window in its simple mode, in which Backspace, Ctrl-W and Ctrl-U work but history, completion and moving within a line do not. Escape shows the emulator's break menu.
 
 ## Livebook
 

@@ -568,12 +568,12 @@ See also: [`set-timer`](14-threads-engines-and-interrupts.md#set-timer).
 (generate-inspector-information obj)
 ```
 
-`generate-inspector-information` is a parameter. When it is true, the compiler keeps the source and variable names of each procedure, which the inspector and debugger show. The default is `#f`.
+`generate-inspector-information` is a parameter. When it is true, the compiler keeps the source and variable names of each procedure, which the inspector and debugger show. The default is `#t`.
 
 Returns the current value when called with no argument. With one argument it sets the value and returns an unspecified value.
 
 ```scheme
-(generate-inspector-information)     ; => #f
+(generate-inspector-information)     ; => #t
 ```
 
 See also: [`inspect`](17-debugging-and-profiling.md#inspect), [`generate-procedure-source-information`](#generate-procedure-source-information).
@@ -585,7 +585,7 @@ See also: [`inspect`](17-debugging-and-profiling.md#inspect), [`generate-procedu
 (generate-procedure-source-information obj)
 ```
 
-`generate-procedure-source-information` is a parameter. When it is true, the compiler keeps only the source position of each procedure, a lighter form of inspector information.
+`generate-procedure-source-information` is a parameter. When it is true and `generate-inspector-information` is `#f`, the compiler keeps only the source position of each procedure, a lighter form of inspector information.
 
 Returns the current value when called with no argument. With one argument it sets the value and returns an unspecified value.
 

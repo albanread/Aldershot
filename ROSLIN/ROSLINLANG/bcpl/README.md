@@ -90,8 +90,8 @@ $)
 
 To run it:
 
-1. Double-click `!BCPL` in a filer window. The IDE opens with a short program in it.
-2. Replace that program with the one above.
+1. Double-click `!BCPL` in a filer window. The IDE opens.
+2. Press Ctrl-N for a new program, and type the one above.
 3. Press F5. The IDE saves a copy of the program, compiles it and runs it. The output appears in the pane below the program.
 
 `$(` and `$)` are BCPL's section brackets, which group statements as braces do in C. `*N` inside a string is a new line. [The tutorial](guide/05-tutorial.md) explains each part of this program and builds on it.

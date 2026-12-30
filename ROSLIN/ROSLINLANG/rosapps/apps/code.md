@@ -1,12 +1,12 @@
 # !Code
 
-!Code is the programmer's editor. It edits programs in C, C++ and Mojo above all, and in the other languages of ROSLIN, with each file in a tab. For C, C++ and Mojo it has language servers, so it marks mistakes as you type, completes names and jumps to where a name is defined. It builds and runs a project, in a task window, in !GraphTask, in !GamePane or on the desktop, debugs it a step at a time, and keeps it in Git. New projects are created from templates and samples.
+!Code is the programmer's editor. It edits programs in C, C++ and Mojo above all, and in the other languages of ROSLIN, with each file in a tab. For C, C++, Mojo, Gleam, Dylan, Oberon, Modula-2 and Beef it has language servers, so it marks mistakes as you type, completes names and jumps to where a name is defined. It builds and runs a project, in a task window, in !GraphTask, in !GamePane or on the desktop, debugs it a step at a time, and keeps it in Git. New projects are created from templates and samples.
 
 This chapter is about the editor. Each language's own book on the shelf explains how its programs are written.
 
 ## The first five minutes
 
-1. Double-click `Apps.!Code`. A window opens with an empty tab, Untitled 1.
+1. Open `Apps.Editors` and double-click !Code. A window opens with an empty tab, Untitled 1.
 2. Open the window's menu (Menu over the text), then Project > New from sample.... Choose a sample from the tiles, say a game in C (the badge on a tile shows its language, and Find narrows the choice), give it a name and click Create. The project opens, with its main file in front and the properties pane's Project tab showing its files.
 3. Click the palette's Build button (the hammer). The build runs, and its output appears in the Output tab, beside the files' tabs. Any mistake is marked in the text, and the palette's next-error button moves to it.
 4. Click the Run button (the green triangle). The program runs.
@@ -34,7 +34,9 @@ Ctrl-F shows the Find part of the properties pane. Type the text to look for and
 
 **To replace in all of them:** type the Replace with text and click Preview changes. The Search tab shows each line as it is, marked `-`, and as it will be, marked `+`. Put the caret on a line and press Delete to leave that line unchanged. Make changes then makes the remaining changes, with each file in its own tab. Nothing is saved until you save it. Tabs > Save all saves all the changes, and one Undo in a file reverses that file's changes.
 
-### Help from the language servers (C, C++, Mojo)
+### Help from the language servers
+
+C, C++, Mojo, Gleam, Dylan, Oberon, Modula-2 and Beef have language servers. A language must be installed for its server to work, and a server need not answer every key here. Dylan's does not complete, rename or format, and Oberon's does not format.
 
 | Key | What it does |
 | --- | --- |
@@ -71,9 +73,12 @@ A block of lines can be shown as its first line only. A block is whatever is ind
 - Build, Run, Build all, Clean and Stop are in the Project menu and on the palette. Project > Next error and Previous error move between the mistakes a build found.
 - Project > Run in task window, Run in GraphTask, Run in GamePane and Run on the desktop choose where Run runs the program. Build for the desktop and Build for where Run runs build it for that place.
 - Project > Build file and Run file build or run the front file on its own, without a project. For a Logo, Tcl or Lua file, which has nothing to build, Build and Build file are called Check and Check file, and they check it.
+- Project > Deploy to Apps makes the project's application for the desktop and copies it into `Apps` in your Home, so that a double-click there starts it. If an application of the same name is there and !Code did not make it, it is left as it is.
 - Project > New Gleam service creates a service for ROSLIN's service manager, and Install as a service installs it.
 
 ### Debugging
+
+Programs in C, C++, Mojo, Beef, Modula-2, Python and Lua can be debugged.
 
 1. Put the caret on a line and choose Debug > Toggle breakpoint, or click the palette's breakpoint button, to stop there.
 2. Click the palette's debug button, or Debug > Start debugging. The program runs until it reaches a breakpoint.
@@ -99,13 +104,29 @@ The Git menu has Status, Changes and History; Commit... and Commit all...; Pull,
 
 !Code has its own keys, so F3 and Ctrl-P do not open the shell's Save as box or print here. Use File > Save as... and File > Print instead.
 
+## The keys for projects and debugging
+
+| Key | What it does |
+| --- | --- |
+| Ctrl-Shift-B, Ctrl-F5 | builds, runs |
+| F7 | changes where Run runs the program |
+| Shift-F6 | builds for where Run runs |
+| Ctrl-F6 | builds for the desktop |
+| Shift-F8 | goes to the previous mistake |
+| F9 | puts a breakpoint on the line, or removes it |
+| F5, Shift-F5 | starts debugging or continues, stops debugging |
+| F6 | pauses the program |
+| F10, F11, Shift-F11 | steps over, into, out |
+| Ctrl-P, Ctrl-G | goes to a file of the project, to a line |
+| Ctrl-Tab | goes to the next tab |
+
 ## The menus
 
 | Menu | Items |
 | --- | --- |
 | Code | Go to definition, Find references, Rename..., Information, Complete, Format, Outline; Comment out, Go to line...; Go to file..., Go to symbol...; Back, Forward; Quick fix, Header or source; Search project; Fold or unfold, Fold all, Unfold all |
 | Tabs | New tab, Close tab, Next tab, Previous tab; Save all |
-| Project | New, Open recent; Build, Run, Build all, Clean, Stop; Next error, Previous error; Compile flags; Build file, Run file; Run in task window, Run in GraphTask, Run in GamePane, Run on the desktop; Build for the desktop, Build for where Run runs; New Gleam service, Install as a service; New project..., New from sample... |
+| Project | New, Open recent; Build, Run, Build all, Clean, Stop; Next error, Previous error; Compile flags; Build file, Run file; Run in task window, Run in GraphTask, Run in GamePane, Run on the desktop; Build for the desktop, Build for where Run runs; New Gleam service, Install as a service; New project..., New from sample...; Deploy to Apps |
 | Debug | Start debugging, Continue, Step over, Step into, Step out, Stop debugging; Toggle breakpoint, Clear breakpoints; Breakpoint condition..., Watch...; Attach to a program... |
 | Git | Status, Changes, History; Commit..., Commit all...; Pull, Push, Fetch; New branch..., Switch to...; Clone..., Make a repository; Next change, Previous change, Revert change, Show changes |
 

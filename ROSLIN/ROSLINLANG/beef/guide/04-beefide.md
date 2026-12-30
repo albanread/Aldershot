@@ -103,6 +103,12 @@ A handler's name is derived from the event's name. For example, `clear` calls `C
 
 When you rename an event, the method for its new name is added, and the old one stays where it is, with your code in it. Nothing calls it now, and `!BeefIDE` reports this: *no event calls Greet now*. `MainLayout` keeps a method of that name while yours has one, so that the program still compiles. Move the code you want to keep into the new method and delete the old one. The next time the window is saved, `MainLayout` omits it too.
 
+### Debugging
+
+Click in the margin, left of a line's number, to put a breakpoint there. Then press `Ctrl-F5`, or choose *Debug* from the window's menu. The program is built with debug information, runs, and stops when it reaches the line. The *Debug* tab at the foot shows where it stopped, the calls that led there and the variables with their values. Click a struct or an object to see what it contains. Debugging needs ROSLIN's SDK (`System:sdk`), which contains the debugger.
+
+`F10` goes to the next line, `F11` into the call on this line and `Shift-F11` out of the method. `F5` continues to the next breakpoint or the end, and `Shift-F5` stops debugging.
+
 ### Running it by itself
 
 The application is a directory like any other on the desktop. Double-click `!Hello` and it runs as it does with `F5`. `Ctrl-F9` builds a program from it that runs without `!Beef`.
@@ -114,6 +120,10 @@ The application is a directory like any other on the desktop. Double-click `!Hel
 | `F5` | saves every file and runs the program; `Esc` stops it |
 | `F9` | compiles every file without running anything |
 | `Ctrl-F9` | builds a program that runs by itself |
+| `Ctrl-F5`, `Shift-F5` | starts [debugging](#debugging), stops it |
+| `F10`, `F11`, `Shift-F11` | while debugging: the next line, into a call, out of a method |
+| `Shift-F9` | while debugging: the value of the name at the caret |
+| `Ctrl-F7` | hides the tabs at the foot, or shows them |
 | `F8`, `Shift-F8` | the next problem, the previous one |
 | `Ctrl-F8` | corrects the problem at the caret, where it can |
 | `F1` | describes the name at the caret |
@@ -121,5 +131,11 @@ The application is a directory like any other on the desktop. Double-click `!Hel
 | `F3` | saves every file, and the drawn window |
 | `Ctrl-E` | draws the application's window |
 | `Ctrl-F`, `Ctrl-G`, `Ctrl-J` | find, find the next, go to a line |
+| `Ctrl-Z`, `Ctrl-Y` | undo, redo |
+| `Ctrl-F2` | closes the window. The project stays open, and the icon opens the window again |
+
+*Samples*, in the Project menu, copies a sample into `Home.projects.beef` and opens it. `Shapes` prints, and `Lengths` is an application with a window.
+
+`!BeefIDE` keeps a copy of your unsaved changes while you work, about once a minute. After a fault or a power cut, it offers them when you next start it. *Open* opens the project with the changes in it, not yet saved, and *Later* keeps the copy for the next time.
 
 `!BeefIDE`'s own help, *Help...* on its icon bar menu, lists them too. *Beef manual*, on the window's menu, opens this book.

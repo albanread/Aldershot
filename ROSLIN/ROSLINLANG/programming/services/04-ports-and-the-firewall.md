@@ -39,7 +39,7 @@ The manager then binds nothing. When the service writes `READY`, the manager che
 
 ## The firewall
 
-ROSLIN's firewall is loaded before the network comes up. It refuses every inbound connection from another machine except those that a rule allows: replies to the machine's own connections, the network's own protocols, the control shell from the local network, and the ports that are open. A refused packet is recorded in the kernel's log, at most once a second.
+ROSLIN's firewall is loaded before the network comes up. It refuses every inbound connection from another machine except those that a rule allows: replies to the machine's own connections, the network's own protocols, the control shell from the local network where it is turned on, and the ports that are open. In a public copy of ROSLIN the control shell is off until the user turns it on in the [Remote shell pane](05-running-and-controlling-services.md#services) of `!Services`. A refused packet is recorded in the kernel's log, at most once a second.
 
 The manager opens a `network` or `anywhere` port in the firewall while it holds the port's socket, and closes it when it closes the socket, which happens when the service is stopped, fails, is refused or is removed. A `machine` port needs no opening, because no other machine can reach 127.0.0.1.
 

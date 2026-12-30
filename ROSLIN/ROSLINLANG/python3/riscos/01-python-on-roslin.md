@@ -1,19 +1,21 @@
 # Python on ROSLIN
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Python on ROSLIN is one of those programs. It is CPython, built for Linux and unchanged. This chapter describes how such a program reaches the rest of the system, which RISC OS facilities it can use, and which it cannot.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Python on ROSLIN is one of those programs. It is CPython, built for Linux, with a few modules of ROSLIN's own. This chapter describes how such a program reaches the rest of the system, which RISC OS facilities it can use, and which it cannot.
 
-## A Linux program in a RISC OS desktop
+## A Linux program on ROSLIN's desktop
 
 Most RISC OS programs talk to the system through **SWIs** (software interrupts), the numbered system calls of RISC OS, and through the **Wimp**, RISC OS's window manager. On ROSLIN, languages such as Lua and Tcl reach both through ROSLIN's own library, libriscos.
 
-Python on ROSLIN is CPython as its makers wrote it, compiled for Linux, with no RISC OS module added. A Python program calls no SWIs. Its windows are Tk's, because `bin/python3` has Tcl and Tk linked in for `tkinter`, with libriscos beneath them. It reaches ROSLIN in six ways:
+Python on ROSLIN is CPython as its makers wrote it, compiled for Linux. ROSLIN adds modules for the game pane, game controllers and Declaritive windows, but none for SWIs, so a Python program calls no SWIs. `bin/python3` has Declaritive, Tcl and Tk linked in, with libriscos beneath them, for the windows that `declaritive` and `tkinter` open. A Python program reaches ROSLIN in eight ways:
 
 | Way | What it provides | Chapter |
 |---|---|---|
 | Files | Every file on the discs, by its Linux path. A file's RISC OS type is part of its name. | [File names and file types](02-file-names-and-types.md) |
 | The environment | Variables that tell the program where it runs | [The environment and processes](03-environment-and-processes.md) |
-| Standard input and output | Text in a task window; keys and VDU codes under GraphTask; keys and drawing calls in the game pane | [Task windows](../guide/04-task-windows.md), [GraphTask and the VDU](05-graphtask-and-vdu.md) |
-| The `gamepane` module | Drawing on a 640 by 360 picture, in `!GamePane` or `!GraphTask` | [The gamepane module](04-gamepane.md) |
+| Standard input and output | Text in a task window, and VDU codes in `!TaskWin`'s; keys and VDU codes under GraphTask; keys and drawing calls in the game pane | [Task windows](../guide/04-task-windows.md), [GraphTask and the VDU](05-graphtask-and-vdu.md) |
+| The `gamepane` module | Drawing on a 640 by 360 picture, in `!GamePane`, `!GraphTask` or the Task window | [The gamepane module](04-gamepane.md) |
+| The `gamepad` module | Game controllers | [The gamepane module](04-gamepane.md#game-controllers) |
+| `declaritive` and `scene3d` | Windows of the desktop made from a description, and 3D scenes in them | [Declaritive windows](07-declaritive.md) |
 | `tkinter` | Windows of the desktop, with widgets, menus and dialogues, through Tk | [tkinter](06-tkinter.md) |
 | Other programs | Linux programs run with `subprocess`; the exit status reaches `Sys$ReturnCode` | [The environment and processes](03-environment-and-processes.md#running-other-programs) |
 
@@ -47,11 +49,12 @@ These RISC OS facilities have no Python interface in this build:
 
 ## The places a program runs
 
-A Python program runs in one of three places, which decide what its standard input and output are connected to:
+A Python program runs in one of four places, which decide what its standard input and output are connected to:
 
 | Place | Started by | Standard input | Standard output | `ROSLIN_TARGET` |
 |---|---|---|---|---|
-| A task window | A double-click, `*Python3`, `!Code`'s Run | The terminal | The terminal | not set |
+| The Task window | A double-click, `*Python3` | The terminal | The terminal | `graphtask` |
+| An editor's task window | `!Code`'s Run, or a double-click while Edit or StrongED is running | The terminal | The terminal | not set |
 | GraphTask | Dragging the file onto `!GraphTask`, or `!Code` | The keys typed in the window, codes 1 to 255 | A VDU stream, drawn on a RISC OS screen | `graphtask` |
 | The game pane | Dragging the file onto `!GamePane`, or `!Code` | The keys typed in the pane, codes 1 to 255 | A stream of drawing calls; the last line of any other text is shown in the pane's inspector | `gamepane` |
 
@@ -59,7 +62,7 @@ In each place the program is the same `bin/python3`, run with the file's path as
 
 ## A program for every place
 
-A program can test `ROSLIN_TARGET` and behave suitably in each place. This one draws in a pane when it has one, and prints otherwise:
+A program can test `ROSLIN_TARGET` and behave suitably in each place. This one draws when it can, and prints otherwise. In the Task window it draws in its block, where `getkey()` receives keys only after Return, and Escape raises `KeyboardInterrupt`:
 
 ```python
 import os
@@ -97,3 +100,4 @@ Everything that a Python program does on any Linux system works the same way on 
 - [The gamepane module](04-gamepane.md)
 - [GraphTask and the VDU](05-graphtask-and-vdu.md)
 - [tkinter](06-tkinter.md)
+- [Declaritive windows](07-declaritive.md)

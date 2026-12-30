@@ -2,7 +2,7 @@
 
 ## Introduction and Overview
 
-This chapter describes the last part of a window's path to the screen: how wimpd composes a frame, how the frame reaches a display, and how the GPU presenter shows it. It also describes how a program can give a window a *GPU layer*, which is a set of buffers that the program renders itself and the presenter shows without copying.
+This chapter describes the last part of a window's path to the screen: how wimpd composes a frame, how the frame reaches a display, and how the GPU presenter shows it. It also describes how a program can give a window a *GPU layer*, which is a set of buffers that the program renders itself and the presenter shows without copying. On a Raspberry Pi there is no presenter, and wimpd gives the program's buffers to the display hardware's own layers.
 
 There are three parts:
 
@@ -109,8 +109,10 @@ The layer list is `struct wd_layers` in `proto/wimpd_layers.h`. It is shared mem
 | `take_at` | presenter | When it will take its next list, in microseconds of the monotonic clock (the low 32 bits), or 0 if it does not say |
 | `take_flags` | presenter | `WL_TAKE_POINTER` (1) when it passes the pointer on while a frame waits |
 | `lens_at` | wimpd | The desktop pixel at the middle of the magnifier |
+| `panel` | presenter | The panel's size in its own pixels, `width << 16 \| height`, or 0 if it has not said |
+| `remote` | wimpd | 0, or in developer mode an odd number that changes with each remote request |
 
-Layer 0 is `WL_COMPOSED` (1), which is everything wimpd draws itself and is the size of the screen. A `WL_WINDOW` (2) layer shows a window's own pixels from one buffer of its surface, through the window's visible rectangles. A `WL_GPU` (3) layer shows a program's GPU buffers over part of its window. A `WL_BACKDROP` (4) layer, directly after layer 0, gives the parts of the screen in which the presenter draws what moves over the backdrop. A `WL_LENS` (5) layer, the last, is the magnifier's enlarged picture. A presenter passes over a kind it does not know. A rectangle is `{x0, y0, x1, y1}` in pixels, with y counting down and x1 and y1 outside it.
+Layer 0 is `WL_COMPOSED` (1), which is everything wimpd draws itself and is the size of the screen. A `WL_WINDOW` (2) layer shows a window's own pixels from one buffer of its surface, through the window's visible rectangles. A `WL_GPU` (3) layer shows a program's GPU buffers over part of its window. A `WL_BACKDROP` (4) layer, directly after layer 0, gives the parts of the screen in which the presenter draws what moves over the backdrop. A `WL_LENS` (5) layer, the last, is the magnifier's enlarged picture. A `WL_HOST` (6) layer is a page that the Mac draws over the picture when ROSLIN runs in its QEMU. The presenter draws nothing for it and passes its place on. A presenter passes over a kind it does not know. A rectangle is `{x0, y0, x1, y1}` in pixels, with y counting down and x1 and y1 outside it.
 
 The pixel formats are `WL_FORMAT_BGRA8888_PREMUL` (1) and `WL_FORMAT_RGBA8888_PREMUL` (2), both premultiplied, with the top row first.
 
@@ -136,6 +138,8 @@ wimpd publishes a list by making `seq` odd, writing the list, making `seq` even,
 `roslin-present` is built for x86-64 or ARM64 glibc against the Mesa root it runs in (`tools/build-present.sh`), and links `libEGL`, `libGLESv2`, `libgbm` and `libdrm`. On a machine it is `/roslin/gl/usr/bin/roslin-present`, chrooted in the Mesa root `/roslin/gl`. It needs Mesa with GBM and GLES 3 for the card, and it refuses a software renderer.
 
 It keeps one texture for wimpd's composed layer and one for each window. It uploads only what the list marks as changed, acknowledges the list, draws the composed layer and then each window's rectangles from its texture, and shows the frame with a page flip. A GPU layer's buffers are imported once as images and drawn with no copy.
+
+While `remote` is not 0, the presenter draws a red glow at the panel's edges, which is brighter for a moment after each remote request (`presenter/glow.h`). It is on the panel alone, and no picture or recording has it.
 
 ```
 roslin-present SOCKET [--log FILE] [--shot FILE] [--pid FILE] [--card N]
@@ -186,7 +190,9 @@ The block (`struct wl_gpu_block`) is 4096 bytes of shared memory between the pro
 
 `WL_GPU_FRAME(v)` is `v >> 4` and `WL_GPU_BUF(v)` is `v & 15`, so that one store carries both. The program waits on `shown` as a futex, with a time limit, before it reuses a buffer. A GPU layer is shown only where nothing lies in front of it in the window's work area, and elsewhere the window's own pixels are shown.
 
-GPU layers need a presenter. With any other display, `wimp_gpu_layer()` returns `WE_NO_GPU`, and the program draws into its window as usual.
+On a Raspberry Pi, where wimpd has the display itself, the same request puts the buffers on the display hardware's layers (`wimpd/screen_layers.h`). wimpd composes the desktop as usual, and the display puts each uncovered part of the program's picture over it, up to 8 parts, with the pointer on a layer above. wimpd writes `shown` when the display says that the frame is on the panel. A set of layers that the hardware refuses is not shown, so `shown` does not change, and the program draws into its window instead. `ROSLIN_DRM_PLANES=0` in wimpd's environment turns the hardware's layers off, and 1 tries them on a display that is not a Raspberry Pi's.
+
+With any other display, `wimp_gpu_layer()` returns `WE_NO_GPU`, and the program draws into its window as usual.
 
 ### Input
 
@@ -208,7 +214,7 @@ int wimp_gpu_layer(const struct wd_gpu_layer *l, const int *fds, int *block, int
 
 **On exit**
 
-Returns 0 with `*block` a descriptor for the layer's block (to be mapped for writing, `WL_GPU_BLOCK` bytes) and `*wake` the write end of its wake pipe. The caller closes both. Returns `WE_NO_GPU` if the display is not a presenter's, or `WE_BAD_REQUEST`, `WE_BAD_HANDLE`, `WE_NOT_OWNER` or `WE_NO_ROOM`.
+Returns 0 with `*block` a descriptor for the layer's block (to be mapped for writing, `WL_GPU_BLOCK` bytes) and `*wake` the write end of its wake pipe. The caller closes both. Returns `WE_NO_GPU` if the display can show no GPU layer, or `WE_BAD_REQUEST`, `WE_BAD_HANDLE`, `WE_NOT_OWNER` or `WE_NO_ROOM`.
 
 **Use**
 
@@ -240,10 +246,10 @@ struct wd_gpu_layer {
 |---|---|
 | `handle` | The window, which the task must own |
 | `box` | Where the buffers are shown, in OS units in work-area coordinates |
-| `flags` | `WG_PINNED`: the box is measured from the visible area's top left, as if the window were never scrolled |
-| `nbufs` | The number of buffers, 1 to `WL_GPU_BUFS`; 0 removes the layer |
+| `flags` | `WG_PINNED`: the box is measured from the visible area's top left, as if the window were never scrolled. `WG_HOST` (2), with no buffers: a page that the Mac draws when ROSLIN runs in its QEMU, whose number is in `modifier_lo` |
+| `nbufs` | The number of buffers, 1 to `WL_GPU_BUFS`; 0 removes the layer, unless `flags` has `WG_HOST` |
 | `w`, `h` | Each buffer's size in pixels, 1 to `WL_GPU_MAX` |
-| `format` | A DRM fourcc of 32 bits a pixel |
+| `format` | A DRM fourcc of 32 bits a pixel: XR24, AR24, XB24 or AB24. Where the display hardware shows the layer, also `WG_YU12`, a film's own picture: the rows of Y, then Cb and Cr at half the size each way |
 | `stride`, `offset` | Bytes a row, and where the first row starts |
 | `modifier_hi`, `modifier_lo` | The DRM format modifier |
 
@@ -298,6 +304,8 @@ A presenter uses this request to obtain the descriptors it maps:
 | `WL_FD_TABLE` (0) | The layer list's shared memory |
 | `WL_FD_COMPOSED` (1) | The composed layer's shared memory |
 | `WL_FD_WAKE` (2) | The read end of wimpd's wake pipe |
+| `WL_FD_CAPTURE` to `WL_FD_STREAM` (16 to 19) | The memory and the pipe for the pictures and recordings of the screen that wimpd asks the presenter to make |
+| `WL_FD_HOST` (20) | The memory shared with QEMU, for the places of `WL_HOST` layers |
 | A window's handle | That window's surface |
 | `WL_FD_GPU(id, 0)` | A GPU layer's block |
 | `WL_FD_GPU(id, 1)` | The read end of a GPU layer's wake pipe |
@@ -307,7 +315,7 @@ A presenter uses this request to obtain the descriptors it maps:
 
 ### The GPU helper library
 
-`gfx/gpulayer/gpulayer.h` is the frame loop of the GPU helper programs, which the ROSAPPS shell starts in the Mesa root to render a document's page with the GPU (`roslin-tower-gl`, `roslin-scene-gl`, `roslin-tiles-gl` and `roslin-film-gl`). The helper talks to its shell in lines on descriptor 3, and descriptor 4 is the engine's shared buffer, whose page of RGBA pixels starts at byte 60.
+`gfx/gpulayer/gpulayer.h` is the frame loop of the GPU helper programs, which the ROSAPPS shell starts in the Mesa root to render a document's page with the GPU (`roslin-tower-gl`, `roslin-scene-gl`, `roslin-tiles-gl`, `roslin-film-gl` and `roslin-glass-gl`) and of the 3D games' own. The helper talks to its shell in lines on descriptor 3, and descriptor 4 is the engine's shared buffer, whose page of RGBA pixels starts at byte 60.
 
 ### `gpl_start()`
 

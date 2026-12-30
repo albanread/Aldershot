@@ -2,19 +2,19 @@
 
 Tcl is a small, general-purpose programming language designed for joining programs together. A Tcl script is a sequence of commands, each a line of words, and every value is a string. The language has few rules, so a program reads much like typed commands, and new control structures, procedures and objects are built from the same rules.
 
-On ROSLIN, the RISC OS desktop rebuilt as ordinary Linux programs, Tcl has two jobs. It is a programming language, for scripts and for desktop programs with their own windows, made with Tk or with ROSLIN's declaritive package. It is also ROSLIN's command shell. At Tcl's prompt, RISC OS `*` commands work as they are typed, their output can be captured as a value, and their errors are Tcl errors.
+On ROSLIN, a desktop inspired by RISC OS and made of ordinary Linux programs, Tcl has two jobs. It is a programming language, for scripts and for desktop programs with their own windows, made with Tk or with ROSLIN's declaritive package. It is also ROSLIN's command shell. At Tcl's prompt, RISC OS `*` commands work as they are typed, their output can be captured as a value, and their errors are Tcl errors.
 
 ## Where this Tcl comes from
 
 ROSLIN includes Tcl 9.1.0 and Tk 9.1.0, the Tcl Core Team's releases, unchanged. It is built as a static 64-bit Linux program for Arm and Intel processors, from the releases' source. ROSLIN adds its own parts around it:
 
 - a main program, `tclsh`, which finds its library from its own location, accepts RISC OS file names and handles Escape;
-- `wish`, which is Tcl with Tk, over a port of Tk to the RISC OS desktop, so that a Tk window is a desktop window, in the desktop's theme, with its menus on the Menu button;
+- `wish`, which is Tcl with Tk, over a port of Tk to the desktop, so that a Tk window is a desktop window, in the desktop's theme, with its menus on the Menu button;
 - the `riscos` package, built in, which provides SWIs, `*` commands, system variables and RISC OS file names, over libriscos, ROSLIN's library of RISC OS interfaces;
 - the `roshell` package, which makes Tcl the shell;
 - a notifier, the part of Tcl that waits for events, which waits inside the Wimp's poll when the program has windows;
 - the `declaritive` package, which creates the desktop's own windows from a Tcl description;
-- the `wimp` and `gamepane` packages, written for ROSLIN;
+- the `wimp`, `gamepane`, `gamepad` and `scene3d` packages, written for ROSLIN;
 - the `rosapps` and `workflow` packages.
 
 The language and its library are standard Tcl 9.1. A script written for another Tcl 9.1 runs here with the exceptions listed in [Differences](appendix/03-differences.md).
@@ -31,7 +31,7 @@ foreach f [riscos::file list [pwd]] {
 }
 ```
 
-Alternatively, type the same lines at Tcl's prompt, which opens when you double-click `!Tcl` in `Apps`. A program with a window is only a little longer:
+Alternatively, type the same lines at Tcl's prompt, which opens when you double-click `!Tcl` in the Languages folder of `Apps`. A program with a window is only a little longer:
 
 ```tcl
 package require declaritive
@@ -122,7 +122,7 @@ How Tcl reaches RISC OS and the ROSLIN desktop.
 
 ### Tk
 
-Tk, Tcl's window toolkit, on the RISC OS desktop.
+Tk, Tcl's window toolkit, on the desktop.
 
 - [Tk on ROSLIN](tk/01-tk-on-roslin.md): what the port provides, where Tk is, and Tk beside Declaritive.
 - [Widgets and geometry managers](tk/02-widgets.md): the classic and ttk widgets, `pack`, `grid` and `place`.

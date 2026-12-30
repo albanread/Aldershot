@@ -18,7 +18,7 @@ Five rules govern the whole system, and a program can rely on them:
 4. No program can hold up the desktop. A task that computes, sleeps, stops reading or dies has no effect on the other tasks.
 5. wimpd does not do a program's work. A program draws its own windows' work areas and icons in its own process.
 
-Two further rules follow. A program written for RISC OS keeps its RISC OS calls and memory layouts, and the system adapts to it. One process owns each device: soundd owns the sound output, the presenter (or wimpd, when there is no presenter) owns the display card, and roslin-netd owns the Wi-Fi radio.
+Two further rules follow. A program written for RISC OS keeps its RISC OS calls and memory layouts, and the system adapts to it. One process owns each device: soundd owns the sound output, the presenter (or wimpd, when there is no presenter) owns the display card, roslin-netd owns the Wi-Fi radio, and roslin-btd owns the Bluetooth radio.
 
 ### The processes
 
@@ -50,6 +50,7 @@ flowchart TD
 | soundd | `soundd/soundd.cpp` | The only owner of the sound output. It mixes clips and rings |
 | roslin-synth | `synth/roslin-synth.c` | The music service, started on demand |
 | roslin-netd | `netd/netd.cpp` | The owner of the Wi-Fi radio |
+| roslin-btd | `btd/btd.cpp` | The owner of the Bluetooth radio, for game controllers |
 | roslin-keyring | `apps/keyring/keeper.c` | The keyring's keeper, which holds the store of secrets |
 | roslin-services | `services/roslin-services.cpp` | The service manager, which runs each background service in a cell |
 | roslin-shares serve | `netd/shares.c` | The mount service for removable discs |
@@ -58,7 +59,7 @@ flowchart TD
 | An engine | an application's `Engine-<cpu>` | The process that owns a document and draws its page |
 | A cell helper | `netd/fetch.c`, `netd/tls.c` | A short-lived confined process that does one network job |
 
-The kernel starts roslin-init. roslin-init starts soundd, the keyring's keeper, roslin-netd, the service manager and the mount service, then wimpd, then the presenter if the display uses one, then the session's tasks. It restarts soundd and the keeper when they end, and wimpd and the session when wimpd dies. Chapter *Booting* gives the order in full.
+The kernel starts roslin-init. roslin-init starts roslin-netd, roslin-btd, the mount service, the service manager, soundd and the keyring's keeper, then wimpd, then the presenter if the display uses one, then the session's tasks. It restarts soundd and the keeper when they end, and wimpd and the session when wimpd dies. Chapter *Booting* gives the order in full.
 
 ### The layers inside a program
 

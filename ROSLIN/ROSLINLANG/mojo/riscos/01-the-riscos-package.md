@@ -4,9 +4,9 @@ A Mojo program reaches RISC OS through the `riscos` package. It provides RISC OS
 
 ## What ROSLIN provides
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. RISC OS's calls are answered by ROSLIN's library `libriscos`, linked into each program, which talks to ROSLIN's window server and other services. A Mojo program is one such program. The riscos package's calls are passed to small C files of ROSLIN's (`apps/mojo/mojo_os.c` and `mojo_swis.c`), which answer each SWI with libriscos's typed calls.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. RISC OS's calls are answered by ROSLIN's library `libriscos`, linked into each program, which talks to ROSLIN's window server and other services. A Mojo program is one such program. The riscos package's calls are passed to small C files of ROSLIN's (`apps/mojo/mojo_os.c` and `mojo_swis.c`), which answer each SWI with libriscos's typed calls.
 
-The package is BOX's riscos package, unchanged, with two of its modules replaced by ROSLIN's own:
+The package is BOX's riscos package, unchanged, with two of its modules replaced by ROSLIN's own and two more added. These are replaced:
 
 - `riscos.swi`, the call of any SWI, which on ROSLIN calls `rmj_swi` in `mojo_os.c` instead of BOX's SWI gate.
 - `riscos.declaritive`, windows declared in JSON, which on ROSLIN calls Declaritive's C directly.
@@ -26,6 +26,7 @@ BOX is the RISC OS-like system on which the riscos package was first written, wh
 | `riscos.desktop` | A Wimp application: windows, icons, menus, the icon bar, panes, loading and saving, the poll loop | [Desktop applications](07-desktop-applications.md) |
 | `riscos.declaritive` | Windows described in JSON, laid out by Declaritive | [Declaritive](08-declaritive.md) |
 | `riscos.gamepane` | The game pane: drawing on `!GamePane`'s canvas, its keys, pointer and sound | [The game pane](14-gamepane.md) |
+| `riscos.gamepad` | Game controllers: sticks, triggers, buttons and vibration | [Game controllers](14-gamepane.md#game-controllers) |
 | `riscos.workers` | Jobs run on the processor's other cores | [Workers, text and maths](10-workers-text-and-maths.md#workers) |
 | `riscos.text` | Numbers as text: fixed places, RISC OS hexadecimal, padding | [Workers, text and maths](10-workers-text-and-maths.md#text) |
 | `riscos.maths` | BBC BASIC's names for some mathematics: PI, power, radians | [Workers, text and maths](10-workers-text-and-maths.md#maths) |
@@ -34,7 +35,7 @@ BOX is the RISC OS-like system on which the riscos package was first written, wh
 
 A second package, `demos`, holds `demos.vdu`, three functions that write characters and numbers, and `demos.othello`, the rules of Othello. See [demos](11-generated-modules.md#demos).
 
-`riscos.gamepane` is ROSLIN's own, because BOX had none for Mojo. A Mojo program run in ROSLIN's game pane (see [where a program runs](../guide/04-kinds-of-program.md#where-a-program-runs)) uses it to draw there. See [The game pane](14-gamepane.md).
+`riscos.gamepane` and `riscos.gamepad` are the two that ROSLIN adds. A Mojo program run in ROSLIN's game pane (see [where a program runs](../guide/04-kinds-of-program.md#where-a-program-runs)) uses `riscos.gamepane` to draw there, and any program may read the controllers. See [The game pane](14-gamepane.md).
 
 ## Importing
 
@@ -69,7 +70,7 @@ flowchart TD
     gate --> rmj
     rmj --> own["mojo_os.c's own SWIs"]
     rmj --> lib["rmj_lib_swi in mojo_swis.c"]
-    lib --> mods["RISC OS C libraries: ColourTrans, Font Manager, OS_SpriteOp, Territory, Draw, JPEG, Worker"]
+    lib --> mods["RISC OS C libraries: ColourTrans, Font Manager, OS_SpriteOp, Territory, Draw, JPEG, Worker, PDriver, View3D"]
     lib --> typed["libriscos typed calls: Wimp, kernel, FileSwitch, MessageTrans"]
     typed --> wimpd["ROSLIN window server and services"]
 ```

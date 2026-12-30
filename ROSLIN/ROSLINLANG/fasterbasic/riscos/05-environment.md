@@ -4,7 +4,7 @@ This chapter describes the surroundings of a running FasterBASIC program on ROSL
 
 ## The process
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. A FasterBASIC program runs inside one Linux process, that of `bin/fasterbasic`, which is a static 64-bit program. That process contains:
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. A FasterBASIC program runs inside one Linux process, that of `bin/fasterbasic`, which is a static 64-bit program. That process contains:
 
 - the compiler, which has finished its work by the time the program starts;
 - the program's machine code, made in memory by LLVM;
@@ -31,7 +31,7 @@ On an Arm machine the code is AArch64, and on an Intel machine it is x86-64.
 
 | Variable | Meaning |
 |---|---|
-| `ROSLIN_TARGET` | The [run target](../guide/03-running-programs.md#run-targets): `graphtask`, `gamepane` or `wimp`. If it is not set, or has any other value, the command target is used. `!GraphTask` and `!GamePane` set it for the programs they run. It takes precedence over a bundle's own target. |
+| `ROSLIN_TARGET` | The [run target](../guide/03-running-programs.md#run-targets): `graphtask`, `gamepane` or `wimp`. If it is not set, or has any other value, the command target is used. `!GraphTask`, `!GamePane` and the Task window set it for the programs they run. The Task window sets `graphtask`. It takes precedence over a bundle's own target. |
 | `ROSLIN_GAMEPANE` | The file of the game pane's shared picture. `!GamePane` sets it. |
 | `ROSLIN_RUNNER_A75` | When set, the program that `!GraphTask` and `!GamePane` run for a FasterBASIC source, instead of `!FasterBASIC/bin/fasterbasic`. |
 | `TERM` | The IDE sets it to `dumb` for the programs it runs. |
@@ -56,7 +56,7 @@ Only the low 8 bits of a status are kept.
 
 In a task window, Escape interrupts the program, which ends immediately without running any more of its statements. In the IDE, Escape stops the running program. In both cases its output so far stays on the screen.
 
-A program that must not be interrupted in the middle of its work, such as while it writes a file, should do that work quickly, or check for Escape itself with `OS_ReadEscapeState` and finish cleanly.
+A program that must not be interrupted in the middle of its work, such as while it writes a file, should do that work quickly. A program cannot catch Escape: on ROSLIN `OS_ReadEscapeState` never reports one.
 
 ## Faults
 

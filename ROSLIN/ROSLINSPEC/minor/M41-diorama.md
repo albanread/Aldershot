@@ -41,6 +41,7 @@ flowchart LR
 8. A new scene's camera is the user's view, until it is put somewhere. A loaded scene's is its own.
 9. A picture dropped on a thing is put over it. A model is read by `roslin-model` in its cell (M36). A scene opens in a window of its own.
 10. It writes a Scene3D file, a traced picture, an STL or OBJ model, and a program in Python, BBC BASIC or C++.
+11. While a scene has changes that are not saved, a copy of it is written to `Choices/Diorama.Recovery` once nothing has changed for five seconds, and at least each minute. If the application is stopped by a fault, its next start offers the copy, to open, to leave for later or to delete. A save, Discard and a quit that has asked remove it. The user's own file is written only by a save (`docs/UNSAVED.md`).
 
 ## 4. Requirements
 
@@ -54,14 +55,17 @@ flowchart LR
 | M41-R06 | Whatever the mouse does to a thing's place, turn or size shall be possible by typing. | |
 | M41-R07 | A file from elsewhere shall be read as M36 reads it, and a damaged one refused in words. | HLD-R23 |
 | M41-R08 | Closing a window, or the desktop, with something unsaved shall ask. | |
+| M41-R09 | While !Diorama has a scene that is not saved, it shall keep a copy of it in Choices, and shall offer the copy after it has stopped without a proper end. | |
 
 ## 5. Files
 
 `Home.Choices.Diorama` has the panes' widths, as lines of "name value": `pane.side`, `pane.props`.
 
+`Home.Choices.Diorama/Recovery` has the copies of scenes that are not saved. Only its owner can read it.
+
 ## 6. Verification
 
-`dioramatest`, on the Mac and in the boxes, works it by the pointer and the keys, reads the files that it makes, and follows the book's chapter step by step. The part `making` of `scene3dtest` tests what it asks of the 3D view.
+`dioramatest`, on the Mac and in the boxes, works it by the pointer and the keys, reads the files that it makes, and follows the book's chapter step by step. The part `making` of `scene3dtest` tests what it asks of the 3D view. `recover-diorama` tests R09: it kills !Diorama with unsaved work and starts it again.
 
 ## 7. Known limitations
 

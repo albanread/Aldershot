@@ -8,7 +8,7 @@ A spec is JSON, relaxed in three ways for writing it inside a C string:
 
 - strings may be in single quotes as well as double: `{'type':'button'}`;
 - comments, `//` to the end of the line and `/* ... */`, are allowed;
-- a `\u` escape from `\u0080` to `ÿ` is that byte of the desktop's Latin-1 alphabet, and higher ones are UTF-8.
+- a `\u` escape from `\u0080` to `\u00FF` is that byte of the desktop's Latin-1 alphabet, and higher ones are UTF-8.
 
 Sizes are in OS units, two to a desktop pixel. A colour is `"#RRGGBB"`, or a number `&BBGGRR00`.
 
@@ -169,7 +169,7 @@ An event whose name ends in a word after a dot concerns a part of the control. B
 
 ## Pictures and states
 
-ROSLIN also has `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `icon-button`, `sprite-row`, `lamp` and `parts-bar`. They are described in [Picture widgets](../../declaritive/controls/11-picture-widgets.md).
+ROSLIN also has `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `icon-button`, `sprite-row`, `lamp` and `parts-bar`. They are described in [Picture widgets](../../declaritive/controls/11-picture-widgets.md). `document` shows a page of Markdown for reading, as [Documents](../../declaritive/controls/12-documents.md) describes, and `view3d` shows a scene in 3D, as [3D views](../../declaritive/controls/13-3d-views.md) describes.
 
 ## Canvas commands
 

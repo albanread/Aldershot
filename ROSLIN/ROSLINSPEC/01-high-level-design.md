@@ -4,7 +4,7 @@ This document is the high-level design (HLD) of ROSLIN. It describes what ROSLIN
 
 ## 1. Purpose and scope
 
-ROSLIN is the RISC OS desktop built as ordinary Linux programs. RISC OS is the operating system that Acorn wrote for its ARM computers. Its desktop is the Wimp (the Window, Icon, Menu and Pointer system): a window manager that runs every desktop program as a co-operative task. ROSLIN gives the user the same desktop, and gives programs the same calls, on a Linux kernel.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. RISC OS is the operating system that Acorn wrote for its ARM computers. Its desktop is the Wimp (the Window, Icon, Menu and Pointer system): a window manager that runs every desktop program as a co-operative task. ROSLIN is not RISC OS. It gives the user a desktop that works in the same way, with a window manager of its own, and gives programs the same calls, on a Linux kernel.
 
 Linux is the operating system. ROSLIN adds no kernel code. It has no RISC OS modules, no shared module area and no emulator for its own programs. Each application is a Linux process, scheduled pre-emptively by Linux and protected from every other process by Linux.
 
@@ -24,7 +24,7 @@ ROSLIN is a project beside BOX. BOX is RISC OS translated to C and run over Linu
 
 ## 2. Principles
 
-ROSLIN is a pre-emptive, multi-tasking, memory-protected RISC OS on Linux. Five principles govern every part of it.
+ROSLIN is a pre-emptive, multi-tasking, memory-protected desktop on Linux. Five principles govern every part of it.
 
 1. **Nothing is shared by default.** A program's memory is its own. A fault in a program ends that program only.
 2. **What is shared is named, small and guarded.** Every structure that two processes or two threads use is listed in [the shared state](#8-the-shared-state), with its writer, its readers and its guard.
@@ -92,7 +92,7 @@ The requirements below apply to the whole system. The component specifications r
 
 ### 3.7 Build and test
 
-- **HLD-R27** Every program shall build for `aarch64` and `x86_64` Linux as a static musl program, and every program that does not need memory below 2 GB shall also build for the Mac host.
+- **HLD-R27** Every program shall build for `aarch64` and `x86_64` Linux as a musl program, static or on ROSLIN's own shared library, and every program that does not need memory below 2 GB shall also build for the Mac host.
 - **HLD-R28** Every test suite shall be named in `tests/suites.tab`, and a suite that is not run shall be counted with the failures.
 
 ## 4. System context
@@ -119,7 +119,7 @@ flowchart TD
 The parts of the context are:
 
 - **The Linux kernel.** ROSLIN uses BOX's kernel and the busybox and OpenSSH programs in BOX's built-in initramfs. It uses only standard kernel interfaces: DRM for the display, evdev for input, ALSA ioctls for sound, Unix and Internet sockets, shared memory, namespaces and the ordinary file system.
-- **The machines.** ROSLIN runs on its own disc on Intel Macs (the 16-inch MacBook Pro of 2019 has an image of its own), beside BOX on a Mac mini of 2018, on an M4 MacBook Air, and in QEMU virtual machines ("boxes") on Arm and Intel Macs. The Arm build runs in the Arm boxes. It also runs in a QEMU virtual machine with a Metal window on a Mac, and from an SD card on the Raspberry Pi 4 and Pi 5 ([QEMU and the Raspberry Pi](minor/M29-qemu-and-pi.md)). The [machine specification](key/K12-init.md) describes each kind of boot.
+- **The machines.** ROSLIN runs on its own disc on Intel Macs (the 16-inch MacBook Pro of 2019, the Mac mini of 2018 and the Mac Pro of 2013), beside macOS on an M4 MacBook Air, and in QEMU virtual machines ("boxes") on Arm and Intel Macs. It also runs in a QEMU virtual machine with a Metal window on a Mac, and from an SD card on the Raspberry Pi 4 and Pi 5 ([QEMU and the Raspberry Pi](minor/M29-qemu-and-pi.md)). The [machine specification](key/K12-init.md) describes each kind of boot.
 - **The user.** RISC OS has one user and no login, and ROSLIN keeps this. The machine starts straight into the desktop. On a machine with no hardware key, the keyring's passphrase is the one question the system asks. On a machine whose Home is protected by a hardware key, the key's PIN and a touch at the start, and at the lock screen, are the questions, and they also open the keyring.
 - **BOX.** BOX supplies the themes, the Wimp's sprites, the fonts and the wallpapers that `res/` links to. It also supplies sources that ROSLIN compiles unchanged: the Draw module, ColourTrans, SpriteExtend, BBC BASIC's translation, the Synth core, the game pane, Declaritive's portable part, the ARM container, and the platform files for heat, DHCP and time. ROSLIN only reads BOX's trees.
 - **The Mac.** The build runs on a Mac. It makes the Linux programs with zig and the Mac programs with clang. The Mac build runs the host test suites.
@@ -235,6 +235,9 @@ The processes are these:
 | roslin-services | `services/roslin-services.cpp` | The service manager. It runs each background service as a user of its own in a cell, binds its ports and opens them in the firewall |
 | A service | a service directory's program | A background program, such as `!Backup` or the Livebook service |
 | The mount service | `netd/shares.c` (`roslin-shares serve`) | Mounts removable discs as they are put in, and lets them go |
+| roslin-btd | `btd/btd.cpp` | The owner of the Bluetooth radio and of what is paired |
+| beatdropd | `init/desktop.c` starts it | The speakers' safety daemon, on an Apple silicon Mac |
+| roslin-media | `roslin-media serve` | Only in our QEMU on a Mac: gives programs the Mac's video decoder and encoder |
 | roslin-hardkey | `apps/hardkey/hardkey.c` | The hardware key's helper: the start-up prompt's, the lock screen's, and `!HardKey`'s and `!Keyring`'s. It is the only program that talks to the key |
 
 ## 7. How the parts work together
@@ -358,8 +361,8 @@ sequenceDiagram
     I->>I: disc boot: mount /roslin read-only, and a plain /home
     I->>S: firewall, control shell, DHCP, SNTP, GPU driver
     I->>I: protected Home: the prompt, then mount /home
-    I->>S: roslin-netd, the service manager, the mount service
-    I->>S: soundd and the keyring keeper
+    I->>S: roslin-netd, roslin-btd, the mount service
+    I->>S: the service manager, soundd and the keyring keeper
     I->>W: start wimpd with --theme, --display, --choices
     I->>I: start the presenter, if the display uses one
     I->>D: roslin.run, the Session file, or the default tasks
@@ -372,12 +375,12 @@ The steps are these:
 1. roslin-init mounts `/dev` (devtmpfs), `/proc`, `/sys`, `/tmp` (a tmpfs of mode 1777) and `/dev/pts`, and takes the console as its standard descriptors.
 2. It starts the heat guard, which keeps the processor package at or below its temperature limit (HLD-R20).
 3. On a disc boot it finds the partitions by their GPT identifiers, mounts the system partition read-only on `/roslin`, moves a clock that starts wrong up to the last time known right, and keeps the kernel's log on the EFI partition. It mounts a plain home on `/home` at once. A home protected by a hardware key waits for step 4. On a virtual-machine boot it mounts the host's share on `/host`.
-4. On a disc boot it loads the inbound firewall, and starts the control shell (sshd on port 2222), DHCP and network time as unprivileged processes, the laptop keys and lid, and the GPU driver. With a protected home it then draws the start-up prompt, and mounts the home once the key or the recovery code has opened it (HLD-R29). It starts the Wi-Fi driver and roslin-netd, the service manager and the mount service for removable discs.
+4. On a disc boot it loads the inbound firewall, and starts the control shell (sshd on port 2222) if a key has been let in, DHCP and network time as unprivileged processes, the laptop keys and lid, and the GPU driver. With a protected home it then draws the start-up prompt, and mounts the home once the key or the recovery code has opened it (HLD-R29). A home that cannot be mounted, even after a repair, is replaced by an empty one in memory, and a box asks what to do before the desktop starts. It then starts the Wi-Fi driver and roslin-netd, Bluetooth's owner and the mount service for removable discs.
 5. It sets the environment that every program inherits: `PATH`, `HOME`, `ROSLIN_HOME`, `ROSLIN_RES`, `ROSLIN_WIMPD`, `ROSLIN_SOUNDD`, `ROSLIN_SOUND` and `TZ`.
-6. It starts soundd and the keyring's keeper. It restarts each of them when it ends: at once up to five times in a minute, then once a minute. When the start-up prompt opened the home with the key, it gives the keeper the key's answer, so that the keyring is open.
+6. It gives the home to the desktop's user and starts the service manager. It then starts the speakers' safety daemon on an Apple silicon Mac, soundd and the keyring's keeper. It restarts each of these three when it ends: at once up to five times in a minute, then once a minute. When the start-up prompt opened the home with the key, it gives the keeper the key's answer, so that the keyring is open.
 7. It starts wimpd with the theme, the display and the user's `Choices/Appearance` file. With a GPU presenter it also passes the panel size and the presenter's socket, and then starts `roslin-present` in the Mesa root.
 8. If the user has a keyring that is still locked, it starts !Keyring to ask for the passphrase. With a protected home it gives wimpd the lock screen's helper.
-9. It starts the session. The session is the command in `roslin.run`, otherwise each line of the file `Session`, otherwise the default tasks: the Pinboard, the filer, the Display Manager, the Task Manager, and then the icon bar's small tasks (!Clock, !Battery on a machine with a battery, and !CPUMon), a fifth of a second apart.
+9. It starts the session. The session is the command in `roslin.run`, otherwise each line of the file `Session`, otherwise the default tasks: the Pinboard, the filer, the Display Manager, the Task Manager, and then the icon bar's small tasks (!Clock, !Battery on a machine with a battery, !Lights on one with a light to set, and !CPUMon), a fifth of a second apart, and !Keyboard when more than one layout is chosen. !Clipboard starts first, in every session, unless its choices turn it off. On a disc boot !Network asks for the time zone if none has been chosen, and `homemerge` brings the release's files in the home up to date after an update.
 10. It reaps every process until wimpd ends. It then acts on wimpd's exit status.
 
 | wimpd exit status | Value | What roslin-init does |
@@ -414,6 +417,7 @@ RISC OS has one user and no login. ROSLIN keeps this: the machine starts straigh
 | soundd | 102 (sound) | No capability, no other group, `no_new_privs`. roslin-init hands it its socket, its Choices file and the sound devices, open |
 | beatdropd, on an Apple silicon Mac | 106 (speakers) | `CAP_SYS_RAWIO`, `CAP_SYS_NICE` and `CAP_IPC_LOCK`. It keeps the speakers within safe limits, and is given only its sound card's nodes |
 | roslin-btd | 107 (bt) | `CAP_NET_ADMIN` and `CAP_NET_BIND_SERVICE`, `no_new_privs`. It owns the Bluetooth radio and the keys of what is paired ([M34](minor/M34-game-controllers.md)) |
+| roslin-media, in our QEMU on a Mac | 108 (media) | No capability. roslin-init hands it its socket and QEMU's media port |
 | wimpd, the session, `!Keyring`, and every task, application and engine wimpd starts | the desktop's user, 1000 on a machine (root with `roslin.priv=off`, `roslin.desktop=root`, or a system on a USB disc) | no capabilities, `no_new_privs`, groups render and desk; wimpd not dumpable, its input devices and card handed to it by roslin-init |
 | A cell (roslin-fetch, roslin-tls, confined engines) | uid 200 in its own namespaces when root starts it; the desktop's user, in a user namespace mapping only that user, when a desktop program does | no capabilities, a seccomp filter, only the descriptors handed to it |
 
@@ -497,7 +501,7 @@ flowchart TD
 
 | Kind | How it is built | How it reaches the Wimp | Specified in |
 |---|---|---|---|
-| ROSLIN's own programs | Ordinary static LP64 programs | The typed calls, often through Declaritive | [the Wimp client](key/K03-libriscos-wimp.md), [Declaritive](key/K13-declaritive.md) |
+| ROSLIN's own programs | Ordinary LP64 programs, static or on `libroslin.so.0` | The typed calls, often through Declaritive | [the Wimp client](key/K03-libriscos-wimp.md), [Declaritive](key/K13-declaritive.md) |
 | RISC OS programs built 32-bit clean | RISC OS's C sources, staged with asserted edits, linked static and non-PIE with `libriscos/lowmem.c` | SWIs through the register layer | [the SWI layer](key/K05-swi-layer.md), [RISC_OSLib](key/K09-risc-oslib.md) |
 | BBC BASIC | RISC OS 5's BASIC, translated to C, in the engine `basengine` | `SYS` through the SWI bridge | [BBC BASIC](key/K15-bbc-basic.md) |
 | ROSAPPS applications | A shared shell, `apps/rosapp`, and BOX's Rust engines, unchanged | The shell uses Declaritive; the engine draws a page in shared memory | [ROSAPPS](key/K14-rosapps.md) |
@@ -516,12 +520,12 @@ One GNU Makefile at the root of `src/ROSLIN` builds every ROSLIN program. The [b
 |---|---|---|---|
 | `host` | Apple clang | `out/host` | The Mac build of every program that does not need memory below 2 GB, and the host test suites |
 | `check`, `tsan` | Apple clang with sanitizers | `out/check`, `out/tsan` | Address, undefined-behaviour and thread sanitizer builds |
-| `aarch64` | zig 0.15, `aarch64-linux-musl`, static | `out/aarch64` | Arm boxes |
-| `x86_64` | zig 0.15, `x86_64-linux-musl`, static | `out/x86_64` | Intel boxes and Intel machines |
+| `aarch64` | zig 0.15, `aarch64-linux-musl` | `out/aarch64` | Arm boxes and Arm machines |
+| `x86_64` | zig 0.15, `x86_64-linux-musl` | `out/x86_64` | Intel boxes and Intel machines |
 
 The build has these properties:
 
-- Every Linux program is static, linked against musl, so it needs nothing from the root file system (HLD-R27). The exceptions are the programs that run inside the glibc Mesa root: the presenter, the GPU helpers and the WebKit engine.
+- Every Linux program is linked against musl (HLD-R27). wimpd, soundd and the 32-bit-clean programs are static. Most of the desktop's own programs share `/roslin/lib/libroslin.so.0`, which holds libriscos, Declaritive, the look and Skia, and are started by musl's loader beside it (docs/DYNLOAD.md). The exceptions are the programs that run inside the glibc Mesa root: the presenter, the GPU helpers and the WebKit engine.
 - Every Linux link goes through `tools/zigwrap/zig`, which adds a build ID. `tools/debug-split.sh` keeps each program's debugging data apart, so that `tools/symbolise.sh` can turn a fault's offsets into source lines.
 - Sources from BOX and RISC OS are staged into `out/gen` by `tools/*-stage.py` scripts. Each script asserts that every edit it makes has taken place.
 - Skia m157 is used on the processor only, from prebuilt static libraries.
@@ -612,7 +616,7 @@ The tests drive the desktop through wimpd's control connection, so they move the
 | M19 | [runarm26](minor/M19-runarm26.md) | minor | `apps/runarm32/arm26/`, `apps/runarm32/` with `RUNARM_ARM26` | HLD-R04, R15 |
 | M20 | [Livebook and Elixir](minor/M20-livebook.md) | minor | `apps/livebook/`, `apps/elixir/` | HLD-R23, R32 |
 | M21 | [Board games: !Chess and !Go](minor/M21-board-games.md) | minor | `apps/chess/`, `apps/go/`, `apps/boardgames/`, `tools/build-chess-engines.sh` | HLD-R01, R06, R08 |
-| M22 | [Arcade games: Reefhawk, Hivebane, Galaxigans, Lamplighter, Puttlewick and Daredown](minor/M22-arcade-games.md) | minor | `apps/reefhawk/`, `apps/hivebane/`, `apps/galaxigans/`, `apps/lamplighter/`, `apps/puttlewick/`, `apps/daredown/` | HLD-R01, R08, R15, R27 |
+| M22 | [Arcade games: Reefhawk, Hivebane, Galaxigans, Lamplighter, Puttlewick, Daredown, Puttlewick 3D, Lamplighter 3D, Reefhawk 3D, Hivebane 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle and Shoalglass](minor/M22-arcade-games.md) | minor | `apps/reefhawk/`, `apps/hivebane/`, `apps/galaxigans/`, `apps/lamplighter/`, `apps/puttlewick/`, `apps/daredown/`, `apps/puttlewick3d/`, `apps/lamplighter3d/`, `apps/reefhawk3d/`, `apps/hivebane3d/`, `apps/wintergames/`, `apps/kerbtide/`, `apps/surftide/`, `apps/driftwing/`, `apps/sandspoke/`, `apps/rimemere/`, `apps/combfell/`, `apps/sixpaw/`, `apps/dronedefender/`, `apps/leewhistle/`, `apps/shoalglass/`, `apps/winterkit/` | HLD-R01, R08, R15, R27 |
 | M23 | [Editors as engines: Nvim, NZap and Lem](minor/M23-editors.md) | minor | `apps/nvim/`, `apps/nzap/`, `apps/lem/` | HLD-R01, R04, R06, R17 |
 | M24 | [Office applications from RISC OS: Fireworkz, Ovation Pro, Impression Style and Maestro](minor/M24-office-ports.md) | minor | `apps/fireworkz/`, `apps/maestro/`, `tools/fireworkz-stage.py`, `tools/hd4-stage.py` | HLD-R04, R15, R26 |
 | M25 | [System utilities: Install, GPU, DiskUsage and Ferry](minor/M25-system-utilities.md) | minor | `apps/install/`, `apps/gpu/`, `init/bootnext.c`, `apps/diskusage/`, `apps/ferry/` | HLD-R01, R08, R19, R26 |
@@ -633,12 +637,12 @@ The tests drive the desktop through wimpd's control connection, so they move the
 | M39 | [!CloseUp, the magnifier](minor/M39-closeup.md) | minor | `apps/closeup/`, `proto/wimpd_lens.h` | HLD-R33 |
 | M40 | [!Cards, card games](minor/M40-cards.md) | minor | `apps/cards/` | HLD-R23 |
 | M41 | [!Diorama, the maker of 3D scenes](minor/M41-diorama.md) | minor | `apps/diorama/` | HLD-R23 |
-| M46 | [Lisp's classes for the desktop](minor/M46-lisp-classes.md) | minor | `apps/lisp/lisp/desktop.lisp` | |
 | M42 | [!Snazzy, textures and text effects](minor/M42-snazzy.md) | minor | `apps/snazzy/` | HLD-R22, R23 |
 | M43 | [!FlickBook, a pad of pages that move](minor/M43-flickbook.md) | minor | `apps/flickbook/` | HLD-R23 |
-| M45 | [!ModulaIDE, Modula-2's IDE](minor/M45-modulaide.md) | minor | `apps/modulaide/`, `src/MacModula2/box/src/lsp.rs`, `src/MacModula2/src/newm2-llvm/src/debug.rs`, `samples/modula2/` | HLD-R04 |
 | M44 | [!Trammel, the diagram editor](minor/M44-trammel.md) | minor | `apps/trammel/`, `src/trammel-pdf/` | HLD-R04, R23, R27 |
 | M44a | [!Trammel's stencils](minor/M44a-trammel-stencils.md) | minor | `apps/trammel/Stencils/` | HLD-R23 |
+| M45 | [!ModulaIDE, Modula-2's IDE](minor/M45-modulaide.md) | minor | `apps/modulaide/`, `src/MacModula2/box/src/lsp.rs`, `src/MacModula2/src/newm2-llvm/src/debug.rs`, `samples/modula2/` | HLD-R04 |
+| M46 | [Lisp's classes for the desktop](minor/M46-lisp-classes.md) | minor | `apps/lisp/lisp/desktop.lisp` | |
 
 In the last column, "R07" stands for HLD-R07, and so on.
 

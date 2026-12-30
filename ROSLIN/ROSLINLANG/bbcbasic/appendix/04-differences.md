@@ -32,14 +32,15 @@ A program that does not look at the bytes of its reals runs the same under both,
 | The MENU button | Reaches `MOUSE` as 2 | Opens the window's menu and does not reach the program |
 | `MOUSE TO`, `MOUSE RECTANGLE`, `POINT TO` | Move or confine the pointer | Change only BASIC's own record of the pointer |
 | `ENVELOPE` | Accepted, with no effect | The same |
-| File names | Discs and filing systems of the machine | HostFS discs, one for each top-level Linux directory the engine has met, as [files and RISC OS names](../riscos/03-files-and-names.md) describes |
+| File names | Discs and filing systems of the machine | HostFS discs: those the filer shows, and one for each other top-level Linux directory a program needs, as [files and RISC OS names](../riscos/03-files-and-names.md) describes |
 | A bad address in an indirection | An `abort on data transfer` error | The engine stops with a fault report |
 | `Wimp_ReadSysInfo` | Reads the desktop's information | Raises error &1E6 |
-| `Wimp_ReadPixTrans` | Uses the real palette and scale | Returns an identity table and scales from eigen factors |
+| `Wimp_ReadPixTrans` | Uses the real palette and scale | Returns the nearest colours for sprites of up to 16 colours, an identity table for 256, and scales from eigen factors |
 | Wimp redraws | Draw on the screen directly | Are captured into a sprite of up to 4096 × 4096 pixels |
 | Strings returned by Wimp SWIs | Stay where the Wimp keeps them | Only the last 8 stay valid |
-| Modules | Any module can be loaded | Only those the engine includes. There is no Toolbox, no printer driver and no network stack inside the engine |
-| `*BASIC FILE` | Runs FILE and stays in BASIC | `*BASIC -quit FILE` runs FILE alone, and other words are not passed on |
+| Printing | The printer driver draws the page | The page is printed as a picture, as [printing a page](../riscos/02-swis.md#printing-a-page) describes |
+| Modules | Any module can be loaded | Only those the engine includes. There is no Toolbox and no network stack inside the engine |
+| `*BASIC FILE` | Runs FILE and stays in BASIC | `*BASIC -quit FILE` runs FILE alone, with the words after it as its arguments. At the Task window's prompt, `*BASIC FILE` runs FILE in a `!BASIC` window |
 | The current directory of a program run alone | The machine's | `Resources:$`, which is read-only |
 
 On the Mac build of ROSLIN, `Wimp_SlotSize` reports the memory without changing it, and the ChangeFSI image converter is not present.

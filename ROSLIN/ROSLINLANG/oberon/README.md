@@ -83,6 +83,7 @@ A program that is shown complete, from `MODULE` to its final full stop, has been
 
 - [Programs that stand alone](riscos/01-programs-that-stand-alone.md).
 - [Calling C and RISC OS](riscos/02-calling-c.md), and SYSTEM.
+- [The RiscOS module](riscos/03-the-riscos-module.md): commands, file types, text for C, and Declaritive's own calls.
 
 ### Appendices
 

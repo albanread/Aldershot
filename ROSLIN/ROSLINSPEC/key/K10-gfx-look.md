@@ -35,7 +35,8 @@ The resources the look reads live under `res/`: themes in `res/Themes`, the Wimp
 The look is in scope here. The following parts of `gfx/` are not, and are specified elsewhere:
 
 - `gfx/scene*`, `gfx/tiles*`, `gfx/tower*` and `gfx/film-gl*` belong to [games and scene presenters](../minor/M15-games-scenes.md) and [the game pane](../minor/M07-gamepane.md).
-- `gfx/gpulayer*` belongs to [the presenter and the displays](K11-presenter-display.md).
+- `gfx/gpulayer/` and `gfx/planes/` belong to [the presenter and the displays](K11-presenter-display.md).
+- `gfx/gl3d/` belongs to [the 3D view](../minor/M36-3d-view.md), `gfx/glass-gl/` draws `!Terminal`'s old screens with the GPU, and `gfx/water/` is the 3D games' water.
 
 ```mermaid
 flowchart LR
@@ -263,7 +264,7 @@ The default limit for a whole area is 4 times `MAX_SPRITE_PIXELS`, which is 256 
 | `hvif_is_hvif()` | True when the data starts with the magic `ncif` |
 | `hvif_render_rgba(data, len, w, h, rgba, mode)` | Renders an icon into RGBA pixels |
 | `hvif_render()` | Renders in exact mode with the same call as BOX's vicon renderer: `&00BBGGRR` words and an optional alpha plane |
-| `hvif_file_count()`, `hvif_file_entry()` | Count and read the entries of a BXVI file. `hvif_file_count()` returns -1 for data that is not a BXVI file. |
+| `hvif_file_count()`, `hvif_file_entry()` | Count and read the entries of a BXVI file. `hvif_file_count()` returns -1 for data that is not a BXVI file. `hvif_file_entry()` returns 1 or 0. |
 
 | Return code | Value |
 |---|---|
@@ -275,6 +276,8 @@ The default limit for a whole area is 4 times `MAX_SPRITE_PIXELS`, which is 256 
 The modes are `HVIF_MODE_EXACT` (0), which matches vicon, `HVIF_MODE_CANVAS` (1), which is plain Skia source-over drawing, and `HVIF_MODE_WRAP` (2), which is combined with the exact mode. With `HVIF_MODE_WRAP`, a part-covered pixel's colour channel that passes 255 keeps its low 8 bits, as vicon's does.
 
 The C++ interface `hvif::parse()`, `hvif::draw(canvas, icon, rect)` and `hvif::render_rgba()` does the same work. `set_mask_scale()` (1 to 8, default 4), `set_overlap_sum()` (default on) and `set_skia_stroker()` are tuning switches for tests. `hvif::dump()` writes a parsed icon as text, for debugging.
+
+The scale is taken from the width alone, and `hvif_render()` applies its stride to the alpha plane only. Styles, shapes and transformers of an unknown kind are passed over by their length. A gradient type above 5 is read as linear. An open path is closed unless its shape has a stroke.
 
 ### 5.10 File formats
 
@@ -358,7 +361,7 @@ The terms used in the table are:
 - A **finish** is a texture name and a shading profile applied to one part (focused title, unfocused title, menu title, button, arrow, track, thumb, pressed thumb, frame, action button). A profile is a list of up to 8 stops, each a position in per cent and a light offset. The profile names are flat, raised, sunken, rod, groove, channel and halves.
 - The **tint** (`Theme.Tint &RRGGBB [amount%]`, default 35%, or `Theme.Tint none`) pulls every listed colour towards one hue while keeping its light and shade.
 - The **accent ramp** (`Theme.Accent`) is seven colours from light to dark, or one colour expanded to seven. Colours may name `accent0` to `accent6`, `accent` (which is `accent3`) and `highlight`.
-- The **visual flags** are the `*WimpVisualFlags` bits. The default is 0x48.
+- The **visual flags** are the `*WimpVisualFlags` bits. The default is 0x48. A `Window.VisualFlags` line starts from 0x40, so a theme that has one keeps RemoveIconBoxes (0x08) only if it names it.
 
 A style holds up to 16 textures (`WIMP_TEXTURES`) and finishes of up to 8 stops (`WIMP_STOPS`).
 
@@ -426,7 +429,7 @@ stateDiagram-v2
 ```
 
 1. A new Look reserves font handle 0 and has nothing loaded.
-2. `load()` rebuilds the state from scratch. On success the Look is ready to measure and draw.
+2. `load()` rebuilds the state from scratch, but keeps the fonts it has loaded and their handles, so that a handle stays valid after a theme change. On success the Look is ready to measure and draw.
 3. On failure the state may be partly reset. For this reason wimpd loads a theme into a probe Look first.
 4. To draw, a caller calls `begin()`, optionally `damage()` and `set_print()`, and then the draw calls.
 5. `icon_sprites()` and `area_sprites()` add to the RAM area at any time and clear the made and derived caches.
@@ -521,7 +524,7 @@ flowchart TD
 
 The active look of a window follows its `WF_FOCUS` flag. When the theme sets `Chrome.Focus front`, it follows `Window::front` instead. `Look::focus_front()` reports the setting only for a painted theme.
 
-`draw_work()` draws the work-area fill and tile (unless work colour 3 is none), the task's drawing and the icons, clipped to the visible area. It draws no furniture, shadow or corners.
+`draw_work()` draws the work-area fill and tile (unless work colour 3 is none), the task's drawing and the icons, clipped to the visible area. It draws no furniture, shadow or corners. It draws external work too, which is how a task draws the surface that `draw_window()` leaves out.
 
 ```mermaid
 sequenceDiagram
@@ -558,9 +561,11 @@ The colour rules are:
 
 1. The foreground and background come from flag bits 24 to 27 and 28 to 31, or from the `F` command for a font icon (default 7 on 0).
 2. The theme may override them: menu text and background in themed menus, button colours, the field face, the default button fill, and the icon bar text and background.
-3. A selected icon with border type 5 or 6 uses the second background. A selected filled or sprite icon swaps its foreground and background, or uses the menu highlight. Any other selected icon has its colours EORed against the work background.
+3. A selected icon with border type 5 or 6 uses the second background. A selected filled or sprite icon swaps its foreground and background, or uses the menu highlight. Any other selected icon has its colours EORed against the work background. A selected icon that is shaded has its colours swapped as well. An icon that is not selected, not filled and neither a sprite nor a font icon has the work background.
 4. A shaded icon has each colour moved to its luma grey, halfway towards white. The luma is ((77r + 150g + 28b + 127) * 257 + 256) >> 16, and the shaded value is 255 - ((255 - y) >> 1).
-5. A selected sprite is drawn inverted in HSV. A shaded sprite maps each grey y to 0xB0 + y * (0xFF - 0xB0) / 256.
+5. A selected sprite is drawn inverted in HSV, unless its `S` command gave a second name to show instead. A shaded sprite maps each grey y to 0xB0 + y * (0xFF - 0xB0) / 256.
+
+A sprite icon that is not indirected and whose sprite is missing draws nothing, neither text nor border.
 
 ### 8.8 Painting text
 
@@ -571,13 +576,17 @@ The colour rules are:
 3. Pen positions come from the IntMetrics advances in millipoints (advance * size16 / 16), without kerning. A width in OS units is (millipoints / 800) * 2, which rounds down to whole pixels.
 4. In print mode, the text is a Skia text blob with the Latin-1 characters as UTF-8 clusters, so that a PDF keeps the text.
 5. In blend mode, the glyphs are drawn anti-aliased onto the canvas.
-6. Without blending (the Font Manager without FontBlending), the coverage is drawn into an 8-bit surface, quantised to 16 levels, and the mix of foreground and background is drawn as an opaque image.
+6. Without blending (the Font Manager without FontBlending), the coverage is drawn into an 8-bit surface, quantised to 16 levels, and the mix of foreground and background is drawn where the coverage is not 0.
+
+Text is unblended when visual flag 0x40 is set or its icon is filled. Titles in a font and `task_text()` always blend. A character among &80, &84 and &88 to &8B that the font lacks is drawn from WIMPSymbol.
+
+The UTF-8 calls (`textop_width_utf8()`, `font_width_utf8()`, `text_glyphs_utf8()` and `task_text_utf8()`) read a valid UTF-8 sequence as its character and any other byte as Latin-1. A character the font lacks comes from Sidney, then Selwyn, then the drawn lines and blocks, then the system's font set in a program that called `use_font_set()`, and else is a hollow box.
 
 ### 8.9 Laying out a menu
 
 `Look::build_menu()` lays a menu out as Wimp_CreateMenu does.
 
-1. The width is the widest item text in the menu font, compared with the title's first 12 characters in the desktop font, plus 18 OS units. A writable item keeps a wider given width.
+1. The width is the widest item text in the menu font, compared with the title's first 12 characters in the desktop font, plus 18 OS units. A writable item keeps a wider given width. A sprite item counts by its sprite's width. A key at the end of an item, after a tab or spaces, is measured apart and drawn at the right.
 2. The tick and arrow columns are 32 OS units wide with 3D borders (visual flags bit 0), and 24 otherwise. The border is 4 or 0. The item height is 44 by default, plus the gap.
 3. Each item makes three icons: the tick sprite (character `\x80`), the text and the submenu arrow (character `\x89`). A dotted item adds 24 OS units below it.
 4. The result is a `WK_MENU` window with extent {0, E, 0x0FFFFFFF, 0} and visible area {x + 2, y + E, x + W + 2A + 2, y}.
@@ -651,11 +660,11 @@ When a sprite is plotted at a different size, rosprite chooses source pixels by 
 
 `rofont::load()` reads an outline font.
 
-1. It reads the IntMetrics file for the advances, kerns and misc metrics.
-2. It reads the Outlines file. A file that does not start with `FONT` must be of the `\M` kind, which redirects to another font's outlines through a matrix of six numbers. Obliques are made this way.
-3. The outline data must be version 4 to 8 with the magic `FONT`. A non-zero byte 4 marks a bitmap font, which is refused. The version 8 layout is detected from its four offsets, and its fill flag bit 2 means non-zero fill.
+1. It reads the IntMetrics file (`IntMetrics<n>` or `IntMetric<n>`) for the advances, kerns and misc metrics.
+2. It reads the Outlines file. A file that does not start with `FONT` must be of the `\M` kind, which redirects to another font's outlines through a matrix of six numbers. Obliques are made this way. A second redirection is refused as `not an outline file`.
+3. The outline data must be at least 64 bytes, of version 4 to 8, with the magic `FONT`. A non-zero byte 4 marks a bitmap font, which is refused. The version 8 layout is detected from its four offsets and not from the version byte, and its fill flag bit 2 means non-zero fill.
 4. The glyph count is the larger of 32 times the number of chunks and the IntMetrics map size, capped at 65536.
-5. The encoding is the font's own `Encoding` file, else `Encodings/_Base<n>` (n from the name `IntMetrics<n>`), else `_Default`. Latin-1 is mapped by glyph name. When fewer than 10 of A to Z map, the font is a symbol font and Latin-1 maps to itself.
+5. The encoding is the font's own `Encoding` file, else `Encodings/_Base<n>` (n from the name `IntMetrics<n>`), else `_Default`. Latin-1 is mapped by glyph name. When fewer than 10 of A to Z map, the font is a symbol font and Latin-1 maps to itself, as it does when the encoding has no names or `Latin1` is short. `Options` gives the encodings and the `\M` root. A Unicode map beyond Latin-1 is built too, for `glyph_of()`.
 6. Bold is detected from `bold` or `black` in the name, and italic from `italic` or `oblique`.
 7. The glyphs become an `SkTypeface` through `SkCustomTypefaceBuilder`.
 
@@ -673,7 +682,7 @@ In canvas mode the shapes are drawn with plain Skia source-over drawing.
 
 ### 8.16 Textures
 
-`gfx/look/look_texture.cpp` makes the procedural textures grain, granite, brushed, marble, paper, linen, wood, stripes, checks, tiles and emboss from integer arithmetic only. `texture_tile()` makes a texture's tile, and `finish_tile()` applies a finish's profile to it. Fills and finishes refer to textures by name.
+`gfx/look/look_texture.cpp` makes the procedural textures grain, granite, brushed, marble, paper, linen, wood, stripes, checks, tiles and emboss from integer arithmetic only. `texture_tile()` makes a texture's tile once for each surface. Its period is a power of 2 from 32 to 256. `finish_tile()` applies a finish's profile to it, for 1 to 512 pixels across. Fills and finishes refer to textures by name.
 
 ### 8.17 The caret
 
@@ -681,17 +690,17 @@ In canvas mode the shapes are drawn with plain Skia source-over drawing.
 
 | Bits of R4 | Meaning |
 |---|---|
-| 0 to 15 | height |
-| 16 to 23 | colour, used when bit 26 is set |
+| 0 to 15 | height, a signed number |
+| 16 to 23 | colour, of which the low 4 bits are used, when bit 26 is set |
 | 24 | a VDU 5 caret |
 | 25 | invisible |
-| 27 | untranslated colour |
+| 27 | as bit 26: the colour is taken as a Wimp colour |
 
-The colour is EORed against Wimp colour 0, and the default is Wimp colour 11. A height of 0 or less draws nothing. Without bit 24 the caret is drawn in the Font Manager's pattern, one pixel wide. A caret of 16 pixel rows or more gets small serifs at each end, and one of 24 rows or more gets wide serifs. A VDU 5 caret is a vertical line with a bar across each end from x - 2 to x + 2 OS units. The middle pixel of each bar is EORed twice and keeps its colour.
+The colour is EORed against Wimp colour 0, and the default is Wimp colour 11. In an icon the caret is always colour 11 and is clipped to the icon. A height of 0 or less draws nothing. Without bit 24 the caret is drawn in the Font Manager's pattern, one pixel wide. A caret of 16 pixel rows or more gets small serifs at each end, and one of 24 rows or more gets wide serifs. A VDU 5 caret is a vertical line with a bar across each end from x - 2 to x + 2 OS units. The middle pixel of each bar is EORed twice and keeps its colour.
 
 ## 9. Concurrency and resources
 
-The library has no locks. The painter's state (`D`) and the current state pointer (`S_`) are `thread_local` (`gfx/look/look_draw.h`), and every Look entry point that measures or draws sets `S_` before it does anything. Different threads can therefore use different Looks at once (K10-R19). The theme reader's globals are `thread_local` too.
+The library has no locks. The painter's state (`D`) and the current state pointer (`S_`) are `thread_local` (`gfx/look/look_draw.h`), as are `plot_discs`, `scrollclip`, `pad_colour` and `pfocus`, and every Look entry point that measures or draws sets `S_` before it does anything. Different threads can therefore use different Looks at once (K10-R19). The theme reader's globals are `thread_local` too.
 
 wimpd uses this. Its Wimp thread measures with one Look (`outline()`, `hit()`, menus, the icon bar), and its compose thread draws with another, which it brings up to date from the scene's theme, override lines, icon files and pool areas. The compose thread never opens a file named by a task. It uses the bytes that the Wimp thread read. [The presenter and the displays](K11-presenter-display.md) specifies the compose thread.
 
@@ -820,7 +829,7 @@ Both themetest and platinumtest are named in `tests/suites.tab` with time limits
 
 - `rosprite::wimp_palette` is one for each process, so Looks with different `wimpcolour` overrides cannot coexist in one process.
 - Fonts are drawn without hinting, and scaffold lines are ignored.
-- Text is Latin-1 only, through the font's own encoding. Look text measurement ignores kerning, as the Wimp does.
+- Text is Latin-1, through the font's own encoding, but for the UTF-8 calls. Look text measurement ignores kerning, as the Wimp does.
 - The canvas must be raster. The no-blend text path, the shadow, the smoothed corners and the EOR caret read pixels back from the canvas. Print mode draws glyph blobs instead.
 - `Look::load()` does not reject `/` or `..` in the theme name. Only wimpd's request handling does.
 - `find_font()` does not limit handles to 255, the largest number an icon's font byte can hold.

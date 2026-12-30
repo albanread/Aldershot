@@ -14,8 +14,10 @@ The Filer is written with the C calls of `riscos_wimp.h`. Its sources are `apps/
 
 | Program | Usage | Task name |
 |---|---|---|
-| `filer` | `filer [--discs "Name=path;Name=path"]` | `Filer` |
+| `filer` | `filer [--discs "Name=path;Name=path"] [--apps SYSTEM HOME]` | `Filer` |
 | `filer_action` | started by the Filer, no arguments | `Filer Action Window` |
+
+`--apps` names the two directories of applications to use in place of the system's and Home's, for tests.
 
 `filer_action` must be in the same directory as `filer`. It exits after 30 s if no Message_FilerAction has arrived.
 
@@ -29,7 +31,7 @@ A Linux path is shown to RISC OS programs from the root of the disc it is on, as
 
 A viewer shows the objects of a directory as large icons, small icons or with full information, sorted by name, type, size or date. SELECT selects an object, ADJUST adds it to the selection or removes it, and a drag on the background selects the objects in a box. Each viewer checks its directory once a second and reads it again if it has changed. Names beginning with a dot are not shown.
 
-An application seen in a viewer is booted, as *Filer_Boot does: its `!Boot` file is run, or its `!Sprites` file is loaded, so that its icon and its file types are known. The applications in each disc's `Apps` directory are booted when the Filer starts.
+An application seen in a viewer is booted, as *Filer_Boot does: its `!Boot` file is run, or its `!Sprites` file is loaded, so that its icon and its file types are known. The applications in each disc's `Apps` directory, and in the folders inside it, are booted when the Filer starts.
 
 Archives (Zip, Tar and the others SparkFS reads) open as directories on Linux. A file inside one is copied to a scratch directory before it is opened or passed to a task. Files dropped on a Zip file's viewer are written into the archive.
 
@@ -204,7 +206,7 @@ This message is ROSLIN's own, for tests. The Filer answers with Message_FilerRep
 |---|---|
 | `view PATH` | `ok` and the window handle of the viewer of that directory |
 | `item WINDOW NAME` | `ok`, the screen x and y of the object's centre, 1 or 0 for selected, its type in hexadecimal and its sprite's name |
-| `menu LEVEL ITEM ARROW` | `ok` and a point on that item of the open menu; ARROW `1` gives a point on its submenu arrow |
+| `menu LEVEL ITEM ARROW` | `ok` and a point on that item of the open menu; ARROW `1` gives a point on its submenu arrow. Then 1 or 0 for ticked |
 | `disc NAME` | `ok` and the disc's icon bar icon |
 | `actions` | `ok` and the Filer_Action tasks started, the latest first |
 | `options` | `ok` and the options as a number |

@@ -604,8 +604,8 @@ aBlock ensure: cleanupBlock
 Evaluates the receiver, then the cleanup block, however the receiver ends: by finishing, by a `^` return out of it, or by an error that unwinds it. Answers the receiver's value.
 
 ```smalltalk
-f := PosixFile openForRead: '/etc/hostname'.
-[ text := f readAll ] ensure: [ f close ]
+busy := true.
+[ self update ] ensure: [ busy := false ]
 ```
 
 See also: [`ifCurtailed:`](#blockclosure), [errors and exceptions](../language/05-exceptions.md#cleaning-up).

@@ -44,6 +44,7 @@ end module;
 | `riscos` | RISC OS commands and the memory of C (see [Calling RISC OS and C](../riscos/03-calling-riscos-and-c.md)). `declaritive` uses it, so a program with windows has it too |
 | `testworks` | tests (see [Testing](../library/10-testing.md)) |
 | `json` | reading and writing JSON (see [JSON](../riscos/05-json.md)) |
+| `gamepane`, `gamepad`, `gamekit` | the game pane, game controllers, and what ROSLIN's games share (see [The game pane](../riscos/06-game-pane.md)) |
 
 `use dylan`, `use common-dylan`, `use io`, `use system` and similar clauses may be written, and have no effect. A program that is to run on another Dylan needs them.
 

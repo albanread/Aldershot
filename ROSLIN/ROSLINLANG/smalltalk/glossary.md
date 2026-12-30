@@ -10,6 +10,8 @@ This glossary explains the terms this manual uses. Each entry links to the chapt
 
 **Annotation.** A Strongtalk type, written in angle brackets after a variable or a method pattern, that the compiler accepts and ignores. See [classes and methods](language/04-classes-and-methods.md#type-annotations).
 
+**App editor.** A window for one application's file, with buttons to file it in, run it and save it. See [the App editor](guide/02-the-workspace.md#the-app-editor).
+
 **Application directory.** A RISC OS directory whose name starts with `!`, such as `!Smalltalk`, which the desktop shows as one object and runs by its `!Run` file. See [the application](guide/01-the-application.md).
 
 **AppSpec.** The world's way of describing a window as a tree of nodes, answered by a render block and compared with the last tree to find what changed. See [AppSpec](library/09-appspec.md).
@@ -76,7 +78,7 @@ This glossary explains the terms this manual uses. Each entry links to the chapt
 
 ## G
 
-**Game pane.** The window of ROSLIN's `!GamePane` application, 640 by 360 pixels, in which a program draws. See [GamePane and GraphTask](riscos/03-gamepane-and-graphtask.md).
+**Game pane.** The window of ROSLIN's `!GamePane` application, 640 by 360 pixels unless the program sets another size, in which a program draws. See [GamePane and GraphTask](riscos/03-gamepane-and-graphtask.md).
 
 **GamePane.** The world's class for drawing in a game pane or a GraphTask window. See [GamePane and GraphTask](riscos/03-gamepane-and-graphtask.md#gamepane).
 
@@ -90,7 +92,7 @@ This glossary explains the terms this manual uses. Each entry links to the chapt
 
 ## I
 
-**Icon bar.** The strip along the bottom of the RISC OS desktop that holds an icon for each running application that has one. See [the application](guide/01-the-application.md#the-icon-bar-menu).
+**Icon bar.** The strip along the bottom of the desktop that holds an icon for each running application that has one. See [the application](guide/01-the-application.md#the-icon-bar-menu).
 
 **IDE.** The integrated development environment: the Workspace, Browser, Inspector and Transcript that `!Smalltalk` opens when it is started without a file. See [the application](guide/01-the-application.md).
 
@@ -172,7 +174,7 @@ This glossary explains the terms this manual uses. Each entry links to the chapt
 
 **ROSAPPS.** ROSLIN's system for applications whose engine is a separate program, reached by lines of text through a broker. See [the engine and the front end](riscos/01-engine-and-front-end.md).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs, on which `!Smalltalk` runs. See [the manual's home page](README.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs, on which `!Smalltalk` runs. See [the manual's home page](README.md).
 
 ## S
 
@@ -200,7 +202,7 @@ This glossary explains the terms this manual uses. Each entry links to the chapt
 
 **Task Manager.** The desktop's list of running tasks, from which you can quit one. See [running programs](guide/05-running-programs.md#when-the-run-ends).
 
-**Task.** A program running on the RISC OS desktop, with its own entry in the Task Manager. Each start of `!Smalltalk`, and each program run with `*Smalltalk`, is a separate task. See [the application](guide/01-the-application.md#two-copies-at-once).
+**Task.** A program running on the desktop, with its own entry in the Task Manager. Each start of `!Smalltalk`, and each program run with `*Smalltalk`, is a separate task. See [the application](guide/01-the-application.md#two-copies-at-once).
 
 **Temporary.** A variable of a method or block, declared between bars at its start. See [expressions](language/02-expressions.md#variables).
 

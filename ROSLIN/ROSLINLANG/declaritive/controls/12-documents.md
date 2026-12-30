@@ -104,11 +104,28 @@ These are read:
 
 Read `problems` when a page that you wrote does not appear as you intended. It identifies an incorrect line of a diagram, and a table row that is too long.
 
+## Its other events
+
+| Event | When |
+|---|---|
+| `EVENT.click` | a click in the page. Its x and y are the position from the top left of the visible part, and the number is 2 for a double click |
+| `EVENT.select` | text has been selected with the pointer. The number is its length in bytes |
+
+## Diagrams changed by hand
+
+With `"edit": true` the user can change a page's flowcharts, state diagrams, sequences, class diagrams and entity relationship diagrams with the pointer and the keys, as in `!Draft`. Boxes are dragged, a line is drawn out from a box's edge, and a double click writes the words. The control changes its own copy of the Markdown and sends these:
+
+| Event | When |
+|---|---|
+| `EVENT.edit` | a diagram has been changed. Read `source`, and keep it as the program's text |
+| `EVENT.choose` | the user has chosen a part of a diagram. The number is how many parts are chosen |
+| `EVENT.refused` | the change could not be made. The value is the reason |
+
 ## What the user can do
 
 A drag selects text, a double click a word, and a third click a paragraph. Ctrl-A selects all of it and Ctrl-C copies. The arrow keys, Page Up, Page Down, Home, End and the wheel scroll. Any key that the page does not use is passed to the window.
 
-The user cannot change anything in it. For editing, use [rich text](05-rich-text.md).
+Without `edit` the user cannot change anything in it. For editing text, use [rich text](05-rich-text.md).
 
 ## Where it may be
 

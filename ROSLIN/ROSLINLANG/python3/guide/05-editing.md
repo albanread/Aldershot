@@ -19,12 +19,12 @@ Whichever editor you use, a Python file must keep to these rules:
 
 - Colours for keywords, comments, strings (including triple-quoted strings over several lines, and strings with `r`, `b` and `f` prefixes) and decorators.
 - A new line after a line that ends in `:` is indented by four more spaces.
-- Information on the word at the caret, with F1. For a built-in function it shows the function's form and purpose. For a name from the standard library it shows the definition and documentation string from the library's source.
+- Information on the word at the caret, with F1. For a built-in function it shows the function's form and purpose, and it recognises the keywords. For a name from the standard library, type [`help("os.path.join")`](03-the-prompt.md) at Python's prompt, because `!Code` looks for the library in `/usr/lib/python3.14` and not in `!Python3`.
 - Run, a compile check, and a debugger, all described below.
 
 ### Making a Python project
 
-Choose New project from `!Code`'s menu, and choose Python as the language. `!Code` creates a directory with three files:
+Choose Project > New project... from `!Code`'s menu, and choose Python as the language. `!Code` creates a directory with three files:
 
 | File | What it holds |
 |---|---|
@@ -42,28 +42,29 @@ The module is named `greet.py` without a type suffix, because Python's import sy
 |---|---|
 | Ctrl-F5 | Run: saves the file and runs `*Python3 file` |
 | Ctrl-Shift-B | Build: checks that the file compiles, without running it |
-| F7 | Chooses where Run runs: the task window, GraphTask or GamePane |
+| F7 | Chooses where Run runs: the task window, GraphTask, GamePane or the desktop |
 | F8, Shift-F8 | Goes to the next or the previous problem |
 
-Run shows the program's output in the Output tab. Build runs Python's own `compile()` on the file. If the file has no syntax errors, the Output tab shows `NAME compiles`, where `NAME` is the file's leaf name. Otherwise it shows the `SyntaxError` with its line.
+In the task window, Run shows the program's output in the Output tab. Build runs Python's own `compile()` on the file. If the file has no syntax errors, the Output tab shows `NAME compiles`, where `NAME` is the file's leaf name. Otherwise it shows the `SyntaxError` with its line.
 
 When a program fails, `!Code` reads the traceback. Each `File "PATH", line N` line of the traceback becomes a problem at that place, and the exception's last line becomes the message of the innermost problem. F8 then takes you to each place in turn.
 
 ### Where a program runs
 
-F7 steps through the three places where Run can run a Python program:
+F7 steps through the four places where Run can run a Python program:
 
 | Place | What the program gets |
 |---|---|
-| Task window | A terminal, as [Task windows](04-task-windows.md) describes |
+| Task window | A terminal like that of [an editor's task window](04-task-windows.md#two-kinds-of-task-window), shown in the Output tab |
 | GraphTask | A RISC OS screen, as [GraphTask and the VDU](../riscos/05-graphtask-and-vdu.md) describes |
 | GamePane | The game pane, through the `gamepane` module, as [The gamepane module](../riscos/04-gamepane.md) describes |
+| Desktop | What a double-click on the file gives it: a task window of its own. Choose it for a program that opens windows |
 
 For a project, `!Code` remembers the choice in the project's `.box/code-run` file.
 
 ### Debugging a program
 
-F5 runs the program under Python's own debugger framework, the `bdb` module, so that it can stop at a line. `!Code` writes a small driver program for this and runs it with `*Python3` in a task window. At each stop the Debug pane shows the line, the call stack and the variables of the chosen frame, with each variable's type and value.
+F5 runs the program under Python's own debugger framework, the `bdb` module, so that it can stop at a line. `!Code` starts ROSLIN's debug adapter, `roslin-dap`, which runs the program under a small driver. At each stop the Debug pane shows the line, the call stack and the variables of the chosen frame, with each variable's type and value.
 
 | Key | Action |
 |---|---|
@@ -79,7 +80,7 @@ A breakpoint set while the program runs takes effect at its next stop. The deskt
 
 ## StrongED and Edit
 
-StrongED and Edit are RISC OS text editors. Both edit Python files as text, and both can open a task window and show its text in one of their own windows. In such a window you can type `*Python3` and use the prompt, with the editor's own keys for editing the line.
+StrongED and Edit are RISC OS text editors. Both edit Python files as text, and both can open a task window and show its text in one of their own windows, as [Task windows](04-task-windows.md#two-kinds-of-task-window) describes. In such a window you can type `*Python3` and use the prompt, with the editor's own keys for editing the line.
 
 StrongED has a mode for Python 3 files, which colours the text. Neither editor checks the indentation for you, so turn on the option that inserts spaces in place of tab characters.
 

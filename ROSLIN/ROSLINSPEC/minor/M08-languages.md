@@ -12,12 +12,15 @@ This document specifies how the language runtimes are built, packaged, started a
 - `apps/python3/`: the `!Python3` Obey files and the Python game pane module.
 - `apps/forth/`: `forthshell`, the windowed Forth shell.
 - `apps/langs/`: the host layer for BOX's compiled languages, the bundle format and the runner table.
-- `apps/sexp/`: the front ends for `!Lisp`, `!Scheme` and `!Smalltalk`, and the Smalltalk pane runner.
+- `apps/sexp/`: the front ends for `!Scheme` and `!Smalltalk`, and the Smalltalk pane runner.
+- `apps/lisp/`: `!Lisp`'s launcher of SBCL, ROSLIN's Lisp entry and its game pane library.
 - `tools/build-newlua.sh`, `tools/build-luajit.sh`, `tools/build-tcl.sh` and `tools/langlibs.sh`: the builds of NewLua, LuaJIT, Tcl and the compiled languages' libraries.
 
 The reader is assumed to know Linux and C well. RISC OS terms are explained where they first appear, or linked to the [glossary](../glossary.md).
 
 Tk, which `!Tcl`'s `wish`, `!Python3`'s `tkinter` and `!LuaJIT`'s `tk` module carry, is specified in [Tk: the toolkit and its programs](M18-tk.md). The BEAM languages `!Erlang` and `!Gleam` are specified in [services, the firewall and the BEAM runtimes](../key/K21-services.md), and `!Elixir` in [Livebook and Elixir](M20-livebook.md).
+
+`!Dylan`, `!Pascal`, `!Logo` and `!Beef` are languages too. The first three have rows in the runner table of [section 3.10](#310-the-run-targets-and-the-runner-table), and `!Dylan` and `!Beef` share the build rules of `apps/langs/langs.mk`. Their own documents are in `src/NewOpenDylan/docs`, `src/HsPascal/docs`, LOGOIDE.md and NEWBF.md.
 
 The BBC BASIC interpreter is not part of this component. The [BBC BASIC specification](../key/K15-bbc-basic.md) describes it. The IDE that edits FasterBASIC, BCPL and Modula-2 belongs to the [development tools](M09-dev-tools.md). FasterBASIC's compiler, its runtime and its workers are specified in [FasterBASIC](M32-fasterbasic.md), and BCPL's compiler, its type inference and its memory in [BCPL](M33-bcpl.md); this document covers how `!FasterBASIC` and `!BCPL` are built, packaged and hosted.
 
@@ -76,7 +79,7 @@ Each application has a [`!Boot`](../glossary.md#b) [Obey file](../glossary.md#o)
 4. For a file type that has a run action, it sets `Alias$@RunType_XXX` to the command that runs a file of that type. The compiled languages also set `Alias$@EditType_XXX`, which opens the IDE.
 5. Where libriscos does not already name the type, it sets `File$Type_XXX` to the type's name.
 
-The names of the types &18C Lua, &A73 Python, &A6D Tcl and &A6C Workflow are in libriscos's own type table in `libriscos/os.cpp`, so `!Python3` and `!Tcl` do not set `File$Type_XXX`. `!LuaJIT` sets `File$Type_18C` as well. `!Lisp` has no file type and no run action. `!Scheme`'s run action obeys its `!Run`, which opens the IDE with the file. `!Smalltalk`'s run action is `*Smalltalk`.
+The names of the types &18C Lua, &A73 Python, &A6D Tcl and &A6C Workflow are in libriscos's own type table in `libriscos/os.cpp`, so `!Python3` and `!Tcl` do not set `File$Type_XXX`. `!LuaJIT` sets `File$Type_18C` as well. The run actions of `!Lisp` and `!Scheme` obey their `!Run`, which opens the IDE with the file. `!Smalltalk`'s run action is `*Smalltalk`.
 
 The `!Run` file is obeyed when the user double-clicks the application. For most languages it opens a task window with a prompt, using `TaskWindow "<command>" -name <Name> -quit`. `!Forth` starts `bin/forthshell` instead. `!FasterBASIC`, `!BCPL` and `!Modula2` start the IDE, `bin/ide -lang <lang>`. `!Lisp`, `!Scheme` and `!Smalltalk` start their front ends as Wimp tasks.
 
@@ -84,7 +87,7 @@ The `!Run` file is obeyed when the user double-clicks the application. For most 
 
 ### 3.1 Lua
 
-`apps/lua/lua.c` is the program `luajit`. It is written to LuaJIT's C API, which NewLua also provides, and since rr15 the Linux builds link it with NewLua (`out/<cpu>/newlua-luajit`; the Makefile's `LUA_PROG`). `LUA_PROG=roslin-luajit` builds it on LuaJIT 2.1 instead, and the Mac host build always does.
+`apps/lua/lua.c` is the program `luajit`. It is written to LuaJIT's C API, which NewLua also provides, and the Linux builds link it with NewLua (`out/<cpu>/newlua-luajit`; the Makefile's `LUA_PROG`). `LUA_PROG=roslin-luajit` builds it on LuaJIT 2.1 instead, and the Mac host build always does.
 
 NewLua runs a script from its text at once, as quick code. A function called 300 times, or a loop that has gone round 2,000 times, is compiled by LLVM on another thread while the program goes on. It makes no bytecode and no traces. `jit.on()`, `jit.off()` and `jit.status()` control and report this compiling, and `jit.opt.start` checks its arguments and changes nothing.
 
@@ -95,7 +98,7 @@ Without `-build`, `main()` does these steps:
 1. It makes a Lua state with `luaL_newstate()` and `luaL_openlibs()`, and puts `luaopen_riscos` in `package.preload.riscos`, so that `require "riscos"` loads the RISC OS library.
 2. It takes the program's directory from `argv[0]`. When `argv[0]` has no `/`, it reads `LuaJIT$Dir` instead. It puts `<dir>/lib/?.lua;` at the front of `package.path`.
 3. It builds the `arg` table as LuaJIT's `luajit` does: `arg[0]` is the script, the script's arguments follow from `arg[1]`, and the program and the options are at the negative indices.
-4. It runs the options in order, as LuaJIT's own `luajit.c` does (from rr13): `-e chunk`, `-l name`, `-j cmd` (`jit.on`, `jit.off`, `jit.flush`, or a `jit.*` module's `start`, such as `jit.p`), `-O[opt]` (`jit.opt.start`) and `-b ...` (`jit.bcsave` with the rest of the line), and `-i`, `-v`, `-E`, `--` and `-`. A bad option prints the usage and exits with status 1. ROSLIN adds `-p`: the script is loaded and not run, a syntax error is printed on `stdout` with its file and line, and the status is 1 (0 for a file that loads, with nothing printed). The `jit.*` modules are `!LuaJIT`'s `lib/jit`, which `tools/build-luajit.sh` copies from LuaJIT's source with the target's `vmdef.lua`. With NewLua the Makefile removes `v.lua`, `dump.lua`, `bc.lua` and `dis_*.lua`, so `-jv`, `-jdump` and `-bl` fail with an error and status 1, and `-b` saves a file that holds the script's text and runs as a script.
+4. It runs the options in order, as LuaJIT's own `luajit.c` does: `-e chunk`, `-l name`, `-j cmd` (`jit.on`, `jit.off`, `jit.flush`, or a `jit.*` module's `start`, such as `jit.p`), `-O[opt]` (`jit.opt.start`) and `-b ...` (`jit.bcsave` with the rest of the line), and `-i`, `-v`, `-E`, `--` and `-`. A bad option prints the usage and exits with status 1. ROSLIN adds `-p`: the script is loaded and not run, a syntax error is printed on `stdout` with its file and line, and the status is 1 (0 for a file that loads, with nothing printed). The `jit.*` modules are `!LuaJIT`'s `lib/jit`, which `tools/build-luajit.sh` copies from LuaJIT's source with the target's `vmdef.lua`. With NewLua the Makefile removes `v.lua`, `dump.lua`, `bc.lua` and `dis_*.lua`, so `-jv`, `-jdump` and `-bl` fail with an error and status 1, and `-b` saves a file that holds the script's text and runs as a script.
 5. With no script it runs `repl()` (also after the script with `-i`).
 6. With a script it maps the name through `ro_host_path()`, so a RISC OS name or a Linux name is accepted. If no file has that name, it tries the name with `,18c`, `,fff` and `,feb` appended, in that order. It then calls `luaL_loadfile()` and `lua_pcall()` with the script's arguments as `...`. A script `-` is read from standard input.
 
@@ -291,7 +294,7 @@ The language's run call returns a result, which the program turns into a message
 
 `f66` parses `-i` and `-e`, loads the file, sets the hooks with `f66_set_hooks()` and boots the Forth through `guarded()`. It catches `SIGSEGV`, `SIGBUS`, `SIGILL` and `SIGFPE` on a 64 KB alternate stack with a plain handler, so it reports the signal only. `guarded()` wraps each evaluation in `sigsetjmp()` and calls `f66_recover()` after a fault, which prints `Forth: Forth code stopped with signal N`. `f66` does not read bundles. At the prompt, each line from `lh_read_line()` is run guarded. A return code of 1 means `bye`. After each line it prints ` compiled` while a definition is open, and ` ok` otherwise.
 
-FasterBASIC's graphics statements are drawn according to the run target. BCPL and Modula-2 draw through their GamePane library modules instead, and Forth has no graphics hook. `apps/langs/lh_gfx.c` writes VDU codes when the target is `graphtask`. VDU codes are the byte stream that RISC OS's text and graphics output takes (see [VDU](../glossary.md#v)). The default screen is 640 x 480 pixels, mapped to 1280 x 960 OS units. `apps/langs/lh_gamepane.c` draws on `!GamePane`'s shared-memory canvas when the target is `gamepane`. Its default size is 320 x 240 and its largest is 640 x 480. Its palette holds the 16 Wimp colours at 0 to 15, a 6 x 6 x 6 colour cube at 16 to 231, and greys of level 8 + 10i at 232 to 255.
+FasterBASIC's graphics statements are drawn according to the run target. BCPL and Modula-2 draw through their GamePane library modules instead, and Forth has no graphics hook. `apps/langs/lh_gfx.c` writes VDU codes when the target is `graphtask`. VDU codes are the byte stream that RISC OS's text and graphics output takes (see [VDU](../glossary.md#v)). The default screen is 640 x 480 pixels, mapped to 1280 x 960 OS units. `apps/langs/lh_gamepane.c` draws on `!GamePane`'s shared-memory canvas when the target is `gamepane`. Its default size is 320 x 240 and its largest is 640 x 480. Its palette is RISC OS's default one of 256 colours.
 
 ### 3.9 Bundles
 
@@ -321,9 +324,9 @@ The run target is where a language program shows its output:
 
 `ROSLIN_TARGET` or a bundle's trailer sets it. When a source file is dropped on `!GamePane` or `!GraphTask`, the pane uses `apps/langs/runner.h` to choose the program that runs it:
 
-1. `runner_type_of()` finds the file type from the `,xxx` suffix. When there is none, or it is `,fff`, the name's ending decides: `.lisp` or `.lsp` gives `RUNNER_LISP` (&D22, LispText), `.ss` or `.scm` gives &ED1, and `.mst` or `.st` gives &A71.
+1. `runner_type_of()` finds the file type from the `,xxx` suffix. When there is none, or it is `,fff`, the name's ending decides: `.lisp` or `.lsp` gives `RUNNER_LISP` (&D22, LispText), `.ss` or `.scm` gives &ED1, `.mst` or `.st` gives &A71, `.lua` gives &18C, `.py` gives &A73, `.tcl` gives &A6D, and `.lg` or `.logo` gives &A72.
 2. `runner_of()` takes `ROSLIN_RUNNER_<TYPE>` from the environment when it is set. Otherwise it uses `<App>/<prog>` in the directory two levels above `/proc/self/exe`, which must be executable. For Tcl it also sets `TCLLIBPATH` to `<app>/lib <app>/lib/tcl9.1`.
-3. `runner_args()` builds the arguments. A Lisp source gets `--eval '(setf (get :roslin :gp-where) :gamepane)'` or `:graphtask`. Lisp and Scheme sources get `--load`. The path comes last.
+3. `runner_args()` builds the arguments. Lisp and Scheme sources get `--load`, and BBC BASIC and Logo sources `-run`. The path comes last.
 4. The pane starts the child with `ROSLIN_TARGET` set to `gamepane` or `graphtask`, and with `ROSLIN_GAMEPANE` naming the canvas file for the game pane.
 
 | Type | Application | Program |
@@ -338,6 +341,10 @@ The run target is where a language program shows its output:
 | &D22 | `!Lisp` | `Engine-<arch>` |
 | &ED1 | `!Scheme` | `Engine-<arch>` |
 | &A71 | `!Smalltalk` | `bin/stpane` |
+| &FFB, &FD1 | `!BASIC` | `Engine-<arch>` |
+| &A72 | `!Logo` | `Engine-<arch>` |
+| &A89 | `!Pascal` | `bin/pascal` |
+| &A88 | `!Dylan` | `bin/dylan` |
 
 Each language has a game pane library, and each library draws in one of these ways:
 
@@ -346,11 +353,14 @@ Each language has a game pane library, and each library draws in one of these wa
 | Lua (`gamepane.lua`) | GamePane SWIs, one SWI to each method |
 | BCPL (`gamepane.bcl`), Modula-2 (`GamePane.def`, `GamePane.mod`) | GamePane SWIs &C0281 to &C0296 |
 | Python (`gamepane.py`), Tcl (`gamepane1.1`) | The GP escape stream for `gamepane`, VDU codes for `graphtask` |
-| Scheme (`gamepane.ss`; Lisp's is `apps/lisp/lisp/gamepane.lisp`, for SBCL) | The GP escape stream for both targets; `!GraphTask` draws the stream as VDU codes |
-| Smalltalk | The GP escape stream, written by `stpane` |
+| Lisp (`apps/lisp/lisp/gamepane.lisp`) | libriscos's game pane calls, through a shared object |
+| Scheme (`gamepane.ss`) | The GP escape stream for both targets; `!GraphTask` draws the stream as VDU codes |
+| Smalltalk | `stpane` draws on the canvas itself in `!GamePane` (`apps/sexp/stcanvas.h`), and writes the GP escape stream in `!GraphTask` |
 | FasterBASIC | Graphics statements through `lh_gfx.c` or `lh_gamepane.c` |
 
-The GP escape stream is a way to make GamePane calls by writing to standard output. Each call is `ESC _ GP<Name> <decimal arguments> [text] ESC \`. The stream libraries write `Attach`, `Present`, `Clear`, `Plot`, `Rect`, `Line`, `Colour` and `Text`. In `graphtask` mode the Python and Tcl libraries write VDU 22,28 first, then sequences of VDU 25, 18, 19 and 23,17, with VDU 5 and VDU 4 around text. The pane is 640 x 360 pixels with (0, 0) at its top left. In Python and Tcl a frame lasts 1/60 s (16667 µs), and the schedule is reset when a frame is more than 0.1 s late. The Lisp library's `gp-wait` sleeps 16 ms and the Scheme library's sleeps 16666667 ns.
+The GP escape stream is a way to make GamePane calls by writing to standard output. Each call is `ESC _ GP<Name> <decimal arguments> [text] ESC \`. The stream libraries write `Attach`, `Present`, `Clear`, `Plot`, `Rect`, `Line`, `Colour` and `Text`. In `graphtask` mode the Python and Tcl libraries write VDU 22,28 first, then sequences of VDU 25, 18, 19 and 23,17, with VDU 5 and VDU 4 around text. The pane is 640 x 360 pixels with (0, 0) at its top left. In Python and Tcl a frame lasts 1/60 s (16667 µs), and the schedule is reset when a frame is more than 0.1 s late. The Lisp library waits with libriscos's `gamepane_wait()`, and the Scheme library's `gp-wait` sleeps 16666667 ns.
+
+Lua, Tcl, Python and Lisp also have a module for [game controllers](M34-game-controllers.md) (`gamepad`) and one for scenes in three dimensions (`scene3d`, [the 3D view](M36-3d-view.md)). Lua has `gamekit`, what ROSLIN's games share (`docs/GAMEKIT.md`).
 
 ### 3.11 forthshell
 
@@ -381,13 +391,17 @@ The Forth runs in the task's only thread, so the hooks poll the Wimp while a wor
 
 The program pane is the shell's editor, where a file is opened by `-edit FILE`, `edit FILE`, File's New, Open or Recent, a drop on the entry or the pane, or Ctrl-E (F8) after an error. `edit NAME` puts a word's source there with no file. Its text is a rope (`apps/forth/fedit.c`), with no limit but memory; the entry is limited to 65,536 characters. Open is a box of Declaritive's (`decl_create()`): a name given in it, or a file dropped on it, is opened. Recent is the last eight files, kept in `<Choices$Write>.Forth.Recent`. Examples lists the files of the Examples folder beside the program, read each time the menu opens, by leaf name in alphabetical order and at most 32: one chosen asks about the pane's text if it is not saved, starts the Forth again, and puts the example in the pane with no file. It is not run. Find (Ctrl-F, F3), Replace (F4) and Go to line (Ctrl-G) are prompts in the status line. Cut, Copy and Paste (Ctrl-X, Ctrl-C, Ctrl-V) go by the desktop's clipboard through Declaritive (`DECL_EV_PASTE`). Ctrl-S saves; Save as gives the text a file; New, Open, Recent, Close, Quit and the desktop's shutdown ask the desktop's question (`wimp_ask_unsaved()`) while the pane's text is not saved. Every event goes through `decl_dispatch()` first; a quit comes as `DECL_EV_QUIT`.
 
+While the pane's text is not saved, the shell keeps a copy of it, a running word or not. After a fault the next start offers it back (`docs/UNSAVED.md`).
+
 ### 3.12 Lisp and Scheme
 
-`apps/sexp/sexp.cpp` is the front end of both `!Lisp` and `!Scheme`, chosen by `-lang lisp` or `-lang scheme`. The editor and the REPL belong to BOX's engines, which run unchanged as separate processes. The front end owns the windows.
+`!Lisp`'s window is `!Lem`'s front end, `apps/lem/lem.cpp`, started with `-lang lisp` over SBCL. [The editors](M23-editors.md) and `docs/LISP.md` describe it. The rest of this section is about `!Scheme`, but for the commands at its end.
 
-1. It calls `decl_initialise()` with the name `Lisp` or `Scheme`. When `<Name>$Dump` is set, it appends a record of events to that file.
-2. It makes the main window, a closed save box and an Info window with `decl_create()`. The save box offers type &FFF and leaf `untitled/lisp` for Lisp, or &ED1 and `untitled/scm` for Scheme.
-3. `choices_load()` reads `Choices:<Name>.Choices`, which may hold `theme light` or `theme dark`.
+`apps/sexp/sexp.cpp` is the front end of `!Scheme`, started with `-lang scheme`. The editor and the REPL belong to the Scheme-BOX engine, which runs as a separate process. The front end owns the windows.
+
+1. It calls `decl_initialise()` with the name `Scheme`. When `Scheme$Dump` is set, it appends a record of events to that file.
+2. It makes the main window, a closed save box and an Info window with `decl_create()`. The save box offers type &ED1 and the leaf `untitled/scm`.
+3. `choices_load()` reads `Choices:Scheme.Choices`, which may hold `theme light` or `theme dark`.
 4. `rosapps_open()` starts `<appdir>/Engine`, which it resolves to `Engine-<arch>` for this machine. The front end sends `theme X`, then `open PATH` for each file named on the command line. If the engine does not start, a Wimp error box says so and the window stays open without an engine.
 5. The loop calls `wimp_poll()` or `wimp_poll_idle()` with the mask and idle time from the last `decl_dispatch()`, with poll word events always enabled. `engine_lines()` reads the engine's lines through `rosapps_poll()`. Wimp events become engine lines: `key VK MODS`, `char CODE`, `mouse OP X Y 0 MODS`, `menu OPCODE`, `open`, `saveas` and `theme`.
 6. Quit calls `rosapps_close()` and `decl_closedown()`.
@@ -396,7 +410,7 @@ The program pane is the shell's editor, where a file is opened by `-edit FILE`, 
 sequenceDiagram
     participant U as User
     participant F as sexp front end
-    participant E as Lisp or Scheme engine
+    participant E as Scheme engine
     U->>F: key, mouse or menu
     F->>E: key, char, mouse or menu line
     E-->>F: decl line: make or change a window
@@ -410,13 +424,16 @@ Lines to the engine are converted from Latin-1 to UTF-8. A line longer than 900 
 
 - `decl\t...` and `ask\tN\tdecl\t...`, which make and drive the program's own windows. An `ask` is answered with `answer N TEXT`.
 - `ask N gp`, which is answered `no game pane: not on ROSLIN yet`.
-- `ask N swi`, which is answered `err,0,SWIs from the engine are not on ROSLIN yet`. Any other `ask` is answered with empty text.
+- `ask N swi`, which is answered `err,0,SWIs from the engine are not on ROSLIN yet`. `ask N both NAME` puts the question about a file that another program has changed too, and is answered with the button chosen. Any other `ask` is answered with empty text.
 - `clip+ PIECE` and `clip. PIECE`, which put copied text on the RISC OS clipboard.
 - `title`, `saveas`, `path`, `saved`, `saveerror`, `status` and `ended`.
+- `unsaved N FRONT NAME`, which says how many buffers are not saved, whether the one in front is one, and the first one's name. A quit, a shutdown or a tab's close then asks the desktop's question.
+- `work` and `workgone`, which name the buffers whose copies are kept.
 
-Events in the program's own windows go back as `decl-event W KIND NAME ID VALUE NUMBER X Y`. Only Scheme accepts `break` to stop a running form.
+The front end has the engine write a copy of each buffer that is not saved (`keepcopy`), while a program runs too, and offers them back after a fault (`recover`). If only the engine stops, the window offers them at once, and Open starts another engine (`docs/UNSAVED.md`).
+Events in the program's own windows go back as `decl-event W KIND NAME ID VALUE NUMBER X Y`. `break` stops a running form.
 
-The Run in choice runs the saved buffer. It opens a task window that runs `Engine-<arch> --load <path>`, named `<Name>Run`, or starts `<appdir>/../!GraphTask/!RunImage <path>` or the same in `!GamePane` with `os_start_task()`. The buffer must be saved first.
+The Run in choice runs the saved buffer. It opens a task window that runs `Engine-<arch> --load <path>`, named `SchemeRun`, or starts `<appdir>/../!GraphTask/!RunImage <path>` or the same in `!GamePane` with `os_start_task()`. The buffer must be saved first.
 
 As plain commands, `Alias$Lisp` and `Alias$Scheme` run `Engine-<arch>` with `--load FILE` or `--eval FORM`. The build replaces `@ARCH@` in the `!Boot` files with `aarch64` or `x86_64`.
 
@@ -427,8 +444,8 @@ As plain commands, `Alias$Lisp` and `Alias$Scheme` run `Engine-<arch>` with `--l
 1. In run mode the task is named after the program: `.mst` and `.st` are removed, `!RunImage` gives the directory's name, and `,xxx` is removed.
 2. The target is the `-in` value. Without one, it is the word after `Run in:` in the file's first 2000 characters. For `graphtask` or `gamepane` it hands the file to that pane with `run_in_pane()`, using `<Name>$Dir` if it is set and `../!Name` otherwise, and exits.
 3. `start_engine()` calls `rosapps_open()` with `ROSAPPS_SLOTTED`, then sends `session S`, `layer DIR` (with `safe` when `-base` is given or Shift is held) and `start ide` or `start run FILE CLASS ARGS`.
-4. The engine sends `ask`/`decl`, `clip`, `paste`, `say`, `saved`, `run WHERE PATH`, `quit`, `restart` and `ended` lines. In the IDE, `ended` restarts the engine, at most 3 times within 6000 cs of the first restart. In run mode, `ended` or `quit` ends the task.
-5. On exit it sends `quit`, closes the session and calls `st_layer_tidy()`.
+4. The engine sends `ask`/`decl`, `clip`, `paste`, `say`, `saved`, `run WHERE PATH`, `quit`, `restart` and `ended` lines. In the IDE, `ended` restarts the engine, at most 3 times within 6000 cs of the first restart. The text of each Workspace and App editor that is not saved is copied (`keepcopy`), and offered back when the engine is up again or at the next start (`docs/UNSAVED.md`). In run mode, `ended` or `quit` ends the task.
+5. Quit and the desktop's shutdown ask about Workspaces and App editors that are not saved. On exit it sends `quit`, closes the session and calls `st_layer_tidy()`.
 
 The layer is the user's changes to the Smalltalk world. It is an SQLite database, `<Choices$Write>.Smalltalk.Changes,ffd`, laid over the world as shipped. World as shipped renames it to `Changes-old,ffd`, removes its `-journal` file and restarts the engine. `apps/sexp/stlayer.h` reads the database without SQLite and removes it when it holds no change: that is, when the tables `items` and `versions` both have root pages that are leaves with no cells. A layer in another format, with a schema larger than one page, with a `-journal` or `-wal` file, or open in another process (found by scanning `/proc/*/fd`) is left alone. The directory is removed if it is then empty.
 
@@ -438,7 +455,7 @@ The layer is the user's changes to the Smalltalk world. It is an SQLite database
 2. The layer is `$ROSLIN_HOME/Choices/Smalltalk`, or `$HOME/.roslin/Choices/Smalltalk`. The pane kind comes from `ROSLIN_TARGET`, or is `none`.
 3. It forks. The child sets `PR_SET_PDEATHSIG` to `SIGKILL` and runs the engine with `--dev`, with its standard input and output on pipes.
 4. It sends `session 0`, `layer` (with `safe` for `-base`), `pane WHERE` unless the kind is `none`, and `start run FILE CLASS ARGS`, at most 36 fields.
-5. It polls the engine's output and its own standard input. Each input byte goes to the engine as `key CODE`. An engine line `gp NAME ...` is written out as `ESC _ GPNAME ... ESC \`, and a Begin left open is presented at the end. `out TEXT` and `say` lines are printed. An `ask` is answered with `answer N error a program in a pane has no windows`. `quit` or `ended` ends the run. The front end's lines (`hello`, `decl`, `clip`, `paste`, `saved` and `restart`) are ignored, and any other line is printed as it came.
+5. It polls the engine's output and its own standard input. Each input byte goes to the engine as `key CODE`. An engine line `gp NAME ...` is drawn on the canvas in `!GamePane`. In `!GraphTask` it is written out as `ESC _ GPNAME ... ESC \`, and a Begin left open is presented at the end. `out TEXT` and `say` lines are printed. An `ask` is answered with `answer N error a program in a pane has no windows`. `quit` or `ended` ends the run. The front end's lines (`hello`, `decl`, `clip`, `paste`, `saved` and `restart`) are ignored, and any other line is printed as it came.
 6. At the end it waits up to 1 s, in 100 steps of 10 ms, for the engine to exit, then sends `SIGKILL` and calls `st_layer_tidy()`. If the engine ended without `quit`, it prints `Smalltalk's engine stopped` and exits 1. `SIGTERM`, `SIGINT` and `SIGHUP` kill the engine, tidy the layer and exit with 128 plus the signal number.
 
 ### 3.14 The builds
@@ -446,12 +463,12 @@ The layer is the user's changes to the Smalltalk world. It is an SQLite database
 The languages' sources are BOX's, pinned and unchanged. The scripts build them for each target.
 
 - `tools/build-newlua.sh` builds NewLua for one processor, from `src/newlua` with cargo and LLVM 22's static libraries: the compiler `newlua`, which `!LuaJIT` carries, the runtimes that a program links, the `riscos` library and Tk's C half built against NewLua's C API, and its headers.
-- `tools/build-luajit.sh` builds LuaJIT, which is still needed for the `jit.*` modules, for `!DataExplorer`'s scripts, for the Mac host's `luajit`, for the choice `LUA_PROG=roslin-luajit`, and for the suite `newlua-corpus` to compare with. It fetches LuaJIT c6ffc14 with BOX's `deps/get-luajit.sh`, copies it to a work directory and runs `make libluajit.a BUILDMODE=static` with `-DLUAJIT_NO_UNWIND`. The trace compiler is on for every target, `x86_64` and an Intel Mac host included (from rr13; until then they had `-DLUAJIT_DISABLE_JIT`). It also makes the target's `jit/vmdef.lua` and copies LuaJIT's `jit.*` modules to `OUT/jit`, and it cleans the work directory when the flags differ from its last build's, as LuaJIT's make does not see a change of flags. For Linux targets it uses wrappers for `zig cc` and `zig ar` and a strip that does nothing. It copies `lua.h`, `luaconf.h`, `lauxlib.h`, `lualib.h` and `luajit.h`.
+- `tools/build-luajit.sh` builds LuaJIT, which is needed for the `jit.*` modules, for `!DataExplorer`'s scripts, for the Mac host's `luajit`, for the choice `LUA_PROG=roslin-luajit`, and for the suite `newlua-corpus` to compare with. It fetches LuaJIT c6ffc14 with BOX's `deps/get-luajit.sh`, copies it to a work directory and runs `make libluajit.a BUILDMODE=static` with `-DLUAJIT_NO_UNWIND`. The trace compiler is on for every target, `x86_64` and an Intel Mac host included. It also makes the target's `jit/vmdef.lua` and copies LuaJIT's `jit.*` modules to `OUT/jit`, and it cleans the work directory when the flags differ from its last build's, as LuaJIT's make does not see a change of flags. For Linux targets it uses wrappers for `zig cc` and `zig ar` and a strip that does nothing. It copies `lua.h`, `luaconf.h`, `lauxlib.h`, `lualib.h` and `luajit.h`.
 - `tools/build-tcl.sh` needs zig 0.15. It runs Tcl 9.1's `configure` with a fake `uname` that reports Linux 6.12.0, and a compiler wrapper that adds a different `-DCONFTEST_NONCE` to each compile of `conftest.c`, because zig's cache keys a file on its path, size and time. It passes `--disable-shared --disable-load --disable-zipfs` and `ac_cv_header_sys_epoll_h=no`. It checks that `tclsh` is statically linked, installs the library, `tzdata` and `msgs`, and strips the result to `out/<t>/tcl/bin/tclsh9.1`.
 - `roslin-tclsh` links `tclmain`, `riscos`, `tclnotify`, `decltcl` and `roshost` with `libtcl9.1.a`, `libtclstub.a` and libriscos. `tools/tcl-stage.py` copies BOX's `rosapps1.0` and `workflow1.0` packages into `!Tcl`, and asserts each path it replaces.
 - `!Python3` is made from the pinned cross builds of BOX's `cpython-box` (its `deps/build-cpython.sh`, zig 0.15). `apps/tk/tk.mk` links their objects again: the interpreter as the shared library `libpython3.14.so`, which exports Python's C interface alone, and `bin/python3` over it, with `_tkinter` and `_declaritive` linked in. `bin/python3` is a dynamic program whose loader is musl's, `/roslin/lib/ld-musl-<cpu>.so.1`, so that compiled extension modules and `ctypes` load. `tools/build-pydyn.sh` builds `libffi`, `libz.so.1` and the libraries of `sqlite3`, `bz2`, `lzma`, `compression.zstd` and `curses` for it. `apps/taskwindow/taskwindow.mk` strips the programs, copies the standard library to `lib/python3.14`, puts `_ctypes` and those libraries' modules in its `lib-dynload`, CPython's headers in `include/python3.14`, `pytool` in `lib/tools` under each name it has, and `pip` in its `site-packages`, and adds the modules of `apps/python3`. What `pip` installs goes in Home, never in `!Python3`. `apps/python3/pytool.c` is a static program that runs the interpreter, `pip` or the SDK's `clang` by the name it was started with. The clang names use `cc.cfg` and `c++.cfg`, which make shared objects and dynamic programs, and `sysconfig` names them, so `pip` builds packages from C and C++ source when the SDK is installed.
-- `tools/langlibs.sh` reads `tools/langlibs.pin`. Each pinned commit is on its repository's `roslin-64` branch, which carries the 64-bit SWI hook. For each line it makes or checks out a detached git worktree in `out/langsrc/<repo>`, and refuses one with local changes. It runs the repository's `box/build.sh` with the output directory and `LLVM_PREFIX` set (and `M2_ROSLIN=1` for Modula-2), writes a `.commit` file, and skips a library whose pin has not changed. The `x86_64` stamp is ordered after the `aarch64` stamp, because both use the same worktree. F66's library, `libf66.a`, is not built by this script: `apps/langs/langs.mk` builds it from `src/F66` with that folder's `build.sh`, as it builds Dylan's from `src/NewOpenDylan`. Every symbol in it but those of `f66.h` is local. Forth is one language on both CPUs. Its Forth runs in one block of 32 MB below 2 GB that holds its code, its data space and its stacks, and `allocate` gives blocks of a second area below 2 GB, 256 MB of it, so that every address and execution token a Forth program holds fits a 32-bit register or a field of a Wimp block. `f66` and `forthshell` are ordinary 64-bit programs otherwise: they are not linked with `lowmem.c`.
-- `apps/langs/langs.mk`, `apps/forth/forth.mk`, `apps/sexp/sexp.mk` and `apps/taskwindow/taskwindow.mk` hold the Make rules that put each program into its application. `tools/smalltalk-stage.py` adds ROSLIN's parts to a copy of BOX's `!Smalltalk`, with asserted edits. `tools/patch-string.py` changes the Lisp and Scheme engines' banner from ` on the BOX — ready.` to ` on ROSLIN — ready.`.
+- `tools/langlibs.sh` reads `tools/langlibs.pin`. Each pinned commit is on its repository's `roslin-64` branch, which carries the 64-bit SWI hook. For each line it makes a copy of the source in `out/langsrc/<repo>`. In the one tree that is a copy of the source's folder. Where each source is a repository it is a detached git worktree, and one with local changes is refused. It runs the repository's `box/build.sh` with the output directory and `LLVM_PREFIX` set (and `M2_ROSLIN=1` for Modula-2), writes a `.commit` file, and skips a library whose pin and, in the one tree, whose files have not changed. The `x86_64` stamp is ordered after the `aarch64` stamp, because both use the same copy. F66's library, `libf66.a`, is not built by this script: `apps/langs/langs.mk` builds it from `src/F66` with that folder's `build.sh`, as it builds Dylan's from `src/NewOpenDylan`. Every symbol in it but those of `f66.h` is local. Forth is one language on both CPUs. Its Forth runs in one block of 32 MB below 2 GB that holds its code, its data space and its stacks, and `allocate` gives blocks of a second area below 2 GB, 256 MB of it, so that every address and execution token a Forth program holds fits a 32-bit register or a field of a Wimp block. `f66` and `forthshell` are ordinary 64-bit programs otherwise: they are not linked with `lowmem.c`.
+- `apps/langs/langs.mk`, `apps/forth/forth.mk`, `apps/sexp/sexp.mk` and `apps/taskwindow/taskwindow.mk` hold the Make rules that put each program into its application. `tools/smalltalk-stage.py` adds ROSLIN's parts to a copy of BOX's `!Smalltalk`, with asserted edits. `tools/patch-string.py` changes the Scheme engine's banner from ` on the BOX — ready.` to ` on ROSLIN — ready.`.
 
 The [build specification](../key/K20-build-test.md) describes the Makefile helpers these rules use.
 
@@ -462,8 +479,8 @@ The [build specification](../key/K20-build-test.md) describes the Makefile helpe
 - **M08-R03** Each language application's `!Boot` file shall set `<App>$Dir`, and shall set the run action of each source file type that the application runs.
 - **M08-R04** `luajit` shall accept a script by its RISC OS name or its Linux name, and shall try the suffixes `,18c`, `,fff` and `,feb` when no file has the name given.
 - **M08-R05** `luajit` shall print a script's error on `stderr` as `LuaJIT: <message>` and exit with status 1.
-- **M08-R11** `luajit` shall take LuaJIT's options `-e`, `-l`, `-j`, `-O`, `-b`, `-i`, `-v`, `-E`, `--` and `-` as LuaJIT's own `luajit` does, except that `-jv`, `-jdump` and `-bl`, which report traces and bytecode, shall fail with an error and status 1 when the program is built on NewLua. It shall also take `-p`, which loads the script without running it and prints a syntax error with its file and line on `stdout`, with status 1.
-- **M08-R12** `luajit` on both `aarch64` and `x86_64` shall have its compiler on at the start: `jit.status()` shall be `true`, and a busy function or loop shall be compiled to machine code on both.
+- **M08-R29** `luajit` shall take LuaJIT's options `-e`, `-l`, `-j`, `-O`, `-b`, `-i`, `-v`, `-E`, `--` and `-` as LuaJIT's own `luajit` does, except that `-jv`, `-jdump` and `-bl`, which report traces and bytecode, shall fail with an error and status 1 when the program is built on NewLua. It shall also take `-p`, which loads the script without running it and prints a syntax error with its file and line on `stdout`, with status 1.
+- **M08-R30** `luajit` on both `aarch64` and `x86_64` shall have its compiler on at the start: `jit.status()` shall be `true`, and a busy function or loop shall be compiled to machine code on both.
 - **M08-R06** `riscos.sys` shall return a register whose kind is pointer as a whole 64-bit value, and any other register sign-extended from 32 bits.
 - **M08-R07** `tclsh` shall set `TCL_LIBRARY` to its application's `lib/tcl9.1` only when the user has not set `TCL_LIBRARY`.
 - **M08-R08** At the Tcl prompt, a word spelt exactly as a Tcl command shall run that Tcl command, and any other word that names a `*` command, alias or runnable file shall run as a `*` command.
@@ -479,9 +496,9 @@ The [build specification](../key/K20-build-test.md) describes the Makefile helpe
 - **M08-R18** A bundle shall be unpacked into a fresh directory under `/tmp` that is removed when the program exits, and an entry name containing `..` or starting with `/` shall be refused.
 - **M08-R19** A bundle's run target shall apply only when `ROSLIN_TARGET` is not already set.
 - **M08-R20** `runner_of()` shall use `ROSLIN_RUNNER_<TYPE>` when that variable is set, and shall otherwise use the program from the runner table in the sibling application directory.
-- **M08-R21** The Python, Tcl, Lisp and Scheme game pane libraries shall raise an error when `ROSLIN_TARGET` is neither `gamepane` nor `graphtask`, and the Python and Tcl libraries shall write VDU codes when it is `graphtask`.
+- **M08-R21** The Python, Tcl and Scheme game pane libraries, and Lisp's `gp-open`, shall raise an error when the program is not in a game pane, and the Python and Tcl libraries shall write VDU codes when it is `graphtask`.
 - **M08-R22** `forthshell` shall keep the desktop running while Forth code runs, and Escape or Quit shall stop the running word without ending the task.
-- **M08-R23** The Lisp and Scheme front ends shall split a line to the engine longer than 900 bytes into `+ PIECE` lines without cutting a UTF-8 character.
+- **M08-R23** The Scheme front end shall split a line to the engine longer than 900 bytes into `+ PIECE` lines without cutting a UTF-8 character.
 - **M08-R24** The Smalltalk IDE shall restart an engine that ends at most 3 times within 6000 cs of the first restart.
 - **M08-R25** `st_layer_tidy()` shall remove the Smalltalk layer only when it holds no change, has no journal file and is open in no other process.
 - **M08-R26** `stpane`'s engine shall be killed when `stpane` dies, through `PR_SET_PDEATHSIG`.
@@ -503,7 +520,8 @@ The [build specification](../key/K20-build-test.md) describes the Makefile helpe
 | `*Workflow run\|test\|record\|describe <file> ...` | Runs `tclsh` with BOX's `workflow1.0/main.tcl`. At least two words are needed. |
 | `*Python3 [args]` | Runs `<Python3$Dir>.bin.python3`. |
 | `*Forth [-i] <file>` or `*Forth -e "forth"` | Runs `bin/f66`. A bad option gives a syntax message and exit 2. |
-| `*F66 ...` | For one release after the application was renamed (it was `!F66`): the same command, under its name before. Its `!Boot` also sets `F66$Dir`. |
+| `*F66 ...` | The same command, by the Forth's inside name. The `!Boot` also sets `F66$Dir`. |
+| `*LispApp <directory> [args]` | Runs the Lisp application in the directory (`docs/LISP-APPS.md`). |
 | `*FasterBASIC`, `*BCPL`, `*Modula2 [-c] [-t] [-d] [-O0..3] <file> [args]` | Compiles and runs a program. `-d` is for BCPL and Modula-2 only. |
 | `*Lisp`, `*Scheme` | Runs the engine with `--load FILE` or `--eval FORM`. |
 | `*Smalltalk [-in wimp\|graphtask\|gamepane] [-class C] [-base] [-edit F] [FILE args]` | Runs `<Smalltalk$Dir>.!RunImage`: the IDE, or a program. |
@@ -516,7 +534,7 @@ A double-click on a source file runs it through `Alias$@RunType_XXX`. For Python
 - `require "gamepane"`: `gp.attach`, the pane methods `begin`, `finish`, `present`, `wait`, `scene`, `clear`, `plot`, `rect`, `line`, `colour`, `line_colour`, `text`, `key`, `getkey` and `pointer`, and `gp.tune`, `gp.music`, `gp.no_music`, `gp.effect` and `gp.rgb`. Colours pack as &BBGGRR.
 
 - `import gamepane` (Python): `gamepane.attach(window=0)` returns a pane object with the methods `begin`, `finish`, `present`, `wait`, `scene`, `clear`, `plot`, `rect`, `line`, `colour`, `line_colour`, `text`, `key`, `getkey` and `pointer`. `gamepane.rgb(r, g, b)` packs a colour as &BBGGRR. `attach()` raises `RuntimeError` when `ROSLIN_TARGET` is neither `gamepane` nor `graphtask`.
-- `gamepane.ss`, from `apps/sexp/lib/`, gives Scheme the functions `gp-open`, `gp-close`, `gp-present`, `gp-wait`, `gp-clear`, `gp-pixel`, `gp-rect`, `gp-line`, `gp-colour`, `gp-line-colour`, `gp-scene` and `gp-text`, over the GP escape stream; the build copies it to `Scheme/lib/gamepane.ss` in `!Scheme`. Lisp's library is `apps/lisp/lisp/gamepane.lisp`, for SBCL, which the engine has already (`docs/LISP.md`, the phase H).
+- `gamepane.ss`, from `apps/sexp/lib/`, gives Scheme the functions `gp-open`, `gp-close`, `gp-present`, `gp-wait`, `gp-clear`, `gp-pixel`, `gp-rect`, `gp-line`, `gp-colour`, `gp-line-colour`, `gp-scene` and `gp-text`, over the GP escape stream; the build copies it to `Scheme/lib/gamepane.ss` in `!Scheme`. Lisp's library is `apps/lisp/lisp/gamepane.lisp`, for SBCL, which the engine has already (`docs/LISP.md`). Its package `gamepane` has `attach`, `begin`, `present`, `wait`, `clear`, `plot`, `rect`, `line`, `colour`, `text`, the tile calls and the keys and pointer, and it has the `gp-` names above but for `gp-scene`.
 
 #### Tcl packages
 
@@ -562,7 +580,7 @@ The main `riscos` commands behave as follows:
 
 #### The host hook API for compiled languages
 
-`apps/langs/langhost.h` provides `lh_write()`, `lh_read_line()`, `lh_key()`, `lh_key_ready()`, `lh_find()`, `lh_file_load()`, `lh_file_kind()`, `lh_program_name()`, `lh_swi64()`, `lh_swi_number()`, `lh_mem_ok()`, `lh_app_dir()`, `lh_target()`, `lh_set_target()`, `lh_gfx()`, `lh_gamepane_gfx()`, `lh_bundle()`, `lh_bundle_lib()` and `lh_fault_pc()`. The graphics operation numbers `LH_GFX_*` run from 1 to 22 and equal FasterBASIC's `FBC_GFX_*`, which a `_Static_assert` checks. `lh_swi64()` takes ten 64-bit registers. `lh_mem_ok()` uses `mincore()` to check an address before the language touches it.
+`apps/langs/langhost.h` provides `lh_write()`, `lh_read_line()`, `lh_key()`, `lh_key_ready()`, `lh_find()`, `lh_file_load()`, `lh_file_kind()`, `lh_program_name()`, `lh_swi64()`, `lh_swi_number()`, `lh_mem_ok()`, `lh_layout_beside()`, `lh_key_bit()`, `lh_app_dir()`, `lh_target()`, `lh_set_target()`, `lh_gfx()`, `lh_gamepane_gfx()`, `lh_bundle()`, `lh_bundle_lib()` and `lh_fault_pc()`. The graphics operation numbers `LH_GFX_*` equal FasterBASIC's `FBC_GFX_*`, which a `_Static_assert` checks. `lh_swi64()` takes ten 64-bit registers. `lh_mem_ok()` uses `mincore()` to check an address before the language touches it.
 
 #### Other interfaces
 
@@ -598,7 +616,7 @@ The main `riscos` commands behave as follows:
 |---|---|
 | `!LuaJIT` | `luajit`, `newlua`, and in `lib`: `declaritive.lua`, `gamepane.lua`, `gamepad.lua`, `scene3d.lua`, `gamekit.lua`, `tk.lua` and `jit` |
 | `!Python3` | `bin/python3`, `lib/libpython3.14.so`, `lib/libz.so.1`, `lib/libncursesw.so.6`, `lib/tools`, `include/python3.14`, `pip.conf`, `lib/python3.14` with `lib-dynload`, `pip` and ROSLIN's modules |
-| `!Tcl` | `bin/tclsh`, `lib/tcl9.1` with `init.tcl` and the packages `gamepane1.1`, `roshell1.0`, `wimp1.0`, `declaritive1.1`, `rosapps1.0` and `workflow1.0` |
+| `!Tcl` | `bin/tclsh`, `lib/tcl9.1` with `init.tcl` and the packages `gamepane1.1`, `gamepad1.0`, `scene3d1.0`, `roshell1.0`, `wimp1.0`, `declaritive1.1`, `rosapps1.0` and `workflow1.0` |
 | `!Forth`, `!FasterBASIC`, `!BCPL`, `!Modula2` | A copy of BOX's application directory with ROSLIN's `!Boot` and `!Run`, and `bin/<prog>`; `bin/ide` in `!FasterBASIC`, `!BCPL` and `!Modula2`; BCPL's `.bcl` files in `lib/`, Modula-2's `.def` files in `lib/boxdef/` and `.mod` files in `lib/boxmod/`; `!Forth` also has `bin/forthshell` |
 | `!Lisp` | `!RunImage` (Lem's front end, `-lang lisp`), `Engine-<arch>` (the one launcher), `lem.core`, `lib/sbcl/` (SBCL with its own core), ROSLIN's Lisp entry and its two shared objects, `lisp-face/init.lisp`, `micros/`, `!Sprites` and the toolbar's pictures (`apps/lisp/lisp.mk`) |
 | `!Scheme` | `!RunImage`, `Engine-<arch>`, BOX's `!Sprites`, and the Scheme-BOX tree as `Scheme`, with ROSLIN's `lib/gamepane.ss`, the MacScheme `json`, `csv`, `cli` and `user-app-cursor` libraries and DejaVu fonts in `Scheme/fonts` |
@@ -617,16 +635,16 @@ The main `riscos` commands behave as follows:
 | `ROSLIN_SMALLTALK`, `ROSLIN_HOME` | The user or a test | `stpane`'s application and layer root |
 | `ROSLIN_RES` | The session | `roshell::apps` gives `$ROSLIN_RES/../Apps` |
 | `TMPDIR` | Linux | Where `riscos::star` makes its scratch file |
-| `Choices$Write` | The session | Tcl's home, the Lisp and Scheme choices, the Smalltalk layer |
+| `Choices$Write` | The session | Tcl's home, the Scheme choices, the Smalltalk layer |
 | `Sys$ReturnCode`, `Sys$RCLimit` | The OS layer | The status of a script or program |
-| `Forth$Dump`, `Lisp$Dump`, `Scheme$Dump`, `Smalltalk$Dump` | Tests | Files where the front ends record their state |
+| `Forth$Dump`, `Scheme$Dump`, `Smalltalk$Dump` | Tests | Files where the front ends record their state |
 
 In Tcl, setting `tcl_prompt1` or `tcl_prompt2` turns off the line editor.
 
 ### 6.3 Files read and written
 
 - Tcl's start-up file: `<home>/Startup,a6d`, `<home>/Startup` or `<home>/.tclshrc`.
-- `Choices:Lisp.Choices` and `Choices:Scheme.Choices`, each holding `theme light` or `theme dark`.
+- `Choices:Scheme.Choices`, which holds `theme light` or `theme dark`.
 - The Smalltalk layer, `<Choices$Write>.Smalltalk.Changes,ffd`.
 - `tools/langlibs.pin`, which pins `fasterbasic`, `modula2` and `bcpl` each to one commit of zfb2026, MacModula2 and MacBCPL.
 
@@ -656,7 +674,7 @@ Other errors are reported as follows:
 
 - Lua: a REPL error is printed and the prompt continues. `gamepane.lua` raises `GamePane_<Name>: message` at the line that called the pane's method.
 - A compiled language: a fault outside the language's code is raised again with the default handler.
-- Game panes: if `lh_gamepane.c` cannot attach the canvas, it prints `GamePane: this program is not in a game pane: drag it onto !GamePane` once and draws nothing. If the pane goes while the program runs, it prints `The game pane has gone` on `stderr` and exits 1. The Python, Tcl, Lisp and Scheme libraries raise an error whose message contains `this program is not in a game pane`.
+- Game panes: if `lh_gamepane.c` cannot attach the canvas, it prints `GamePane: this program is not in a game pane: drag it onto !GamePane` once and draws nothing. If the pane goes while the program runs, it prints `The game pane has gone` on `stderr` and exits 1. The Python, Tcl and Scheme libraries, and Lisp's `gp-open`, raise an error whose message contains `this program is not in a game pane`.
 - The Lisp, Scheme and Smalltalk front ends report an engine that fails to start in a Wimp error box.
 - The build scripts stop with a message for the wrong zig version, a failed `configure` or `make` (with its log), a `tclsh` that is not static, a missing `init.tcl`, a `langlibs` worktree with local changes, and a staging replacement that was not found exactly once.
 
@@ -687,7 +705,7 @@ Other errors are reported as follows:
 | Stream library frame | 1/60 s (16667 µs) |
 | Bundle source and library | Under 1 GiB together; leaf 64 bytes; at most 65 arguments |
 | Signal alternate stack | 64 KB |
-| Lisp and Scheme engine line | 900 bytes before it is split |
+| Scheme engine line | 900 bytes before it is split |
 | Smalltalk restarts | 3 within 6000 cs |
 | Smalltalk `Run in:` search | The first 2000 characters |
 | `stpane` | 64 KB line buffers, 36 start fields, 1 s exit wait |
@@ -700,7 +718,7 @@ The tests are suites in `tests/suites.tab`, run by the runners that [build and t
 |---|---|
 | `rosapps-lua`, `ports-lua` | The Lua game pane module drawn by VDU codes in `!GraphTask` and on `!GamePane`'s canvas, counted by pixels |
 | `ports-luaprompt` | The Lua REPL: an expression's value, a continuation prompt, a loop's output, an error, and `os.exit()` closing the window |
-| `ports-luajit` | M08-R11, and of M08-R12 only that the compiler is on: `jit.status()` is `true` on the box's CPU, `false` after `-joff` and `true` again after `-jon`. Each option; `-jv`, `-jdump` and `-bl` failing with status 1; `-O` with a good and a bad flag; `*LuaJIT -joff` and `-p` in task windows. It does not show that a busy loop is compiled. With LuaJIT in place of NewLua it asks for the traces as well |
+| `ports-luajit` | M08-R29, and of M08-R30 only that the compiler is on: `jit.status()` is `true` on the box's CPU, `false` after `-joff` and `true` again after `-jon`. Each option; `-jv`, `-jdump` and `-bl` failing with status 1; `-O` with a good and a bad flag; `*LuaJIT -joff` and `-p` in task windows. It does not show that a busy loop is compiled. With LuaJIT in place of NewLua it asks for the traces as well |
 | `newlua-corpus` | Lua scripts built by `!LuaJIT`'s `newlua` in the box, each printing what LuaJIT prints for the same script |
 | `ports-python` | A Python one-line program, the `>>> ` prompt, `exit()`, a game pane script in both panes, and `tests/pybuild.py library` |
 | `ports-pybuild` | Packages built from C and C++ source, and every example of the Python book's chapter on pip |
@@ -715,20 +733,18 @@ The tests are suites in `tests/suites.tab`, run by the runners that [build and t
 
 ## 9. Known limitations
 
-- Python makes no SWIs. Its game pane module writes only the GP escape stream or VDU codes, reads only character keys (no arrow keys), and its `pointer()` always returns -1, -1, 0.
-- The Python, Tcl, Lisp and Scheme game pane libraries have no sprites, tiles, scenes or sound. Their scene call and their line colour call (`line_colour` in Python, `linecolour` in Tcl, `gp-line-colour` in Lisp and Scheme) do nothing.
-- A game pane inside the Lisp and Scheme IDE's own surface is not supported.
+- Python's game pane module makes no SWIs. It writes only the GP escape stream or VDU codes, reads only character keys (no arrow keys), and its `pointer()` always returns -1, -1, 0.
+- The Python, Tcl and Scheme game pane libraries have no sprites, tiles, scenes or sound. Their scene call and their line colour call (`line_colour` in Python, `linecolour` in Tcl, `gp-line-colour` in Scheme) do nothing. The Lisp library has tiles and line colours, and no sprites, scenes or sound.
+- A game pane inside the Scheme IDE's own surface is not supported.
 - The `wimp` package cannot see icons: `wimp::icons`, `wimp::icon`, `click -icon` and `click -text` raise `{WIMP unsupported}`. A window's outline is its visible area only, its menu is always 0, and `picture` is a PNG of the whole screen.
 - `riscos::swi` reaches only the SWIs that libriscos answers. `riscos::modules` always returns an empty list. `var set -number` stores the decimal digits. The load and exec addresses from `riscos::file info` are made from the type and the date.
 - `*Tcl`'s script status is known only where the command line waits for the program, as in a task window or at Tcl's prompt, and not for a program started as a task of its own.
 - The Tcl prompt's history is not kept between sessions.
 - BOX's editors for FasterBASIC and Modula-2 (`-edit`) are not carried. The IDE in `apps/ide` takes their place.
-- While `!LuaJIT` was built on LuaJIT itself, turning on its compiler made Intel's `luajit` run `!LuaJIT`'s ten benchmarks (`luajit-bench`) 3.1 times as fast as before, by their geometric mean (1.2x to 6.1x; the table is in ROSLINLANG's luajit library, the jit library's "Speed").
-- The builds of LuaJIT itself, for both processors, use `-DLUAJIT_NO_UNWIND` (LuaJIT's own unwinder). Until rr13 the `x86_64` one was built with the JIT compiler turned off (`-DLUAJIT_DISABLE_JIT`, after a fault in BOX whose cause was the Intel box's 9p share and not the compiler).
+- The builds of LuaJIT itself, for both processors, use `-DLUAJIT_NO_UNWIND` (LuaJIT's own unwinder).
 - The Lisp, Scheme and Smalltalk engines and the compiled languages' libraries are built for Linux only, with no Mac host build.
 - Tcl is built without loadable extensions (`--disable-load`) and without zipfs, and its build turns off Tcl's `epoll` notifier (`ac_cv_header_sys_epoll_h=no`), because musl has no `sys/queue.h`. ROSLIN's notifier replaces Tcl's own and waits on descriptors with `poll()` or inside Wimp_Poll.
 - The task window's line editor is used only on a task window's terminal. With `tcl_prompt1` or `tcl_prompt2` set, or on a pipe, lines are read with `gets`.
-- In `forthshell`'s menu, Reset is always shaded.
 - `!Smalltalk` uses type &A71 and a `Types` sprite of its own, where BOX's build names its type sprite `file_a70`.
 
 ## 10. Related documents

@@ -34,7 +34,7 @@ flowchart LR
 1. A film of type &A64 (MP4), &A63 (MKV), &FB2 (AVI) or &BF8 (MPEG) double-clicked opens in a window of its own and plays at once. A second film opens a second window in the same task. libriscos types `.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm`, `.avi`, `.mpg`, `.mpeg`, `.m2ts` and `.vob` so.
 2. The window is the picture, at the film's shape and at most 1280 x 720 pixels, and under it the bar: the time, a slider over the film's length, its length, Back 10 s, Play/Pause, On 10 s, the level and Mute.
 3. The keys: Space plays and pauses; Left and Right 5 s; Shift with them 60 s; Ctrl with them a frame when paused; Home and Copy (End) the start and the end; Up and Down the level by ten; M mutes; F or Return the whole screen, Escape back; Ctrl-W closes. A click on the picture plays or pauses; a double-click shows the whole screen.
-4. The menu: Info, Play/Pause, Whole screen, Edit in !Movies (the type's edit action), Show in the Filer, Close.
+4. The menu over a film: Info, Play/Pause, Whole screen, Films, Edit in !Movies (the type's edit action), Show in the Filer, Help, Close. The menu over the icon: Info, Open film, Edit in !Movies, Help, Quit.
 5. The whole screen is a window of the Wimp's with no furniture over the screen, to which the engine's page is bound at the screen's size; the film's window is closed meanwhile. The bar is a window over the bottom of the screen while the pointer moves, and for three seconds after. Escape, a double-click or the bar's Window button brings the film's window back, its page bound to its surface again.
 6. The engine opens the film as a project of one clip at its own size, at most 1920 x 1080, and its own rate, and plays it by `rosapps-movie`'s clock and picture thread, as !Movies does. The sound is the clock: the frame shown is the one the sound has reached, less the sound device's delay (word 9 of the ring). A frame made after its time is not shown; the sound never waits.
 7. A film that cannot be played opens a window that says why, in words, and what Reel plays. If the engine ends while it plays, the window says so.
@@ -55,6 +55,7 @@ flowchart LR
 | M31-R04 | Shift-double-click on a film shall open it in !Movies. | `docs/PLAYER.md` 8 |
 | M31-R05 | The engine shall read the film and draw its page, and the application shall own its windows. | HLD-R17 |
 | M31-R06 | Where a GPU is, a playing film's frames shall be shown by it, as !Movies' are, with the same code. | `docs/PLAYER.md` 11.4 |
+| M31-R07 | Where the machine has a decoder that is fast enough for the film, !Reel shall use it, chosen by the code that chooses for !Movies. One that is missing, refuses the film or fails part way shall not stop the film: our own decoder shall go on from the same frame. | `docs/PLAYER.md` 11.4 |
 
 ## 5. Files
 
@@ -69,7 +70,6 @@ flowchart LR
 ## 7. Known limitations
 
 - 4K films leave frames out: each is made 1920 x 1080 and then the window's size on the processor (`docs/PLAYER.md` 9, stage 3).
-- The graphics chip (the helper, `rosgd-media`) does not decode !Reel's films yet; our own decoders do.
 - Of a film's subtitle tracks, the first of text is shown: there is no choice of track or language yet. Pictures as subtitles (DVD, Blu-ray) are not shown.
 - The engine is not in a cell yet, as !Movies' is not.
 - Interlaced films are refused (`docs/PLAYER.md` 4.1).

@@ -116,11 +116,11 @@ See also: [`node`](#node), [`decl-on`](#decl-on), [`decl-set`](#decl-set), [`eve
 (decl-load file id handler)
 ```
 
-`decl-load` creates a window from a file of layouts (type Glazier, &A8B), and returns its handle as `decl-window` does. `id`, a string, names the window wanted in the file. Without it, the file's only window, or its first, is used.
+`decl-load` creates a window from a file of layouts (type Glazier, &A8B), and returns its handle as `decl-window` does. `file` is a RISC OS file name, such as `<App$Dir>.Windows`, not a Linux path. `id`, a string, names the window wanted in the file. Without it, the file's only window, or its first, is used.
 
 Returns a window handle, a number.
 
-Errors: When the file or the window cannot be found, or Declaritive refuses it, the error has Declaritive's message.
+Errors: When the file or the window cannot be found, or Declaritive refuses it, the error has Declaritive's message. With no front end it raises `Exception in decl-load: no front end: Scheme windows need !Scheme`.
 
 See also: [`decl-window`](#decl-window).
 
@@ -131,7 +131,7 @@ See also: [`decl-window`](#decl-window).
 (decl-model window name)
 ```
 
-`decl-model-set` sets a model of the window by its name, and `decl-model` returns its value, a string. The value of every item bound to the model is set to the model's new value. The event of a model that changes has the kind `model`.
+`decl-model-set` sets a model of the window by its name, and `decl-model` returns its value, a string, or `#f` with no front end. The value of every item bound to the model is set to the model's new value. The event of a model that changes has the kind `model`, with the model's name as `name` and `id`, and its value as `value`.
 
 ### `decl-on`
 
@@ -240,7 +240,7 @@ See also: [`decl-open`](#decl-open), [`decl-delete`](#decl-delete).
 (event-kind event)
 ```
 
-`event-kind` returns the kind of a window event, a symbol: `click`, `change`, `submit`, `menu`, `close`, `iconbar`, `quit`, `drop`, `tick`, `key`, `canvas`, `pointer`, `resize`, `save` or `paste`.
+`event-kind` returns the kind of a window event, a symbol: `click`, `change`, `submit`, `menu`, `close`, `iconbar`, `quit`, `drop`, `tick`, `key`, `canvas`, `pointer`, `resize`, `save`, `paste` or `model`.
 
 Returns a symbol.
 
@@ -352,7 +352,7 @@ See also: [`decl-on`](#decl-on).
 decl-kinds
 ```
 
-`decl-kinds` is a variable that holds the vector of event-kind symbols, indexed by the kind numbers that Declaritive uses: 1 `click`, 2 `change`, 3 `submit`, 4 `menu`, 5 `close`, 6 `iconbar`, 7 `quit`, 8 `drop`, 9 `tick`, 10 `key`, 11 `canvas`, 12 `pointer`, 13 `resize`, 14 `save` and 15 `paste`. Index 0 holds `#f`.
+`decl-kinds` is a variable that holds the vector of event-kind symbols, indexed by the kind numbers that Declaritive uses: 1 `click`, 2 `change`, 3 `submit`, 4 `menu`, 5 `close`, 6 `iconbar`, 7 `quit`, 8 `drop`, 9 `tick`, 10 `key`, 11 `canvas`, 12 `pointer`, 13 `resize`, 14 `save`, 15 `paste` and 16 `model`. Index 0 holds `#f`.
 
 ```scheme
 (vector-ref decl-kinds 1)            ; => click

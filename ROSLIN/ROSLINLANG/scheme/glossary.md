@@ -62,7 +62,7 @@
 
 **File type.** RISC OS's 12-bit number for the kind of a file, kept on ROSLIN as a `,xxx` suffix of the Linux name. Scheme source is &ED1. See [Files and RISC OS names](riscos/02-files-and-names.md#file-types).
 
-**Filer.** The RISC OS desktop's file manager, which shows directories as windows of icons. See [Scheme on ROSLIN](guide/01-scheme-on-roslin.md#starting-scheme).
+**Filer.** The desktop's file manager, which shows directories as windows of icons. See [Scheme on ROSLIN](guide/01-scheme-on-roslin.md#starting-scheme).
 
 **Fixnum.** An exact integer small enough to be held directly in a machine word. On ROSLIN a fixnum has 61 bits. See [Fixnums and flonums](library/02-fixnums-and-flonums.md).
 
@@ -90,7 +90,7 @@
 
 ## I
 
-**Icon bar.** The strip along the bottom of the RISC OS desktop that holds an icon for each running application. See [Scheme on ROSLIN](guide/01-scheme-on-roslin.md#starting-scheme).
+**Icon bar.** The strip along the bottom of the desktop that holds an icon for each running application. See [Scheme on ROSLIN](guide/01-scheme-on-roslin.md#starting-scheme).
 
 **Identifier.** A name in a program, which refers to a variable or a keyword. See [Lexical syntax](language/01-lexical-syntax.md#identifiers).
 
@@ -100,7 +100,7 @@
 
 **Interaction environment.** The REPL's top level, where every evaluation in `!Scheme` takes place. See [`interaction-environment`](language/11-evaluation-and-environments.md#interaction-environment).
 
-**Interrupt.** A request, from the timer, the keyboard or the collector, that Chez Scheme handles between steps of a computation. Escape in the IDE stops an evaluation by a keyboard interrupt. See [Threads, engines and interrupts](library/14-threads-engines-and-interrupts.md#timers-and-interrupts).
+**Interrupt.** A request, from the timer, the keyboard or the collector, that Chez Scheme handles between steps of a computation. Escape in the IDE stops an evaluation by the timer interrupt. See [Threads, engines and interrupts](library/14-threads-engines-and-interrupts.md#timers-and-interrupts).
 
 ## K
 
@@ -156,7 +156,7 @@
 
 **RISC OS.** The operating system whose desktop ROSLIN rebuilds. See [How Scheme reaches RISC OS](riscos/01-how-scheme-reaches-riscos.md).
 
-**ROSLIN.** The RISC OS desktop built as ordinary Linux programs, on which `!Scheme` runs. See [How Scheme reaches RISC OS](riscos/01-how-scheme-reaches-riscos.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs, on which `!Scheme` runs. See [How Scheme reaches RISC OS](riscos/01-how-scheme-reaches-riscos.md).
 
 **Run target.** One of the places where `!Scheme` can run a program: the REPL, a task window, `!GraphTask` or `!GamePane`. See [Running programs](guide/03-running-programs.md).
 

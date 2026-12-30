@@ -41,6 +41,7 @@ A ROSLIN computer has a shell, `/bin/sh`, and the shell contains `sort`, `cat`, 
 | `EndInput` | tells it that there is no more input |
 | `ReadLine(s)` | waits for a line, and returns `FALSE` when there are no more |
 | `ReadBytes(b, n)` | reads what is available now, which may be nothing |
+| `Waiting()` | there is output that has not been read |
 | `AtEnd()` | there is no more output, and all of it has been read |
 | `Running()`, `Status()` | `Status` is its return code, 128 plus the signal if it was stopped, or -1 while it runs |
 | `Stop(now)` | asks it to end, or forces it to, with everything that it started |

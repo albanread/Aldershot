@@ -385,7 +385,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(caaaar '(((1 2) 3) ((4 5) 6) 7 8 9))
+(caaaar '((((1)))))                  ; => 1
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -421,7 +421,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(caadar '(((1 2) 3) ((4 5) 6) 7 8 9))
+(caadar '((1 (2))))                  ; => 2
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -439,7 +439,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(caaddr '(((1 2) 3) ((4 5) 6) 7 8 9))
+(caaddr '(1 2 (3)))                  ; => 3
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -493,7 +493,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(caddar '(((1 2) 3) ((4 5) 6) 7 8 9))
+(caddar '((1 2 3)))                  ; => 3
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -529,7 +529,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(cdaaar '(((1 2) 3) ((4 5) 6) 7 8 9))
+(cdaaar '((((1 2)))))                ; => (2)
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -565,7 +565,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(cdadar '(((1 2) 3) ((4 5) 6) 7 8 9))
+(cdadar '((1 (2 3))))                ; => (3)
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -583,7 +583,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(cdaddr '(((1 2) 3) ((4 5) 6) 7 8 9))
+(cdaddr '(1 2 (3 4)))                ; => (4)
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.
@@ -637,7 +637,7 @@ See also: [`car`](#car), [`cdr`](#cdr).
 Returns the object reached.
 
 ```scheme
-(cdddar '(((1 2) 3) ((4 5) 6) 7 8 9))
+(cdddar '((1 2 3 4)))                ; => (4)
 ```
 
 Errors: When a step reaches something that is not a pair, a condition of type `&assertion` is raised, naming the accessor.

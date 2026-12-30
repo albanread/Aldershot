@@ -279,7 +279,7 @@ IF errors% THEN QUIT 1
 IF NOT QUIT THEN PRINT "Type RUN to try again"
 ```
 
-In a `!BASIC` window, `QUIT` typed at the `>` prompt leaves the window at the operating system's `*` prompt, as [the prompt](../guide/02-the-prompt.md#leaving-basic) describes.
+In a `!BASIC` window, `QUIT` typed at the `>` prompt leaves the window open with BASIC ended, and the next key starts BASIC again, as [the prompt](../guide/02-the-prompt.md#leaving-basic) describes.
 
 See also: [END](../language/06-control-flow.md#end).
 

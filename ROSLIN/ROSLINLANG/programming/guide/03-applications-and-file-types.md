@@ -68,11 +68,19 @@ Every file has a file type, a number from &000 to &FFF that identifies what the 
 | &A6E | A Mojo program | `!Code` |
 | &A76 | A BCPL program | `!BCPL` |
 | &A7B | A Modula-2 program | `!Modula2` |
+| &A8A | An Oberon module | `!Oberon`, in a task window |
+| &A89 | A Pascal program | `!Pascal`, in a task window |
+| &A8D | A Beef program | `!Beef`, in a task window |
+| &A88 | A Dylan program | `!Dylan`, in a task window |
+| &D22 | A Common Lisp program | `!Lisp` |
+| &A72 | A Logo program | `!Logo` |
 | &A74 | A Forth program | `!Forth` |
 | &ED1 | A Scheme program | `!Scheme` |
 | &A71 | A Smalltalk program | `!Smalltalk` |
-| &A69 | A Gleam program | `!Gleam` |
-| &A68 | An Elixir program | `!Elixir` |
+| &A69 | A Gleam program | `!Code` |
+| &A68 | An Elixir program | `!Elixir`, in a task window |
+| &A8B | A layout, the windows of a program | `!Glazier` |
+| &A62 | A 3D scene | `!Diorama` |
 | &E1F | A Linux executable, or a bundle that `!Code` builds | Run directly. `!GraphTask` and `!GamePane` run it in their windows |
 | &FE6 | A Unix executable | Run directly |
 | &FF8 | A RISC OS ARM program, an Absolute | `runarm32` |

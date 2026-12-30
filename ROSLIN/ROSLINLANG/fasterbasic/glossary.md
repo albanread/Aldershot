@@ -4,7 +4,7 @@ This glossary explains the terms used in this manual. Each entry links to the ch
 
 ## A
 
-**Application directory.** A directory whose name starts with `!`, which the RISC OS desktop treats as one program. `!FasterBASIC` is one. See [the !FasterBASIC application](guide/01-the-application.md).
+**Application directory.** A directory whose name starts with `!`, which the desktop treats as one program. `!FasterBASIC` is one. See [the !FasterBASIC application](guide/01-the-application.md).
 
 **Array.** A numbered set of values of one type under one name, created with `DIM`. See [arrays and matrices](language/06-arrays.md).
 
@@ -114,7 +114,7 @@ This glossary explains the terms used in this manual. Each entry links to the ch
 
 **Register.** One of the processor's numbered value holders, R0 to R7 for a SWI. `SYS` puts its arguments in registers and reads its results from them. See [how SYS works](riscos/01-sys.md#how-sys-works).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs, on which this FasterBASIC runs. See [the ROSLIN environment](riscos/05-environment.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs, on which this FasterBASIC runs. See [the ROSLIN environment](riscos/05-environment.md).
 
 **Run target.** Where a program's graphics are drawn: the command target, GraphTask, the game pane or a Wimp task. See [run targets](guide/03-running-programs.md#run-targets).
 
@@ -138,7 +138,7 @@ This glossary explains the terms used in this manual. Each entry links to the ch
 
 ## T
 
-**Task window.** A desktop window that acts as a text terminal for a command. A FasterBASIC source opened from the Filer runs in one. See [task windows](guide/03-running-programs.md#task-windows).
+**Task window.** A desktop window that acts as a text terminal for a command. A FasterBASIC source opened from the Filer runs in one, and what it draws appears there too. See [task windows](guide/03-running-programs.md#task-windows).
 
 **Type suffix.** A character at the end of a variable's name that determines its type, such as `$` for a string. See [type suffixes](language/02-types-and-variables.md#type-suffixes).
 

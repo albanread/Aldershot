@@ -10,7 +10,7 @@
 2. Start `Backup` in `!Services`, or `*ServiceStart Backup`.
 3. It backs up Home immediately if it has not done so since the last time in its timetable, and then at 02:00 each day while the disc is present.
 
-`!Services` shows its last line, such as `backed up 19 Nov 02:15, 2 copied` or `not done 19 Nov 02:00: the disc is full`. To back up now, type in a task window:
+`!Services` shows its last line, such as `backed up 19 Nov 02:15, 2 copied` or `not done 19 Nov 02:00: the disc is full`. To back up now, choose **Run now** in `!Services`, or type in a task window:
 
 ```
 roslin-services ask Backup run
@@ -28,6 +28,8 @@ skip    Home.Inbox         | a folder left out; one a line
 every   day 02:00          | or hour, or week Sun 02:00
 keep    30                 | days of versions kept
 ```
+
+`!Backup` never copies `.roslin/Firmware`, whatever the settings say. That folder holds a Mac's Wi-Fi firmware, which is Apple's and stays on the Mac it came from.
 
 ### What it makes on the disc
 

@@ -117,13 +117,28 @@ end
 
 On ROSLIN:
 
-- **Hex needs installing, and the network.** Fetching from Hex needs Mix's Hex archive, which `mix local.hex` fetches into `MIX_HOME`. `mix deps.get` then fetches the packages over HTTPS. Both need the network.
+- **Hex needs installing, and the network.** Fetching from Hex needs Mix's Hex archive, which `mix local.hex` fetches into `MIX_HOME`. `mix deps.get` then fetches the packages over HTTPS. Both need the network. They check the servers' certificates against the system's store, which ROSLIN keeps with `!NetSurf` instead of in `/etc/ssl`, so tell Mix where it is, as [below](#certificates).
 - **Path packages need nothing.** A package in a folder, `path:`, is compiled with the project and needs no network.
 - **Pure Elixir and Erlang packages work.** Most packages are of this kind, for example Jason, Plug and Req.
-- **Packages with native code do not.** A package with a NIF in C or Rust, or one built with `elixir_make` or `rustler`, cannot be built or loaded, because ROSLIN has no C compiler for programs and a ROSLIN program cannot load a shared library. It fails when it is compiled or at its first call, with Erlang's `NIF library not loaded` error or similar.
+- **Packages with native code do not.** A package with a NIF in C or Rust, or one built with `elixir_make` or `rustler`, cannot be used, because `!Erlang`'s emulator is one static program that loads no shared library. It fails when it is compiled or at its first call, with Erlang's `NIF library not loaded` error or similar.
 - **Packages built by rebar3** need Mix's rebar3, which `mix local.rebar` fetches. It is an escript, which `!Erlang`'s `escript` runs.
 
 `!Livebook`'s notebooks use `Mix.install/1` in the same way, with the same limits. See [Livebook](../riscos/05-livebook.md#packages-in-notebooks).
+
+### Certificates
+
+Mix and Hex read the variable `HEX_CACERTS_PATH` for the file of certificates that they trust. Mix evaluates the file `/home/.mix/config.exs` before every task, so set the variable there, once:
+
+```elixir
+import Config
+
+System.put_env(
+  "HEX_CACERTS_PATH",
+  "/roslin/Apps/!NetSurf/Resources/ca-bundle.txt"
+)
+```
+
+Without it, a task that fetches stops with `no_cacerts_found`. The Livebook service sets the variable itself. A script that calls `Mix.install/1` sets it with `System.put_env/2` first.
 
 ## Escripts
 

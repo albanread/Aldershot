@@ -107,12 +107,12 @@ The directives `define`, `undefine` and `vpath` are refused with an error, and t
 
 ### Recipes and the shell
 
-A ROSLIN machine's root has no shell and no Unix tools, so make runs a recipe line in one of two ways:
+A ROSLIN machine has `/bin/sh`, which is busybox's, but the Unix tools are not programs on `PATH`, so make runs a recipe line in one of two ways:
 
 - A line that needs a shell (it has a pipe, a redirection, `&&`, `;`, a quote, a wildcard, a `$` left after make's own expansion, or starts with `cd`, `if`, `for`, `test` and the like) is run by `/bin/sh -c` when the machine has `/bin/sh`.
 - Any other line is split into words and run as a program, found on `PATH`. The SDK's `usr/bin` is placed first on `PATH`, so `cc`, `clang++`, `ar` and `make` are the SDK's. Where no program of that name exists, make performs `echo`, `rm` (with `-f` and `-r`), `mkdir` (with `-p`), `touch` and `cp` (of one file) itself.
 
-Therefore keep recipes to one command a line, with no `&&` or `|`, and they will work on every machine. A recipe line is a Linux command, not a `*` command, so `*Filer_Run` and the like cannot be used in a Makefile.
+Therefore keep recipes to one command a line, with no `&&` or `|`, and they will work whether there is a shell or not. A recipe line is a Linux command, not a `*` command, so `*Filer_Run` and the like cannot be used in a Makefile.
 
 ### The RISC OS layout in a Makefile
 

@@ -58,7 +58,7 @@ The line's options come after these, so they take precedence. For example, `*CC 
 | Kind | Recognised by | Linked with |
 |---|---|---|
 | A command | Any other source | The C library; for C++ also libc++, libc++abi and libunwind |
-| A desktop program | It includes `declaritive.h`, `decl.h`, a `riscos_*` header, `swis.h` or `kernel.h` | `-L/roslin/sdk/roslin/lib -lroslin -lskpdf -lskia -lfreetype2 -lpng -lzlib -lskcms -lc++ -lc++abi -lunwind` |
+| A desktop program | It includes `declaritive.h`, `decl_app.hpp`, `decl.h`, a `riscos_*` header, `swis.h` or `kernel.h` | `-L/roslin/sdk/roslin/lib -lroslin -lskpdf -lskia -lfreetype2 -lpng -lzlib -lskcms -lc++ -lc++abi -lunwind` |
 | A Tk program | It includes `tk.h`, `tcl.h` or `roslin_tk.h` | Tk's libraries (`-ltkroslin -ltk9.1 -ltcl9.1`) and the desktop's, with `roslin/include/tk` on the include path |
 | A RISC_OSLib program (C only) | It includes one of RISC_OSLib's headers: `"wimpt.h"`, `"wimp.h"`, `"event.h"`, `"win.h"`, `"baricon.h"`, `"dbox.h"`, `"werr.h"`, `"template.h"`, `"resspr.h"`, `"saveas.h"`, `"xfersend.h"`, `"xferrecv.h"`, `"visdelay.h"`, `"txt.h"`, `"menu.h"`, `"res.h"` or `"msgs.h"` | RISC_OSLib's options, `-no-pie`, `lowmem.o`, `-lrlib` and the desktop's libraries. See [RISC_OSLib](../riscos/09-risc-oslib.md) |
 
@@ -169,9 +169,9 @@ Debugging information makes a program larger on the disc but not slower. A finis
 
 ## Linked statically
 
-Every program the SDK builds is static. The C library, libc++ and ROSLIN's libraries are copied into it, and it needs nothing from the disc to run except the Linux kernel. A program built on one ROSLIN machine therefore runs on every ROSLIN machine with the same processor, whatever is installed there, but a program for AArch64 does not run on x86-64.
+Every program the SDK builds is static, unless you ask for a dynamic one. The C library, libc++ and ROSLIN's libraries are copied into it, and it needs nothing from the disc to run except the Linux kernel. A program built on one ROSLIN machine therefore runs on every ROSLIN machine with the same processor, whatever is installed there, but a program for AArch64 does not run on x86-64.
 
-ROSLIN's own desktop programs share a library, `libroslin.so.0`, in `/roslin/lib`, but a program built with the SDK does not use it. [libroslin and linking](../riscos/12-libroslin-and-linking.md) explains why, and how a dynamically linked program could be made.
+ROSLIN's own desktop programs share a library, `libroslin.so.0`, in `/roslin/lib`, but a program built with the SDK does not use it. [libroslin and linking](../riscos/12-libroslin-and-linking.md) explains why, and how a dynamically linked program is made.
 
 ## See also
 

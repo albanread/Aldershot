@@ -74,7 +74,8 @@ ROSLIN decides the type of an object from its Linux name and kind, in this order
 | Extension | Type | Name |
 |---|---|---|
 | `py` | &A73 | Python |
-| `txt`, `c`, `h`, `md`, `json`, `sh` | &FFF | Text |
+| `txt`, `c`, `h`, `json`, `sh` | &FFF | Text |
+| `md` | &A8C | Markdown |
 | `html` | &FAF | HTML |
 | `png` | &B60 | PNG |
 | `jpg` | &C85 | JPEG |
@@ -109,7 +110,7 @@ A Python program may also meet these types:
 ```python
 import os, re
 
-EXTENSIONS = {"py": 0xA73, "txt": 0xFFF, "c": 0xFFF, "h": 0xFFF, "md": 0xFFF, "json": 0xFFF,
+EXTENSIONS = {"py": 0xA73, "txt": 0xFFF, "c": 0xFFF, "h": 0xFFF, "md": 0xA8C, "json": 0xFFF,
               "sh": 0xFFF, "html": 0xFAF, "png": 0xB60, "jpg": 0xC85, "pdf": 0xADF,
               "zip": 0xA91, "tcl": 0xA6D, "lua": 0x18C, "bas": 0xFFB, "xml": 0xF80, "csv": 0xDFE,
               "gif": 0x695, "svg": 0xAAD, "wav": 0xFB1, "mp3": 0x1AD, "mid": 0xFD4, "opus": 0xA65}

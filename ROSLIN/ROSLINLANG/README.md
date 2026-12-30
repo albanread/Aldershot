@@ -1,14 +1,20 @@
 # ROSLIN's books
 
-These are the books that ship with ROSLIN rr31. On ROSLIN they open in !Books, or in a web browser. Here they are the same text, in Markdown. Each book has a contents list on its first page.
+[Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications.md) · **Books** · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+
+These are the books that ship with ROSLIN rr38. On ROSLIN they open in !Books, or in a web browser. Here they are the same text, in Markdown. Each book has a contents list on its first page.
 
 ## 1. Using ROSLIN, and programming it
 
 | Book | What it covers |
 |---|---|
 | [ROSLIN Applications](rosapps/README.md) | A guide to each application, with pictures: its first five minutes, the common tasks, its menus and its files |
+| [ROSLIN on the Raspberry Pi 5](raspberry-pi-5/README.md) | What works on that board, making a card, everyday use and speed |
+| [The outdoor games](outdoor-games/README.md) | A guide to !WinterGames, !Kerbtide, !Surftide, !Driftwing and !Shoalglass, and how they are made |
+| [Drone Defender](drone-defender/README.md) | A guide to !DroneDefender: flying, the raiders, missiles and landing |
 | [The Task window](taskwindow/README.md) | Commands typed in a window that keeps the output of each one |
 | [Programming for ROSLIN](programming/README.md) | The kinds of program, the places that they run in, and which languages suit each |
+| [Game sound synthesis](game-sound/README.md) | How our games make their sounds, with their own code and pictures of what it makes |
 | [Declaritive and !Glazier](declaritive/README.md) | Windows described, or drawn with the mouse, for a program in any language |
 
 The system's own calls are in the [Programmer's Reference Manual](../manuals/prm/README.md).
@@ -40,17 +46,16 @@ The system's own calls are in the [Programmer's Reference Manual](../manuals/prm
 | [Elixir](elixir/README.md) | The language, `mix` and !Livebook |
 | [Gleam](gleam/README.md) | Static types on the Erlang virtual machine |
 
-[The language articles](../../articles/languages/README.md) are shorter. Each introduces one language and shows it on the desktop.
+[The language articles](../languages/README.md) are shorter. Each introduces one language and shows it on the desktop.
 
-## 3. What is not here
+## 3. Notes
 
-- The book about installing ROSLIN on an Intel Mac. No installer for those Macs has been published.
-- The guides to running Ovation Pro and Impression Style. Neither program is part of ROSLIN or distributed with it. How to
-  install your own copy of Ovation Pro is described [in the guide to the M4 MacBook Air](../install/m4-macbook-air/ovation-pro.md).
-- The API reference, which ROSLIN's build makes as web pages from the manual and the headers.
-- The book of licences on a ROSLIN machine. Those of BOX's components are in [LICENSES](../../LICENSES/README.md).
+- [ROSLIN on the M4 MacBook Air](../install/m4-macbook-air/README.md) is the guide to that Mac.
+- [Installing Ovation Pro](../install/m4-macbook-air/ovation-pro.md) says how to download your own copy from its author, and
+  install it.
+- [LICENSES](../../LICENSES/README.md) has the licences of BOX's components.
 
-A path such as `Documents.Samples` or `Apps` in a book is a folder on a ROSLIN machine. A path such as `docs/VIEW3D.md` or `tests/` is a file of ROSLIN's own source, which is not published here.
+A path such as `Documents.Samples` or `Apps` in a book is a folder on a ROSLIN machine. A path such as `docs/VIEW3D.md` or `tests/` is a file of ROSLIN's own source.
 
 ## Licence
 

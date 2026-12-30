@@ -33,7 +33,7 @@ The choice is made by the runtime and does not change how a program uses a strin
 | `DRAWTEXT` | One byte per character for codes 0 to 255, and `?` for higher codes. On the game pane, characters below 32 are skipped. |
 | `SYS "OS_WriteC", n` | The single byte `n BAND 255`. |
 
-A task window shows each byte from 32 as one column, so a character written as two UTF-8 bytes takes two columns there. `!GraphTask` reads output as [VDU codes](../glossary.md#v), in which every byte below 32 is a control code and each byte from 32 is a character of RISC OS's system font.
+The Task window reads UTF-8, so a character written as two bytes is shown as one character there. `!GraphTask` reads output as [VDU codes](../glossary.md#v), in which every byte below 32 is a control code and each byte from 32 is a character of RISC OS's system font.
 
 ## Reading characters in
 

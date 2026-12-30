@@ -1,6 +1,6 @@
 # Graphics statements
 
-FasterBASIC's graphics statements draw points, lines, rectangles, circles, ellipses, triangles and text on a screen of pixels, and display [sprites](#sprites) over it. On ROSLIN they draw where the program runs, which is in `!GraphTask`'s window or on the game pane of `!GamePane`. In a task window, or as a desktop task, they draw nothing. This chapter describes the coordinates and colours, each statement and function, and how each [run target](../guide/03-running-programs.md#run-targets) draws them.
+FasterBASIC's graphics statements draw points, lines, rectangles, circles, ellipses, triangles and text on a screen of pixels, and display [sprites](#sprites) over it. On ROSLIN they draw where the program runs, which is in `!GraphTask`'s window, in the program's block in the [Task window](../../taskwindow/README.md), or on the game pane of `!GamePane`. In the IDE's output pane, or as a desktop task, they draw nothing. The Task window draws exactly as `!GraphTask` does, so what this chapter says of `!GraphTask` is true of both, except where it names the Task window. This chapter describes the coordinates and colours, each statement and function, and how each [run target](../guide/03-running-programs.md#run-targets) draws them.
 
 ## Coordinates
 
@@ -433,7 +433,7 @@ See also: [PSET](#pset).
 VSYNC
 ```
 
-`VSYNC` ends a frame. On the game pane it shows what has been drawn, waits for the next frame, about a sixtieth of a second, and waits for as long as the pane's window is closed. In `!GraphTask` it sends the drawing so far and waits about 16 milliseconds. In a task window it does nothing and does not wait.
+`VSYNC` ends a frame. On the game pane it shows what has been drawn, waits for the next frame, about a sixtieth of a second, and waits for as long as the pane's window is closed. In `!GraphTask` it sends the drawing so far and waits about 16 milliseconds. In the IDE's output pane it does nothing and does not wait.
 
 Call `VSYNC` once in each pass of an animation loop.
 
@@ -469,7 +469,7 @@ See also: [VSYNC](#vsync), [the buffers](#buffers).
 
 FasterBASIC has eight buffers, numbered 0 to 7. Each is a picture of palette entries, the size of the screen plus a margin of a tenth of each side, and at least 64 pixels. For a screen of 320 by 240 that is 384 by 304, and for 640 by 480 it is 704 by 544.
 
-The buffers are the program's own memory. They are created by the first statement that names one: `SETTARGET`, `SETSCROLL`, a `BLIT`, `GBASE`, `GBUFFERWIDTH`, `GBUFFERHEIGHT` or `FRONTBUFFER`. In this build a screen must be open first, because the buffers are created for the screen's size, so before `SCREEN` the functions `GBASE`, `GBUFFERWIDTH` and `GBUFFERHEIGHT` return 0. A screen is open only in `!GraphTask` and on the game pane. In a task window, or as a desktop task, `SCREEN` does nothing and the buffers are never created. Until the buffers exist the program draws on the screen as this chapter describes. Afterwards every drawing statement draws into the target buffer, and `VSYNC` shows the display buffer. When they are created, buffer 0 and buffer 1 each contain a copy of the screen as it is at that moment, and buffers 2 to 7 are empty, at entry 0. Therefore nothing that was drawn before is lost and the screen does not change, because the program continues to draw into the back buffer, which the screen shows.
+The buffers are the program's own memory. They are created by the first statement that names one: `SETTARGET`, `SETSCROLL`, a `BLIT`, `GBASE`, `GBUFFERWIDTH`, `GBUFFERHEIGHT` or `FRONTBUFFER`. In this build a screen must be open first, because the buffers are created for the screen's size, so before `SCREEN` the functions `GBASE`, `GBUFFERWIDTH` and `GBUFFERHEIGHT` return 0. A screen is open only in `!GraphTask` and on the game pane. In the IDE's output pane, or as a desktop task, `SCREEN` does nothing and the buffers are never created. Until the buffers exist the program draws on the screen as this chapter describes. Afterwards every drawing statement draws into the target buffer, and `VSYNC` shows the display buffer. When they are created, buffer 0 and buffer 1 each contain a copy of the screen as it is at that moment, and buffers 2 to 7 are empty, at entry 0. Therefore nothing that was drawn before is lost and the screen does not change, because the program continues to draw into the back buffer, which the screen shows.
 
 Buffer 0 and buffer 1 are the display buffers. After `SCREEN` the target is buffer 1, the back buffer, and the screen shows it, so a program that never calls `FLIP` continues to draw on the screen as before. `FLIP` makes the other display buffer the one shown, and the new back buffer becomes the target again. `SETTARGET` chooses another target until the next `FLIP`. Buffers 2 to 7 contain whatever the program draws in them, ready to be copied by the `BLIT` statements.
 
@@ -543,7 +543,7 @@ SCREEN 320, 240
 GPOKE GBASE(7), 10 * GBUFFERWIDTH() + 20, 12    ' the point (20, 10) of buffer 7 takes entry 12
 ```
 
-Run this program in `!GraphTask` or on the game pane. In a task window, or as a desktop task, `SCREEN` does nothing, the buffers are not created and `GBASE` returns 0, so `GPOKE` stops the program with the error named under [GPOKE](#gpoke).
+Run this program in `!GraphTask` or on the game pane. In the IDE's output pane, or as a desktop task, `SCREEN` does nothing, the buffers are not created and `GBASE` returns 0, so `GPOKE` stops the program with the error named under [GPOKE](#gpoke).
 
 See also: [GPOKE](#gpoke), [the buffers](#buffers).
 
@@ -650,7 +650,7 @@ FOR f = 1 TO 600
 NEXT f
 ```
 
-In a task window, or as a desktop task, the sprite statements do nothing and their functions return 0.
+In the IDE's output pane, or as a desktop task, the sprite statements do nothing and their functions return 0.
 
 In this build most sprite statements report the same message when one of their numbers is missing, `Expected ',' in SPRITE statement`, whichever statement and whichever number it is. The messages for [SPRITE ROW](#sprite-row) and [SPRITE LOAD](#sprite-load) name the statement, and so do those for the functions, as [their section](#the-sprites-functions) describes.
 
@@ -976,7 +976,7 @@ GKEYDOWN(key)
 
 | Target | Effect |
 |---|---|
-| GraphTask | The keys held while GraphTask's window has the caret. |
+| GraphTask | The keys held while GraphTask's window has the caret. In the Task window, 0. |
 | Game pane | The keys held while the pane's window has the caret. |
 | Command, Wimp task | 0. |
 

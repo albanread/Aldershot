@@ -76,9 +76,25 @@ block () order(500, #"large") exception (e :: <error>) "refused" end        // =
 | Declared on | Checked |
 |---|---|
 | a parameter, a function's value, a `let` variable | always |
-| a slot | if the type is a class. A slot declared with one of the types above accepts anything |
-| a `define variable` | no |
+| a slot | always, by `make`, by the setter, and when its default is used. A `virtual` slot has no storage and is not checked |
+| a `define variable`, a `define constant` | always |
 
-A slot or a parameter declared `<float>` also accepts an integer, but a `let` variable does not.
+```dylan more
+define class <glass> (<object>)
+  slot level :: <percent> = 0, init-keyword: level:;
+  slot owner :: false-or(<string>) = #f, init-keyword: owner:;
+end class;
+define variable *served* :: <integer> = 0;
+
+let g = make(<glass>, level: 40);
+block () g.level := 140 exception (e :: <type-error>) "refused" end            // => "refused"
+block () make(<glass>, owner: 5) exception (e :: <type-error>) "refused" end   // => "refused"
+block () *served* := "two" exception (e :: <type-error>) "refused" end         // => "refused"
+g.level                                                                        // => 40
+```
+
+A slot, a parameter, a `define variable` or a `define constant` declared `<float>` also accepts an integer. A `let` variable does not, and neither does anything declared `false-or(<float>)`.
+
+A type name that nothing defines is not reported, and what is declared with it is not checked.
 
 No type describes the arguments and values of a function. `<function>` covers all functions.

@@ -18,7 +18,7 @@ The turtle draws a star. [First steps](guide/02-first-steps.md) continues from h
 
 ## How this manual is arranged
 
-Using Logo covers `!Logo` and the turtle. The language reference describes how Logo is read and run. Primitives by subject describes what it can do, and RISC OS and ROSLIN covers files, pictures and sound. The appendices list the messages, the differences from other Logos, and every primitive by name. The [glossary](glossary.md) explains the words.
+Using Logo covers `!Logo` and the turtle. The language reference describes how Logo is read and run. Primitives by subject describes what it can do, and RISC OS and ROSLIN covers files, pictures and sound, and programs with windows of their own. The appendices list the messages, the differences from other Logos, and every primitive by name. The [glossary](glossary.md) explains the words.
 
 In the examples, what you type comes after `?`, or after `>` within a procedure. The other lines are what Logo prints. Every example has been run.
 
@@ -50,6 +50,7 @@ In the examples, what you type comes after `?`, or after `>` within a procedure.
 ### RISC OS and ROSLIN
 
 - [Files, pictures and sound](riscos/01-files-pictures-and-sound.md): also the `*Logo` command.
+- [Windows and applications](riscos/02-windows-and-applications.md): desktop programs in Logo, and `!LogoIDE`.
 
 ### Appendices
 

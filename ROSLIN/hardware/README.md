@@ -1,5 +1,7 @@
 # Supported hardware
 
+[Home](../../README.md) · [Download](../../README.md#download) · **Machines** · [Applications](../applications.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+
 *30 December 2026*
 
 ROSLIN runs on three Intel Macs as the machine's own operating system. It also
@@ -52,7 +54,7 @@ In this table:
 | Wi-Fi | Lists the networks. Joining one is untried | Yes | Yes |
 | Bluetooth | No | No | No |
 | Internal disc | Yes | Yes | Yes |
-| Sound on HDMI | Untried | | Untried |
+| Sound on HDMI | Untried | | Yes |
 | Speaker | No | Yes | |
 | Headphone socket | No | No | Untried |
 | Keyboard and mouse | Yes: on USB | Yes: the keyboard, the trackpad and the Touch Bar's function keys | Yes: on USB |

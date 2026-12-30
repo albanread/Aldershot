@@ -56,7 +56,34 @@ A program that writes through a null pointer, or causes any other fault, stops i
 
 ### What lldb-dap is not
 
-The SDK has no lldb command line, so `!Code`'s Debug pane is the debugger's front end. A watch in backquotes reaches lldb's commands when one is needed.
+`lldb-dap` has no prompt, so `!Code`'s Debug pane is its front end. A watch in backquotes reaches lldb's commands when one is needed. lldb's own command line is in the SDK too, for a task window. Run it by its path, `/roslin/sdk/usr/bin/lldb`, with the program's name after it.
+
+## The sanitizers
+
+clang's *sanitizers* add checks to a program, which report a mistake as it happens. Reports are written to standard error.
+
+| Option | Finds | Linked |
+|---|---|---|
+| `-fsanitize=undefined` | Undefined behaviour: overflow, bad shifts, null and misaligned pointers. The report has the file and line, and the program continues | Statically, as usual |
+| `-fsanitize=undefined -fsanitize-trap=undefined` | The same, stopping the program at the first | Statically |
+| `-fsanitize=address` | Reads and writes outside an array or a block, use after `free`, and memory never freed | Dynamically |
+| `-fsanitize=leak` | Memory never freed, alone | Dynamically |
+| `-fsanitize=thread` | Data races between threads | Dynamically |
+| `-fsanitize=memory` | Uninitialised memory read. Everything the program links must be compiled with it, so it is for C | Dynamically |
+
+The last four need a [dynamically linked program](../riscos/12-libroslin-and-linking.md#a-dynamically-linked-program), so build with the SDK's settings for one (for C++, add `-stdlib=libc++`):
+
+```
+clang --no-default-config \
+    --config=/roslin/sdk/usr/bin/roslin-shared.cfg \
+    -fsanitize=address -g -O1 prog.c -o prog
+```
+
+`!Code`'s own builds are linked statically, so build these at the prompt or in a Makefile. The addresses in a report's list of calls are the program's own, and lldb gives the function and line of one:
+
+```
+/roslin/sdk/usr/bin/lldb -b -o "image lookup -a 0x32818c" prog
+```
 
 ## When a program faults
 

@@ -441,7 +441,7 @@ Instance side of `Array`:
 ### ByteArray
 
 - Superclass: `ArrayedCollection`.
-- Defined in: `11_bytearray.mst`, `19_printing.mst`.
+- Defined in: `11_bytearray.mst`, `19_printing.mst`, `06_roslin.mst`.
 
 A `ByteArray` holds integers from 0 to 255. A literal is `#[1 2 255]`. `ByteArray new: n` answers n zeros. Programs use it for raw data and as the buffer of a sieve or a bitmap.
 
@@ -456,12 +456,15 @@ Instance side of `ByteArray`:
 | `at: i put: v` | Stores a byte, 0 to 255, at the index. Primitive 41. |
 | `basicByteAt: i` | Answers the byte at the index. |
 | `basicByteAt: i put: v` | Stores the byte at the index. |
+| `byteAt: i` | Answers the byte at the index. |
+| `byteAt: i put: v` | Stores a byte at the index. |
 | `collect: aBlock` | Answers an `Array` of the block's value for each byte. |
 | `compare: other` | Compares the bytes with another byte object. Primitive 45. |
 | `copyFrom: from to: to` | Answers the bytes from the first index to the second. |
 | `hash` | Answers a hash of the bytes. Primitive 44. |
 | `printOn: s` | Writes `#[`, the bytes separated by spaces, and `]`. |
 | `replaceFrom: from to: to with: src` | Copies the argument's bytes into the receiver. Primitive 43. |
+| `replaceFrom: from to: to with: src startingAt: start` | Copies the argument's bytes from an index on into the receiver. |
 | `size` | Answers the number of bytes. Primitive 28. |
 
 ### OrderedCollection

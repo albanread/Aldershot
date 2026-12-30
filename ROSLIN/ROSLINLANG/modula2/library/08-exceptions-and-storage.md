@@ -307,7 +307,7 @@ How often it has run.
 
 ## SysClock
 
-`SysClock` reads the date and time in the ISO way. Its implementation module is written for Windows and imports the Win32 modules `Foundation` and `System_SystemInformation`, which the ROSLIN library does not contain. A program that imports `SysClock` therefore does not compile on ROSLIN, and the compiler reports `module "Foundation" not found in search path`. Read the time through RISC OS instead, as [System recipes](../riscos/06-system-recipes.md#the-time-and-date) shows.
+`SysClock` reads the date and time in the ISO way. Its implementation module is written for Windows and imports the Win32 modules `Foundation` and `System_SystemInformation`, which the ROSLIN library does not contain. A program that imports `SysClock` therefore does not compile on ROSLIN, and the compiler reports `module Foundation not found: ...`. Read the time through RISC OS instead, as [System recipes](../riscos/06-system-recipes.md#the-time-and-date) shows.
 
 The definition module declares these items.
 

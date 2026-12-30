@@ -4,7 +4,7 @@ Tcl's prompt is ROSLIN's shell. You type a command, and Tcl runs it and prints i
 
 ## Starting and leaving
 
-Double-click `!Tcl` in the `Apps` directory, or type `*Tcl` at a task window's `*` prompt. A task window is a window in which a text program runs, as in a terminal. The prompt appears:
+Double-click `!Tcl` in the Languages folder of `Apps`, or type `*Tcl` at a task window's `*` prompt. A task window is a window in which a text program runs, as in a terminal. The prompt appears:
 
 ```text
 HostFS::Home.$ % 

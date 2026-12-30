@@ -36,7 +36,7 @@ Because `.` separates directories, a full stop in a Linux name appears as `/` in
 
 ## How the engine maps names to Linux
 
-The engine's HostFS cannot show the Linux root directory itself. Instead, it mounts each top-level Linux directory it needs as a disc with the same name:
+The engine's HostFS cannot show the Linux root directory itself. Instead, it shows the desktop's discs, and each other top-level Linux directory that a program needs, as a disc with a name of its own:
 
 | Linux path | Name in BASIC |
 |---|---|
@@ -46,16 +46,14 @@ The engine's HostFS cannot show the Linux root directory itself. Instead, it mou
 
 A top-level directory called `host`, in any case, becomes a disc called `hostTop`, because the engine already has a disc called `Host`.
 
-The engine mounts a disc when it first meets a Linux path under that top-level directory:
+The engine mounts these discs:
 
-- the program it runs, when it runs a program alone or from an application directory;
-- the user's choices directory, which the desktop supplies;
-- file names in the arguments of a program run alone;
-- file names that arrive in desktop messages, such as a file dropped on the program's window.
+- the discs that the filer shows, such as Home, a shared disc or a memory stick, when it starts, before each program and when the list changes;
+- any other top-level Linux directory, when the program that runs, the choices directory, an argument, a desktop message or another name leads to it.
 
-The ROSLIN commands and the `Synth_` SWIs convert names on discs that are already mounted back into Linux paths. They do not mount new discs.
+A name on a disc that has not been mounted reports the error `Disc 'name' not found`.
 
-A name on a disc that has not been mounted reports the error `Disc 'name' not found`. In practice, a program reaches the directories of its own files, of its choices and of files passed to it. The top-level directory that holds the user's choices directory, such as `/home`, is mounted whenever the desktop has a choices directory.
+A space in a Linux name appears as a hard space, character &A0, because a space ends a name in RISC OS commands. Accented letters of the Latin-1 set appear as their single characters.
 
 ### The session directory
 

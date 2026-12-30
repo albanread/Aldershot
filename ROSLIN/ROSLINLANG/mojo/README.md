@@ -2,13 +2,13 @@
 
 Mojo is a compiled programming language whose syntax follows Python's. It has static types, structs and traits, values with a single owner, and compile-time parameters, and it compiles to native code through LLVM. This manual describes Mojo as ROSLIN provides it: the language, its standard library, the riscos package through which a Mojo program reaches RISC OS's calls and the desktop, and the tools that build and run Mojo programs.
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. On ROSLIN a Mojo program is an ordinary 64-bit Linux process, on AArch64 or x86-64, which reaches the desktop through ROSLIN's library, libriscos. It can print in a task window, draw as BBC BASIC draws in a GraphTask window, or be a desktop application with windows, menus and an icon on the icon bar.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. On ROSLIN a Mojo program is an ordinary 64-bit Linux process, on AArch64 or x86-64, which reaches the desktop through ROSLIN's library, libriscos. It can print in a task window, draw as BBC BASIC draws in a GraphTask window, or be a desktop application with windows, menus and an icon on the icon bar.
 
 ## Where this implementation comes from
 
 The compiler is our fork of Modular's Mojo compiler, `Mojo 1.1.0.dev0`, one binary for each processor, with its standard library precompiled by the same binary. ROSLIN's SDK includes it at `/roslin/sdk/usr/lib/mojo`, checked against pinned SHA-256 sums. Mojo is Modular's, under the Apache License 2.0 with LLVM exceptions, and our fork keeps that licence.
 
-The riscos package has two modules that are specific to ROSLIN: `riscos.swi`, which answers SWIs through `apps/mojo/mojo_os.c` and `mojo_swis.c`, and `riscos.declaritive`, which calls ROSLIN's Declaritive library directly. Programs are built by !Code's engine, whether !Code, the `*Mojo` command or StrongED requests the build.
+The riscos package has four modules that are specific to ROSLIN. `riscos.swi` answers SWIs through `apps/mojo/mojo_os.c` and `mojo_swis.c`, `riscos.declaritive` calls ROSLIN's Declaritive library directly, `riscos.gamepane` draws in the game pane, and `riscos.gamepad` reads game controllers. Programs are built by !Code's engine, whether !Code, the `*Mojo` command or StrongED requests the build.
 
 This version of Mojo differs in places from what most published Mojo material describes. The [differences](appendix/03-differences.md) appendix lists them.
 
@@ -88,7 +88,7 @@ The riscos package, and how a program reaches RISC OS on ROSLIN.
 - [The generated modules](riscos/11-generated-modules.md): every generated SWI binding, `riscos.clib` and `demos`.
 - [SWIs on ROSLIN](riscos/12-swis-on-roslin.md): every SWI a Mojo program can call, and how it behaves.
 - [Tk windows](riscos/13-tk.md): the `tk` package, Tk's widgets, callbacks, menus and dialogues.
-- [The game pane](riscos/14-gamepane.md): `riscos.gamepane`, drawing on `!GamePane`'s canvas, its keys and its sound.
+- [The game pane](riscos/14-gamepane.md): `riscos.gamepane`, drawing on `!GamePane`'s canvas, its keys and its sound, and `riscos.gamepad`, game controllers.
 
 ### Appendices
 

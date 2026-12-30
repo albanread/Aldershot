@@ -422,7 +422,7 @@ call(number: Int, *args: Int) raises -> Regs
 call(name: String, *args: Int) raises -> Regs
 ```
 
-Calls a SWI by number or by name, with R0 upwards from the arguments, and returns the registers after the call. Errors are raised as for `swi`. A name is looked up with OS_SWINumberFromString each time.
+Calls a SWI by number or by name, with R0 upwards from the arguments, and returns the registers after the call. Errors are raised as for `swi`. A name is looked up with OS_SWINumberFromString each time, so it must be one that [`number_of`](#number_of) knows.
 
 ```mojo
 from riscos.swi import call
@@ -443,7 +443,7 @@ See also: [swi_fast](#swi_fast), [number_of](#number_of).
 number_of(name: String) raises -> Int
 ```
 
-A SWI's number from its name (OS_SWINumberFromString). An `X` in front of the name gives the number with the X bit set. It raises `SWI name not known` for a name ROSLIN does not know.
+A SWI's number from its name (OS_SWINumberFromString). An `X` in front of the name gives the number with the X bit set. It knows the SWIs that `mojo_os.c` and `mojo_swis.c` answer, as [SWIs on ROSLIN](12-swis-on-roslin.md) marks them, and raises `SWI name not known` for any other name. Call the other SWIs by number.
 
 See also: [call](#call), [name_of](#name_of).
 
@@ -453,7 +453,7 @@ See also: [call](#call), [name_of](#name_of).
 name_of(number: Int) -> String
 ```
 
-A SWI's name from its number (OS_SWINumberToString), with `X` in front when the X bit is set. A number ROSLIN does not know returns `User`. The function returns `""` if the call fails.
+A SWI's name from its number (OS_SWINumberToString), with `X` in front when the X bit is set. It knows the same SWIs as `number_of`, and returns `User` for any other number. The function returns `""` if the call fails.
 
 ```mojo
 from riscos.swi import number_of, name_of

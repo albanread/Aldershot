@@ -1,6 +1,6 @@
 # Files and RISC OS names
 
-The engine is a Linux program, so Scheme's file procedures take Linux paths, such as `/tmp/data.txt`. RISC OS names files differently, and ROSLIN maps between the two. This chapter describes the mapping, so that a Scheme program can find and create files that the RISC OS desktop shows properly.
+The engine is a Linux program, so Scheme's file procedures take Linux paths, such as `/tmp/data.txt`. RISC OS names files differently, and ROSLIN maps between the two. This chapter describes the mapping, so that a Scheme program can find and create files that the desktop shows properly.
 
 ## RISC OS names and Linux paths
 

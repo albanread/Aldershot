@@ -138,7 +138,7 @@ Within the script, `[file dirname [info script]]` is the application's directory
 
 ## A longer example: !Weather
 
-`!Weather`, in `Apps`, is a longer Tk program written to be read. Given a place, it shows the weather there now and for the next seven days, from Open-Meteo's forecast service, with a symbol for the weather drawn on a canvas. Its `!RunImage`, one TkScript in commented parts, uses Tcl's `http` package to query the service, reads the JSON reply with its own small reader, keeps its choices in `<Choices$Write>`, and puts its menu on the Menu button. Shift and double-click `!Weather` to open it, and load `!RunImage` into an editor to follow it.
+`!Weather`, in the Internet folder of `Apps`, is a longer Tk program written to be read. Given a place, it shows the weather there now and for the next seven days, from Open-Meteo's forecast service, with a symbol for the weather drawn on a canvas. Its `!RunImage`, one TkScript in commented parts, uses Tcl's `http` package to query the service, reads the JSON reply with its own small reader, keeps its choices in `<Choices$Write>`, and puts its menu on the Menu button. Shift and double-click `!Weather` to open it, and load `!RunImage` into an editor to follow it.
 
 ## See also
 

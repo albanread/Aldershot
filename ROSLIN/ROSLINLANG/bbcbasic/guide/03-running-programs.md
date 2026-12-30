@@ -1,6 +1,6 @@
 # Running programs
 
-A BBC BASIC program on ROSLIN can run in a `!BASIC` window, as [the !BASIC application](01-the-basic-application.md) describes, or without its own window. This chapter describes the second way: the `*BASIC` command, task windows, programs started by other programs, and the options that the interpreter itself accepts.
+A BBC BASIC program on ROSLIN can run in a `!BASIC` window, as [the !BASIC application](01-the-basic-application.md) describes, or without its own window. This chapter describes the second way: the `*BASIC` command, programs started by other programs, and the options that the interpreter itself accepts. It also describes what the Task window does with a BASIC program.
 
 ## The interpreter's command
 
@@ -22,26 +22,26 @@ FILE may be tokenised or text. Words after FILE are left for the program, which 
 
 ## *BASIC: a program with no window
 
-On ROSLIN, `*BASIC -quit FILE` runs FILE with no `!BASIC` window. `*BASIC64 -quit FILE` does the same, because RISC OS has two names for the command. Both are aliases that `!BASIC`'s `!Boot` file sets, so they work once the filer has seen `!BASIC`.
+On ROSLIN, `*BASIC -quit FILE` runs FILE with no `!BASIC` window, for example from an Obey file or an editor. The Task window's prompt is different, as [task windows](#task-windows) describes. `*BASIC64 -quit FILE` does the same, because RISC OS has two names for the command. Both are aliases that `!BASIC`'s `!Boot` file sets, so they work once the filer has seen `!BASIC`.
 
 The command starts the BASIC engine on its own, in what is called alone mode:
 
 1. `!BASIC`'s shell turns FILE into a Linux path and replaces itself with the engine, `Engine-<arch> -run PATH`.
 2. The engine looks for PATH, then for PATH with `,ffb`, then with `,fd1`. If none exists, it prints `basengine: PATH: no such program` on standard error and ends with exit status 1.
 3. It gives the program 640 KB of memory, as `*WimpSlot -next 640K` does.
-4. It sets `<App>$Dir` and `<App>$Path` if the program is directly inside an application directory, sets `<Prog>$Dir` to the directory of the program `Prog`, and sets `Choices$Write` and `Choices$Path` if the desktop has a choices directory.
-5. It runs `BASICVFP -quit NAME`.
+4. It sets `<App>$Dir` and `<App>$Path` if the program is directly inside an application directory, sets `<Prog>$Dir` to the directory of the program `Prog`, sets `Choices$Write` and `Choices$Path` if the desktop has a choices directory, and copies in the desktop's other system variables, as [system variables and the environment](../riscos/08-system-variables-and-environment.md#system-variables-in-the-engine) describes.
+5. It runs `BASICVFP -quit NAME`, followed by any arguments.
 6. When the program ends, the engine ends with exit status 0. This is so even when the program ended with an error that it did not handle. In that case the engine prints the error, as the next sections describe, and still exits with status 0.
 
 In alone mode, the program's text output is written to the engine's standard error, and so to the terminal or task window that started it. The program still has a full VDU screen in memory, so graphics statements work, but the picture is not displayed. Alone mode suits a program that only prints, or one that opens its own desktop windows with `SYS "Wimp_..."`.
 
-`*BASIC -quit FILE` passes only FILE to the program. Other words on the command line are not passed on, because the alias uses only its second word.
+Words after FILE are the program's arguments, which it reads with `SYS "OS_GetEnv"`. An argument that is a Linux path, starting with `/`, is changed to BASIC's name for the file. The alias leaves out its first word, so always give `-quit` before FILE.
 
 ### The keyboard in alone mode
 
-When the engine runs in a [task window](../glossary.md#t), it reads the task window's typing as BASIC's keyboard. Each linefeed becomes a carriage return, so `INPUT` and `GET` work as at the prompt. Escape typed in the task window stops the program.
+When an editor such as StrongED runs a program with `*BASIC -quit` in a task window of its own, the engine reads what is typed there as BASIC's keyboard. Each linefeed becomes a carriage return, so `INPUT` and `GET` work as at the prompt. Escape typed in the task window stops the program.
 
-Outside a task window, the engine reads no keyboard in alone mode, and `INPUT` or `GET` waits for ever. Write programs that run in this way so that they take no keyboard input, or run them in a task window.
+Outside a task window, the engine reads no keyboard in alone mode, and `INPUT` or `GET` waits for ever. Write programs that run in this way so that they take no keyboard input, or run them in a `!BASIC` window.
 
 ### Errors in alone mode
 
@@ -56,20 +56,27 @@ The first line is the operating system's report of the error, and the second is 
 
 ## Task windows
 
-A task window is a desktop window that holds a command line, like a terminal. `*TaskWindow` opens one. To run a BASIC program in a task window, type at its `*` prompt:
+A [task window](../glossary.md#t) is a desktop window that holds a command line, like a terminal. `*TaskWindow` opens one. At its `*` prompt, the Task window starts BASIC in a `!BASIC` window, and its own prompt returns immediately:
 
 ```basic
 *BASIC -quit HostFS::home.$.Documents.progs.Sums
 ```
 
-The program prints in the task window and reads lines typed there. When it ends, the task window's prompt returns.
+| Typed in the Task window | What happens |
+|---|---|
+| `*BASIC` | A `!BASIC` window opens at the `>` prompt |
+| `*BASIC FILE`, or `*BASIC -quit FILE` | FILE runs in a `!BASIC` window. Words after FILE are its arguments. |
+| The name of a BASIC program, or `*Run` and its name | The same |
+| `*BASIC -load FILE` | FILE opens in [the editor](06-the-editor.md) |
+
+The program therefore has a screen, the keyboard and Escape, and it continues when you close the Task window. [The Task window](../../taskwindow/README.md) has its own book.
 
 ## Programs that start BASIC
 
 Several parts of ROSLIN run BASIC programs for you:
 
 - **The filer.** A double-click on a program of type &FFB or &FD1 runs it in a `!BASIC` window.
-- **StrongED.** Its BASIC mode runs the program it is editing with `BASIC -quit`, in a task window.
+- **StrongED.** Its BASIC mode runs the program it is editing with `BASIC -quit`, in its own task window. The program prints there, and reads what you type there.
 - **GraphTask.** When `!GraphTask` is asked to run `BASIC -quit FILE`, it passes the program to `!BASIC`, which draws it in its own window. BASIC draws with its own graphics drivers, so it needs a `!BASIC` window rather than GraphTask's.
 - **runarm32.** When a RISC OS ARM program runs a type &FFB program, ROSLIN runs it with `BASIC -quit`.
 - **Desktop applications written in BASIC.** An application's `!Run` file can start its program with `Run <BASIC$Dir>.!RunImage -run <MyApp$Dir>.!RunImage`. The program then runs in alone mode as a desktop task, with no `!BASIC` window. RISC OS's ChangeFSI is started in this way.
@@ -105,7 +112,7 @@ These Linux environment variables change how the engine runs:
 
 | Variable | Effect |
 |---|---|
-| `ROSLIN_TASKWINDOW` | Set by task windows. In alone mode the engine reads its standard input as the keyboard. |
+| `ROSLIN_TASKWINDOW` | Set for programs run in a task window. In alone mode the engine reads its standard input as the keyboard. |
 | `BASENGINE_SLOT` | In alone mode, the memory given to the program in place of `640K`, in the form `*WimpSlot` takes, such as `4M` |
 | `ROSGD_HOSTED_DISPLAY` | The size of the engine's first screen, `640x480` unless it is set |
 | `ROSLIN_SWI_TRACE` | Prints each SWI that is sent to the desktop, on standard error |

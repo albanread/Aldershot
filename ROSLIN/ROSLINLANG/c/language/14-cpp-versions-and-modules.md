@@ -54,7 +54,7 @@ These are the foundation of modern C++, and everything in them works:
 | `<generator>` (C++23's `std::generator`) | Write the iterator by hand, or use a coroutine library: Boost.Cobalt has generators |
 | `<stacktrace>` (`std::stacktrace`) | The debugger's stack. Boost.Stacktrace gives addresses only, in a static program |
 | The parallel algorithms (`<execution>`'s `std::execution::par`) | `std::thread` or `std::jthread`, or `riscos_workers.h` |
-| Time zones (`std::chrono::current_zone`, `zoned_time`) | ROSLIN has no time zone database. Work in UTC (`std::chrono::system_clock`), or use C's `localtime` |
+| Time zones (`std::chrono::current_zone`, `zoned_time`) | ROSLIN has no time zone database. Work in UTC (`std::chrono::system_clock`), or use C's `localtime`, which follows `TZ` |
 | Named locales' own rules | musl's locales have C's rules for sorting and classifying: `std::locale("en_GB.UTF-8")` exists, but compares as `"C"` does |
 | `views::enumerate`, `views::chunk`, `views::slide`, `views::stride`, `views::cartesian_product`, `views::as_const` | `views::zip` with `views::iota`; loops written by hand |
 | `std::move_only_function` | `std::function`, or a `std::unique_ptr` to the callable |

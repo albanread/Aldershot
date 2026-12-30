@@ -1,12 +1,4 @@
-# Limits, and editors' task windows
-
-## What the Task window does not do yet
-
-The Task window's design describes a little more than has been built. These parts are not available yet:
-
-- **The kinds of a command's words.** The list offers commands, files, folders and variables. It does not yet know that the second word of `*SetType` is a file type, or that `*Filer_Run` expects an application. The help line does not mark the word you are typing, and F1 does not open a command's page.
-- **The nearest name.** A mistyped command fails with `File 'NAME' not found`, and the window does not yet suggest the command you may have meant.
-- **Folding a block**, and saving or stopping one block from its own menu. **Session**, **Copy output** copies one block's output; **File**, **Save** saves the whole window.
+# Editors' task windows, and the Obey editor
 
 ## `*TaskWindow`
 
@@ -30,6 +22,20 @@ TaskWindow "Python3" -name Python -quit
 ```
 Run <TaskWin$Dir>.!Run Cat
 ```
+
+## The Obey editor
+
+An Obey file is a file of `*` commands. Hold Shift and double-click one in the filer to open it in the Task window's Obey editor. A plain double-click still obeys it.
+
+| To | Do this |
+|---|---|
+| Run the whole file | Press F5. The file is saved, and obeyed in a Task window beside the editor. If a line fails, the editor marks it |
+| Run the line at the caret, or the selected lines | Press Shift-F5 |
+| Obey one line at a time | Press F6. The line's output is shown under it, and the caret moves on. **Step from the top** in the menu starts again |
+| Read about a command | Press F1 with the caret in it |
+| Start a new file | Choose **File**, **New** |
+
+[!TaskWin's help page](../../rosapps/apps/taskwin.md#obey-files) describes the rest.
 
 ## Files
 

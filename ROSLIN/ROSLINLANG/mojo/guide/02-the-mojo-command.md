@@ -116,6 +116,21 @@ The link line `mojo-riscos.rsp` links statically, with these parts:
 
 The result is an ordinary static 64-bit Linux program, with no shared libraries.
 
+### A program that calls Python
+
+A program that imports `std.python`, or a module beside it that does, calls Python through `!Python3`:
+
+```mojo
+from std.python import Python
+
+
+def main() raises:
+    var math = Python.import_module("math")
+    print(math.sqrt(2))
+```
+
+Mojo loads Python's library when the program runs, so the engine links such a program dynamically, on the C library's loader in `/roslin/lib`, with the SDK's `usr/bin/roslin-shared.cfg`. The program needs `!Python3` on the machine where it runs. It sees Python's own library and the packages that `*Pip` installed. The environment variable `MOJO_PYTHON` names another Python, such as a virtual environment's.
+
 ### The compiler's settings
 
 `mojo` and `mojo-lsp-server` read their settings from `modular.cfg` in the directory that `MODULAR_HOME` names. For the SDK at `/roslin/sdk` that is `/roslin/sdk/etc/modular`. For an SDK elsewhere, !Code's engine writes one in `$TMPDIR/roslin-code-<pid>`. The settings name:

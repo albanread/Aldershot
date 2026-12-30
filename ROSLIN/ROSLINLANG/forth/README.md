@@ -1,6 +1,6 @@
 # Forth
 
-This is the manual of Forth on ROSLIN, the RISC OS desktop rebuilt as ordinary Linux programs. Forth is a small, extensible language built on a stack. Words take their arguments from a stack and leave their results there, and a program is a set of new words defined in terms of older ones. You can type Forth at a prompt and see each word run immediately, or keep it in files and run them as programs.
+This is the manual of Forth on ROSLIN, a desktop inspired by RISC OS and made of ordinary Linux programs. Forth is a small, extensible language built on a stack. Words take their arguments from a stack and leave their results there, and a program is a set of new words defined in terms of older ones. You can type Forth at a prompt and see each word run immediately, or keep it in files and run them as programs.
 
 Forth on ROSLIN is an optimizing Forth. Every definition is compiled to native machine code as soon as it is read, by the Forth's own code generator, with no external compiler. Small words are copied into the words that use them, the top of the stack is kept in processor registers, and constants are worked out at compile time, so programs written in the usual Forth style of many short definitions run fast.
 

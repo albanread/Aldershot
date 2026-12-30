@@ -1,6 +1,6 @@
 # Tk on ROSLIN
 
-Tk is Tcl's window toolkit. A Tk program creates widgets, which are the parts of a window such as buttons, fields, lists and canvases, places them with a geometry manager, and binds scripts to their events. ROSLIN includes Tk 9.1.0, the Tcl Core Team's release, with its C and its scripts unchanged, over ROSLIN's own port, which runs Tk on the RISC OS desktop. The port uses the Wimp, the desktop's window manager, and Skia, which draws it. There is no X server underneath.
+Tk is Tcl's window toolkit. A Tk program creates widgets, which are the parts of a window such as buttons, fields, lists and canvases, places them with a geometry manager, and binds scripts to their events. ROSLIN includes Tk 9.1.0, the Tcl Core Team's release, with its C and its scripts unchanged, over ROSLIN's own port, which runs Tk on the desktop. The port uses the Wimp, the desktop's window manager, and Skia, which draws it. There is no X server underneath.
 
 This part of the manual is a guide to Tk as it behaves on ROSLIN. It does not repeat Tk's own reference, because each Tk command is described in Tk's manual pages, at www.tcl-lang.org. ROSLIN's Tk manual, in `!Manuals` under Tk, covers the same ground as this part in short pages, and adds Tk in C and Python's tkinter.
 
@@ -69,7 +69,7 @@ The same Tk is used by two other kinds of program, which ROSLIN's Tk manual in `
 
 Some parts of Tk are not implemented on ROSLIN: `tk print`, `tk systray` and `tk sysnotify`, embedding with `-use` and `-container`, `wm manage` and `wm forget`, and `send`. Menus have no bar and no tear-offs, and `PRIMARY`, X's selection, stays inside the program. [Differences](../appendix/03-differences.md#from-tk-on-x11) lists each difference, and [Limits](../appendix/02-limits.md#tk) the fixed sizes and times.
 
-Tk's own test suite is run on ROSLIN. Of its 12,159 tests, 10,817 pass and 976 are skipped, on Arm. ROSLIN's source lists each test that fails, with its reason where it is known, in `tests/tk-known-failures.txt`. Most are the differences above.
+Tk's own test suite is run on ROSLIN. Of its 12,159 tests, 10,818 pass and 976 are skipped, on Arm. ROSLIN's source lists each test that fails, with its reason where it is known, in `tests/tk-known-failures.txt`. Most are the differences above.
 
 ## See also
 

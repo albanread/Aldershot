@@ -45,7 +45,7 @@ int main(void)
 
 ### Running it from !Code
 
-1. Drop `hello.c` on `!Code`'s icon (on the icon bar once `!Code` is running, or in the Apps directory). It opens in a tab, coloured as C. `!Code` starts clangd, which checks the program as you type.
+1. Drop `hello.c` on `!Code`'s icon (on the icon bar once `!Code` is running, or in the Editors folder of Apps). It opens in a tab, coloured as C. `!Code` starts clangd, which checks the program as you type.
 2. Press Ctrl-F5.
 3. `!Code` saves the file, compiles it and links it into a program called `hello` beside the source, then runs it. The output appears in the Output tab.
 
@@ -114,10 +114,10 @@ Every ROSLIN machine carries three sets of C and C++ programs to read, build and
 | Set | Where | What it is |
 |---|---|---|
 | The SDK's examples | `/roslin/sdk/examples` | One small program of each kind: a command, a C++ program, a Declaritive window, a VDU program, a game pane program, a RISC_OSLib program, Makefile projects, programs in RISC OS's layout |
-| The samples | `Home.Documents.Samples.Languages.c` and `.cpp`, and `/roslin/share/samples` | Whole programs: `wc`, `Notes`, `Mines`, `Reversi` and `Meteors` in C; `calc` and `Meteors` in C++ |
-| The templates | `!Code`'s New project, or `*Project new <type> <name>` | The smallest start for each kind of program: `c-cli`, `c-wimp`, `c-graphtask`, `c-gamepane`, `cpp-cli`, `cpp-wimp`, `cpp-graphtask`, `cpp-gamepane`, `cpp-boost-cli`, `cpp-service` |
+| The samples | `Home.Documents.Samples.Languages.c` and `.cpp`, and `/roslin/share/samples` | Whole programs: commands, desktop applications, games and 3D views |
+| The templates | `!Code`'s New project, or `*Project new <type> <name>` | The smallest start for each kind of program: `c-cli`, `c-wimp`, `c-graphtask`, `c-gamepane`, `cpp-cli`, `cpp-wimp`, `cpp-glazier`, `cpp-graphtask`, `cpp-gamepane`, `cpp-boost-cli`, `cpp-service` |
 
-The SDK's examples are kept clean, because `!Code` builds each one into its own folder in `/tmp` rather than beside it. To change a sample, make your own copy with `!Code`'s New from sample, which places it in `Home.projects.c` or `Home.projects.cpp`. A new project from a template is created in the same place:
+The SDK's examples are kept clean, because `!Code` builds one of a single file into its own folder in `/tmp` rather than beside it. Copy one that is a project to your Home before you build it. To change a sample, make your own copy with `!Code`'s New from sample, which places it in `Home.projects.c` or `Home.projects.cpp`. A new project from a template is created in the same place:
 
 ```
 *Project new c-cli tally

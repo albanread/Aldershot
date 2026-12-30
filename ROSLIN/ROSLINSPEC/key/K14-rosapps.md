@@ -1,6 +1,6 @@
 # K14 ROSAPPS: the application shell and engines
 
-ROSAPPS is the layer that runs BOX's ROSAPPS applications on ROSLIN. Each such application is two programs. The engine, a Rust program taken unchanged from BOX, owns the document and draws its page. The shell, `apps/rosapp/rosapp`, owns the windows, the menus and every desktop protocol. One shell program serves every ROSAPPS application. A small library in libriscos, the engine link, starts each engine, shares its page and carries its lines of text.
+ROSAPPS is the layer that runs BOX's ROSAPPS applications on ROSLIN. Each such application is two programs. The engine, a Rust program that began on BOX, owns the document and draws its page. The shell, `apps/rosapp/rosapp`, owns the windows, the menus and every desktop protocol. One shell program serves every ROSAPPS application. A small library in libriscos, the engine link, starts each engine, shares its page and carries its lines of text.
 
 ## 1. Purpose
 
@@ -16,13 +16,14 @@ ROSAPPS has five parts.
 |---|---|---|
 | The engine link | `libriscos/rosapps.cpp`, `libriscos/riscos_rosapps.h` | Starts engines, owns the page buffers, binds pages to windows, turns damage into redraws and passes lines |
 | The shell | `apps/rosapp/rosapp.cpp`, `apps/rosapp/automate.inc` | The `!RunImage` of every ROSAPPS application: reads `AppConfig`, builds the windows and speaks the engine protocol |
-| The media starter | `apps/rosapp/roslin-media.cpp` | Runs the media helper of `!Movies` in a cell |
+| The media starter | `apps/rosapp/roslin-media.cpp` | Runs the media helper of `!Movies` and `!Reel` in a cell |
+| The recovery copies | `apps/rosapp/keep.inc` | Keeps a copy of each document that is not saved, and offers it back after a fault |
 | The configuration writer | `tools/rosapp-config.py` | Writes each application's `AppConfig`, `!Boot` and `!Run` from BOX's Mojo source |
 | The engine copier | `tools/engines-from.sh` | Copies built engines from another ROSLIN checkout |
 
-The engines themselves are BOX's Rust crates, built by ROSLIN's `Makefile` from the BOX checkout named by the variable `ROSAPPS`. They are outside this specification except for the protocol they speak. The presenters that draw towers, tile maps, scenes and films belong to [games and scene presenters](../minor/M15-games-scenes.md) and [web and documents](../minor/M11-web-documents.md). The shell starts them and passes their pictures to the Wimp, and that part is in scope here.
+The engines themselves are Rust crates, built by ROSLIN's `Makefile` from the directory named by the variable `ROSAPPS`, by default `src/A7232ToolChain/rosgd/ports/rosapps` in the same tree. The Rust libraries they build are in `src/engines`. They are outside this specification except for the protocol they speak. The presenters that draw towers, tile maps, scenes and films belong to [games and scene presenters](../minor/M15-games-scenes.md) and [web and documents](../minor/M11-web-documents.md). The shell starts them and passes their pictures to the Wimp, and that part is in scope here.
 
-Several other programs use the engine link without the shell: Declaritive's bound surfaces in `declaritive/decl_wimp.c`, the Lisp, Scheme and Smalltalk front ends in `apps/sexp`, the IDE in `apps/ide`, Tcl's `ROSApps_*` SWIs in `apps/tcl/roshost.cpp`, and `libriscos/pdriver.cpp`, which reads a page's pixels with `rosapps_pixels()`. Five ROSLIN applications use the shell with hand-written `AppConfig` files: `!BASIC`, `!GamePane`, `!GraphTask`, `!NetSurf` and `!Browser`.
+Several other programs use the engine link without the shell: Declaritive's bound surfaces in `declaritive/decl_wimp.c` and its 3D view in `declaritive/decl_3d.c`, the Lisp, Scheme and Smalltalk front ends in `apps/sexp`, the BASIC editor in `apps/basicedit`, `!Cards`, `!NZap`, `!PageTurner`, `!PDF`, `!Postbag` and `!Reel`, Tcl's `ROSApps_*` SWIs in `apps/tcl/roshost.cpp`, and `libriscos/pdriver.cpp`, which reads a page's pixels with `rosapps_pixels()`. Some ROSLIN applications use the shell with hand-written `AppConfig` files: `!BASIC`, `!Browser`, `!Galaxigans`, `!GamePane`, `!GraphTask`, `!Logo`, `!Maps`, `!NetSurf`, `!TaskWin`, `!Terminal` and the games whose `AppConfig` is in `apps/<game>/app`.
 
 The document uses these terms:
 
@@ -81,6 +82,7 @@ The shell:
 - runs task windows for engines and relays throwback;
 - draws towers, tile maps and scenes itself, or hands them to GPU presenters;
 - plays sounds and tunes for engines through soundd;
+- keeps a copy of work that is not saved and offers it back after a fault;
 - offers an automation socket through which Tcl scripts drive and watch its documents.
 
 The build tools:
@@ -121,6 +123,7 @@ Requirements trace to the [design requirements](../01-high-level-design.md#3-des
 | K14-R25 | A file that the shell creates for a celled engine shall have no execute permission. | HLD-R24 |
 | K14-R26 | Text shall go between an engine and the clipboard as UTF-8, never made Latin-1 by the shell, and an engine that names types in `claim` and `wantpaste` shall have its data in those types, binary data as base64. | `docs/CLIPBOARD.md` CB-R1, CB-R3 |
 | K14-R27 | In a window of tabs whose engine sends `tabmodified`, the window's title shall mark only the tab shown as changed, and closing the window shall still ask while any tab is changed. | K14-R19 |
+| K14-R28 | The shell shall keep a copy of a document's unsaved work, for an engine that knows `keepcopy`, and offer it back after its engine or itself has been killed. The copy shall be readable by the user alone, and shall never be written over the user's own file. | HLD-R04 |
 
 ## 5. Interfaces provided
 
@@ -135,15 +138,17 @@ Requirements trace to the [design requirements](../01-high-level-design.md#3-des
 | `ROSAPPS_PIXELS` | 60 | Byte offset of the page's first pixel in the buffer |
 | `ROSAPPS_SLOTTED` | 1 | Open flag: the session has 16 slots |
 | `ROSAPPS_SCENE` | 2 | Open flag: a 3D scene's session, with a larger buffer |
+| `ROSAPPS_SIDE` | 4 | Open flag: the session has its page, and a second picture for a window beside it |
+| `ROSAPPS_SIDE_SLOT` | 1 | The slot number of that second picture |
 | `ROSAPPS_PINNED` | 1 | Bind flag: the page stays at the visible top left and does not scroll |
-| `ROSAPPS_SLOT` | 2 | Bind flag: bind the slot given |
+| `ROSAPPS_SLOT` | 2 | Bind flag: bind the slot given, or the second picture of a `ROSAPPS_SIDE` session |
 | `ROSAPPS_DRAWN_HERE` | 4 | Bind flag: the program draws the page, so the engine is not sent `page` |
 
 | Call | What it does | Errors |
 |---|---|---|
 | `rosapps_open(engine, flags, &session)` | Starts an engine. `engine` is a Linux or RISC OS path. | `WE_BAD_PATH` (6) if the name is empty, no executable is found, or the spawn fails. `WE_NO_ROOM` (4) if no session is free or a socket, shared memory or descriptor cannot be made. |
 | `rosapps_open_cell(engine, flags, &session, cell)` | The same, with the engine in a cell described by `struct riscos_cell`. The link sets the cell's descriptors itself. | As `rosapps_open()` |
-| `rosapps_bind(session, window, w, h, ppmm100, margins, flags, slot)` | Binds a page of `w` by `h` pixels at `ppmm100` hundredths of a pixel per millimetre to a window. `margins` is the space round the page in OS units, or `NULL`. `w` of 0 or less unbinds. `ROSAPPS_SLOT` takes effect only in a slotted session. | `WE_NO_ROOM` if `h` is 0 or less or `w*h*4+60` exceeds the room. `WE_BAD_HANDLE` (3) for a bad session or slot. |
+| `rosapps_bind(session, window, w, h, ppmm100, margins, flags, slot)` | Binds a page of `w` by `h` pixels at `ppmm100` hundredths of a pixel per millimetre to a window. `margins` is the space round the page in OS units, or `NULL`. `w` of 0 or less unbinds. `ROSAPPS_SLOT` takes effect only in a slotted session, or a `ROSAPPS_SIDE` one. | `WE_NO_ROOM` if `h` is 0 or less or `w*h*4+60` exceeds the room. `WE_BAD_HANDLE` (3) for a bad session or slot. |
 | `rosapps_send(session, line)` | Sends one line. The line is cut at its first control character (a byte below 32) and a newline is added. | `WE_BAD_HANDLE` |
 | `rosapps_send_fd(session, line, fd)` | Sends a line with one descriptor, which arrives with the line's first byte. The caller still closes `fd`. | `WE_BAD_HANDLE` |
 | `rosapps_on_send(fn)` | Installs a hook that sees every line the program sends to any engine with `rosapps_send()` or `rosapps_send_fd()`. The link's own lines (`page`, `shown`, `quit`, `gpu`) do not reach it. `NULL` removes it. | |
@@ -166,6 +171,10 @@ Requirements trace to the [design requirements](../01-high-level-design.md#3-des
 | `rosapps_gpu_part(session, x0, y0, x1, y1, n, ...)` | The same over a part of the page, in page pixels with y down and the box half open. `n` must be 1 to 4; `rosapps_gpu()` with `n` of 0 removes the layer. | As `rosapps_gpu()`, and `WE_BAD_REQUEST` (1) for a part outside the page or empty |
 | `rosapps_gpu_on(session)` | Returns 1 while the GPU layer is present. | |
 | `rosapps_tiles()`, `rosapps_tower()`, `rosapps_scene3d()` | Return 0. No presenter lives in libriscos. | |
+| `rosapps_gl_start(session, prog, args, name, fn, ctx)` | Starts a GPU presenter in the Mesa root ([section 8.15](#815-towers-tile-maps-and-scenes)). Its lines go to `fn`, except `gpu`, which the library answers. | `NULL` where there is no presenter to be had |
+| `rosapps_gl_say()`, `rosapps_gl_part()`, `rosapps_gl_state()`, `rosapps_gl_layer()`, `rosapps_gl_layer_off()`, `rosapps_gl_stop()`, `rosapps_gl_free()` | Send the presenter a line, set the part of the page its next layer covers, ask how it stands, and end its layer or the presenter. | |
+| `rosapps_film_start(session, prog, name)`, `rosapps_film_line()`, `rosapps_film_on()`, `rosapps_film_free()` | A film presenter and the engine's `film` lines ([section 8.16](#816-films)), used by the shell and by `!Reel` | `NULL` as for `rosapps_gl_start()` |
+| `rosapps_density(name, &fixed)` | The panel's pixels to one of the desktop's, each way, in thousandths, from 1000 to 4000 | |
 
 ### 5.2 The engine link protocol
 
@@ -197,26 +206,30 @@ The shell sends these lines, grouped by purpose:
 | Purpose | Lines |
 |---|---|
 | Files | `open PATH[\|RO\|TYPE]`, `drop PATH` (`drop X Y PATH`, with the pointer's place as `press` gives it, when the pointer is over the page), `save PATH[\|RO\|TYPE]`, `export EXT PATH`, `savedto ID PATH`, and for celled engines `openfd LEAF`, `savefd LEAF`, `exportfd EXT LEAF`, `savedfd ID LEAF` with a descriptor |
-| Commands | `action NAME`, `tool NAME`, `menu M I`, `menuover [mM.I]` (the item the pointer is over in the window's open menu, or none), `submenu M I J` (item J of the submenu an engine gave item I of menu M with `subitems`), `menuat X Y`, `prop NAME [VALUE\|on\|off]`, `propend NAME` (the slider or strip of that name has been let go: what came since it was taken is one step of undo), `option NAME -\|+\|VALUE`, `geom X Y W H`, `colour RRGGBB`, `set TEXT`, `run TW\|COMMAND` |
-| Input | `press X Y M`, `drag X Y M`, `release X Y M`, `dclick X Y M`, `pointer X Y`, `key K M`, `held A B C D`, `wheel X Y DX DY` |
+| Commands | `action NAME`, `tool NAME`, `menu M I`, `menuover [mM.I]` (the item the pointer is over in the window's open menu, or none), `submenu M I J` (item J of the submenu an engine gave item I of menu M with `subitems`), `menuat X Y`, `prop NAME [VALUE\|on\|off]`, `propend NAME` (the slider or strip of that name has been let go: what came since it was taken is one step of undo), `option NAME -\|+\|VALUE`, `geom X Y W H`, `colour RRGGBB`, `set TEXT`, `run TW\|COMMAND`, `args TEXT` (a program's arguments, before its `open`), `filenamed OLD\|NEW` (a file just written has its type in its name) |
+| Input | `press X Y M`, `drag X Y M`, `release X Y M`, `dclick X Y M`, `pointer X Y`, `key K M`, `held A B C D`, `focus 0\|1`, `wheel X Y DX DY` |
 | View | `view X Y`, `rulers on\|off`, `grid on\|off`, `guides on\|off`, `scale PPMM`, `hidden`, `visible` |
 | Presenters | `tiles OFFSET`, `tower LIVE ART`, `scene3d LIVE PAGES 3`, `shown` after a tile map's block is taken, `film gpu\|cpu\|shown\|check N` |
 | Clipboard | `clipget [TYPE]`, `paste`, `pastetype TYPE`, `pastechunk TEXT`, `pasteb BASE64`, `pasteend`; `dropat X Y` before them when the text was dropped |
 | Dialogues and jobs | `answer ID TEXT`, `popupchose ID N`, `jobstop N` |
 | Printing | `printstart W H`, `printpage N [DPI PATH]`, `printend` |
+| Recovery copies | `keepcopy [PATH]`, `recover PATH`, and `savecopy` before a `save` that is only a copy for another program |
+| The entry box | `writes`, `entryat I SHIFT`, `entrydrag I`, `entrydbl I`, `entrypick N`, `entrymend`, `entryhelp` |
+| Terminal | `connect NAME`, `noanswer ID`, `tabto N` and the Connections window's lines (`apps/rosapp/connections.inc`) |
 | OLE | `olewrite H PATH`, `oleread H PATH`, `oleclosed H` |
 | Side window | `side view X Y`, `side press\|drag\|release\|dclick X Y M`, `side key CODE M`, `side button`, `side front 0\|1` (the keys are in the page's window, or in this one), `side closed` |
 | Task windows and throwback | `taskout N\|TEXT`, `taskend N`, `throwback start`, `throwback processing F`, `throwback file F`, `throwback error L S T`, `throwback end` |
 | New project | Each has its number after `newproj`, 1 and on: `newproj #N check TYPE\|NAME\|TYPED`, `newproj #N create TYPE\|NAME\|TYPED` (TYPED is 1 if the user typed the name, 0 if it is the one offered), `newproj #N find TEXT` (the types or samples that have every word of it), `newproj #N samples` (the samples in place of the types), `newproj #N cancel` |
 | Other | `scrap PATH PREFIX`, `debugreply TEXT` |
 
-In the input lines `X Y` are page pixels and `M` is the modifier mask: Shift 1, Ctrl 2, Alt 4 and ADJUST 8. A character from &A0 to &FF is sent as `0x200000` or'd with its code point. `held` carries four words in hexadecimal. In it, internal key `k` is bit `k & 31` of word `k >> 5`. The four words are zero unless the caret is in the page's window or its parent. The shell sends `held` only to an engine that has said `keys`, and only when the words change. It sends `wheel` only to an engine that has said `wheel`, with the wheel's lines over the page at the pointer, up the page positive; otherwise the wheel scrolls the window. It sends `menuover` only to an engine that has said `menuover`: at its null events it asks Declaritive which item of the window's open menu the pointer is over (`decl_menu_over()`), and each time that changes it sends the item's name as a choice of it would be named, or `menuover` alone when there is none, the menu having closed or the pointer left it. !Terminal shows a theme while the pointer is over it. The `newproj` lines drive the shell's New project dialogue, whose content the engine decides ([new projects](../minor/M09-dev-tools.md#323-new-projects)). A `show` that answers a name the user has since changed is asked again. Declaritive's surface sends the pointer and key lines itself, as described in [Declaritive](K13-declaritive.md).
+In the input lines `X Y` are page pixels and `M` is the modifier mask: Shift 1, Ctrl 2, Alt 4 and ADJUST 8. A character from &A0 to &FF is sent as `0x200000` or'd with its code point. `held` carries four words in hexadecimal. In it, internal key `k` is bit `k & 31` of word `k >> 5`. The four words are zero unless the caret is in the page's window or its parent. The shell sends `held` only to an engine that has said `keys`, and only when the words change. It sends `focus 1` or `focus 0`, for whether the document's window has the caret, only to an engine that has said `focus`. It sends `wheel` only to an engine that has said `wheel`, with the wheel's lines over the page at the pointer, up the page positive; otherwise the wheel scrolls the window. It sends `menuover` only to an engine that has said `menuover`: at its null events it asks Declaritive which item of the window's open menu the pointer is over (`decl_menu_over()`), and each time that changes it sends the item's name as a choice of it would be named, or `menuover` alone when there is none, the menu having closed or the pointer left it. !Terminal shows a theme while the pointer is over it. The `newproj` lines drive the shell's New project dialogue, whose content the engine decides ([new projects](../minor/M09-dev-tools.md#323-new-projects)). A `show` that answers a name the user has since changed is asked again. Declaritive's surface sends the pointer and key lines itself, as described in [Declaritive](K13-declaritive.md).
 
 The shell handles these lines from the engine:
 
 | Purpose | Lines |
 |---|---|
 | Document | `doc PAGES PGW100 PGH100 DOCW100 DOCH100`, `title T`, `modified 0\|1`, `extent W H`, `zoom Z`, `tab TITLE\|FILE\|TYPE`, `tabmodified 0\|1`, `closewin`, `ended`, `hello TEXT` |
+| The entry box (`formula_entry`) | `etext PIECE`, `eruns RUNS`, `entry VIEW CARET ANCHOR MISSING FROM TO AT PARTNER`, `etip KIND ...`, `eitem KIND N TEXT`, `tip PICK AT X0 Y0 X1 Y1`, `erow WAY SHIFT`, `ehelp NAME`: described in `ledger-engine/src/writing.rs` |
 | Caret and scrolling | `caret X Y H`, `scrollto X Y`, `centre X Y` |
 | Bars and panes | `inspect PAGE\|SEL\|X\|Y[\|W\|H]`, `options SPEC`, `props ROWS`, `propsmore ROWS`, `showprops` (the properties pane shown, if the application has one and it is hidden), `hideprops` (hidden again), `pressed N=0\|1 ...`, `shaded N=0\|1 ...`, `usetool N`, `fg RRGGBB`, `readout T`, `cell REF\|TEXT`, `type TEXT` |
 | Menus and help | `menustate M.I ...`, `tick M I S`, `setmenu M ITEMS`, `menutext M.I TEXT` (item I of menu M named anew), `subitems M.I ITEMS` (a submenu for item I of menu M), `menuhelp M.I\|T`, `prophelp N\|T`, `prophelps`, `helpzone X0 Y0 X1 Y1\|T`, `helpzones` |
@@ -224,16 +237,18 @@ The shell handles these lines from the engine:
 | Saving and jobs | `saved`, `saveheld`, `saveleft`, `savefor ID\|TYPE\|LEAF`, `job N`, `jobat N PCT TEXT`, `jobdone N`, `jobfail N TEXT`, `load FILE` |
 | Clipboard | `claim [secret] [TYPE ...]`, `wantpaste [TYPE ...]`, `clip TEXT`, `clipb BASE64`, `clipend` |
 | Printing | `printpages N`, `pr`, `pl`, `pt`, `pc`, `px`, `ps`, `pagedone`, and `printpage N PAGES` for a sprite page |
-| Sound | `sound PATH`, `audio OFFSET`, `tuneengine gm\|chip` |
+| Recovery copies | `kept [NAME]`, `notkept [WHY]`, `opened`, `notopened`, `recovered N` |
+| Terminal | `asksecret ID\|TITLE\|PROMPT` (as `ask`, for a password: what is typed is not shown), `unask`, `tabs ...`, `conns ...` |
+| Sound | `sound PATH`, `audio OFFSET`, `tuneengine gm\|chip`, `bell` |
 | Presenters | `tower`, `tiles`, `scene3d`, `film ...`, `fullscreen on\|off`, `thumbs ...` |
 | Side window | `side open NAME`, `side close`, `side extent W H`, `side scrollto X Y`, `side caret X Y H` (0 0 0 for none), `side foot TEXT`, `side button TEXT` (no TEXT: no button) |
 | Tasks | `task N\|CMD`, `ownedtask N\|APP\|CMD`, `taskstop N`, `taskin N\|TEXT`, `throwback on` |
 | OLE | `oleedit TYPE\|KIND\|PROG`, `oleshow H`, `oleopen H` |
-| Pointer and keys | `pointershape SPR AX AY`, `hourglass on\|off`, `keys`, `wheel`, `menuover` |
+| Pointer and keys | `pointershape SPR AX AY`, `hourglass on\|off`, `keys`, `focus`, `wheel`, `menuover` |
 | New project | `newproj for N` (what follows answers request N; the shell takes the choice, the name and the folder only from the answers to its last request), `newproj type TYPE\|LANGUAGE\|SUMMARY`, `newproj open TYPE\|NAME\|LIST` (LIST is `templates` or `samples`), `newproj ask TYPE\|NAME\|SUMMARY` (the box that asks only for the name), `newproj found TYPE\|NAME` (after the `type` lines that Find has left), `newproj name NAME` (the name offered), `newproj show NAME\|FOLDER\|NOTE\|OK\|ERROR` (after `open` or `ask`, the box opens with it), `newproj close` |
-| Other | `debug ...`, `openwindow ADDR` (for `urls` applications only) |
+| Other | `debug ...`, `openwindow ADDR` (for `urls` applications only), `apimore DB\|ID` (an entry of the API database opened in `!DataExplorer`) |
 
-Some lines take effect only when `AppConfig` asks for them: `side` needs `side_window` (a second window on the document, `apps/rosapp/sidewin.inc`; !Publish's text window), `tab` needs `tabs`, `cell` and `type` need `formula_bar`, `readout` needs a `readout` width, and `tower`, `tiles` and `scene3d` need the shell to be drawing that kind of picture.
+Some lines take effect only when `AppConfig` asks for them: `side` needs `side_window` (a second window on the document, `apps/rosapp/sidewin.inc`; !Publish's text window), `tab` needs `tabs`, `cell` and `type` need `formula_bar`, the entry box's lines need `formula_entry` (`apps/rosapp/entry.inc`; !Ledger's, `docs/LEDGER-FORMULA.md`), `readout` needs a `readout` width, and `tower`, `tiles` and `scene3d` need the shell to be drawing that kind of picture.
 
 ### 5.4 The `AppConfig` file
 
@@ -264,6 +279,7 @@ The shell derives some settings from others:
 | `!RunImage -run PROGRAM [ARGS]` | Replaces itself with `<dir>/.engine/Engine<arch>`, or else `<dir>/Engine<arch>`, run as `Engine -run PROGRAM ...` with `PROGRAM` converted to a Linux path, and with no window. `!BASIC` uses this form. |
 | `!TaskWin -session [-quit] [-name NAME] [-command COMMAND] [COMMAND]` | For an application with `session 1`, opens a document and sends `session COMMAND`, the command's words joined by spaces as they are given, with no quotes added (docs/TASKWINDOW.md 3.3). `-quit`, `-name` and `-command`, before any other word, are `*TaskWindow`'s (3.5): the task is named NAME and ends with its last window, the engine is told `sessionname NAME` and `sessionquit` first, and `-command` gives the command as one word |
 | `!GraphTask -cmd COMMAND` | Opens a document and sends `run TASKWINDOW\|COMMAND`, where `TASKWINDOW` is `TaskWindow$RunImage` or `taskwindow` |
+| `!Terminal -ssh NAME` | Opens a document and sends `connect NAME`: a kept connection, or an address (`*SSH`) |
 | `!GraphTask -cmd BASIC ... FILE` | When `BASIC$Dir` is set, hands the program to `!BASIC` with `WimpTask Run <BASIC$Dir>.!Run FILE` and exits. `BASIC64` is taken as `BASIC`. If that fails, the command runs as any other. |
 
 ### 5.6 Wimp messages
@@ -271,12 +287,12 @@ The shell derives some settings from others:
 | Message | Number | Shell's behaviour |
 |---|---|---|
 | Message_DataOpen | 5 | From another task, claimed with Message_DataLoadAck (4) for the types in the `types` field, and the file opened |
-| Message_URL | &4AF80 | For `urls` applications, acknowledged and the address opened in the front document. The address `x-roslin:new-window`, which a second copy started without an address sends, opens a new document. The indirect form is ignored. |
+| Message_URL | &4AF80 | For `urls` applications, acknowledged and the address opened in the front document. The address `x-roslin:new-window`, which a second copy started without an address sends, opens a new document. The indirect form is ignored. Every application takes `x-roslin:open:FILE`, a file handed over by a second copy (section 8.12). |
 | Message_PreQuit | 8 | While any document is modified, acknowledged, which objects to the quit. The shell then asks about the documents as for Quit (section 8.9). |
 | Message_ClaimEntity | &F | With bit 2 set, the shell gives up the clipboard |
 | Message_OLEFileChanged | &80E1E | Client: sends `oleread`. Server: sent after a write-back. |
 | Message_OLEOpenSession | &80E21 | Client: broadcast to find a server. Server: answered for the shell's types. |
-| Message_OLEOpenSessionAck | &80E22 | Records the server task |
+| Message_OLEOpenSessionAck | &80E22 | Records the server task of a session that has none |
 | Message_OLECloseSession | &80E23 | Client: sends `oleclosed` and deletes the scrap file. Server: deletes the document. |
 | DDEUtils throwback | &42580 to &42586 | Relayed to an engine that said `throwback on` |
 | TaskWindow messages | | Decoded by `taskwindow_decode()` for the engine's task windows |
@@ -335,9 +351,10 @@ Each session has one buffer of shared memory. Only the memory that is touched us
 |---|---|
 | Ordinary | 96 MB |
 | Slotted | 256 MB, as 16 slots of 16 MB |
+| With a side window (`ROSAPPS_SIDE`) | 96 MB, the last 32 MB for the second picture and 64 MB for the page |
 | Scene (`ROSAPPS_SCENE`) | 160 MB |
 
-At the binding's offset the link writes a RISC OS sprite area holding one sprite named `page`. The room is the buffer size, or 16 MB for a slot.
+At the binding's offset the link writes a RISC OS sprite area holding one sprite named `page`. The room is the buffer size, 16 MB for a slot, or 64 MB and 32 MB for the two pictures of a `ROSAPPS_SIDE` session.
 
 | Offset | Field | Value |
 |---|---|---|
@@ -552,13 +569,13 @@ stateDiagram-v2
 4. It reads `AppConfig`. On any error it prints the error on standard error, shows it in an error box titled `ROSAPPS` and exits with status 1.
 5. `!GraphTask -cmd BASIC` hands the program to `!BASIC` and ends.
 6. It calls `decl_initialise()` with the application's name.
-7. The engine is `<dir>/Engine`, which the engine link extends with the processor's suffix. On Linux, if `Media-x86_64` or `Media-aarch64` (for the processor) is executable and `ROSGD_WPERUN` is unset, it sets `ROSGD_WPERUN=roslin-media` and `ROSGD_MEDIA` to the helper's path.
+7. The engine is `<dir>/Engine`, which the engine link extends with the processor's suffix. On Linux, unless `ROSGD_WPERUN` is set already, `media_env()` looks for the graphics chip's film decoders. If `Media-x86_64` or `Media-aarch64` (for the processor) is executable beside `!RunImage`, it sets `ROSGD_WPERUN=roslin-media` and `ROSGD_MEDIA` to the helper's path. Otherwise, if `/run/roslin/media.sock` can be written to, it sets `ROSGD_MEDIA=mac`, for the Mac's own decoders ([the media starter](#819-the-media-starter)).
 8. For `!Antiquity` it creates the write folder `<Choices$Write>/Antiquity`, or `$ROSLIN_HOME/Choices/Antiquity` when `Choices$Write` is unset, and exports `ANTIQ_WRITE` and `Antiquity$Write`.
 9. It loads `!SpritesV,a6f` and `!Sprites,ff9`, where they exist, into the Wimp's sprite pool.
 10. It loads the Choices from `$ROSLIN_HOME/Choices/<Name>/Choices`, with `$HOME` in place of `$ROSLIN_HOME` when that is unset.
-11. For a `urls` application it hands over to a running copy if there is one, as described in [section 8.12](#812-single-instance-hand-over). A file name on the command line becomes a `file://` address first.
-12. It creates the Info box and the icon bar icon, whose menu has Info, New, Choices..., Documents and Quit.
-13. It opens what the command line names, as described in [the command line](#55-the-runimage-command-line), or else a new document. It then starts the automation socket.
+11. For a `urls` application it hands over to a running copy if there is one, as described in [section 8.12](#812-single-instance-hand-over). A file name on the command line becomes a `file://` address first. Any other application started with a file hands the file over in the same way.
+12. It creates the Info box and the icon bar icon, whose menu has Info, Help..., New, Choices..., Documents and Quit. After New come Examples, for an application with `examples`, and Connections, for `!Terminal`.
+13. It opens what the command line names, as described in [the command line](#55-the-runimage-command-line), or else a new document. It then starts the automation socket, except in an application with `terminal 1`, and offers any recovery copies.
 
 ### 8.7 The main loop
 
@@ -577,7 +594,7 @@ stateDiagram-v2
 1. The shell takes the rulers, guides, grid, properties pane and zoom from Choices. A plain window is always at 100%.
 2. It sizes the window for an A4 width plus the desk margin at the zoom, limited by the screen less the properties pane. Each document is cascaded 48 OS units from the last.
 3. It creates the document window, the save box, an export box for each export, and the query, ask, choose, question and job boxes.
-4. It opens the engine, with the `ROSAPPS_SCENE` flag when `scene3d` is set. With `cell 1` the cell is named after the application, takes grants, binds the application directory at `/app` and the system's font set (`$ROSLIN_RES/Fonts`, when it exists) read-only at `/res/Fonts`, adds network binds and the network flag when `cell_net 1`, and has the environment from `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`, with a 256 MB `/tmp`. If the engine cannot start, the shell reports it and deletes the window.
+4. It opens the engine, with the `ROSAPPS_SCENE` flag when `scene3d` is set, or `ROSAPPS_SIDE` when `side_window` is. With `cell 1` the cell is named after the application, takes grants, binds the application directory at `/app` and the system's font set (`$ROSLIN_RES/Fonts`, when it exists) read-only at `/res/Fonts`, adds network binds and the network flag when `cell_net 1`, and has the environment from `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`, with a 256 MB `/tmp`. If the engine cannot start, the shell reports it and deletes the window.
 5. It sends `scrap PATH t<session>_` when the application has `thumbs`, where `PATH` is `PubThumbs<session>` in the OLE scrap folder. For a viewport with `view_rulers` it sends `rulers on` or `rulers off`. It then sends the `grid` and `guides` lines, and last the `new_line` or `open` line, if any.
 6. The window opens when the first `doc` line arrives. The shell fits the zoom if `fit 1`, binds the page, places the window and gives it the caret. A plain window is centred.
 
@@ -598,7 +615,7 @@ stateDiagram-v2
 
 Deleting a document ends its slide show, stops its GPU presenter and its scene presenter, tells its task windows to end, ends its OLE sessions and deletes their scrap files, stops its sound stream, closes its engine and deletes its boxes. When the application was started for one program with `run_quits 1`, deleting the last document ends the application.
 
-A close event that Declaritive reports for a run's window closes it without asking. With `close_hides 1` such an event hides the window and sends the engine `hidden`. The icon bar icon or the Documents menu shows a hidden window again and sends `visible`.
+A click on a document window's close icon closes the document, asking first about changes that are not saved, and ends its engine and its presenter. With `close_hides 1`, unless the application was started for one program, it hides the window and sends the engine `hidden`. The shell asks Declaritive for the window's handle and never keeps one: Declaritive makes the Wimp window again when its scroll bars come or go. The icon bar icon or the Documents menu shows a hidden window again and sends `visible`.
 
 ### 8.9 Saving and exporting
 
@@ -618,6 +635,19 @@ For a window of tabs (`tabs`) the engine is asked. `unsaved TAB` asks how many t
 An entry of one of the menus listed in `replacing_menus` asks for confirmation before it is sent while the document is modified.
 
 When an engine opens its own save box with `savefor ID|TYPE|LEAF`, the box offers `LEAF` without leading dots, or `Download`. A bare leaf, one with no `/` and none of the characters `.:$<&@%^\`, goes to `Downloads` in `$ROSLIN_HOME`, else `$HOME`, else `/tmp`. Any other name is converted to a Linux path. The shell gives the name its type with `ro_save_path()` and sends `savedto ID PATH`.
+
+### 8.9a Recovery copies
+
+The shell keeps a copy of a document that has changes and is not saved, so that a fault in the engine or in the shell loses little work. UNSAVED.md, "The shell's copies", describes what the user sees and which applications have it.
+
+1. Before the first copy the shell sends `keepcopy` with no path. An engine that knows the line answers `notkept`. One that says nothing is asked nothing more.
+2. A copy is asked for 2 s after the last change, or 10 s after the first change if they go on, and then no more often than once a minute. A document that is slow to write is copied less often, so that at most a twentieth of the time goes on it. None is made while a mouse button is held or a save is held.
+3. `keepcopy PATH` names a file in `Choices/<Name>/Recovery/<id>/1` or `2`, used in turn, and the shell does not wait for the answer. On `kept` it writes `Head`, which says what the copy is of, by a rename. So a fault at any moment leaves a whole copy.
+4. A copy is removed when its document is saved, when its changes are given up and when it is closed.
+5. When the engine stops, or when the application is next started or opens a file that has a copy, the window "Work that was not saved" offers what there is: Open, Open all, Later and Delete... The shell sends `open PATH`, or `recover PATH` to an application with tabs. The document comes back as not saved.
+6. The shell holds a lock on each of its copies, so that a second copy of the application neither offers nor touches them.
+
+No copy is kept for an application with no `save_type`, for an engine in a cell, for a terminal, or for a document edited for another program by OLE.
 
 ### 8.10 Files for a celled engine
 
@@ -654,10 +684,10 @@ Print text uses Homerton for sans-serif, Trinity for serif and Corpus for monosp
 
 ### 8.12 Single-instance hand-over
 
-An application with `urls 1` keeps one copy running.
+An application with `urls 1` keeps one copy running. Any other application started with a file, while a copy of it is running, gives the file to that copy, which opens it in a window of its own.
 
 1. The starting copy looks for another task with the same name using `taskmanager_enumerate_tasks()`.
-2. If it finds one, it sends Message_URL as a recorded message, with the address or `x-roslin:new-window`.
+2. If it finds one, it sends Message_URL as a recorded message, with the address, `x-roslin:new-window`, or the file's name after `x-roslin:open:`.
 3. If the message comes back unanswered, the running copy did not take it, and the new copy carries on. A reply or an acknowledgement means the message was taken. If nothing comes within 3.5 s, the message also counts as taken. When the message is taken, the new copy exits.
 
 ### 8.13 GPU layers
@@ -669,13 +699,13 @@ When an engine sends a `gpu` line, `gpu_line()` takes `N` descriptors from the q
 As a client:
 
 1. The engine sends `oleedit TYPE|KIND|PROG`, where `TYPE` is a hexadecimal file type and `PROG` optionally names the program wanted. The shell makes a handle from the low byte of its task handle and the time in centiseconds, and a scrap file under `<Wimp$ScrapDir>/ROSAppsOLE/`, or `Scrap/ROSAppsOLE` in the home folder when `Wimp$ScrapDir` is unset. It sends `olewrite H PATH`.
-2. The engine writes the file and sends `oleopen H`. The shell sets the file's type and broadcasts Message_OLEOpenSession as a recorded message. Its first field holds the shell's name, followed by `>PROG` when a program was named.
-3. The shell offers the session again every 2 s until a server takes it. After the first unanswered offer it starts a server once. When the engine named a program, the shell runs `Filer_Run <PROG$Dir>`. Otherwise it runs the `-R` command of `OLEServer$Type_XXX`. With neither, it reports that no program is known and drops the session. It gives up after 3 minutes, reporting "The program to edit the data did not start."
-4. Message_OLEOpenSessionAck records the server. Message_OLEFileChanged from the server sends `oleread H PATH`. Message_OLECloseSession from the server sends `oleclosed H` and deletes the scrap file. An engine's `oleshow H` brings the server's window forward by sending it Message_OLEOpenSession again.
+2. The engine writes the file and sends `oleopen H`. The shell sets the file's type and broadcasts Message_OLEOpenSession as a recorded message. Its first field holds the server's name: the program asked for, or else the `-N` name of `OLEServer$Type_XXX`. The file is named in its RISC OS form.
+3. The shell offers the session again every 2 s until a server takes it. After the first unanswered offer it starts a server once. `OLEServer$Type_XXX` is `-N NAME -R COMMAND`, or a command alone. When the engine named no program, or the one that `-N` names, the shell obeys the command. For any other program it runs `Filer_Run <PROG$Dir>`, and when that variable is unset it reports that the program is not known and drops the session. With no program and no command it reports that no program is known to edit the data and drops the session. It gives up after 3 minutes, reporting "The program to edit the data did not start."
+4. Message_OLEOpenSessionAck records the server, when the session has none yet. Message_OLEFileChanged from the server sends `oleread H PATH`. Message_OLECloseSession from the server sends `oleclosed H` and deletes the scrap file. An engine's `oleshow H` brings the server's window forward by sending it Message_OLEOpenSession again.
 
 The size of the frame a drawing or a painting is in goes to its editor as the file's paper: the client's engine writes an SVG with the frame's `width`, `height` and `viewBox`, or a PNG with paper added to the frame's shape (`libs/picture/src/paper.rs`; `docs/OLE.md`, "The paper"). There is no message for it.
 
-As a server, the shell answers Message_OLEOpenSession for a type it opens or lists in `ole_types`, when the message names it or, if the message names no program, when `OLEServer$Type_XXX` names it. It acknowledges with Message_OLEOpenSessionAck and opens the file in its untouched first window or a new window. The window's title is `<Kind> from <client>`, where the kind is Data, Drawing, Picture or Part by file type. 0.8 s after the last change it saves the document back to the file, with `save` or the export of the client's type, waits up to 10 s for `saved`, and sends Message_OLEFileChanged. Message_OLECloseSession from the client deletes the document. Deleting a document ends each of its sessions with Message_OLECloseSession.
+As a server, the shell answers Message_OLEOpenSession for a type it opens or lists in `ole_types`, when the message names it or, if the message names no program, when `OLEServer$Type_XXX` names it. The name is the server's alone, or the text after a `>`. Format 1 is a new offer, as format 0 is. An offer for a session it holds, of any format, brings that document's window forward. The client's file is found with the variables in its name expanded. It acknowledges with Message_OLEOpenSessionAck and opens the file in its untouched first window or a new window. The window's title is `<Kind> from <client>`, where the kind is Data, Drawing, Picture or Part by file type, and the client is named by its task's name. 0.8 s after the user's last action in the window, or after `modified 1`, it saves the document back to the file, with `save` or the export of the client's type, waits up to 10 s for `saved`, and sends Message_OLEFileChanged. Save in such a window does this at once, and so does closing it while it is modified. Message_OLECloseSession from the client deletes the document. Deleting a document ends each of its sessions with Message_OLECloseSession.
 
 ```mermaid
 sequenceDiagram
@@ -729,9 +759,9 @@ A GPU presenter starts only on Linux, and only when all of these hold:
 - the root has a render node, `dev/dri/renderD128` to `renderD135` inside it, or the switch file `/tmp/roslin-gl-soft` names a software root, which needs no render node;
 - the session has a buffer descriptor.
 
-The shell forks. The child moves the socket to descriptor 3, the buffer to 4 and the program, opened for reading, to 5, which it makes close-on-exec. It closes descriptors 6 to 1023, empties its signal mask, enters the Mesa root with `chroot()` and runs the program with `fexecve()`. Between `fork()` and `fexecve()` it makes only system calls.
+The shell forks. The child moves the socket to descriptor 3, the buffer to 4 and the program, opened for reading, to 5, which it makes close-on-exec. It closes descriptors 6 to 1023, empties its signal mask, enters the Mesa root with `rl_own_chroot()` (`chroot()`, in a user namespace of its own when the shell is not root) and runs the program with `fexecve()`. Between `fork()` and `fexecve()` it makes only system calls.
 
-The presenter protocol has the shell send `page W H` (or `page W H X Y PW` for a film), `draw ARGS`, `check` and `quit`. The presenter replies `ready ...`, `nogpu WHY`, `gpu ...` with descriptors, `drawn`, `posted` or `checked NOTE ARGS`. The shell answers a well-formed `gpu` line with `gpu on`, carrying the layer's two descriptors, or `gpu off refused N`. The program's arguments are its blocks' offsets: `16777216 20971520` for `Tower-gl`, `16777216 29360128` for `Scene-gl` and `67108864` for `Tiles-gl`. On `quit` the shell waits up to 0.5 s for the presenter to end and then kills it.
+The presenter protocol has the shell send `page W H` (or `page W H X Y PW` for a film), `draw ARGS`, `check` and `quit`. Before the first `page`, and when the desktop's size or the panel's changes, libriscos sends `density N`, the panel's pixels to one of the desktop's in thousandths, so that the presenter can draw at the panel's own pixels (GPU-LAYER.md). The presenter replies `ready ...`, `nogpu WHY`, `gpu ...` with descriptors, `drawn`, `redrawn`, `posted` or `checked NOTE ARGS`. The shell answers a well-formed `gpu` line with `gpu on`, carrying the layer's two descriptors, or `gpu off refused N`. The program's arguments are its blocks' offsets: `16777216 20971520` for `Tower-gl`, `16777216 29360128` for `Scene-gl` and `67108864` for `Tiles-gl`. On `quit` the shell waits up to 0.5 s for the presenter to end and then kills it.
 
 ```mermaid
 stateDiagram-v2
@@ -752,7 +782,7 @@ If `/tmp/roslin-gl-check.<Name>`, or else `/tmp/roslin-gl-check`, exists, the sh
 
 1. After the first `doc` line, if `Film-gl` lies beside `!RunImage`, the shell starts it. If `Glass-gl` lies there instead, the shell starts it when the engine says `film want` (!Terminal, the first time a theme with glass is worn), and treats it as it treats `Film-gl`. An engine may name a helper of its own with `film want NAME`, where `NAME` is a plain name ending `-gl` (letters, digits, `-` and `_` only, no path) lying beside `!RunImage` (!Blightward's `Blightward-gl`); the shell starts it once in the same way, and a name of any other form is ignored. On `ready` it sends `film gpu` to the engine.
 2. The engine sends `film OFFSET N X0 Y0 X1 Y1`. If the presenter is not ready the shell answers `film cpu`. If the box is invalid it answers `film shown`. When the viewer moves it sends the presenter `page W H X Y PW`, and then `draw OFF N`.
-3. When the presenter sends `gpu`, the shell calls `rosapps_gpu_part()` over the viewer. On `drawn` it calls `rosapps_drawn()` for the viewer and sends `film shown`. On `posted` it sends `film shown`.
+3. When the presenter sends `gpu`, the shell calls `rosapps_gpu_part()` over the viewer. On `drawn` it calls `rosapps_drawn()` for the viewer and sends `film shown`. On `posted` it sends `film shown`. `redrawn` is the last frame drawn again, so it only calls `rosapps_drawn()`.
 4. `film off` removes the layer but keeps the presenter. `film failed` stops the presenter. If the presenter fails, the shell sends `film cpu`.
 5. For a check, the presenter's `checked N` makes the shell keep the viewer's pixels and send the engine `film check N`. The engine's `film checked N` makes the shell compare the two pictures and send `film shown`.
 
@@ -772,7 +802,7 @@ An application with `tunes 1` turns a MIDI file (&FD4) or an ABC tune in a text 
 
 ### 8.19 The media starter
 
-`roslin-media` starts `!Movies`' media helper in a cell named `media`.
+`roslin-media` starts the media helper of `!Movies` or `!Reel` in a cell named `media`. In our QEMU on a Mac the helper's name is `mac`: no program is started, and the engine's socket goes to roslin-init's media service (`roslin-media serve`, `apps/rosapp/mac_media.h`), which has the Mac's own video hardware do the work.
 
 1. The cell has no network, and a forbidden system call ends it. Its root is the Mesa root, and it binds the render node as a device. The render node is the first of `/dev/dri/renderD128` to `renderD135` that exists.
 2. It puts empty directories over `/run`, `/home`, `/root` and, where it exists, `/host`, and has a 64 MB `/tmp`.
@@ -789,11 +819,11 @@ When `ROSLIN_MEDIA_LOG` names a file, the starter appends the helper's standard 
 `tools/rosapp-config.py` reads two Mojo files from BOX.
 
 1. From `shell/rosapp.mojo` it reads the `AppConfig` structure: each field's type (`String`, `Int`, `Bool`, `List[Int]` or `List[String]`), the constructor's parameters and the defaults. It fails on any other type, on a field with no default, and if there are fewer than 40 fields.
-2. It adds the ROSLIN fields (`window`, `palette`, `toolbar`, `props_pane`, `inspector`) that BOX lacks. A field of the same name in BOX's structure takes precedence.
+2. It adds the ROSLIN fields (`ROSLIN_FIELDS`, in [section 11.2](#112-roslins-overrides-in-toolsrosapp-configpy)) that BOX lacks. A field of the same name in BOX's structure takes precedence.
 3. It reads the application's `def main():` as Python, with Mojo's `var` dropped. It evaluates only the `AppConfig` constructor, `cfg.FIELD = v`, `cfg.FIELD.append(v)`, `for` loops over lists it can evaluate, local assignments, calls that hand `cfg` to the shell, and `try` bodies. Any other statement that names `cfg` is an error.
 4. It applies ROSLIN's overrides, listed in [section 11](#11-configuration), and fails if `window` is not `normal` or `plain`.
 5. It writes `AppConfig` in the structure's field order, with booleans as 1 or 0, integers of 0 or more in hexadecimal (`0x...`), negative integers in decimal, and list headers as `FIELD[] N`. A field left at its default is written too.
-6. It writes `!Boot,feb`, which sets `<Name>$Dir`, loads `!Sprites` and, when `res/TypeSprites/<Name>,ff9` exists, `Types` with `IconSprites`, sets `Alias$@RunType_XXX` for each type in `types`, and copies the `OLEServer$Type_XXX` lines from BOX's `!Boot`. Each such line must have exactly the form `Set OLEServer$Type_XXX -N <Name> -R /<<Name>$Dir>`, or the tool fails. For each type in `ROSLIN_SECOND_TYPES`, `!Boot` sets the run type only when it is not already set.
+6. It writes `!Boot,feb`, which sets `<Name>$Dir`, loads `!Sprites` and, when `res/TypeSprites/<Name>,ff9` exists, `Types` with `IconSprites`, sets `Alias$@RunType_XXX` for each type in `types`, and copies the `OLEServer$Type_XXX` lines from BOX's `!Boot`. Each such line must have exactly the form `Set OLEServer$Type_XXX -N <Name> -R /<<Name>$Dir>`, or the tool fails. For each type in `ROSLIN_SECOND_TYPES`, `!Boot` sets the run type only when it is not already set. For each type in `ROSLIN_EDIT_TYPES`, `!Boot` and `!Run` do that and also set `Alias$@EditType_XXX`.
 7. It writes `!Run,feb`, which sets the same variables, sprites, run types and OLE server lines, without the conditional run types, then runs `WimpSlot -min 4000K` and `Run <Name$Dir>.!RunImage %*0`.
 
 The application's name must be a letter followed by letters and digits, so that it can be part of a system variable's name.
@@ -807,7 +837,7 @@ The `Makefile`'s `rosappdir` rule builds `out/<target>/!Name/`.
 3. It copies every other file of BOX's `shell/!Name`, except `!Boot,feb`, `!Run,feb`, `!Build,feb`, `Rebuild,fff`, Mojo files, `Engine-*`, `!RunImage` and `!SpritesV,a6f`.
 4. It copies the shell as `!RunImage` and runs `tools/appicons.py`.
 5. `make engines` builds the engines with cargo and adds `Engine-<arch>` to each application, with `-macos` for the Mac. It also adds `Scene-<arch>` to `!Antiquity` and `Synth-<arch>` to `!Studio`.
-6. `tools/engines-from.sh CHECKOUT before` copies the tower libraries (`libroslin_tower.a`) that the shell links. `tools/engines-from.sh CHECKOUT after` copies each target's `engines` folder, `scene-probe`, `synthrender`, and each application's `Engine-*`, `Scene-*` and `Synth-*`. It skips `!GamePane`, `!GraphTask`, `!BASIC`, `!Code` and `!NetSurf`, whose engines `make` builds. With no second word it does both. The script stops at the first command that fails. It then checks any NetSurf trees with `tools/ns-paths.sh`.
+6. `tools/engines-from.sh CHECKOUT before` copies the tower libraries (`libroslin_tower.a`) that the shell links. `tools/engines-from.sh CHECKOUT after` copies each target's `engines` folder, `scene-probe`, `synthrender`, and each application's `Engine-*`, `Scene-*` and `Synth-*`. It skips `!GamePane`, `!GraphTask`, `!BASIC`, `!Logo`, `!Code` and `!NetSurf`, whose engines `make` builds. With no second word it does both. The script stops at the first command that fails. It then checks any NetSurf trees with `tools/ns-paths.sh`.
 
 ## 9. Concurrency and resources
 
@@ -883,8 +913,13 @@ The optional fields and their values when absent:
 | `fit`, `refit` | 0 | The zoom fits the page when it opens, or again when it changes |
 | `zoom_keys` | 0 | Ctrl with + and − zooms, and Ctrl-0 fits the page |
 | `menu_context` | 0 | MENU on the page goes to the engine with `menuat` |
+| `menu_app` | 0 | The engine's menu over the page ends with App, the window's own menu (`!Browser`) |
 | `rulers` | 1 | Rulers are shown |
 | `viewport`, `view_rulers` | 0 | The engine draws only the view, and the view has its own rulers |
+| `formula_entry` | 0 | The formula bar's field is the entry box, for an engine that writes formulas. The shell says `writes` to it at the start |
+| `side_window` | 0 | The engine may open a second window on its document |
+| `scroll_down` | 1 | The window has a scroll bar down it. 0 is for a picture that always fits the window's height (`!Movies`) |
+| `examples`, `example_groups[]` | none | A folder of the application's programs for the Examples menu on the icon bar, and the order of its groups |
 | `formula_bar`, `address_bar` | 0 | A formula bar, or with both set an address field in the toolbar in its place |
 | `opens_apart`, `imports_any` | 0 | Each file opens its own document, and any file type may be imported |
 | `dev_keys` | 0 | F3 and Ctrl-P go to the engine |
@@ -892,6 +927,7 @@ The optional fields and their values when absent:
 | `close_hides` | 0 | Close hides the window and sends `hidden` |
 | `thumbs` | 0 | The engine makes page thumbnails |
 | `run_quits` | 0 | An application started for one file ends when its last window closes |
+| `terminal` | 0 | The page is a terminal: every key is the engine's, and scripts can neither hear the document nor send to it |
 | `session` | 0 | With `terminal 1`: the window is the Task window's session (!TaskWin). `-session [COMMAND]` opens it; the engine is told `session COMMAND` and given `TASKWIN_PROGRAM` (`TaskWindow$RunImage`) and `TASKWIN_DUMP` (`TaskWindow$Dump`); there is no Connections menu |
 | `again` | `open` | The line that reads the document's file again in place of the document, when another program has written it (docs/UNSAVED.md) |
 | `urls` | 0 | The application takes Message_URL and keeps one copy |
@@ -911,20 +947,24 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 
 | Table | Content |
 |---|---|
-| `ROSLIN_FIELDS` | `window normal`, and `palette`, `toolbar`, `props_pane` and `inspector` true |
-| `ROSLIN_LOOKS` | `!Antiquity` has `window plain` |
-| `ROSLIN_TYPES` | `!Trace` also opens &D94, which must already be among its imports |
+| `ROSLIN_FIELDS` | `window normal`; `palette`, `toolbar`, `props_pane`, `inspector` and `scroll_down` true; `side_window` and `formula_entry` false |
+| `ROSLIN_LOOKS` | `!Antiquity` has `window plain`, `!Movies` has no scroll bar down its window, `!Publish` has `side_window` and `!Ledger` has `formula_entry` |
+| `ROSLIN_TYPES` | `!Trace` also opens &D94, and `!Code` &A69, which must already be among their imports |
+| `ROSLIN_IMPORTS` | The types of ROSLIN's own languages that `!Code` also reads |
 | `ROSLIN_SECOND_TYPES` | `!Publish`'s `!Boot` sets the run types of &B25 and &BC5 only when no run type is already set for them, and the shell does not claim Message_DataOpen for them |
-| `ROSLIN_MENU_ITEMS` | `!Code` adds "Build for the desktop" and "Build for where Run runs" to Project, and "Breakpoint condition...", "Watch..." and "Attach to a program..." to Debug |
+| `ROSLIN_EDIT_TYPES` | `!Movies` edits &A64 and &A63, which `!Reel` plays: its `!Boot` sets their run types only when none is set, and always their edit types |
+| `ROSLIN_BOOT_MORE` | What `!DataExplorer`'s `!Boot` does for the API database |
+| `ROSLIN_MENU_ITEMS`, `ROSLIN_MENU_AFTER`, `ROSLIN_MENU_FIRST` | The items that `!Code` adds at the end of its Code, Project, Debug and Git menus, after one of BOX's items, and at the start of a menu |
 
 ### 11.3 Files, variables and switches
 
 - Choices are kept in `<ROSLIN_HOME or HOME>/Choices/<Name>/Choices` as lines `rulers N`, `guides N`, `grid N`, `zoom N`, `props N` and `propswidth N` (0 for the font's own). The shell saves them whenever a document's rulers, guides, grid, properties pane or zoom changes, except a plain window's zoom and a zoom the engine asks for. A pane made wider or narrower saves its width alone. It writes them to a `.new` file and renames it. The zoom is clamped to the zoom range on loading.
+- Recovery copies are in `<ROSLIN_HOME or HOME>/Choices/<Name>/Recovery` ([section 8.9a](#89a-recovery-copies)). `ROSAPP_KEEP_SECONDS` in the environment is the time between them, for the tests.
 - The styles and gradients that the user keeps are in `Choices.ROSAPPS.Styles`, a text file for each kind, a style a line; `Fills` is every application's. The engines read and write them (`libs/fill`, `Book`), not the shell. docs/FILLS-STYLES.md has the Style menu and the fill's rows.
 - The `Makefile` names the BOX checkout in `ROSAPPS` and the applications with their engines in `ROSAPPS_APPS`.
 - The shell reads these environment variables: `ROSLIN_HOME`, `HOME`, `ROSLIN_GL_ROOT` (default `/roslin/gl`), `ROSLIN_GPU_OFF`, `SYNTH_SF2`, `ROSLIN_RES`, `ROSGD_WPERUN`, `ANTIQ_DATA` and `ROSLIN_WIMPD`. It sets `ROSGD_WPERUN`, `ROSGD_MEDIA`, `ANTIQ_DATA` and `ANTIQ_WRITE` for its engine. `roslin-media` reads `ROSLIN_GL_ROOT`, `ROSLIN_MEDIA_LOG`, `ROSLIN_MEDIA_NODE` and `TMPDIR`.
 - The shell reads these system variables: `Wimp$ScrapDir`, `OLEServer$Type_XXX`, `<Server>$Dir`, `Choices$Write`, `BASIC$Dir` and `TaskWindow$RunImage`. The generated `!Boot` sets `<Name>$Dir` and `Alias$@RunType_XXX`.
-- Debug switches are files in `/tmp`: `rosapp-prof` (checked once a second; while it exists, processor time by event and by engine line is added to `/tmp/rosapp-prof.txt` each second), `roslin-gl-check[.Name]`, `roslin-gl-soft[.Name]` and `roslin-gpu-off`.
+- Debug switches are files in `/tmp`: `rosapp-prof` (checked once a second; while it exists, processor time by event and by engine line is added to `/tmp/rosapp-prof.txt` each second), `roslin-gl-check[.Name]`, `roslin-gl-soft[.Name]`, `roslin-gl-density[.Name]` (a density to use in place of the panel's) and `roslin-gpu-off`.
 
 ## 12. Security
 
@@ -944,6 +984,7 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 | Sessions per process | 8 |
 | Slots per slotted session | 16, of 16 MB each |
 | Buffer | 96 MB, 256 MB slotted, 160 MB for a scene |
+| Recovery copies | 2 s after the last change or 10 s after the first, then one a minute at most |
 | Largest page in the shell | 90 MB |
 | Close | `quit`, then up to 0.5 s before SIGKILL |
 | Reaping in `rosapps_ended_well()` | Up to 10 s |
@@ -953,7 +994,7 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 | Descriptors | 8 queued from an engine, 4 sent with a line, 4 GPU buffers |
 | Null events | Every 50 ms; 16 ms while a key is held for an engine that asked for the keys held |
 | Lines drained per document per event | 256 |
-| OLE | Re-offer every 2 s, give up after 3 minutes, write back 0.8 s after the last change |
+| OLE | Re-offer every 2 s, give up after 3 minutes, write back 0.8 s after the user's last action in the window, or after `modified 1` |
 | Single-instance hand-over | 3.5 s |
 | Ruler marks | At most about 12 updates a second |
 | Tile water | At most 5 redraws a second, and at most a sixth of the time |
@@ -977,13 +1018,15 @@ The suites are named in `tests/suites.tab` (K14-R24) and run as described in [bu
 | `tests/scribetest.cpp`: `!Scribe` opened from the filer, typing, scrolling, saving by drag, the discard question, DataLoadAck, export as text, the clipboard, the PreQuit objection and Quit. | `scribetest` | K14-R17, R19 |
 | `rosappstest` part `probe` with `tests/probeengine.cpp`, a fake engine that sends help, questions, debug, task, job, held-save, full-screen, sound, audio and viewport lines. | `rosapps-probe` | K14-R07, R13 |
 | `rosappstest` part `ole`: `!Present` inserts a painting, which starts `!Canvas` by OLE. The edit is written back, and CloseSession closes `!Canvas`'s window. | `rosapps-ole` | K14-R02 |
+| `rosappstest` part `oleforeign`: a Draw file and a sprite on `!Publish`, edited in `!Draw` and `!Paint`. Parts `oleovation` and `oleimpression`: other programs as the client, run with the private corpora. | `rosapps-oleforeign`, `ports-ole-ovation`, `ports-ole-impression` | K14-R02 |
 | `rosappstest` parts `scenery`, `metropole`, `metropolegl` and `moviesgl`: the scene presenter, the tile map at each view, the tile shaders against the processor's twin, and film frames from `Film-gl`. | `rosapps-scenery`, `rosapps-metropole`, `rosapps-metropole-gl`, `rosapps-movies-gl` | K14-R21 |
 | `rosappstest` part `bars`: each bar turned off by `AppConfig`. | `rosapps-bars` | K14-R15 |
 | `rosappstest` parts `pubui`, `olefit`, `oleparts`, `pubstory` and `roslinsamples`: `!Publish` by the keys and the pointer, its pictures' frames, OLE from its frames, its linked frames and text window (a text in three frames edited as one column beside the pages, saved and read back: PUBLISH-STORY.md) and the sample documents opened and printed. | `rosapps-pubui`, `rosapps-olefit`, `rosapps-oleparts`, `rosapps-pubstory`, `roslin-samples` | K14-R02, R13 |
 | `rosappstest` parts `graphtask`, `gamepane`, `basic` and `netsurf`: the applications with hand-written `AppConfig` files, including a celled engine with a network. | `rosapps-graphtask`, `rosapps-gamepane`, `rosapps-basic`, `rosapps-netsurf` | K14-R10, R11 |
 | `rosappstest` part `codebeef`: `!Code` with Beef's tabs, one changed and one not, the window's title following the tab shown. | `rosapps-codebeef` | K14-R27 |
+| `rosappstest` parts `keepa` to `keepd` and `keepmore` (`tests/rosappstest_keep.inc`): each application killed, then its engine, and the work opened again and saved. | `rosapps-keepa` to `rosapps-keepd`, `rosapps-keepmore` | K14-R05, R28 |
 
-K14-R03, R05, R06, R08, R09, R16, R18, R20, R22, R23 and R25 are met by construction in the code paths described in [behaviour](#8-behaviour), [errors and failure](#10-errors-and-failure) and [security](#12-security). No suite tests them directly. K14-R24 is met by `tests/suites.tab` itself.
+K14-R03, R06, R08, R09, R16, R18, R20, R22, R23 and R25 are met by construction in the code paths described in [behaviour](#8-behaviour), [errors and failure](#10-errors-and-failure) and [security](#12-security). No suite tests them directly. K14-R24 is met by `tests/suites.tab` itself.
 
 ## 15. Known limitations
 

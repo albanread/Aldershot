@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!FloorPlan`. A new plan opens: an A4 landscape sheet at 1:50, with a grid of 100 mm squares, a scale bar and a title block.
+1. Open `Apps.Media` and double-click !FloorPlan. A new plan opens: an A4 landscape sheet at 1:50, with a grid of 100 mm squares, a scale bar and a title block.
 2. Choose Plan > Example plan. A sample flat is drawn: a living room, two bedrooms, a bathroom and a hall, with furniture, doors and windows, and dimensions round the outside.
 3. Choose the selection tool and click a wall, a door or a piece of furniture. Drag it to move it.
 4. Look at the properties pane, which shows that the plan has 5 rooms and 57.7 m² of floor.
@@ -29,7 +29,7 @@ Choose the doors tool and click on a wall to insert a door. The door opens towar
 
 ### Rooms
 
-Choose the rooms tool and click inside a space enclosed by walls. The room is found and named, and its area is calculated. Type its name in the properties pane. Plan > Find rooms finds every room at once.
+Choose the rooms tool and click inside a space enclosed by walls. The room is found, its area is calculated, and a box asks for its name. If the walls do not enclose the space, click round the room's corners instead. To change the name later, double-click the room, or type the name in the properties pane. Plan > Find rooms finds every room at once.
 
 ### Floors
 

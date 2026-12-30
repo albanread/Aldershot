@@ -55,15 +55,14 @@ This appendix lists the sizes and limits that a C or C++ program on ROSLIN meets
 
 | What | Limit |
 |---|---|
-| Programs | Static only; no `dlopen` of a library in a static program |
+| Programs | Static unless [linked dynamically](../riscos/12-libroslin-and-linking.md#a-dynamically-linked-program); no `dlopen` of a library in a static program |
 | The processor | A program built on AArch64 runs on AArch64 machines only, and one built on x86-64 on x86-64 machines |
 | The SDK's make | No `define`, `undefine`, `vpath`, `call` or `eval`; recipes one at a time; a recipe that needs a shell needs `/bin/sh` |
-| Sanitizers | `-fsanitize=undefined` (and its parts) with `-fsanitize-trap` only; no AddressSanitizer |
-| The debugger | `lldb-dap` through `!Code`; no lldb command line |
+| Sanitizers | `-fsanitize=undefined` in a static program; `address`, `leak`, `thread` and `memory` in a dynamically linked one |
 | C++ library | libc++ 22: no `<generator>`, `<stacktrace>`, parallel algorithms, time zones, `views::enumerate`, `chunk`, `slide`, `stride`, `cartesian_product`, `move_only_function` |
 | Locales | musl's: the C locale's rules for sorting and classifying |
-| Time zones | None: UTC unless `TZ` specifies one |
-| ROSLIN's headers not usable from the SDK | `riscos_spell.h` and `riscos_drawfile.h` (their code is not in `libroslin.a`); `riscos_archive.h` links, without its formats |
+| Time zones | No database. `TZ` specifies the zone, and ROSLIN sets it to the one chosen in `!Network` when the machine starts |
+| `riscos_archive.h` | Links, without the archive formats, so it reads no archive |
 
 ## See also
 

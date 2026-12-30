@@ -2,7 +2,7 @@
 
 Python is a general-purpose programming language with a clear, readable syntax. A Python program is a text file that the Python interpreter reads and runs directly, with no separate compiling step. Python has dynamic types, automatic memory management, functions and classes as ordinary values, and a large standard library for text, files, data formats, networking, mathematics and more.
 
-This manual describes Python 3 as ROSLIN provides it. ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
+This manual describes Python 3 as ROSLIN provides it. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
 
 ## This implementation
 
@@ -13,7 +13,8 @@ On ROSLIN:
 - Python files have the RISC OS file type &A73, `Python`. A Linux name ending in `.py` has that type too.
 - The `*Python3` command runs the interpreter, and a double-click on a Python file runs it in a task window.
 - Programs can draw in the game pane, or on a RISC OS screen in `!GraphTask`, through ROSLIN's own `gamepane` module.
-- Programs can open desktop windows with `tkinter`, which uses the same Tk as `!Tcl`. `turtle`, IDLE (`!IDLE`) and the turtle demonstrations (`!Turtle`) also work.
+- Programs can open desktop windows, and show 3D scenes in them, with ROSLIN's `declaritive` and `scene3d` modules.
+- Programs can also open desktop windows with `tkinter`, which uses the same Tk as `!Tcl`. `turtle`, IDLE (`!IDLE`) and the turtle demonstrations (`!Turtle`) also work.
 - `!Code` edits, runs and debugs Python programs.
 
 The language and its built-in functions are standard Python 3.14. A program that runs under CPython 3.14 on Linux runs here, as long as it needs none of the few modules that this build omits.

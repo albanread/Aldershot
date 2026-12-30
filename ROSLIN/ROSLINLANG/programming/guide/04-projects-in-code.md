@@ -1,6 +1,6 @@
 # Projects in !Code
 
-`!Code` is ROSLIN's editor for programs. It edits, builds, runs and debugs programs in C, C++, Mojo, Python, Lua, Tcl, BBC BASIC, FasterBASIC, BCPL, Modula-2, Gleam and Elixir, and runs each in the place that suits its kind. This chapter describes how to start a new project, where its files go, and how `!Code` runs a program in each kind of place.
+`!Code` is ROSLIN's editor for programs. It edits, builds and runs programs in all the languages that ROSLIN provides, and debugs those that have a debugger. It runs each program in the place that suits its kind. This chapter describes how to start a new project, where its files go, and how `!Code` runs a program in each kind of place.
 
 ## New project
 
@@ -12,18 +12,48 @@ These types are bare starts. For a finished program to learn from and change, cl
 
 | Type | Folder | What it starts with |
 |---|---|---|
-| `c-cli` | `c` | `main.c`, `greet.c`, `greet.h` and a Makefile: a command-line program |
-| `c-wimp` | `c` | `main.c` with a Declaritive window, a Makefile, and `!Name` with `!Boot`, `!Run` and `!Sprites`: a desktop application. Names of at most 9 characters |
-| `cpp-cli` | `cpp` | `main.cpp`, `tally.h`, `tally.cpp` and a Makefile |
-| `mojo` | `mojo` | `main.mojo`, `greet.mojo` and a Makefile |
 | `basic` | `basic` | `main`, a BBC BASIC program as text |
-| `python` | `python` | `main.py` and a module, `greet.py` |
-| `lua` | `lua` | `main.lua` |
-| `tcl` | `tcl` | `main.tcl` |
-| `fasterbasic`, `bcpl`, `modula2` | the language | The language's first files |
+| `basic-gamepane` | `basic` | `main`, a game pane program: something that moves, and keys that steer it |
+| `basic-graphtask` | `basic` | `main`, a program that draws in `!BASIC`'s window |
+| `bcpl` | `bcpl` | `main.bcl` |
+| `beef` | `beef` | `main.bf` |
+| `c-cli` | `c` | `main.c`, `greet.c`, `greet.h` and a Makefile: a command-line program |
+| `c-gamepane` | `c` | `main.c`, a game pane program |
+| `c-graphtask` | `c` | `main.c`, a program that draws with VDU codes |
+| `c-wimp` | `c` | `main.c` with a Declaritive window, a Makefile, and `!Name` with `!Boot`, `!Run` and `!Sprites`: a desktop application |
+| `cpp-boost-cli` | `cpp` | `main.cpp` and a Makefile: a command-line program that uses Boost for its options and files |
+| `cpp-cli` | `cpp` | `main.cpp`, `tally.h`, `tally.cpp` and a Makefile |
+| `cpp-gamepane` | `cpp` | `main.cpp` and a Makefile: a game pane program |
+| `cpp-glazier` | `cpp` | A desktop application whose window is drawn in `!CppIDE` or `!Glazier` |
+| `cpp-graphtask` | `cpp` | `main.cpp` and a Makefile: a program that draws with VDU codes |
+| `cpp-service` | `cpp` | A web service in C++ on Boost.Asio, with its `!Service`: a page on port 8086 |
+| `cpp-wimp` | `cpp` | `main.cpp`, a Makefile and `!Name`: a desktop application |
+| `dylan` | `dylan` | `main.dylan` |
+| `elixir` | `elixir` | A mix project: `mix.exs`, `lib/NAME.ex`, `main.exs` and `test/` |
+| `erlang` | `erlang` | `NAME.erl` and a Makefile |
+| `fasterbasic` | `fasterbasic` | `main.fbas` |
+| `forth` | `forth` | `main.fth` |
 | `gleam` | `gleam` | `gleam.toml` and `src/NAME.gleam` |
 | `gleam-service` | `gleam` | A web service in Gleam, with its `!Service`: a page on port 8085 |
-| `elixir` | `elixir` | A mix project: `mix.exs`, `lib/NAME.ex`, `main.exs` and `test/` |
+| `lisp` | `lisp` | `main.lisp` |
+| `logo` | `logo` | `main.lg`, which draws with the turtle in `!GraphTask` |
+| `logo-app` | `logo` | A desktop application whose window is drawn in `!LogoIDE` or `!Glazier` |
+| `lua` | `lua` | `main.lua` |
+| `modula2` | `modula2` | `main.mod` and a module, `Greet` |
+| `mojo` | `mojo` | `main.mojo`, `greet.mojo` and a Makefile |
+| `mojo-gamepane` | `mojo` | `main.mojo`, a game pane program |
+| `mojo-graphtask` | `mojo` | `main.mojo`, a program that draws with VDU codes |
+| `oberon` | `oberon` | `Main` and a module, `Shapes` |
+| `oberon-wimp` | `oberon` | A desktop application, with windows for documents of styled text |
+| `python` | `python` | `main.py` and a module, `greet.py` |
+| `scheme` | `scheme` | `main.ss` |
+| `smalltalk` | `smalltalk` | `main.st` |
+| `tcl` | `tcl` | `main.tcl` |
+| `wimpbasic` | `wimpbasic` | A desktop application in BASIC whose window is drawn in `!WimpBASIC` or `!Glazier` |
+| `wimpbasic-draw` | `wimpbasic` | A moving drawing in BASIC, in a window of `!GraphTask` |
+| `wimpbasic-text` | `wimpbasic` | A desktop application in BASIC whose program makes its own window |
+
+The name of a project that is a desktop application with a directory of its own has at most 9 characters. These are `c-wimp`, `cpp-glazier`, `cpp-wimp`, `logo-app`, `oberon-wimp`, `wimpbasic`, `wimpbasic-draw` and `wimpbasic-text`.
 
 Each project contains a `README` that explains how to build and run it. In a project's files, the name typed replaces the template's placeholder, so a project named `notes` has `src/notes.gleam`, and a desktop application named `Notes` has `!Notes` with the sprites `!notes` and `sm!notes`.
 
@@ -34,6 +64,8 @@ The same projects can be created with the command `*Project`:
 | `*Project list` | Lists the types |
 | `*Project new <type> <name>` | Creates the project and reports its location |
 | `*Project where <type> <name>` | Reports where the project would be created, or why it would not be |
+| `*Project sample` | Lists the samples |
+| `*Project sample <language/sample> [<name>]` | Creates a copy of a sample as a project |
 
 ## Building and running
 
@@ -52,17 +84,16 @@ Run runs a program in the place that its kind needs. The Project menu names each
 
 | Place | For | Project menu item |
 |---|---|---|
-| `!Code`'s Output tab | Command-line programs | Run |
-| A task window | Command-line programs that read the keyboard | Run in Task |
+| `!Code`'s own task window, whose text is in the Output tab | Command-line programs | Run in task window |
 | `!GraphTask` | GraphTask programs | Run in GraphTask |
 | `!GamePane` | Game pane programs | Run in GamePane |
-| The desktop | Desktop applications, which open their own windows | Run |
+| The desktop, as if double-clicked in the Filer | Desktop applications, which open their own windows | Run on the desktop |
 
-A program run in GraphTask or the game pane ends when its window is closed.
+The choice is kept with the project, and Run then uses it. A program run in GraphTask or the game pane ends when its window is closed. The menu item for a place is shaded when the language cannot be run there from `!Code`. For the game pane, `!Code` runs programs in BBC BASIC, C, C++, assembler, Lisp, Logo, Lua, Mojo, Python and Tcl. Drag a program in BCPL, Dylan, FasterBASIC, Forth, Modula-2, Scheme or Smalltalk to `!GamePane`'s icon instead.
 
 ## Build for
 
-Build for packages a program that `!Code` builds itself as an application directory, `!Name`, beside it. Shift-F6 builds for the place where Run runs, which is GraphTask or the game pane. Ctrl-F6 builds for the desktop. The application contains the program as `!RunImage`, with `!Boot`, `!Run` and `!Sprites`. Its `!Run` is the one for its kind, which [Application directories and file types](03-applications-and-file-types.md#an-application-for-each-kind-of-program) lists.
+Build for packages a program that `!Code` builds itself as an application directory, `!Name`, beside it. Shift-F6 builds for the place where Run runs, which is GraphTask or the game pane. Ctrl-F6 builds for the desktop. Deploy to Apps, on the Project menu, builds for the desktop and copies the application into Home's `Apps`. The application contains the program as `!RunImage`, with `!Boot`, `!Run` and `!Sprites`. Its `!Run` is the one for its kind, which [Application directories and file types](03-applications-and-file-types.md#an-application-for-each-kind-of-program) lists.
 
 ## Services
 

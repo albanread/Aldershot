@@ -28,7 +28,7 @@ The sources are:
 | `apps/maps/spec.md` | 312 | `!Maps`'s requirements |
 | `tools/mkmaptiles.py` | | The test world's tiles, drawn at build time |
 | `tools/mkosmtiles.py` | | The offline demo map, drawn from a pinned OpenStreetMap extract |
-| `apps/viewhelp/viewhelp.cpp` | 297 | `!ViewHelp` |
+| `apps/viewhelp/viewhelp.cpp` | 299 | `!ViewHelp` |
 | `apps/viewhelp/viewhelp.mk` | 16 | Its `!Boot` and `!Run` |
 | `ROSLINLANG/` | | The language manuals in Markdown, `shelf.json` and the shelf's `index.html` |
 | `ROSLINSPEC/tools/build-site.mjs`, `build-shelf.mjs` | | The generators of a book's site and of the shelf |
@@ -134,7 +134,7 @@ A click on the icon opens the page again. Quit ends `!ViewHelp` and leaves the s
 
 ### 3.7 The manuals shelf
 
-ROSLINLANG holds one book for each language ROSLIN provides, and books on programming for ROSLIN and on the ROSAPPS applications. `shelf.json` gives the shelf's title, its introduction and the books' order. Each book's `book.json` gives its title and its groups of chapters, as ROSLINSPEC's own does. `node build-site.mjs` in `ROSLINSPEC/tools` turns a book's Markdown into its site, and `node build-shelf.mjs` writes the shelf's `index.html`, which lists each book with the first paragraph of its `README.md`. The built sites are kept in the repository.
+ROSLINLANG holds one book for each language ROSLIN provides, books on programming for ROSLIN and on the ROSAPPS applications, guides to ROSLIN on each kind of machine, and books on some of the games. `shelf.json` gives the shelf's title, its introduction and the books' order. Each book's `book.json` gives its title and its groups of chapters, as ROSLINSPEC's own does. `node build-site.mjs` in `ROSLINSPEC/tools` turns a book's Markdown into its site, and `node build-shelf.mjs` writes the shelf's `index.html`, which lists each book with the first paragraph of its `README.md`. The built sites are kept in the repository.
 
 `tools/check-books.py` reads the group `languages` of `tools/install-groups.tab` and fails when one of its applications has no book on the shelf. A book that is not written yet is listed there as owed, which is a note and not a failure. `tools/build-image.sh` runs it first, so that an image is not made with a book forgotten. `tests/dylan-manual.py` runs every program of the Dylan book and compares what it writes with what the book says. `tests/pascal-manual.py` does so for the Pascal book, and also compares its list of names with those that the compiler knows.
 

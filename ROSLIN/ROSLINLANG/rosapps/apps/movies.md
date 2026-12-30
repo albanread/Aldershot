@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Movies`. A new film opens, with the picture at the top and under it the lanes of the time line: Titles, Over, Film, Music and Voice.
+1. Open `Apps.Media` and double-click !Movies. A new film opens, with the picture at the top and under it the lanes of the time line: Titles, Over, Film, Music and Voice.
 2. Drag a film (an MP4 file), some pictures and a sound from a Filer window onto the window. Each is added to the film, in the appropriate lane.
 3. Press Space (or click the palette's play button) to play the film from the playhead. Space again stops it.
 4. Click the ruler above the lanes to move the playhead, and look at the picture there.
@@ -61,7 +61,7 @@ Choose New style... and type a name to save one of your own, and Apply style to 
 - Clip > Fit inside the frame shows the whole of a picture that is not the film's shape, with borders. Fill the frame fills the frame and crops the edges. Turn a quarter turns it.
 - The Picture menu moves the camera over a still: Zoom in, Zoom out, Pan left, right, up or down, or No motion.
 - It also colours a clip: Own colours, Black and white, Sepia, Warm, Cool, Vivid, Faded.
-- In the properties, Exposure, Brightness, Contrast, Saturation and Warmth set the colour by hand, and Auto colour sets it from the picture.
+- In the properties, Exposure, Brightness, Contrast, Saturation, Warmth and Tint set the colour by hand, and Auto colour sets it from the picture.
 - Hold steady, in a clip's properties, takes the shake out of a clip filmed in the hand.
 
 ### Music under a voice
@@ -113,7 +113,7 @@ Save saves the film's project: its pieces, titles, joins and sounds, and where t
 | Type | Opened | Saved or exported |
 | --- | --- | --- |
 | a !Movies film (&A9F) | yes | saved: !Movies' own type, the project |
-| MP4 (&A64), MKV (&A63) | yes, or dropped: a clip | File > Export Film for YouTube... |
+| MP4 (&A64), MKV (&A63) | dropped, or Shift-double-clicked (a double-click plays it in !Reel): a clip | File > Export Film for YouTube... |
 | AVI (&FB2), MPEG (&BF8) | dropped: a clip | |
 | JPEG, PNG | dropped: a still | Frame as PNG... |
 | WAVE (&FB1), AMPEG (&1AD), FLAC (&1CF), AIFF (&FC2) | dropped: a sound | Sound as WAV... |
@@ -122,4 +122,5 @@ Save saves the film's project: its pieces, titles, joins and sounds, and where t
 ## Tips
 
 - !Movies does not print. To print a frame, export it as a PNG and print the picture.
+- While a project has changes that are not saved, !Movies keeps a copy of it, made afresh every minute. If !Movies stops unexpectedly, it offers the copy at its next start: Put back opens it, and Discard throws it away.
 - When a project is finished, Clear the store recovers the space.

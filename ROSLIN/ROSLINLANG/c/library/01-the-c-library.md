@@ -78,10 +78,10 @@ The headers are in the SDK's `usr/include`, and clang's own (`stdarg.h`, `stddef
 
 musl follows the standards closely, and is small. A program written for another Linux C library (glibc) usually builds unchanged. A program may meet these differences:
 
-- **No `/bin/sh` on a ROSLIN root.** `system()` and `popen()` run their command through `/bin/sh`, and fail where there is none. Use `posix_spawn()` instead, or `os_cli()` for a `*` command. See [Linux calls](05-linux-calls.md#running-other-programs).
-- **Static only.** A program cannot `dlopen` a library, because `dlopen` fails in a static program.
+- **The shell is small.** `system()` and `popen()` run their command through `/bin/sh`, which is busybox's on an installed machine. A program should not depend on it. Use `posix_spawn()` instead, or `os_cli()` for a `*` command. See [Linux calls](05-linux-calls.md#running-other-programs).
+- **Static programs.** A program cannot `dlopen` a library unless it is [linked dynamically](../riscos/12-libroslin-and-linking.md#a-dynamically-linked-program), because `dlopen` fails in a static program.
 - **Locales.** `setlocale(LC_ALL, "")` works, and `LC_CTYPE` with UTF-8 is honoured, but a named locale sorts and classifies with the C locale's rules. `strcoll` is `strcmp`.
-- **No time zone database.** `localtime` follows the `TZ` environment variable when it is set in POSIX form (`TZ=GMT0BST,M3.5.0/1,M10.5.0`). If it is not set, local time is UTC.
+- **No time zone database.** `localtime` follows the `TZ` environment variable when it is set in POSIX form (`TZ=GMT0BST,M3.5.0/1,M10.5.0`). ROSLIN sets it when the machine starts, to the zone chosen in `!Network`. If it is not set, local time is UTC.
 - **Threads' stacks** are 128 KB unless the program asks for more (`pthread_attr_setstacksize`), much smaller than glibc's 8 MB, so a thread with large local arrays needs a larger stack.
 - **No `<execinfo.h>`**: `backtrace()` is not available. The debugger shows the stack instead.
 - `printf` of a floating value is exact, and `strtod` correctly rounded, as the standard requires.

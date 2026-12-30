@@ -130,7 +130,7 @@
 
 **RISC OS.** The operating system whose desktop ROSLIN rebuilds. See [Files and names](riscos/02-files-and-names.md).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs, on which this Forth runs. See [README](README.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs, on which this Forth runs. See [README](README.md).
 
 ## S
 

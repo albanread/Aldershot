@@ -18,7 +18,7 @@
 
 ![A table of the sample database](../pictures/dataexplorer-02.jpg)
 
-When started on its own (`Apps.!DataExplorer`), it opens a window that says "Nothing is open". Drop a database on it, or on the icon bar icon.
+When started on its own (`Apps.Office.!DataExplorer`), it opens a window that says "Nothing is open". Drop a database on it, or on the icon bar icon.
 
 ## Common tasks
 

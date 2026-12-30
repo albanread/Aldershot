@@ -2,7 +2,7 @@
 
 ## Introduction and Overview
 
-Several parts of the RISC OS desktop are modules on RISC OS: the Task Manager (Switcher), Free, the Pinboard and the Hourglass. On ROSLIN the first three are ordinary Wimp tasks, `!TaskManager`, `!Free` and `!Pinboard`, each a separate Linux process. The Hourglass is not a program. It is state that `wimpd` keeps for each task and draws in place of the pointer. The icon bar also holds ROSLIN's own small tasks, the clock and the processor monitor.
+Several parts of the RISC OS desktop are modules on RISC OS: the Task Manager (Switcher), Free, the Pinboard and the Hourglass. On ROSLIN the first three are ordinary Wimp tasks, `!TaskManager`, `!Free` and `!Pinboard`, each a separate Linux process. The Hourglass is not a program. It is state that `wimpd` keeps for each task and draws in place of the pointer. The icon bar also holds ROSLIN's own small tasks, such as the clock and the processor monitor.
 
 This chapter describes what each of these provides for a program: the TaskManager calls of `libriscos/riscos_taskmanager.h`, the shutdown, the hot keys, the Pinboard's messages and the Hourglass.
 
@@ -15,10 +15,10 @@ roslin-init starts the Pinboard and the Task Manager in the default session, wit
 The Task Manager registers under the task name `Task Manager`, and the name matters, because `wimpd` sends Ctrl-Alt-Escape to the task of this name, lets only it end the desktop, and keeps its icon at the right end of the icon bar. `taskmanager_shutdown()` also finds it by this name.
 
 ```
-taskmanager [--open | --restart-box]
+taskmanager [--open | --restart-box | --home-missing | --home-refused]
 ```
 
-With `--open` the task display opens immediately. With `--restart-box` the program shows only the restart box.
+With `--open` the task display opens immediately. With `--restart-box` the program shows only the restart box. With `--home-missing` or `--home-refused` it shows only the box that says the user's Home could not be opened, before any desktop.
 
 On the icon bar icon, SELECT opens the task display and MENU shows Task display, New task window, Lock the screen, Shutdown, Shut down and power off, Shut down and restart, and Quit. Lock the screen locks the screen as `ros lock` does, and is shaded when no hardware key is enrolled.
 
@@ -93,7 +93,7 @@ The Hourglass is RISC OS's busy pointer. A program turns it on and off with `wim
 
 ### The small icon bar tasks
 
-!Clock shows the time on the icon bar, and SELECT opens a calendar window. It sleeps until the display must change. On Linux it holds a timer that is cancelled when the clock is set, which libriscos watches while it waits (`wimp_poll_word()`), so the display follows a change of the clock immediately. !CPUMon shows how busy the processors are, once a second by default. SELECT opens its Performance window (graphs of the processors, the memory, the discs and the network, the heat, the busiest programs and what `wimpd` is doing), and ADJUST opens the Task Manager's task display. Both are started with the desktop unless `Choices/IconBar` has the line `Clock off` or `CPUMon off`.
+!Clock shows the time on the icon bar, and SELECT opens a calendar window. It sleeps until the display must change. On Linux it holds a timer that is cancelled when the clock is set, which libriscos watches while it waits (`wimp_poll_word()`), so the display follows a change of the clock immediately. !CPUMon shows how busy the processors are, once a second by default. SELECT opens its Performance window (graphs of the processors, the memory, the discs and the network, the heat, the busiest programs and what `wimpd` is doing), and ADJUST opens the Task Manager's task display. Both are started with the desktop unless `Choices/IconBar` has the line `Clock off` or `CPUMon off`. !Battery is started too on a machine with a battery, and !Lights on one with a light to set, unless the file has the line `Lights off`. The chapter *Gadgets* describes them.
 
 ## The calls
 

@@ -123,7 +123,7 @@ The colour of GCOL number *c* with tint *t* is, for each of red, green and blue,
 
 The drivers support the numbered modes 0, 1, 2, 4, 5, 8, 9, 10, 12, 13, 15, 16, 18 to 21 and 24 to 32, each with at most 256 colours. Mode 28 is the default, with 640 by 480 pixels, eigen factors 1 and 1, and 256 colours. `libriscos/swix_modes.c` holds the kernel's table of mode variables for modes 0 to 53. A sprite mode word is read as RISC OS 5 reads it.
 
-A program on the desktop cannot change the screen's mode, because the screen belongs to the desktop and its size is chosen with !Display (chapter *The presenter and the display*). Wimp_SetMode does nothing.
+A program on the desktop cannot change the screen's mode, because the screen belongs to the desktop and its size is chosen with !Display (chapter *The presenter and the display*). Wimp_SetMode does nothing. Volume 1, *System SWIs*, describes OS_CheckModeValid and OS_ScreenMode.
 
 ### Screen banks
 
@@ -273,11 +273,11 @@ R0 is a colour &BBGGRR00. R3 bit 7 selects the background. The low 3 bits of R4 
 
 **On exit**
 
-Inside a redraw R0 is the colour shifted right by 8; outside one R0 is 0. R2 is 3.
+Inside a redraw R0 is the colour shifted right by 8. Outside one R0 is the GCOL number in a program run by GraphTask, and 0 in any other. R2 is 3.
 
 **ROSLIN**
 
-This SWI is available in every program. In the programs that link the ColourTrans module, all 36 ColourTrans SWIs are answered by it.
+This SWI is available in every program. Outside a redraw, a program run by GraphTask sets the nearest colour of the 256 on its screen, as OS_SetColour does too. In the programs that link the ColourTrans module, all 36 ColourTrans SWIs are answered by it.
 
 ### `ColourTrans_SelectTable` (&40740)
 
@@ -345,7 +345,7 @@ Reasons 60 and 61 switch output to a sprite and to its mask. Reason 36 sets the 
 
 **ROSLIN**
 
-A plot with no picture succeeds and draws nothing. Plots ignore the GCOL action and always store. Dithering is not done, and scaling takes the nearest pixel. A mask plot paints the mask's shape, or a solid rectangle if there is no mask, in the graphics background colour. A translation table is used for reasons 52 and 56 only, and action bit 5 means it is wide. A sprite's size must be from 44 bytes to 64 MB, or the error is &700 `Bad sprite`. A transformed plot with a source rectangle of zero area returns &714. There is no system sprite area, so GetSprite from the screen, ScreenSave, ScreenLoad, PaintCharScaled and tiling return &1E6 `OS_SpriteOp: <operation> is not on ROSLIN`. The save area of reasons 60 and 61 is not used, so the VDU state in a sprite starts afresh at each switch, and a sprite of 24 bits packed cannot be an output target. Only one level of switched output is allowed.
+A plot with no picture succeeds and draws nothing. Plots ignore the GCOL action and always store. Dithering is not done, and scaling takes the nearest pixel. A mask plot paints the mask's shape, or a solid rectangle if there is no mask, in the graphics background colour. A translation table is used for reasons 52 and 56 only, and action bit 5 means it is wide. A sprite's size must be from 44 bytes to 64 MB, or the error is &700 `Bad sprite`. A transformed plot with a source rectangle of zero area returns &714. GetSprite (reasons 14 and 16) works while output is switched to a sprite, and copies its pixels as they are stored; the new sprite has no mask. There is no system sprite area, and GetSprite from the screen or from a mask, ScreenSave, ScreenLoad, PaintCharScaled and tiling return &1E6 `OS_SpriteOp: <operation> is not on ROSLIN`. The save area of reasons 60 and 61 is not used, so the VDU state in a sprite starts afresh at each switch, and a sprite of 24 bits packed cannot be an output target. Only one level of switched output is allowed.
 
 **Related SWIs**
 
@@ -430,7 +430,7 @@ R0 is 341 (version 3.41), R2 512 KB and R3 0.
 
 **ROSLIN**
 
-These Font SWIs are answered as on RISC OS: Font_ReadDefn (&40083), Font_ReadInfo (&40084), Font_StringWidth (&40085), Font_ConverttoOS and Font_Converttopoints (&40088, &40089, dividing or multiplying by 400), Font_CurrentFont and Font_FutureFont (&4008B, &4008C), Font_FindCaret and Font_FindCaretJ (&4008D, &40096), Font_CharBBox (&4008E), Font_ReadScaleFactor (&4008F, 400 and 400), Font_SetFontColours and Font_SetPalette (&40092, &40093), Font_StringBBox (&40097), Font_ReadFontMax (&4009C), Font_ReadFontMetrics (&4009F), Font_ScanString (&400A1), Font_SetColourTable (&400A2), Font_CurrentRGB and Font_FutureRGB (&400A3, &400A4). Font_SetScaleFactor, the threshold SWIs and Font_SetFontMax do nothing. Font_FutureFont and Font_FutureRGB give the font and colours after the string measured last, at the place where the scan ended, or the current font if one has been set since. There is no Font_MakeBitmap, no kern pairs from Font_ReadFontMetrics, only each font's own encoding, and no right-to-left text. Font_FindCaret ignores y, and Font_FindCaretJ the justification offsets. Font_SetPalette ignores R6, and Font_SetColourTable the table at R1. An unknown handle gives &20D, a bad string &20E, and a non-zero R7 to Font_ReadFontMetrics &219.
+These Font SWIs are answered as on RISC OS: Font_ReadDefn (&40083), Font_ReadInfo (&40084), Font_StringWidth (&40085), Font_ConverttoOS and Font_Converttopoints (&40088, &40089, dividing or multiplying by 400), Font_CurrentFont and Font_FutureFont (&4008B, &4008C), Font_FindCaret and Font_FindCaretJ (&4008D, &40096), Font_CharBBox (&4008E), Font_ReadScaleFactor (&4008F, 400 and 400), Font_SetFontColours and Font_SetPalette (&40092, &40093), Font_StringBBox (&40097), Font_ReadFontMax (&4009C), Font_ReadFontMetrics (&4009F), Font_ScanString (&400A1), Font_SetColourTable (&400A2), Font_CurrentRGB and Font_FutureRGB (&400A3, &400A4). Font_SetScaleFactor, the threshold SWIs and Font_SetFontMax do nothing. Font_FutureFont and Font_FutureRGB give the font and colours after the string measured last, at the place where the scan ended, or the current font if one has been set since. There is no Font_MakeBitmap, no kern pairs from Font_ReadFontMetrics, only each font's own encoding, and no right-to-left text. Font_FindCaret ignores y, and Font_FindCaretJ the justification offsets. Font_SetPalette with R6 `True` gives the two logical colours those colours until they are set again. Font_SetColourTable ignores the table at R1. An unknown handle gives &20D, a bad string &20E, and a non-zero R7 to Font_ReadFontMetrics &219.
 
 ### Text in the desktop font
 

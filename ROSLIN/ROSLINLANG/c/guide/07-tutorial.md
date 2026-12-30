@@ -2,7 +2,7 @@
 
 This tutorial builds one desktop application in C, a tea timer called Tea, a step at a time. It starts from `!Code`'s `c-wimp` template, which is already a working application with a window and a button, and ends as an application with an icon on the icon bar, a menu, an Info window and a timer, which a double-click starts. It uses Declaritive, in which a window is described as data and the program answers its events. [Declaritive](../riscos/07-declaritive.md) describes the library in full.
 
-You need only `!Code`, which is in the Apps directory, and the SDK, which every ROSLIN machine has.
+You need only `!Code`, which is in the Editors folder of Apps, and the SDK, which every ROSLIN machine has.
 
 ## Step 1: make the project
 

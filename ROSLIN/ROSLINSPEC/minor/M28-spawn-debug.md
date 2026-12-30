@@ -135,7 +135,7 @@ The `spawntest` suite covers the channel's lines from a plain program and from a
 
 ## 9. Known limitations
 
-- Of the applications, only !Code's engine starts its programs with `ros_spawn` today. Others still start programs their own way.
+- Of the applications, !Code's engine and !Draft, for its own engine, start programs with `ros_spawn`. The others start programs their own way.
 - `ros_spawn_status` cannot give a status that another part of the starter took with `waitpid(-1)`.
 
 ## 10. Related documents

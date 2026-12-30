@@ -185,7 +185,7 @@ A module may use both forms for the same module: `IMPORT Declaritive; FROM Decla
 
 #### Errors
 
-- `module 'M' not found`, or `module "M" not found in search path` when no definition module is found
+- `module M not found: it is looked for beside the program as M/def and M/mod (or def.M and mod.M), then in the library`, when no definition module is found
 - `'x' is not exported from module 'M'`
 - `'x' is imported more than once`
 - `unknown module 'M'`, when a qualified name uses a module that is not imported

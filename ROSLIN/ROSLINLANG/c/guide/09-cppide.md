@@ -1,8 +1,8 @@
 # !CppIDE: desktop programs whose windows you draw
 
-`!CppIDE` makes desktop applications in C++. You draw the window and write the handlers, and the IDE writes the code that loads the window and calls them. The window and the code are in one program, so a change to either appears in the other immediately. A control renamed in the window is renamed in the code, a new button's handler appears in your file, and a click on a control shows the code that handles it. The IDE is new in rr12, and it complements `!Code` rather than replacing it: `!Code` is for any C or C++ program, and `!CppIDE` is for a desktop application with Declaritive windows.
+`!CppIDE` makes desktop applications in C++. You draw the window and write the handlers, and the IDE writes the code that loads the window and calls them. The window and the code are in one program, so a change to either appears in the other immediately. A control renamed in the window is renamed in the code, a new button's handler appears in your file, and a click on a control shows the code that handles it. It complements `!Code` rather than replacing it. `!Code` is for any C or C++ program, and `!CppIDE` is for a desktop application with Declaritive windows.
 
-`!CppIDE` is in the Apps directory. When you double-click it, its icon appears on the icon bar and its window opens on the project you used last (on Home, the first time). *Open project...*, on the window's menu and the icon's, lists the projects in Home's `projects.cpp`, with the most recently used first. Dragging a project's directory to the icon or the window also opens it. When you close the window you are asked about any unsaved changes, and CppIDE stays on the icon bar. Click the icon to show the project again. *Quit* is on the icon's menu.
+`!CppIDE` is in the Languages folder of Apps. When you double-click it, its icon appears on the icon bar and its window opens on the project you used last (on Home, the first time). *Open project...*, on the window's menu and the icon's, lists the projects in Home's `projects.cpp`, with the most recently used first. Dragging a project's directory to the icon or the window also opens it. When you close the window you are asked about any unsaved changes, and CppIDE stays on the icon bar. Click the icon to show the project again. *Quit* is on the icon's menu.
 
 ## A new project
 
@@ -30,7 +30,7 @@ Press F5. The project is saved, built and run, and its window opens, with a fiel
 
 Each kind is a folder in `!CppIDE.Templates`, a template of the `project` tool (its `template.conf` gives the summary the list shows, and `order`, its place in the list). If you add another folder there, New project lists another kind. *In* is where the project is created, which is Home's `projects.cpp`, or a directory typed there or dropped on the dialogue. A program run by `make run` is stopped by Esc, by Shift-F5, or by *Stop the program* on the menu.
 
-**The samples.** *Samples*, on the window's menu, lists example projects that come with `!CppIDE` (from rr13), each with its window drawn and its code written:
+**The samples.** *Samples*, on the window's menu, lists example projects that come with `!CppIDE`, each with its window drawn and its code written:
 
 | Sample | What it shows |
 |---|---|
@@ -108,6 +108,14 @@ On the right are the program's types, with their members, and then its functions
 The keys are those that ROSLIN's IDEs share, so F4 and Shift-F4, F2, F1, F8 and Shift-F8 do the same in each.
 
 Format changes the text in the editor, so Undo (Ctrl-Z) reverses it, and nothing is written until you save. The same is true of Rename, whose changes are in your files but not yet saved.
+
+## Editing, and what is kept
+
+*Edit*, on the window's menu, has Undo (Ctrl-Z), Redo (Ctrl-Y), Find (Ctrl-F), Find next (Ctrl-G) and Go to line (Ctrl-J).
+
+The IDE keeps a copy of the changes that are not saved, and writes it again about once a minute while you work. If the IDE is stopped by a fault, or the power goes, it shows you those changes when you next start it. *Open* opens the project with the changes, which are still not saved, *Later* keeps the copy for the next time, and *Discard* removes it.
+
+*C++ manual*, on the window's menu, opens this manual in `!Books`. *Class picture* shows the project's types as boxes, with a line from a member to the type it holds. A click on a name goes to its line, and a box can be dragged.
 
 ## Building, running and debugging
 

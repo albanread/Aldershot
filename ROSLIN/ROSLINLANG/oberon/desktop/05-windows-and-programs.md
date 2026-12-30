@@ -57,7 +57,7 @@ PROCEDURE (p: Page) Write (VAR r: Files.Rider);
 | `SetTitle(title)` | a document's title is its file's name |
 | `Enable(command, on)` | `FALSE` shades each button and menu entry that sends the command, and disables its key |
 | `Mark(command, on)` | shows a tick beside its menu entry |
-| `ShowPane(which, on)` | whether `"leftpane"`, `"rightpane"` or `"foot"` is shown |
+| `ShowPane(which, on)` | whether `"leftpane"`, `"rightpane"`, `"foot"` or a [Part](04-controls.md#where-they-go) of a Split is shown |
 | `SetTick(time)` | in hundredths of a second, or 0 for none |
 | `Refresh` | calls `Update`, when what it shows was changed by another window |
 | `Changed`, `IsChanged()`, `Save`, `GetPath(path)` | for documents only |
@@ -142,7 +142,7 @@ BEGIN
 END Build;
 ```
 
-There are `FindLabel`, `FindField`, `FindOption`, `FindChoice`, `FindSlider`, `FindTable`, `FindTree`, `FindText`, `FindDrawing` and `FindView`. A control that is not in the layout, or is of another kind there, stops the program with a message that names it.
+There are `FindLabel`, `FindField`, `FindOption`, `FindChoice`, `FindSlider`, `FindTable`, `FindTree`, `FindTiles`, `FindText`, `FindDrawing` and `FindView`. A control that is not in the layout, or is of another kind there, stops the program with a message that names it.
 
 ## See also
 

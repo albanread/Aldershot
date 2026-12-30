@@ -204,6 +204,26 @@ A method must not take long, because nothing in the program's windows works unti
 
 In a method for `<dk-quit-event>`, `dk-stay()` indicates that the program does not want to quit yet, for example because there is work that is not saved.
 
+### Work that is not saved
+
+`dk-ask-unsaved(NAME, COUNT)` asks the question that every application asks about work that is not saved. NAME is the document's name, and COUNT is how many documents are not saved. It returns `$dk-save`, `$dk-discard` or `$dk-cancel`. Set the window's property `unsaved` to the number of documents that are not saved, so that the desktop's shutdown gives the program a `<dk-quit-event>` too:
+
+```
+dk-set(w.window-handle, "", "unsaved", "1");
+```
+
+A program can also keep a copy of such work, in case it stops or the machine does, and offer it when it next starts:
+
+| Call | |
+|---|---|
+| `dk-keep-start(PROGRAM, THING, THINGS)` | begins, once the program has a window. THING and THINGS are what one document and several are called |
+| `*kept-back* := method () ... end` | sets the function that opens a document the user wants back |
+| `dk-keep-offer()` | offers the copies there are |
+| `dk-keep(KEY, NAME, PATH, KIND, HEAD, WINDOW, ID, TEXT)` | the document KEY is changed. PATH is its file, or `""`. Its text is that of the control ID in the window with the handle WINDOW, or TEXT if WINDOW is 0. KIND and HEAD are for the program's own use |
+| `dk-keep-drop(KEY)` | the document is saved, or its changes are discarded |
+| `dk-kept(PART)` | in the function in `*kept-back*`, a part of the document: `$dk-kept-key`, `$dk-kept-name`, `$dk-kept-path`, `$dk-kept-kind`, `$dk-kept-head`, `$dk-kept-text` or `$dk-kept-file` |
+| `dk-kept-is(dk-kept($dk-kept-key), KEY)` | says that the program has opened it, as the document KEY |
+
 ## Drawing
 
 A `canvas` draws what its property `commands` describes. This is a list in JSON, in which each command has an `op`, such as `clear`, `line`, `fill` and `text`, with positions in units from the top left. Set the property again to draw something else.

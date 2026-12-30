@@ -151,7 +151,7 @@ Text that may contain a newline is escaped: a newline is `\n`, a tab `\t` and a 
 
 An engine ignores a line that it does not recognise, and the shell ignores any line from an engine that it does not recognise.
 
-The link handles `damage`, `gpu`, `dense` and `hostpage` lines from the engine itself. `dense NAME` asks for the density of the panel, and is answered `density N`, the panel's pixels to one of the desktop's in thousandths. `hostpage N` asks for a page that the host draws, when ROSLIN runs in QEMU on a Mac, and is answered `hostpage on` or `hostpage off WHY`. It keeps the most recent `props`, `doc`, `title`, `modified` and `inspect` line of each session, for `rosapps_last()`. Every other line is queued for the program, and `wimp_poll()` returns Pollword_NonZero (`WR_POLLWORD`, 13) when one has arrived, unless mask bit 13 is set.
+The link handles `damage`, `gpu`, `dense` and `hostpage` lines from the engine itself. `dense NAME` asks for the density of the panel, and is answered `density N`, the panel's pixels to one of the desktop's in thousandths, and is told again when that changes. `hostpage N` asks for a page that the host draws, when ROSLIN runs in QEMU on a Mac, and is answered `hostpage on` or `hostpage off WHY`. It keeps the most recent `props`, `doc`, `title`, `modified` and `inspect` line of each session, for `rosapps_last()`. Every other line is queued for the program, and `wimp_poll()` returns Pollword_NonZero (`WR_POLLWORD`, 13) when one has arrived, unless mask bit 13 is set.
 
 The link never blocks on reading an engine. A write that finds the socket full waits for at most 5 s at a time, reading the engine's output meanwhile. If 5 s pass with no progress the line is abandoned, and if part of it was already sent the socket is shut down, which ends the session.
 
@@ -221,9 +221,11 @@ These optional fields change what the shell does with the engine's lines:
 | `viewport` | 0 | The engine draws only the view, and the shell sends `view X Y` |
 | `view_rulers` | 0 | The view has the engine's own rulers, and the shell sends `rulers on` or `rulers off` |
 | `formula_bar` | 0 | A formula bar, fed by `cell` and `type` lines |
+| `formula_entry` | 0 | The formula bar's field is the entry box, for an engine that writes formulas. The shell sends it `writes` at the start |
 | `tabs` | 0 | A document holds several files, and `tab` lines name the front one |
 | `readout` | 0 | The width in OS units of a toolbar readout fed by `readout` lines |
 | `menu_context` | 0 | MENU on the page is sent to the engine as `menuat X Y` |
+| `menu_app` | 0 | A `popup` menu opened at the pointer ends with App, which leads to the window's own menu |
 | `dev_keys` | 0 | F3 and Ctrl-P are sent to the engine |
 | `close_hides` | 0 | Close hides the window and sends `hidden` |
 | `thumbs` | 0 | The engine makes page thumbnails, and the shell sends `scrap PATH PREFIX` |
@@ -880,6 +882,51 @@ savecopy
 **Use**
 
 To the engine, just before a `save`. The file that `save` makes is a copy on its way to another program (the save icon dropped on another window). The engine writes it and answers `saved`, but the document keeps the name it had and stays unsaved. An engine that does not know the line ignores it, and the shell then disbelieves the `modified 0` that follows.
+
+### `keepcopy`
+
+**Syntax**
+
+```
+keepcopy PATH
+keepcopy
+```
+
+**Answer**
+
+`kept`, `kept NAME`, `notkept WHY`, or `notkept`. The shell does not wait for it.
+
+**Use**
+
+To the engine, about once a minute while there are changes that are not saved. Write the document to `PATH` as `save` would, for the user's eyes alone (0600) and on the disc before the answer, and change nothing: not the modified state, the path, the title or the undo. Ask the user nothing. `NAME` is for a copy of several documents. `notkept` alone means not now, for no fault. It is also the answer to `keepcopy` alone, by which the shell learns that the engine knows the line: an engine that says nothing has no copies kept. `docs/UNSAVED.md` says when the shell offers a copy back. `rosapps_engine::keep` writes the file and answers.
+
+### `recover`
+
+**Syntax**
+
+```
+recover PATH
+```
+
+**Answer**
+
+`recovered N`, the number of tabs, or `error TEXT`.
+
+**Use**
+
+To an engine of tabs (`!Code`). Put back what is in a copy that `keepcopy` made, each tab with changes that are not saved. The other engines are sent `open PATH`.
+
+### `filenamed`
+
+**Syntax**
+
+```
+filenamed OLD|NEW
+```
+
+**Use**
+
+To an engine of tabs, after a `save`. The shell put the file's type in its name, so the file at `OLD` is now `NEW`.
 
 ### `export`
 

@@ -41,11 +41,10 @@ In practice the memory of the process limits the size of every object first.
 
 | Limit | Value |
 |---|---|
-| Size of a new task window's terminal | 80 columns by 25 rows |
-| Columns after resizing | 20 to 400 |
-| Rows after resizing | 2 to 200 |
-| Lines kept in a task window's own window | 2000 |
-| Time a program has to end after its window is closed | 0.5 s after `SIGHUP`, then `SIGKILL` |
+| Size of the Task window's terminal | The window's size |
+| Size of the terminal in an editor's window | 80 columns by 25 rows |
+| Rows of text the Task window keeps | 20,000 |
+| Time a program has to end after an editor's task window is closed | 0.5 s after `SIGHUP`, then `SIGKILL` |
 | Exit status kept in `Sys$ReturnCode` | 0 to 255. `Sys$RCLimit` is 256 by default |
 
 ## GraphTask
@@ -56,7 +55,7 @@ In practice the memory of the process limits the size of every object first.
 | OS units in MODE 28 | 1280 by 960. One pixel is 2 OS units each way |
 | Text cells | 8 by 8 pixels: 80 columns by 60 rows in MODE 28 |
 | Keys passed to standard input | Codes 1 to 255 |
-| Time a program has to end after GraphTask closes its pipes | About 1 s before `SIGTERM`, about 2 s before `SIGKILL` |
+| Time a program has to end after GraphTask's window is closed | About 2 s after the first `SIGTERM`, then `SIGKILL` |
 
 ## The game pane
 

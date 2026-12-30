@@ -52,7 +52,7 @@ See [Desktop windows with Declaritive](../riscos/03-declaritive-windows.md).
 
 ## The library
 
-`!Forth.Library` contains two files. `Declaritive` has the words for desktop windows, described in [Desktop windows with Declaritive](../riscos/03-declaritive-windows.md#the-librarys-words), and `GamePane` has the words for the game pane, described in [Graphics and the game pane](../riscos/05-graphics-and-the-game-pane.md#the-gamepane-library). A program loads one with:
+`!Forth.Library` contains three files. `Declaritive` has the words for desktop windows, described in [Desktop windows with Declaritive](../riscos/03-declaritive-windows.md#the-librarys-words). `GamePane` has the words for the game pane, described in [Graphics and the game pane](../riscos/05-graphics-and-the-game-pane.md#the-gamepane-library). `GamePad` has the words for [game controllers](../riscos/05-graphics-and-the-game-pane.md#game-controllers). A program loads one with:
 
 ```forth
 include <Forth$Dir>.Library.Declaritive    \ needs !Forth: Library.Declaritive is a file of the application

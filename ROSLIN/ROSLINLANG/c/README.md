@@ -2,7 +2,7 @@
 
 ROSLIN itself is written in C and C++: the window server, libriscos, Declaritive, the Filer and most of the applications on the desktop. ROSLIN's SDK includes the compilers, so a ROSLIN machine can build C and C++ programs by itself, with no network and no other computer. This manual describes C and C++ as ROSLIN provides them: the tools that build, run and debug a program, the two languages, their standard libraries, and the libraries through which a program reaches RISC OS's calls and the desktop.
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. On ROSLIN a C or C++ program is an ordinary 64-bit Linux program, on AArch64 or x86-64, linked statically. It can be a command that runs in a task window, a program that draws in a `!GraphTask` window or in the game pane, a service, or a desktop application with windows, menus and an icon on the icon bar.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. On ROSLIN a C or C++ program is an ordinary 64-bit Linux program, on AArch64 or x86-64, linked statically. It can be a command that runs in a task window, a program that draws in a `!GraphTask` window or in the game pane, a service, or a desktop application with windows, menus and an icon on the icon bar.
 
 ## Where this implementation comes from
 

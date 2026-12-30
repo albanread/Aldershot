@@ -62,6 +62,7 @@ The `!Boot` file sets the [aliases](../glossary.md#a) that connect the types to 
 |---|---|
 | `Alias$@RunType_FFB` | A double-clicked &FFB program runs in `!BASIC` |
 | `Alias$@RunType_FD1` | A double-clicked &FD1 program runs in `!BASIC` |
+| `Alias$@EditType_FFB`, `Alias$@EditType_FD1` | Shift and a double-click opens the program in `!BASIC`'s editor |
 | `Alias$BASIC` | `*BASIC -quit FILE` runs FILE without a window |
 | `Alias$BASIC64` | The same, under RISC OS's other name for the command |
 
@@ -96,9 +97,9 @@ When `!BASIC` was started for a single program, for example by a double-click on
 The engine runs a program in one of two ways, depending on where the file is:
 
 - A program that is directly inside an application directory, such as `!MyApp.!RunImage`, runs where it is. Before it starts, the engine sets the [system variables](../glossary.md#s) `MyApp$Dir` to the application directory and `MyApp$Path` to that directory followed by `.`, as the application's own `!Run` file would.
-- Any other program is copied into the engine's session directory and runs from the copy. The variable `BT$Dir` names the directory that holds the copy. A program kept as text whose name ends in `,fd1` or `,fff` is first copied to a name without the suffix, because BASIC would otherwise read the suffix as part of the file's name.
+- Any other program is copied into the engine's session directory and runs from the copy. The variable `BT$Dir` names the directory that holds the copy, and for a program called `Prog`, `Prog$Dir` names the directory that the program was opened from. A program kept as text whose name ends in `,fd1` or `,fff` is first copied to a name without the suffix, because BASIC would otherwise read the suffix as part of the file's name.
 
-A program that runs from a copy and writes files beside itself writes them beside the copy, in a temporary directory that is removed when the window closes. To keep files, write them to a directory named by a full path, or to the user's choices directory through `<Choices$Write>`. [Files and RISC OS names](../riscos/03-files-and-names.md) explains how names reach Linux files.
+A program that runs from a copy and writes files beside itself writes them beside the copy, in a temporary directory that is removed when the window closes. To keep files, write them to the program's own directory, as in `"<Prog$Dir>.Results"`, to a directory named by a full path, or to the user's choices directory through `<Choices$Write>`. [Files and RISC OS names](../riscos/03-files-and-names.md) explains how names reach Linux files.
 
 The program in the window has 16 MB of memory for its program and variables. An application's program, which runs where it is, has the same 16 MB, because `!BASIC` sets the slot for the next program to 16 MB when it starts. [Memory and indirection](../language/10-memory-and-indirection.md) describes how BASIC divides that memory.
 
@@ -128,6 +129,9 @@ The `Examples` directory inside `!BASIC` contains programs that you can open str
 | `Hello` | A window from a description, a button and a reply when it is pressed |
 | `Events` | One window that reports each kind of event |
 | `Clock` | A window updated by a timer |
+| `Board` | A drawing whose counters are dragged and clicked |
+| `Notes` | Rich text, with bold, italic and headings |
+| `Outline` | Two trees whose rows are dragged into order, and from one to the other |
 | `Launcher` | Starting other tasks |
 | `Loan` | A form with calculated results |
 | `Science` | A calculator laid out as a grid |

@@ -48,7 +48,7 @@ ROSLIN has no `/bin/sh`. Therefore:
 
 ## No shared libraries
 
-A ROSLIN program cannot load a shared library. A NIF or driver that is not linked into the emulator cannot be used, so a package from Hex that includes C, C++ or Rust code fails when it first calls its native part.
+The emulator is one static program that loads no shared library. A NIF or driver that is not linked into the emulator cannot be used, so a package from Hex that includes C, C++ or Rust code fails when it first calls its native part.
 
 ## Distribution
 
@@ -58,7 +58,7 @@ A ROSLIN program cannot load a shared library. A NIF or driver that is not linke
 
 ## The terminal
 
-The shell runs in a task window in its simple mode, because the emulator has no termcap. The task window's own line editing works, but history, cursor movement within a line, completion and the Ctrl-G user switch command do not. Escape shows the break menu.
+The shell runs in a task window in its simple mode, because the emulator has no termcap. Backspace, Ctrl-W and Ctrl-U work, but history, cursor movement within a line, completion and the Ctrl-G user switch command do not. Escape shows the break menu.
 
 ## Files and names
 

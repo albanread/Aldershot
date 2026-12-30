@@ -2,7 +2,7 @@
 
 Gleam is a programming language with static types for the Erlang virtual machine. Its compiler checks a whole program before it runs, and rejects one in which a value of one type is used where another is expected, a case is left unhandled, or a name is misspelt. A Gleam program then runs on the same emulator as Erlang, with Erlang's cheap processes, its supervisors and its libraries. Gleam has no exceptions, no null and no mutable data. Errors are values of the type `Result`, and every value's type is known when the program is compiled.
 
-This manual describes Gleam as ROSLIN provides it. ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
+This manual describes Gleam as ROSLIN provides it. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
 
 ## This implementation
 
@@ -13,7 +13,7 @@ On ROSLIN:
 - `*Gleam` runs the compiler's commands: `gleam new`, `gleam build`, `gleam run`, `gleam test`, `gleam export` and the rest.
 - Gleam source files, `NAME.gleam`, have the RISC OS file type &A69, `Gleam`, which ROSLIN defines.
 - `!Code` edits, builds and runs Gleam projects, with the compiler's language server, and creates new projects in `Home.projects.gleam`.
-- Gleam is the language of ROSLIN's own services: `!Hello`, `!Feeds`, `!DropBox`, `!Backup` and `!HelpView` are written in it. A Gleam program becomes a service through `gleam export erlang-shipment`, and `!Code` installs one in `Home.Services` in one step.
+- Gleam is the language of most of ROSLIN's own services: `!Hello`, `!Feeds`, `!DropBox`, `!Backup`, `!HelpView`, `!Viewdata` and `!Chat` are written in it. A Gleam program becomes a service through `gleam export erlang-shipment`, and `!Code` installs one in `Home.Services` in one step.
 - Gleam's JavaScript target is part of the compiler, but ROSLIN has no JavaScript run-time for it to use, so this manual describes the Erlang target.
 
 The language and the compiler are standard Gleam 1.19. The standard library, `gleam_stdlib`, is a package that a project fetches from Hex. ROSLIN's own services use `gleam_stdlib` 1.1.0, `gleam_erlang` 1.3.0 and `gleam_otp` 1.3.0, and this manual describes those versions.

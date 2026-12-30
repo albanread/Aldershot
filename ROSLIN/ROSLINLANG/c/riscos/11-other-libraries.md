@@ -99,7 +99,11 @@ A tune continues after the program that started it has ended, until it is stoppe
 
 ## Spelling, archives and Draw files
 
-`riscos_spell.h`, `riscos_archive.h` and `riscos_drawfile.h` are in the SDK's headers, but a program built with the SDK cannot use them yet. The code behind the spelling and Draw file calls is not in `libroslin.a`, so a program that calls them does not link. The archive calls are present without the archive formats themselves, so each reports that it cannot. ROSLIN's own programs that use them are linked with more than the SDK includes.
+`riscos_lang.h` checks spelling and grammar in the English that the user chose in `!Language`, and `riscos_spell.h` provides the calls of RISC OS's ImpressionSpell. A program that includes either is linked with `-lroslin_lang` after `-lroslin`.
+
+`riscos_drawfile.h` draws a Draw file inside a painting function (`drawfile_bbox` returns its size), and needs no other library.
+
+`riscos_archive.h` is for ROSLIN's own programs. The SDK has its calls without the archive formats, so in a program built with the SDK `ro_archive_available()` returns 0 and no archive can be read.
 
 ## Services
 

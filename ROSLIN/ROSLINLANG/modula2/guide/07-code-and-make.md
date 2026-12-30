@@ -45,7 +45,7 @@ run:
 	Modula2 main/mod
 ```
 
-`*Make` (F9 in `!Code`) compiles the program and its modules. `*Make run` (Ctrl-F5) compiles and runs it. `!Code` refuses to create a Modula-2 project in a directory that already contains a Makefile.
+`*Make` (Ctrl-Shift-B in `!Code`) compiles the program and its modules. `*Make run` (Ctrl-F5) compiles and runs it. `!Code` refuses to create a Modula-2 project in a directory that already contains a Makefile.
 
 The program module of the new project is:
 

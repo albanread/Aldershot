@@ -34,7 +34,7 @@ font measure Big "Big"                          ;# its width in pixels
 | `-underline`, `-overstrike` | Lines drawn by Tk |
 | An angle, a canvas text's `-angle` | The text is rotated |
 
-Each character is placed at a whole pixel, as Tk places text from X's fonts, so text in a `text` widget lines up as Tk expects. A character that the font lacks is drawn as a box, because there is no fallback font. The fonts cover Latin-1 and more of Latin, the quotation marks, dashes and the Euro, but not Greek, Cyrillic or the scripts of Asia. There is no shaping and no right-to-left text.
+Each character is placed at a whole pixel, as Tk places text from X's fonts, so text in a `text` widget lines up as Tk expects. The outline fonts cover Latin-1 and more of Latin, the quotation marks, dashes and the Euro. A character that the font lacks is drawn from another: Greek and mathematics from Sidney, dingbats from Selwyn, and Cyrillic and accented Greek from DejaVu. A character that none of them has, such as those of the scripts of East Asia, is drawn as a box. There is no shaping and no right-to-left text.
 
 ## The theme roslin
 

@@ -1,6 +1,6 @@
 # Library modules
 
-The application's `lib` directory contains BCPL modules that programs use by name. This chapter describes `libhdr`, `maths` and `geom`. The modules that reach RISC OS have their own chapters: [riscos](../riscos/02-the-riscos-module.md), [declaritive](../riscos/04-declaritive.md) and [gamepane](../riscos/05-gamepane.md). [Modules and GET](../language/11-modules-and-get.md) explains how a module is linked.
+The application's `lib` directory contains BCPL modules that programs use by name. This chapter describes `libhdr`, `maths` and `geom`. The modules that reach RISC OS have their own chapters: [riscos](../riscos/02-the-riscos-module.md), [declaritive](../riscos/04-declaritive.md), [gamepane](../riscos/05-gamepane.md) and [gamepad](../riscos/05-gamepane.md#game-controllers). [Modules and GET](../language/11-modules-and-get.md) explains how a module is linked.
 
 ## libhdr
 

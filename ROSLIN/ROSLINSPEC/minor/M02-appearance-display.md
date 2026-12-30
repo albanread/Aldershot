@@ -1,6 +1,6 @@
 # M02 Appearance and Display
 
-This document specifies two small desktop programs that set how the desktop looks and how large it is. `!Appearance` chooses the theme, the controls, the wallpaper, the colours, the icons, the fonts, the sound and the screen blanker. `!Display`, whose task name is "Display Manager", chooses the screen mode. Both are [Declaritive](../key/K13-declaritive.md) programs: each describes its windows as JSON and runs over [libriscos](../key/K03-libriscos-wimp.md). Terms are defined in the [glossary](../glossary.md).
+This document specifies two small desktop programs that set how the desktop looks and how large it is. `!Appearance` chooses the theme, the controls, the wallpaper, the colours, the icons, the fonts, the sound and the screen blanker. `!Display`, whose task name is "Display Manager", chooses the screen mode, the colour depth and the night light. Both are [Declaritive](../key/K13-declaritive.md) programs: each describes its windows as JSON and runs over [libriscos](../key/K03-libriscos-wimp.md). Terms are defined in the [glossary](../glossary.md).
 
 ## 1. Purpose
 
@@ -14,9 +14,9 @@ The source is:
 
 | File | Content |
 |---|---|
-| `apps/appearance/appearance.cpp` | `!Appearance`: its state, the choices file, the tint, eleven painters, the window's JSON and the event loop |
+| `apps/appearance/appearance.cpp` | `!Appearance`: its state, the choices file, the tint, twelve painters, the window's JSON and the event loop |
 | `apps/appearance/walltint.h` | A header-only wallpaper tinter in the namespace `walltint` |
-| `apps/display/display.cpp` | `!Display`: the modes, two painters, the window and the keep box, and the event loop |
+| `apps/display/display.cpp` | `!Display`: the modes, the colour depth, the night light, three painters, the window and the keep box, and the event loop |
 | `apps/appearance/!Sprites,ff9`, `apps/display/!Sprites,ff9` | The two applications' icon sprites |
 
 The high-level design places this component under requirement HLD-R13 in [the component table](../01-high-level-design.md#16-the-components).
@@ -29,7 +29,7 @@ Both programs are ordinary [Wimp](../glossary.md#w) [tasks](../glossary.md#t). T
 flowchart LR
     user["User"] --> app["!Appearance"]
     user --> disp["!Display (Display Manager)"]
-    app -- "WD_SET_THEME, WD_SET_LOOK, WD_SET_BACKDROP, WD_SET_BLANK" --> wimpd["wimpd"]
+    app -- "WD_SET_THEME, WD_SET_LOOK, WD_SET_BACKDROP, WD_SET_MOVING, WD_SET_BLANK" --> wimpd["wimpd"]
     disp -- "WD_MODE" --> wimpd
     wimpd -- "mirror, messages" --> app
     wimpd -- "mirror, Message_ModeChange" --> disp
@@ -76,7 +76,7 @@ The pictures on `!Appearance`'s cards are drawn by the look library `rolook`, de
 8. The icon sets are the directories under `$ROSLIN_RES/Themes` that hold a `SpritesV` file, as `rolook::riscos_file()` finds it. The directory `Icons` is included in this list. The fonts are those that `rofont::list_fonts()` finds in `$ROSLIN_RES/Fonts`.
 9. The program reads soundd's state, the layout from the `wallpaper` line, the blanker's delay and the tint (section 3.5). When the desktop lays a file inside `Choices/Wallpaper`, the program takes that file as the tinted copy and takes the `paper` line as the tile.
 10. It calls `make_tinted()` and records the accent as seen. The theme's accent may differ from the one the copy was made with. If the copy that results differs from the one in use, it lays the new copy with `wimp_set_backdrop_laid()` and saves the choices.
-11. It registers its eleven painters, creates the window closed with `decl_create()`, and opens it if `--open` was given.
+11. It registers its twelve painters, creates the window closed with `decl_create()`, and opens it if `--open` was given.
 
 ### 3.3 The Appearance window
 
@@ -87,6 +87,8 @@ The window has no padding and fits its content. Its body is a row: a list of the
 | Themes | The theme, from cards that each preview the whole desktop in that theme | `wimp_set_theme()` with `THEME` or `THEME+CONTROLS` |
 | Controls | The theme whose controls are used, or the theme's own ("controls-as"); and whether a double click on a title bar rolls the window up | `wimp_set_theme()`, and `wimp_set_look()` for `shade on` |
 | Wallpaper | The backdrop colour, the tile, the layout, and the tint with its colour and strength | `wimp_set_backdrop_laid()` |
+| Scenes | A picture laid over the whole desktop, and what moves over the backdrop: snow, leaves, petals, seeds, fireflies or nothing | `wimp_set_backdrop_laid()`, `wimp_set_moving()` |
+| Embossed | A tile with a motif raised in relief, with the tint of the Wallpaper page | `wimp_set_backdrop_laid()` |
 | Colours | Any of the Wimp's 16 colours, the theme's 7 accents and its highlight, from ten ready-made accent ramps, or "As the theme" to reset them | `wimp_set_look()` |
 | Icons | The vector icon set | `wimp_set_look()` |
 | Fonts | The desktop font and the menu and title font, each with a size | `wimp_set_look()` |
@@ -132,6 +134,7 @@ The handling of each kind of choice is as follows.
 - **Theme.** The program calls `wimp_set_theme()` with the joined name. If wimpd accepts it, the program records the theme and saves. If wimpd refuses it, the old card is marked again.
 - **Controls.** The two grids `controls-as` and `controls` send the same event, `controls`. A choice from `controls-as`, whose one card has the value `as`, means the theme's own controls and is taken as the empty string. A card in `controls` has a theme name as its value. The program calls `wimp_set_theme()` with the theme and the controls joined, and records the controls only if wimpd accepts them. Whether or not wimpd accepts them, the program then re-marks both controls grids and the themes, redraws the wallpaper preview, and saves.
 - **Wallpaper.** A change of tile, layout, colour, tint, tint colour or tint strength updates the state and calls `backdrop_changed()` (section 3.5). Choosing a tint colour also sets the tint to follow that colour. The strength is clamped to 10 to 100.
+- **Scenes and Embossed.** Their cards send the same event as the tiles, so there is one choice of tile. A scene is laid scaled, and a tile chosen after a scene is tiled again. A choice under Moving calls `wimp_set_moving()` and saves. A scene has a moving thing of its own, or none. While something moves, a scene that has its own changes it to that; while nothing moves, a scene starts nothing.
 - **Colours.** A click on one of the Wimp's colours or one of the accents makes it the colour being changed, clears the mark in the other grid, and shows the colour in the colour strip `newcolour`. This click sends nothing to wimpd. A new colour from the strip for Wimp colour N is marked as set only if it differs from the Wimp's default colour N. A new colour for an accent or the highlight is always marked as set. A ramp sets all seven accents. "As the theme" clears every colour that is set. A new colour, a ramp and "As the theme" each call `look_changed()`.
 - **Icons.** The chosen set is recorded and `look_changed()` is called. The set held in the directory `Icons` is shown under the name `BOX`. The strip of the icons in use is for show only, so a click on it is undone.
 - **Fonts.** A desktop font of `Homerton.Medium` at 192 is recorded as the empty string, which means the theme's font. A new desktop size with no desktop font chosen records `Homerton.Medium` as the font, unless the size is 192. A size is accepted from 4 to 40 pt and is otherwise taken as 192. The menu font "As the theme" is recorded as the empty string. The menu font's size is sent only with a menu font, so it has no effect while the menu font is "As the theme". Each change calls `look_changed()`.
@@ -188,7 +191,7 @@ stateDiagram-v2
 2. `ro_icon_sprites()` loads the application's `!Sprites`. The application directory is the directory of `argv[0]`, or `.` when `argv[0]` holds no `/`.
 3. `read_modes()` asks wimpd for the modes with `wimp_screen_modes(WM_READ)`. If that fails, the program prints `display: wimpd gives no modes`. The scale shown is that of the mode in use, or 1.
 4. The backdrop colour for the pictures comes from the mirror.
-5. The program registers the painters `mode` and `scale`, creates the window, and creates the keep box closed. It opens the window if `--open` was given.
+5. The program registers the painters `mode`, `scale` and `colours`, creates the window, and creates the keep box closed. It opens the window if `--open` was given.
 
 ### 3.8 The Display window
 
@@ -198,7 +201,7 @@ Below it, the modes of one scale are shown as cards 240 units wide, with gaps of
 
 Below the modes is a row of two scale cards, "1x: actual pixels" and "2x: pixels doubled", each showing a letter A at that scale. When the screen has no mode at scale 2, this row is replaced by an empty spacer.
 
-The icon bar menu holds Open, Scale 1x, Scale 2x, a separator and Quit. The entry for the scale in use is ticked. A click on the icon bar icon with any button but Adjust, or the menu entry Open, reads the modes again, updates the window and opens it.
+The icon bar menu holds Open, Scale 1x, Scale 2x, Night light, a separator and Quit. The entry for the scale in use is ticked, and Night light is ticked while it is on. The colour depth and the night light are below the scales (sections 3.12a and 3.12b). A click on the icon bar icon with any button but Adjust, or the menu entry Open, reads the modes again, updates the window and opens it.
 
 ### 3.9 Choosing and keeping a mode
 
@@ -340,7 +343,7 @@ wimpd's `set_mode()` is specified in [wimpd](../key/K01-wimpd.md#8-behaviour). I
 | `display [--open]` | Command | Starts `!Display` as "Display Manager" with the icon `!display` on the icon bar. |
 | `$ROSLIN_HOME/Choices/Appearance` | File | The appearance choices (section 6.2). wimpd reads it at start. |
 | `$ROSLIN_HOME/Choices/Wallpaper/` | Directory | The one tinted copy in use (section 6.3). |
-| `$ROSLIN_HOME/Choices/Display` | File | The kept mode (section 6.4). wimpd reads it at start. |
+| `$ROSLIN_HOME/Choices/Display` | File | The kept mode, the colour depth and the night light (section 6.4). wimpd reads it at start. |
 | `walltint::read_paper()`, `walltint::tint()`, `walltint::write_sprite()` | C++ functions | The header-only wallpaper tinter in `apps/appearance/walltint.h`. |
 | Declaritive node ids | Script interface | The named nodes that tests press through Declaritive's script messages (below). |
 
@@ -355,14 +358,14 @@ wimpd's `set_mode()` is specified in [wimpd](../key/K01-wimpd.md#8-behaviour). I
 
 `Paper` holds `w` and `h` in pixels, `xeig` and `yeig` (each 1 by default), `rgba` with four bytes a pixel, and `opaque`.
 
-`!Appearance` registers eleven painters with `decl_register_painter()`: `desk`, `controls`, `wall`, `none`, `laid`, `tint`, `section`, `swatch`, `ramp`, `icons` and `fontprev`. `!Display` registers two: `mode`, whose argument is `W H SCALE`, and `scale`, whose argument is `1` or `2`.
+`!Appearance` registers twelve painters with `decl_register_painter()`: `desk`, `controls`, `wall`, `none`, `laid`, `tint`, `section`, `moving`, `swatch`, `ramp`, `icons` and `fontprev`. `!Display` registers three: `mode`, whose argument is `W H SCALE`; `scale`, whose argument is `1` or `2`; and `colours`, whose argument is a colour depth's word (section 6.4).
 
 The scriptable nodes are these.
 
 | Window | Node ids |
 |---|---|
-| `appearance` | `pages`, `themes`, `controls-as`, `controls`, `shade`, `wallprev`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength`, `tintnote`, `tiles`, `scenes`, `moving`, `movingnote`, `embossed`, `wcolours`, `acolours`, `ramps`, `newcolour`, `creset`, `iconsets`, `iconsnow`, `fontprev`, `dfont`, `dsize`, `mfont`, `msize`, `soundon`, `soundlevel`, `soundtest`, `soundwhat`, `blankdelay`, `blankwhat` |
-| `display` | `now`, `modes` (card values `WxH@S`), `scales` |
+| `appearance` | `pages`, `themes`, `controls-as`, `controls`, `shade`, `wallprev`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength`, `tintnote`, `tiles`, `scenes`, `moving`, `movingnote`, `embossprev`, `etint`, `etintcolour`, `etintstrength`, `etintnote`, `embossed`, `wcolours`, `acolours`, `ramps`, `newcolour`, `creset`, `iconsets`, `iconsnow`, `fontprev`, `dfont`, `dsize`, `mfont`, `msize`, `soundon`, `soundlevel`, `soundtest`, `soundwhat`, `blankdelay`, `blankwhat` |
+| `display` | `now`, `modes` (card values `WxH@S`), `scales`, `colours` (card values as the words of section 6.4), `night`, `warmth` |
 | `keep` (the box) | `q`, `count`, `back`, `keepit` |
 
 A grid, switch, slider or select sends an event whose name differs from its node id. The program matches on the event name.
@@ -374,11 +377,13 @@ A grid, switch, slider or select sends an event whose name differs from its node
 | `controls-as`, `controls` | `controls` |
 | `tiles`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength` | `tile`, `layout`, `colour`, `tint`, `tintcolour`, `tintstrength` |
 | `scenes`, `embossed`, `moving` | `tile`, `tile`, `moving` |
+| `etint`, `etintcolour`, `etintstrength` | `tint`, `tintcolour`, `tintstrength` |
 | `wcolours`, `acolours`, `ramps`, `newcolour` | `wcol`, `acol`, `ramp`, `newcolour` |
 | `iconsets`, `iconsnow` | `iconset`, `iconnow` |
 | `dfont`, `dsize`, `mfont`, `msize` | the same names |
 | `shade`, `soundon`, `soundlevel`, `blankdelay` | the same names |
 | `modes`, `scales` | `mode`, `scale` |
+| `colours`, `night`, `warmth` | the same names |
 
 The buttons `creset`, `soundtest`, `back` and `keepit` send click events with their node ids.
 
@@ -387,8 +392,8 @@ The buttons `creset`, `soundtest`, `back` and `keepit` send click events with th
 | From | What is used |
 |---|---|
 | [Declaritive](../key/K13-declaritive.md) | `decl_initialise()`, `decl_create()`, `decl_open()`, `decl_close()`, `decl_poll()`, `decl_set()` (including the window's `tick` property), `decl_get()`, `decl_handles()`, `decl_register_painter()` and `decl_closedown()`. The widgets sections, picture-grid, swatches, slider, select, switch, checkbox, button, text, heading, picture, row, stack and spacer. The colour picker that opens from a swatch strip's last swatch |
-| [The Wimp client](../key/K03-libriscos-wimp.md) | `wimp_set_theme()`, `wimp_set_look()`, `wimp_set_backdrop_laid()`, `wimp_set_blank()`, `wimp_screen_modes()`, `wimp_screen_size()`, `wimp_mirror()`, `wimp_paint_rect()`, `wimp_paint_line()`, `wimp_paint_pixels()`, `wimp_report_error()`, `wimp_process_key()`, `wimp_set_caret_position_at()`, `riscos::paint_look()` |
-| [The Wimp protocol](../key/K02-wimp-protocol.md) | The requests `WD_SET_THEME`, `WD_SET_BACKDROP`, `WD_MODE` (57), `WD_SET_LOOK` (61) and `WD_SET_BLANK` (65); the mirror's `theme[64]`, `backdrop` and `look[480]`; Message_ModeChange (&400C1) and Message_WimpThemeChanged (&53D00) |
+| [The Wimp client](../key/K03-libriscos-wimp.md) | `wimp_set_theme()`, `wimp_set_look()`, `wimp_set_backdrop_laid()`, `wimp_set_moving()`, `wimp_set_blank()`, `wimp_screen_modes()`, `wimp_screen_depth()`, `wimp_night_light()`, `wimp_screen_size()`, `wimp_mirror()`, `wimp_paint_rect()`, `wimp_paint_line()`, `wimp_paint_pixels()`, `wimp_report_error()`, `wimp_process_key()`, `wimp_set_caret_position_at()`, `riscos::paint_look()` |
+| [The Wimp protocol](../key/K02-wimp-protocol.md) | The requests `WD_SET_THEME`, `WD_SET_BACKDROP`, `WD_MODE` (57), `WD_SET_LOOK` (61), `WD_SET_BLANK` (65) and `WD_SET_MOVING` (66); the mirror's `theme[64]`, `backdrop` and `look[480]`; Message_ModeChange (&400C1), Message_WimpThemeChanged (&53D00), `MSG_NIGHT_LIGHT` (&53D46) and `MSG_NIGHT_WANTED` (&53D47) |
 | [wimpd](../key/K01-wimpd.md) | Reading the choices files at start, the Display Manager rule, the placing of its icon, the mode change and the screen blanker |
 | [The OS layer](../key/K04-libriscos-os.md) | `ro_icon_sprites()` |
 | [The look](../key/K10-gfx-look.md) | `rolook::theme_join()`, `theme_split()`, `look_over_lines()`, `look_over_parse()`, `preview_desktop()`, `preview_controls()`, `preview_icons()`, `riscos_file()`, `PreviewScene`; `rosprite::read_file()` and `wimp_palette_default`; `rofont::list_fonts()` |
@@ -466,7 +471,7 @@ The file holds one sprite named `wallpaper`, in this layout.
 
 ### 6.4 Choices/Display
 
-The file holds up to two lines, each ended by a newline: `mode W H SCALE` and `colours WORD`. W and H are the display's resolution in pixels, not the desktop's size. WORD is `16M`, `64K`, `256`, `16`, `grey256` or `grey16`. !Display writes one line and keeps the other as it was. wimpd reads the file at start, and only when `ROSLIN_HOME` is set. If `ROSLIN_HOME` is not set or the file is missing, wimpd looks for the lines in the file given with `--choices`. It takes the first `mode` line and uses the mode only if it is one of the screen's modes, and the first `colours` line whose word it knows.
+The file holds up to three lines, each ended by a newline: `mode W H SCALE`, `colours WORD` and `night on N` or `night off N`. W and H are the display's resolution in pixels, not the desktop's size. WORD is `16M`, `64K`, `256`, `16`, `grey256` or `grey16`. N is the night light's strength, 1 to 100. `!Display` writes one line and keeps the others as they were. wimpd reads the file at start, and only when `ROSLIN_HOME` is set. If `ROSLIN_HOME` is not set or the file is missing, wimpd looks for the lines in the file given with `--choices`. It takes the first `mode` line and uses the mode only if it is one of the screen's modes, and the first `colours` line whose word it knows. It takes the night light from the first `night` line.
 
 ### 6.5 Build
 
@@ -496,8 +501,9 @@ wimpd's own checks decide what is refused.
 | `WD_SET_THEME` | The name is empty, longer than 63 characters, holds `/` or starts with `.`, or the theme does not load into a probe look | `WE_BAD_PATH` |
 | `WD_SET_LOOK` | The theme does not reload with the new lines | `WE_BAD_PATH` |
 | `WD_SET_BACKDROP` | A tile is named and it is not a plain file | `WE_BAD_PATH` |
-| `WD_MODE` | The operation is neither `WM_READ` (0) nor `WM_SET` (1) | `WE_BAD_REQUEST` |
-| `WD_MODE` `WM_SET` | The task is not named "Display Manager" and wimpd was not started with `--control` | `WE_NOT_OWNER` |
+| `WD_MODE` | The operation is not `WM_READ` (0), `WM_SET` (1), `WM_DEPTH` (2) or `WM_NIGHT` (3) | `WE_BAD_REQUEST` |
+| `WD_MODE` `WM_SET`, `WM_DEPTH`, and `WM_NIGHT` with a strength | The task is not named "Display Manager" and wimpd was not started with `--control` | `WE_NOT_OWNER` |
+| `WD_MODE` `WM_DEPTH`, `WM_NIGHT` | The depth is not one of the six, or the strength is over 100 | `WE_BAD_REQUEST` |
 | `WD_MODE` `WM_SET` | The mode is not one of the screen's modes, or its desktop is larger than the window surfaces | `WE_BAD_REQUEST` |
 
 ### 7.2 Limits
@@ -529,7 +535,7 @@ Each program is a single-threaded Wimp task with one `decl_poll()` loop. `!Appea
 
 ### 7.4 Security
 
-wimpd lets only the task named "Display Manager" set the mode, unless it was started with `--control`. The check is by name only, so any task that registers under that name may set the mode. Theme names are checked as leaf names, and tiles must be plain files. The choices live in the user's own `$ROSLIN_HOME`, not in a system directory. Wider rules are given in [the high-level design](../01-high-level-design.md#10-security-and-privilege).
+wimpd lets only the task named "Display Manager" set the mode, the colour depth and the night light, unless it was started with `--control`. The check is by name only, so any task that registers under that name may set the mode. Theme names are checked as leaf names, and tiles must be plain files. The choices live in the user's own `$ROSLIN_HOME`, not in a system directory. Wider rules are given in [the high-level design](../01-high-level-design.md#10-security-and-privilege).
 
 ## 8. Verification
 
@@ -551,7 +557,7 @@ The suites are listed in `tests/suites.tab` and run as described in [build and t
 - Only one tinted copy is kept. The accent tint follows the Colours page and the theme. Turning the tint off restores the exact pixels and leaves no copy.
 - Wimp colours, accents, the Crimson ramp, "As the theme" and `shade on` reach the look lines.
 - An icon set, a desktop font and a menu font reach the look lines.
-- The Sound page is shaded when the sound is fixed, and the Screen slider has a maximum of 60 and shows a delay of 30 read from the choices file.
+- The Sound page is shaded when the sound is fixed, and the Screen slider has a maximum of 600 and shows a delay of 30 read from the choices file.
 
 `displaytest` checks these properties of `!Display` and wimpd.
 
@@ -560,6 +566,8 @@ The suites are listed in `tests/suites.tab` and run as described in [build and t
 - Choosing 1024 x 640 moves the test's window onto the smaller screen with Open_Window_Request, and the mode goes back by itself after the count.
 - Scale 2x from the menu, then Escape, goes back. A new mode, then Quit, goes back.
 - A wimpd started without `--control` starts in the kept mode, refuses a task named "Intruder" with `WE_NOT_OWNER`, allows "Display Manager", and refuses a mode not in the list with `WE_BAD_REQUEST`.
+- 16 colours chosen on the window writes `colours 16` beside the mode kept.
+- The night light turned on from the icon's menu shades the screen and writes its line.
 
 The suites `themetest` and `platinumtest` check the look that the themes give, but not these programs.
 

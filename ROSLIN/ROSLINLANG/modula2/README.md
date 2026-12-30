@@ -2,7 +2,7 @@
 
 Modula-2 is a structured, strongly typed programming language for systems and applications. A program is built from modules. Each library module has a definition module, which declares what it offers, and an implementation module, which contains the code. The compiler checks every use of a name against its definition, so a program that compiles uses each module only in the ways that module allows.
 
-This manual describes Modula-2 as ROSLIN provides it. [ROSLIN](glossary.md#r) is the RISC OS desktop rebuilt as ordinary Linux programs. The Modula-2 application, `!Modula2`, is one of its programming languages.
+This manual describes Modula-2 as ROSLIN provides it. [ROSLIN](glossary.md#r) is a desktop inspired by RISC OS, made of ordinary Linux programs. The Modula-2 application, `!Modula2`, is one of its programming languages.
 
 ## Where this implementation comes from
 
@@ -60,7 +60,7 @@ These chapters describe every standard identifier and every library module that 
 - [Channels and files](library/05-channels-and-files.md): `ChanConsts`, `IOChan`, `IOLink`, `StdChans`, `SeqFile`, `StreamFile`, `RndFile`, `TermFile` and `ProgramArgs`.
 - [Strings and conversions](library/06-strings-and-conversions.md): `Strings`, `CharClass` and the number conversion modules.
 - [Mathematics](library/07-mathematics.md): `RealMath`, `LongMath`, `LowReal`, `LowLong`, `ComplexMath` and `LongComplexMath`.
-- [Exceptions, storage and processes](library/08-exceptions-and-storage.md): `EXCEPTIONS`, `M2EXCEPTION`, `GeneralUserExceptions`, `TERMINATION`, `Storage`, `SysClock`, `Processes` and `Semaphores`.
+- [Exceptions, storage and processes](library/08-exceptions-and-storage.md): `EXCEPTIONS`, `M2EXCEPTION`, `GeneralUserExceptions`, `TERMINATION`, `Storage`, `Collector`, `SysClock`, `Processes` and `Semaphores`.
 - [The PIM modules](library/09-pim-modules.md): `InOut`, `StrIO`, `NumberIO`, `MathLib0` and the other classic modules.
 - [Text utilities](library/10-text-utilities.md): `ExStrings`, `StrUtil`, `StrBuf`, `Conversions`, `FormatString`, `Utf8`, `Base64`, `Hex` and `TextRope`.
 - [Data utilities](library/11-data-utilities.md): `Vector`, `StrMap`, `SortLib`, `Hashing`, `GenCRC`, `BigNum`, `Money`, `SpecialReals`, `MemUtils` and `Heap`.
@@ -113,7 +113,7 @@ END Hello.
 To run it:
 
 1. Double-click `!Modula2` to open the IDE.
-2. Type the program, or replace the greeting that the IDE starts with.
+2. Press Ctrl-N for a new program, and type the one above.
 3. Press F5. The IDE saves the program, compiles it and runs it, and the output appears in the pane below the program.
 
 You can also save the program as a file of type `Modula2` (&A7B) called `Hello` and double-click it, or type `*Modula2 Hello` at the command line. [The Modula-2 application](guide/01-the-application.md) describes these methods.

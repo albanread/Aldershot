@@ -75,11 +75,11 @@ These terms are used throughout the document:
 [The disc boot](../key/K12-init.md#82-the-disc-boot) finds the home partition and asks `init/luks_home.h` what it is. A plain Home with no mark is mounted as it always was, and nothing of this component runs or prints. Otherwise:
 
 1. roslin-init moves a clock that starts earlier than the time kept on the EFI partition up to that time (`esp_time_floor()`), so that the prompt and e2fsck run with a plausible date.
-2. It does not mount Home. It starts the firewall, the control shell, the network, the keys and lid, network time and the GPU's driver first.
+2. It does not mount Home. It starts the firewall, the control shell where a key has been let in to it ([the remote shell](../02-security.md)), the network, the keys and lid, network time and the GPU's driver first.
 3. The control shell uses the system's host key, `/roslin/ssh/ssh_host_ed25519_key`, when the image made one (`roslin_host_key()`), since Home's copy cannot be read yet.
 4. With `roslin.control` and `roslin.testkey=PROGRAM,ARGS`, it starts the tests' software key.
 5. It draws the prompt (section 3.2) until Home opens. The helper's verb is `open` for a protected Home, `first-start` for a Home to be made, and `encrypt-home` when the mark names this Home.
-6. It mounts `/dev/mapper/roslin-home` on `/home`. A Home that opens but does not mount leaves the machine with no desktop (`roslin_machine_no_desktop()`). A protected Home is never replaced by a tmpfs.
+6. It mounts `/dev/mapper/roslin-home` on `/home`. A Home that opens but does not mount is checked once with `roslin-e2fsck -f -p` and tried again. If it still does not mount, the machine has no desktop (`roslin_machine_no_desktop()`). A protected Home is never replaced by a tmpfs.
 7. It starts Wi-Fi and the rest of the start, as for a plain Home.
 
 `init/machine.c` reads the helper's reason for a refused encryption from `/run/roslin/hardkey-why` and prints `roslin-init: home DEV was not encrypted: WHY It starts as it was`. A refused encryption that changed nothing (helper status 2) starts the plain Home.
@@ -154,7 +154,7 @@ stateDiagram-v2
     Open --> Dark : the screen blanks for want of input
     Dark --> Open : input within 30 s
     Dark --> Locked : 30 s pass, lock blank on
-    Open --> Locked : ros lock, the lid, WD_CTL_LOCK
+    Open --> Locked : ros lock, Ctrl-Alt-L, the lid, WD_CTL_LOCK
     Open --> Locked : REMOVED, lock key on
     Locked --> Busy : Return with a PIN
     Busy --> Locked : NO
@@ -163,7 +163,7 @@ stateDiagram-v2
 
 - roslin-init starts `roslin-hardkey lock --home DEV --link 3` for each wimpd of a protected Home, and gives wimpd the other end of a socket pair as descriptor 3, named by `ROSLIN_LOCK_FD`. wimpd takes the name out of its environment. With a plain Home, or for the restart box, wimpd has no helper.
 - The helper says `READY N`, the number of keys enrolled. wimpd locks only when N is 1 or more. Otherwise the screen blanks and wakes as it does without this component, and `ros lock` says that no hardware key is enrolled.
-- `ros lock` and the lid send wimpd `SIGURG`. A screen made dark by `ros blank` does not lock by itself.
+- `ros lock`, the Task Manager's Lock the screen and the lid send wimpd `SIGURG`. Ctrl-Alt-L, wimpd's own key, locks too while a key is enrolled. With none it is an ordinary key for the task with the caret. A screen made dark by `ros blank` does not lock by itself.
 - While locked, wimpd's scene is the backdrop and one box titled "Locked", with the lines "This machine is locked.", "Insert your key, type its PIN, and touch it." and "(Or type the recovery code.)" and a PIN field. No window, icon bar, menu or pointer of a task is drawn, and no surface is published to the presenter. Every key, click, wheel turn and pointer move goes to the box and is counted. The keys held when it locked are let go in the mirror, and a task's own move of the pointer is refused.
 - A printable key adds to the PIN, up to 64 characters. Backspace and Delete take one off, Escape and Ctrl-U clear it. Return sends `unlock PIN` to the helper, wipes wimpd's copy and takes nothing more until the answer.
 - The helper allows one try every 2 s. It makes an assertion with the PIN, a touch and a fresh challenge, and checks the `hmac-secret` output against Home's keyslot without opening anything (`hk_luks_check()`). A recovery code is checked against keyslot 0 the same way. A key with 3 tries or fewer left is not asked, and the box says "This key has only 3 tries left. Use the recovery code."
@@ -218,7 +218,7 @@ The options are `--input FD`, `--tries N`, `--timeout MS` (a touch's wait, 30000
 
 - **M17-R01** A machine whose home partition is not LUKS, is not to be made, and is not named by the mark shall mount Home, blank and wake exactly as a machine without this component, and shall start no helper.
 - **M17-R02** roslin-init shall never mount a tmpfs on `/home` in place of a protected Home.
-- **M17-R03** roslin-init shall start the control shell and the network before it asks for a protected Home's key.
+- **M17-R03** roslin-init shall start the network, and the control shell where a key has been let in to it, before it asks for a protected Home's key.
 - **M17-R04** Only `roslin-hardkey` shall talk to a key; `!Unlock`, `!HardKey`, `!Keyring`, wimpd and the keeper shall not.
 - **M17-R05** The volume's `hmac-secret` output shall never leave the helper except as the passphrase given to libcryptsetup.
 - **M17-R06** `!Unlock` shall use its connection only if the connection's peer is process 1.
@@ -322,7 +322,7 @@ The keeper's side of the link is specified in [network settings and the Keyring]
 - A key that will not do is named with the reason from `hk_check()`: a U2F key, a key that does not speak CTAP2, no `hmac-secret`, no PIN support, no PIN protocol the helper knows, or no touch.
 - Each libfido2 error is given in words by `hk_words()`, with the tries left after a wrong PIN.
 - A failed check of `protect` names the check: no mains, a file system with errors recorded, too little room, or a copy that does not match.
-- A Home that opens but does not mount leaves the machine with the control shell and no desktop.
+- A Home that opens but does not mount, even after a check, leaves the machine with the control shell and no desktop.
 
 ### 7.2 Limits
 

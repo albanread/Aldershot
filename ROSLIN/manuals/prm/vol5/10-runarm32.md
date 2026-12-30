@@ -160,7 +160,8 @@ A 32-bit address in the guest is the host address of the same byte, so SWI block
 | OS_SynchroniseCodeAreas | &6E | Invalidates translated code |
 | OS_CallASWI, OS_CallASWIR12 | &6F, &71 | Call the SWI in R10 or R12 |
 | OS_ValidateAddress | &3A | Clears C when every byte is valid memory |
-| OS_ReadDynamicArea, OS_DynamicArea, OS_ChangeDynamicArea | &5C, &66, &2A | Dynamic areas of this process; others go to the modules and then to libriscos |
+| OS_ReadDynamicArea, OS_DynamicArea, OS_ChangeDynamicArea | &5C, &66, &2A | Dynamic areas of this process; others go to the modules and then to libriscos. OS_ReadDynamicArea also answers for the module area (1, or &81 for its greatest size too), which is the RMA of this process |
+| OS_HeapSort, OS_HeapSort32 | &4F, &7F | libriscos sorts, and `runarm32` calls a comparison routine of the program's own in SVC mode, as RISC OS does |
 | OS_Module | &1E | Reasons 0, 1, 2, 4, 5, 6, 7, 8, 9, 13, 18 and 24 |
 | OS_ServiceCall | &30 | Passed to this process's ARM modules |
 | OS_Claim, OS_AddToVector, OS_Release | &1F, &47, &20 | Recorded; at most 64 claims |

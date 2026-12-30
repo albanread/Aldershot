@@ -69,6 +69,7 @@ A window reads and changes its parts by their `id`:
 | `GetText(id, into)`, `SetText(id, text)` | what a label or a button shows |
 | `GetValue(id, into)`, `SetValue(id, value)` | the contents of a field, or the selected choice |
 | `Get(id, property, into)`, `Set(id, property, value)` | any property that the description can give |
+| `GetModel(name, into)`, `SetModel(name, value)` | a model, which is a named value that parts can be bound to |
 | `Patch(json)` | several changes at once, as JSON |
 | `Update(description)` | redraws the window from another description |
 | `Open()`, `Close()` | shows and removes the window |
@@ -118,6 +119,10 @@ public override void OnClose(Event e) {
 ```
 
 `AskUnsaved` returns 1 for Discard, 2 for Cancel and 3 for Save. `Desktop.Stay()` refuses the quit that has just been requested.
+
+## Reporting a message
+
+`Desktop.Report(text)` shows a message in an error box of its own.
 
 ## Testing a program with windows
 

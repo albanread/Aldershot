@@ -54,8 +54,12 @@ For a library module, the implementation is found in the directory that has the 
 If the compiler cannot find a module, it stops with an error that names the module:
 
 ```
-Prog:0: error: module "Queuse" not found in search path
+Prog:2:8: error: module Queuse not found: it is looked for beside the
+program as Queuse/def and Queuse/mod (or def.Queuse and mod.Queuse),
+then in the library
 ```
+
+The compiler prints it on one line.
 
 Check the spelling and the case of the name. Modula-2 is case-sensitive, so `queues` and `Queues` are different modules.
 
@@ -67,7 +71,7 @@ Line endings may be linefeeds or carriage-return linefeed pairs. A carriage retu
 
 ## Files that the compiler writes
 
-The compiler itself writes no files. The machine code exists only in memory while the program runs. The IDE writes a scratch copy of an unsaved program in a temporary directory, and Build for writes a bundle. [Run targets and bundles](06-run-targets-and-bundles.md) describes both.
+To run a program, the compiler writes no files. The machine code exists only in memory while the program runs. `*Modula2 -build` and `-app` write a [program or an application](10-applications-and-the-wimp-library.md#building-a-program). The IDE writes a scratch copy of an untitled program in a temporary directory, and Build for writes a bundle. [Run targets and bundles](06-run-targets-and-bundles.md) describes bundles.
 
 ## See also
 

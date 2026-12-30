@@ -1,8 +1,10 @@
 # ROSLINSPEC: the software design description of ROSLIN
 
-ROSLINSPEC is the software design description (SDD) of ROSLIN. ROSLIN is the RISC OS desktop built as ordinary Linux programs. Each application is a Linux process. A window server, `wimpd`, plays the part of the RISC OS window manager. A library, `libriscos`, gives every program the RISC OS calls it expects.
+[Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
-These documents describe the system as ROSLIN rr31's code builds it. They state what each part does, what it offers to the other parts, what it uses, and the rules it keeps. They do not record how the system came to be, and they do not describe plans.
+ROSLINSPEC is the software design description (SDD) of ROSLIN. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Each application is a Linux process. A window server, `wimpd`, plays the part of the RISC OS window manager. A library, `libriscos`, gives every program the RISC OS calls it expects.
+
+These documents describe the system as ROSLIN rr38's code builds it. They state what each part does, what it offers to the other parts, what it uses, and the rules it keeps. They do not record how the system came to be, and they do not describe plans.
 
 ## 1. Who the documents are for
 
@@ -46,7 +48,7 @@ Every reference to another document is a relative markdown link to the file, and
 
 ### 3.4 Code references
 
-- A file or folder of ROSLIN's own source is written as its path from the source's root, in backticks: `wimpd/wimpd.cpp`, `libriscos/`, `docs/OLE.md`. These files are not published here.
+- A file or folder of ROSLIN's own source is written as its path from the source's root, in backticks: `wimpd/wimpd.cpp`, `libriscos/`, `docs/OLE.md`.
 - A function is written with empty brackets, in backticks: `wimp_poll()`.
 - A constant, a type, a request or a variable is written in backticks as the code spells it: `WD_KICK`, `struct wd_ring`, `$ROSLIN_HOME`.
 - A file outside the repository is written as an absolute path, or as a path inside a named outside tree, for example "BOX's `platform/heat_linux.c`".

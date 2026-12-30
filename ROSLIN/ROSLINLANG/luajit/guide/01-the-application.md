@@ -64,7 +64,7 @@ To create a new Lua file, save a text file from any editor and set its type to `
 | Operand | Meaning |
 |---|---|
 | `script` | The Lua file to run. It can be a RISC OS name or a Linux path. |
-| `argument` | Words passed to the script in its `arg` table. |
+| `argument` | Words passed to the script, in its `arg` table and as its `...`. |
 
 With no script, `*LuaJIT` starts the [interactive prompt](03-the-prompt.md).
 
@@ -73,7 +73,7 @@ With a script, `luajit` performs these steps:
 1. It converts the name to a Linux path, so that `Examples.Lua.Hello` and `/home/user/Hello,18c` both work.
 2. If no file has that name, it tries the name with `,18c`, then `,fff`, then `,feb` added, and uses the first that exists. A RISC OS name carries no type suffix, so this step finds `Hello,18c` when you type `Hello`.
 3. It loads the file. A syntax error stops it here.
-4. It runs the file's main chunk with the arguments in `arg`.
+4. It runs the file's main chunk with the arguments in `arg` and in `...`.
 
 When the script ends normally, `luajit` exits with status 0. When the script cannot be loaded, or raises an error that nothing catches, `luajit` prints `LuaJIT: ` and the error message on standard error, and exits with status 1.
 
@@ -91,8 +91,8 @@ When the script ends normally, `luajit` exits with status 0. When the script can
 | `-O[opt]` | Accepts LuaJIT's optimisation settings, such as `-O3` and `-Ohotloop=100`, as [jit.opt.start](../library/12-jit.md#jitoptstart) does. They are checked, and have no effect. |
 | `-b ...` | Saves a script in the form that `string.dump` gives (`jit.bcsave`): `-b in.lua out.bc` saves it, and `*LuaJIT out.bc` runs it. The file contains the script's text, so it does not hide the source. LuaJIT's `-bl`, which lists bytecode, fails with `module 'jit.bc' not found`, because there is no bytecode to list. The rest of the line belongs to this option. |
 | `-p` | Loads the script without running it. A syntax error is printed with the file and line, on standard output, and the status is 1. A file that loads prints nothing. `!Code` checks a file this way. |
-| `-i` | Starts the prompt after the script has run. |
-| `-v` | Prints the version, `LuaJIT 2.1 (NewLua)`. |
+| `-i` | Starts the prompt after the script has run. The version is printed first, as by `-v`. |
+| `-v` | Prints a line that starts with the version, `LuaJIT 2.1 (NewLua)`, followed by the copyright. |
 | `-E` | Accepted, but has no effect because `LUA_INIT` is never read. |
 | `--` | Ends the options, so the next word is the script even if it starts with `-`. |
 | `-` | Reads the script from standard input. |

@@ -8,7 +8,7 @@
 
 This example shows how a shop mends a bicycle, and who does each step.
 
-1. Double-click !Trammel. Its icon appears on the icon bar, and the [New diagram window](#starting) opens. If it does not, press Menu on the icon and choose **New...** Double-click **Lanes**, under Empty pages. You get an empty A4 page on its side, with the symbols for lanes at the left of it.
+1. Open `Apps.Office` and double-click !Trammel. Its icon appears on the icon bar, and the [New diagram window](#starting) opens. If it does not, press Menu on the icon and choose **New...** Double-click **Lanes**, under Empty pages. You get an empty A4 page on its side, with the symbols for lanes at the left of it.
 2. Drag **Lanes across** to the page.
 3. At the foot of the window, click the X field and type 10. Press Return, which goes on to Y. Type 28 there, then 277 in W and 170 in H, with Return after each one. What you type takes the place of the old value.
 4. The pane on the right has a table of the lanes, and below it the fields of the row that is selected. The first row is First. Click its **Name**, press Ctrl-U to clear it, type `Customer` and press Return. Return goes on to the height, where you type 50, and then to the colour, where you type `Green`. The next Return goes on to the second row. Make that Workshop, 50 and Blue. Another Return makes a third row. Make that Stores, 70 and Violet.

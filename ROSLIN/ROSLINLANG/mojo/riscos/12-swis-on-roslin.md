@@ -7,7 +7,7 @@ This chapter lists every SWI that a Mojo program on ROSLIN can call, names the p
 A Mojo program's SWI reaches `rmj_swi` in `apps/mojo/mojo_os.c`, with ten 64-bit registers. It is answered by the first of these that recognises it:
 
 1. **`mojo_os.c`'s own table.** These SWIs are answered first, whatever else recognises them.
-2. **The RISC OS C libraries linked into the program**, for a SWI above &05 other than OS_Byte (&06), OS_ReadModeVariable (&35), ColourTrans_SetGCOL (&40743) and ColourTrans_SetTextColour (&40761). Each library registers its SWIs when the program starts: BOX's ColourTrans module, the Font Manager over ROSLIN's font renderer, OS_SpriteOp from BOX's sprite code and SpriteExtend, the Draw module, SpriteExtend's JPEG calls, the Territory Manager, the Worker pool, and libriscos's own classic and miscellaneous SWIs.
+2. **The RISC OS C libraries linked into the program**, for a SWI above &05 other than OS_Byte (&06), OS_ReadModeVariable (&35), ColourTrans_SetGCOL (&40743) and ColourTrans_SetTextColour (&40761). Each library registers its SWIs when the program starts: BOX's ColourTrans module, the Font Manager over ROSLIN's font renderer, OS_SpriteOp from BOX's sprite code and SpriteExtend, the Draw module, SpriteExtend's JPEG calls, the Territory Manager, the Worker pool, and libriscos's own SWIs, with the printer driver's and those for 3D scenes among them.
 3. **`mojo_swis.c`'s table**, which answers through libriscos's typed calls: the Wimp, the hourglass, the kernel's output, input, command line, environment and variables, FileSwitch, the Font Manager's basic calls, MessageTrans and the Task Manager. The numbers &100 to &1FF are OS_WriteI.
 
 The "Answered by" column in the tables below names the part that answers each SWI. "libriscos" is ROSLIN's RISC OS library, "mojo_os.c" and "mojo_swis.c" are ROSLIN's files for Mojo programs, and the other names are the RISC OS modules that ROSLIN links into a program.
@@ -38,8 +38,8 @@ Outside console mode, these SWIs draw through libriscos, into the window being r
 | SWI | Number | Behaviour on ROSLIN |
 |---|---|---|
 | OS_ReadModeVariable | &35 | Answers for the desktop's screen, whatever mode is asked about. It reports 32 bits a pixel and two OS units a pixel each way, so the screen in pixels is the desktop's size in OS units halved. An unknown variable sets the C flag |
-| OS_SWINumberToString | &38 | The name of any SWI in this chapter, with `X` in front for the X bit. An unknown number returns `User` |
-| OS_SWINumberFromString | &39 | The number of any SWI in this chapter; `X` in front sets the X bit. An unknown name returns &1E6 `SWI name not known` |
+| OS_SWINumberToString | &38 | The name of a SWI that `mojo_os.c` or `mojo_swis.c` answers, with `X` in front for the X bit. Any other number returns `User` |
+| OS_SWINumberFromString | &39 | The number of a SWI that `mojo_os.c` or `mojo_swis.c` answers; `X` in front sets the X bit. Any other name returns &1E6 `SWI name not known` |
 | OS_ReadMonotonicTime | &42 | Centiseconds from Linux's monotonic clock, as a 32-bit value, sign-extended |
 | OS_ReadMemMapInfo | &51 | R0 the page size, R1 the number of pages of memory |
 | OS_ReadDynamicArea | &5C | Area 6, the free pool, only: R0 0, R1 and R2 the free memory in bytes, from Linux's `MemAvailable`. Any other area returns &1E6 `Unknown dynamic area`, because tasks on ROSLIN share no module area, screen memory or system sprite area |
@@ -78,6 +78,7 @@ Outside console mode, these SWIs draw through libriscos, into the window being r
 | OS_SWINumberToString | &38 | mojo_os.c |
 | OS_SWINumberFromString | &39 | mojo_os.c |
 | OS_ValidateAddress | &3A | libriscos |
+| OS_CheckModeValid | &3F | libriscos |
 | OS_ChangeEnvironment | &40 | libriscos |
 | OS_ReadMonotonicTime | &42 | mojo_os.c |
 | OS_Plot | &45 | mojo_swis.c |
@@ -86,8 +87,11 @@ Outside console mode, these SWIs draw through libriscos, into the window being r
 | OS_ReadMemMapInfo | &51 | mojo_os.c |
 | OS_SetECFOrigin | &56 | libriscos |
 | OS_ReadSysInfo | &58 | libriscos |
+| OS_CRC | &5B | libriscos |
 | OS_ReadDynamicArea | &5C | mojo_os.c |
+| OS_ScreenMode | &65 | libriscos |
 | OS_DynamicArea | &66 | libriscos |
+| OS_Memory | &68 | libriscos |
 | OS_PlatformFeatures | &6D | libriscos |
 | OS_ReadLine32 | &7D | libriscos |
 | OS_HeapSort32 | &7F | libriscos |
@@ -96,8 +100,27 @@ Outside console mode, these SWIs draw through libriscos, into the window being r
 | OS_ConvertHex4 | &D2 | libriscos |
 | OS_ConvertHex6 | &D3 | libriscos |
 | OS_ConvertHex8 | &D4 | libriscos |
+| OS_ConvertCardinal1 | &D5 | libriscos |
+| OS_ConvertCardinal2 | &D6 | libriscos |
+| OS_ConvertCardinal3 | &D7 | libriscos |
 | OS_ConvertCardinal4 | &D8 | libriscos |
+| OS_ConvertInteger1 | &D9 | libriscos |
+| OS_ConvertInteger2 | &DA | libriscos |
+| OS_ConvertInteger3 | &DB | libriscos |
 | OS_ConvertInteger4 | &DC | libriscos |
+| OS_ConvertBinary1 | &DD | libriscos |
+| OS_ConvertBinary2 | &DE | libriscos |
+| OS_ConvertBinary3 | &DF | libriscos |
+| OS_ConvertBinary4 | &E0 | libriscos |
+| OS_ConvertSpacedCardinal1 | &E1 | libriscos |
+| OS_ConvertSpacedCardinal2 | &E2 | libriscos |
+| OS_ConvertSpacedCardinal3 | &E3 | libriscos |
+| OS_ConvertSpacedCardinal4 | &E4 | libriscos |
+| OS_ConvertSpacedInteger1 | &E5 | libriscos |
+| OS_ConvertSpacedInteger2 | &E6 | libriscos |
+| OS_ConvertSpacedInteger3 | &E7 | libriscos |
+| OS_ConvertSpacedInteger4 | &E8 | libriscos |
+| OS_ConvertFixedFileSize | &EB | libriscos |
 | OS_ConvertFileSize | &EC | libriscos |
 | OS_WriteI | &100 to &1FF | mojo_swis.c |
 
@@ -109,6 +132,7 @@ These behave differently on ROSLIN:
 - **OS_GetEnv** returns in R0 the command line, built from the process's own arguments joined with spaces; in R1 &FFFFFFFF, for no memory limit; and in R2 the address of the five-byte time the program started.
 - **OS_Exit** flushes standard output and ends the process. Its exit status is R2 when R1 holds "ABEX" (&58454241), and 0 otherwise.
 - **OS_Byte** in console mode behaves as [console mode](#console-mode) describes. Otherwise libriscos answers it. A key scan (OS_Byte 129 with R2 = &FF) is always answered by libriscos.
+- **OS_ScreenMode** has reasons 1 and 2, which read the mode, and **OS_Memory** has reason 8, the amount of memory.
 - **OS_ReadDynamicArea**, **OS_ReadMemMapInfo** and **OS_ReadModeVariable** are answered by `mojo_os.c`, as above, before libriscos's versions.
 
 ## FileSwitch
@@ -337,6 +361,7 @@ The Font Manager's Font_FindFont, Font_LoseFont, Font_ConverttoOS, Font_Convertt
 | Territory_CharacterPropertyTable | &43056 | libriscos |
 | Territory_LowerCaseTable | &43057 | libriscos |
 | Territory_UpperCaseTable | &43058 | libriscos |
+| Territory_Collate | &4305D | Territory |
 | Territory_ReadSymbols | &4305E | Territory |
 | Territory_NameToNumber | &43060 | libriscos |
 
@@ -364,6 +389,28 @@ Territory_ConvertDateAndTime takes the `%` codes that [`system.date_text`](04-sy
 | TaskManager_Shutdown | &42682 | libriscos |
 | Squash_Decompress | &42701 | libriscos |
 | Portable_Idle | &42FC6 | libriscos |
+| PDriver_Info | &80140 | libriscos |
+| PDriver_SetInfo | &80141 | libriscos |
+| PDriver_CheckFeatures | &80142 | libriscos |
+| PDriver_PageSize | &80143 | libriscos |
+| PDriver_SetPageSize | &80144 | libriscos |
+| PDriver_SelectJob | &80145 | libriscos |
+| PDriver_CurrentJob | &80146 | libriscos |
+| PDriver_FontSWI | &80147 | libriscos |
+| PDriver_EndJob | &80148 | libriscos |
+| PDriver_AbortJob | &80149 | libriscos |
+| PDriver_Reset | &8014A | libriscos |
+| PDriver_GiveRectangle | &8014B | libriscos |
+| PDriver_DrawPage | &8014C | libriscos |
+| PDriver_GetRectangle | &8014D | libriscos |
+| PDriver_CancelJob | &8014E | libriscos |
+| PDriver_ScreenDump | &8014F | libriscos |
+| PDriver_EnumerateJobs | &80150 | libriscos |
+| PDriver_SetPrinter | &80151 | libriscos |
+| PDriver_CancelJobWithError | &80152 | libriscos |
+| PDriver_SelectIllustration | &80153 | libriscos |
+| PDriver_InsertIllustration | &80154 | libriscos |
+| PDriver_DeclareFont | &80155 | libriscos |
 | PDriver_SelectDriver | &80158 | libriscos |
 | Worker_Submit | &C0180 | Worker pool |
 | Worker_Status | &C0181 | Worker pool |
@@ -377,6 +424,11 @@ Territory_ConvertDateAndTime takes the `%` codes that [`system.date_text`](04-sy
 | ROSApps_LinuxPath | &C0206 | mojo_os.c |
 | Declaritive_Open | &C0384 | mojo_os.c |
 | Declaritive_Find | &C038E | mojo_os.c |
+| View3D_Open | &C0500 | libriscos |
+| View3D_Close | &C0501 | libriscos |
+| View3D_Do | &C0502 | libriscos |
+| View3D_Mesh | &C0503 | libriscos |
+| View3D_Picture | &C0504 | libriscos |
 
 
 These behave differently on ROSLIN:
@@ -384,6 +436,8 @@ These behave differently on ROSLIN:
 - **The Hourglass** calls show ROSLIN's busy pointer through libriscos.
 - **MessageTrans_GSLookup** is the same as MessageTrans_Lookup.
 - **Worker_ShareMemory** returns the address it was given, and **Worker_LoadKernel** returns `Application kernels are not on ROSLIN yet`, as [workers](10-workers-text-and-maths.md#workers) describes.
+- **The PDriver** calls print through ROSLIN's own printing. A program opens `printer:` with OS_Find, selects the job, and draws each rectangle as it draws one in a redraw. PDriver_FontSWI, PDriver_ScreenDump, PDriver_SetPrinter and PDriver_InsertIllustration return `This printer driver cannot do that`.
+- **The View3D** calls make and change a 3D scene, as [3D views](../../declaritive/controls/13-3d-views.md#a-scene-in-words) describes.
 
 ## SWIs that are not on ROSLIN
 
@@ -392,7 +446,7 @@ Some SWIs that a RISC OS program might expect are not answered, and return &1E6 
 - the Sound SWIs, so `riscos.sound` cannot be used;
 - DragASprite_Start and DragASprite_Stop, so [`start_save_drag`](07-desktop-applications.md#desktopstart_save_drag) drags a box instead;
 - the GamePane SWIs, which ROSLIN's game pane answers for programs in other languages, whereas a Mojo program calls the same code through [`riscos.gamepane`](14-gamepane.md);
-- the filing systems' own SWIs (ADFS, RamFS, NetFS, DOSFS and the rest), Econet, the printer drivers apart from PDriver_SelectDriver, and hardware SWIs such as IIC, DMA and Podule;
+- the filing systems' own SWIs (ADFS, RamFS, NetFS, DOSFS and the rest), Econet, and hardware SWIs such as IIC, DMA and Podule;
 - every SWI of the Font Manager, the kernel and the Wimp that the tables above do not list.
 
 The "ROSLIN" column in [the generated modules](11-generated-modules.md) marks each generated binding whose SWI is answered.

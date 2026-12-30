@@ -17,7 +17,7 @@ If you have a copy of 0 A.D. 0.28.0 already, drag its folder (the folder that co
 
 ## The first five minutes
 
-1. Double-click `Apps.!Antiquity`. The first time, click Download and wait for the game's data. Then the window "Antiquity: a new game" opens.
+1. Open `Apps.Games` and double-click !Antiquity. The first time, click Download and wait for the game's data. Then the window "Antiquity: a new game" opens.
 2. Choose a map, your civilisation and your opponents, and click Start.
 3. The game is played in the window. Game > Pause, Slower, Normal speed and Faster set its speed.
 4. Save the game with the toolbar's Save button (or File > Save) to carry on with it later.

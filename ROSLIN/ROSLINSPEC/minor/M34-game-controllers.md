@@ -55,11 +55,11 @@ The state is not in the mirror, because a game in !GamePane, a program in a Task
 11. `gamepad_event()`, the SWI `Gamepad_Event`, tells a program once of each controller that has come or gone since it last asked. libriscos finds this from the `arrival` numbers in the shared state, so wimpd sends nothing.
 12. A battery is read when a controller comes, two seconds later and each half minute, when an event of the controller's arrives. A driver that does not know it yet says `Unknown`, which is -1 to a program. A thread reads it (`wimpd/pad_battery.h`): for a controller with no maker's driver, reading makes the kernel ask the controller and wait for up to five seconds, and the desktop does not wait for a device.
 
-The SWIs are chunk &C04C0. It was &C0440 while this was written, which is BOX's Keyring's, and no release had that.
+The SWIs are chunk &C04C0.
 
 ## 4. Bluetooth
 
-`docs/NETWORK.md` 10 judged that BlueZ should be used, since pairing would be months of work. That was wrong about where the work is: the kernel itself does the pairing, for the older kind of Bluetooth (Secure Simple Pairing, in the radio) and for Low Energy (the Security Manager, in the kernel), and a program directs it over the kernel's management socket. What is left is to find the devices, keep the keys, and carry the controller's reports. roslin-btd does that, with no BlueZ and no D-Bus:
+ROSLIN has no BlueZ (`docs/NETWORK.md` 10 says why). The kernel itself does the pairing, for the older kind of Bluetooth (Secure Simple Pairing, in the radio) and for Low Energy (the Security Manager, in the kernel), and a program directs it over the kernel's management socket. What is left is to find the devices, keep the keys, and carry the controller's reports. roslin-btd does that, with no D-Bus:
 
 - **Classic Bluetooth** (PlayStation, Nintendo Switch Pro, the first Xbox One S pads): it asks the controller for its report descriptor by SDP, opens the two HID channels and gives them to the kernel (`hidp`), whose own driver for that controller takes over.
 - **Low Energy** (Xbox pads with today's firmware, many small makers'): it reads the descriptor by GATT, asks to be told of each report, and makes the device with `uhid`.
@@ -170,7 +170,7 @@ The makers' drivers are built in, not modules, in the kernel of every machine (`
 | `LEDS_CLASS_MULTICOLOR` | The lights that `HID_PLAYSTATION` and `HID_LOGITECH` cannot be built without |
 | `HID_BATTERY_STRENGTH` | The battery of a controller that is on Bluetooth. Not in the Raspberry Pi's kernel, which has no Bluetooth yet. |
 
-`HID_LOGITECH` was asked for before release 22 and silently left out, for want of `LEDS_CLASS_MULTICOLOR`. `build-kernel.sh` now stops if one of the main drivers is left out.
+A kernel's configuration leaves out a driver without a word if something that it needs is missing. So `build-kernel.sh` stops if one of the main drivers is left out.
 
 A controller's battery appears in `/sys/class/power_supply` with the scope `Device`. Every program that reads the machine's own battery passes over it.
 

@@ -24,7 +24,7 @@ Home.Services.!Ticker.ticker/tcl
 
 To Tcl, the same files are `/home/Services/!Ticker/!Service` and `/home/Services/!Ticker/ticker.tcl`. [Names, files and variables](03-names-files-variables.md) describes how the two kinds of name correspond.
 
-The manager reads every description when it starts, and again when anything in either folder changes. A new service directory copied into `Home.Services` is detected immediately. A description the manager cannot read is refused, with the line and the reason shown in `!Services` and in the service's log, and the service is not run. When both folders contain a service of the same name, the one in `System.Services` is used.
+The manager reads every description when it starts, and again when anything in either folder changes. A new service directory copied into `Home.Services` is detected immediately, but it does not start by its own `start` rule until you have allowed it, as [Installing it](#installing-it) describes. A description the manager cannot read is refused, with the line and the reason shown in `!Services` and in the service's log, and the service is not run. When both folders contain a service of the same name, the one in `System.Services` is used.
 
 ## The description
 
@@ -38,7 +38,7 @@ run        tclsh ticker.tcl
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A command | The program and its arguments. Required |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; once the desktop has started; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
+| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again: whenever it ends; only when it ends with an error status or a signal; never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | Seconds, 1 to 600 | How long it has to stop before it is killed, 10 by default |
@@ -49,6 +49,7 @@ run        tclsh ticker.tcl
 | `files` | A number, 16 to 65536 | Its limit of open files, 1024 by default |
 | `reads`, `writes` | A folder of Home, such as `Home.Documents` | A folder it may read, or read and write, one line for each |
 | `environment` | `NAME=value`, with no spaces | A variable set in its environment, one line for each |
+| `network` | `on`, `off` | Whether it can reach the network. Without the line, a service with a port of its `own` can, and one with no port cannot |
 | `needs` | Another service's name, without its `!` | It is started only once that service is running, one line for each |
 
 A setting the manager does not know is refused, with `no setting NAME`, so that a misspelt `listen` does not silently leave a port closed. Two further settings are not for Tcl services: `distribution` gives an Erlang service its own node, and `user desktop` is allowed only to the services in `System.Services`.
@@ -82,7 +83,7 @@ A service runs in a **cell**, which is a part of the system set aside for it alo
 - **The system**, read-only, as every program sees it, including `/roslin/Apps` and so `!Tcl` and its library.
 - **Not** `/state`, `/run`, `/sys`, `/boot`, `/root`, or the keyring's and installer's folders.
 - **Its own processes** only. It is process 2 of its cell.
-- **The network**, outbound as any program has it, and inbound only on the ports its `listen` lines name.
+- **The network** only when it needs it. A service with a port of its `own` has the machine's network. One with no `listen` line has a network of its own that holds only 127.0.0.1, and cannot connect to another machine or to another program on this one. If it fetches from other machines, it needs the line `network on`. Inbound, a service is reached only on the ports its `listen` lines name.
 - **No desktop.** A service is not a Wimp task and does not reach the desktop's window server. Tk, the declaritive package, and the `riscos` package's `*` commands, system variables and SWIs cannot be relied on in a service. The shell's `unknown` still sends a word Tcl does not know to the command line, so a misspelt command produces an error from there.
 
 `tclsh` loads the `riscos` and `roshell` packages when it starts, in a service as anywhere else. The commands of Tcl itself, its files, channels, sockets, timers and `::tcl::unix_exec`, do not need the desktop.
@@ -357,11 +358,11 @@ look
 
 1. Create a directory for the work, such as `Home.projects.tcl.ticker`, and save `ticker.tcl` and `!Service` in it.
 2. Try the script by hand in a task window there, with `*Tcl ticker.tcl`.
-3. Create `Home.Services.!Ticker`, and copy `!Service` and `ticker.tcl` into it. The manager detects it immediately. Dropping a service directory on the `!Services` window also offers to copy it into `Home.Services`.
-4. A service with `start boot`, the default, starts immediately. Others are started with `*ServiceStart Ticker`, or Start in `!Services`.
+3. Create `Home.Services.!Ticker`, and copy `!Service` and `ticker.tcl` into it. The manager detects it immediately. Alternatively, drop the service directory on the `!Services` window and click Copy, which copies it into `Home.Services` and allows it.
+4. Type `*ServiceStart Ticker`, or click Start in `!Services`. This starts the service and allows it, so that from then on it also starts by its own `start` rule. A service allowed by Copy that has `start boot`, the default, starts immediately.
 5. `*ServiceLog Ticker` shows `ticker: started at 0 minutes`.
 
-To change a service, change its files in `Home.Services`. A changed description is read immediately, and a change to its `run` line, ports, limits or other settings restarts the service with the new settings. A change to its `reads` or `writes` lines alone takes effect only when the manager next starts. A changed script is used at the service's next start, and `*ServiceRestart Ticker` restarts it now. To remove a service, stop it and delete its directory. Its state folder is kept.
+To change a service, change its files in `Home.Services`. A changed description is read immediately, and a change to its settings stops the service. It waits until you start it again, because you allowed the old description and not the new one. A changed script is used at the service's next start, and `*ServiceRestart Ticker` restarts it now. To remove a service, stop it and delete its directory. Its state folder is kept.
 
 ## Starting and watching it
 

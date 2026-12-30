@@ -10,15 +10,15 @@ The sources are:
 
 | Path | Lines | Content |
 |---|---|---|
-| `apps/install/install.cpp` | 915 | !Install: eight steps, a window each, over `roslin-install`; its key pages are !HardKey's (`apps/hardkey/hk_wizard.h`) |
-| `tools/install-groups.tab` | 125 | What the installer disc offers: each item's id, group, default, needs and paths |
-| `tools/mkcatalogue.py` | 143 | Writes the disc's `install/catalogue` from the table and the staged trees |
-| `apps/gpu/gpu.cpp` | 343 | !GPU: the choice of boot entry for the next start |
-| `init/bootnext.c`, `init/bootnext.h` | 344, 22 | roslin-init's side of !GPU: the boot entries published, and the choice carried out at a restart |
+| `apps/install/install.cpp` | 1010 | !Install: eight steps, a window each, over `roslin-install`; its key pages are !HardKey's (`apps/hardkey/hk_wizard.h`) |
+| `tools/install-groups.tab` | 194 | What the installer disc offers: each item's id, group, default, needs and paths |
+| `tools/mkcatalogue.py` | 155 | Writes the disc's `install/catalogue` from the table and the staged trees |
+| `apps/gpu/gpu.cpp` | 356 | !GPU: the choice of boot entry for the next start |
+| `init/bootnext.c`, `init/bootnext.h` | 348, 22 | roslin-init's side of !GPU: the boot entries published, and the choice carried out at a restart |
 | `init/ros` | | `ros gpu`, the control shell's form of !GPU |
 | `apps/diskusage/diskusage.cpp` | 740 | !DiskUsage |
-| `apps/ferry/ferry.cpp` | 2337 | !Ferry |
-| `apps/ferry/spec.md` | 343 | !Ferry's requirements, `FY-Rnn` |
+| `apps/ferry/ferry.cpp` | 2353 | !Ferry |
+| `apps/ferry/spec.md` | 344 | !Ferry's requirements, `FY-Rnn` |
 
 The following terms are used throughout.
 
@@ -56,13 +56,13 @@ The [privilege model](../01-high-level-design.md#10-security-and-privilege) shap
 
 !Install shows one window a step, each with Back, Cancel and Next. Its task name is `Install`.
 
-1. **This Mac.** It reads the machine's product name from `/sys/class/dmi/id/product_name` and the kernel command line from `/proc/cmdline`. It knows three Macs by their product names and by `roslin.machine` names: `macbookpro16`, `macmini2018` and `macpro`. It refuses, and offers no Next, when the machine is none of the three, when the boot entry chosen at the start was another Mac's, or when the system was not started from an installer disc. A system was started from an installer disc when the command line has `roslin.sysuuid` and `/roslin/install/home` can be read.
-2. **Firmware.** It says whether the Wi-Fi firmware files that this Mac's radio needs are present in the installer's Home to start with, in `.roslin/Firmware/brcm`, and names any that are missing. The firmware is a private input supplied by the user. Without it, ROSLIN installs and starts on Ethernet. The Mac Pro needs none.
+1. **This Mac.** It reads the machine's product name from `/sys/class/dmi/id/product_name` and the kernel command line from `/proc/cmdline`. It knows three Macs by their product names and by `roslin.machine` names: `macbookpro16`, `macmini2018` and `macpro`. It refuses, and offers no Next, when the machine is none of the three (unless it runs under a hypervisor, as in a test), when the boot entry chosen at the start was another Mac's, or when the system was not started from an installer disc. A system was started from an installer disc when the command line has `roslin.sysuuid` and `/roslin/install/home` can be read. The step also has a list of keyboards and a field to try one in. The keyboard chosen is used at once, because a PIN is typed later, and goes to the new disc with `--keyboard`.
+2. **Firmware.** It says whether the Wi-Fi firmware files that this Mac's radio needs are present in `.roslin/Firmware/brcm`, in the installer's Home to start with or in the Home of the running system, and names any that are missing. **Take them from macOS** then runs `roslin-firmware take`, which reads them from the Mac's own macOS before it is erased, or from a USB stick's `ROSLIN-Firmware` folder. Without the files, ROSLIN installs and starts on Ethernet. The Mac Pro needs none.
 3. **Software.** It reads the catalogue and shows its groups as tabs of ticks, with each item's size and the total. Ticking an item ticks every item it needs. Unticking an item unticks every item that needs it. Choose all and As it was set every tick at once. The system group's items are shown as always installed. The group of items for one kind of Mac comes first, titled "This MacBook Pro" or "This Mac Pro", and is not shown on the mini. An item for other Macs is not offered.
 4. **The disc.** It writes the choices file and runs `roslin-install --dry-run --progress --choices FILE`. It shows the internal disc, the partitions it has now (all of which will be lost), what is left out, and the log. A refusal is shown in `roslin-install`'s own words, with no Next.
 5. **Your Home.** It starts `roslin-hardkey install-enrol` ([the hardware key](M17-hardkey.md#33a-home-made-at-install)) and shows whether a key is plugged in and will do, live. It offers Protect Home with this key, the default when one will do, or Plain Home, and says how a key can be added later. Protect, then Next, enrols the key on [!HardKey's](M17-hardkey.md#36-hardkey) own pages: the PIN, two touches, a second key or Later, and the recovery code until it is copied. Cancel on those pages returns here with nothing enrolled. Plain Home ends the helper. With no helper on the disc, Home is made plain.
 6. **Erase.** It names the disc again, and says whether Home is made encrypted or plain. Install is enabled only while the text field holds exactly `ERASE`.
-7. **Installing.** It runs `roslin-install --wipe-internal --progress --choices FILE`, with `--hardkey-fd 3` when a key is enrolled, and shows the phases on a bar with the bytes written and the log.
+7. **Installing.** It runs `roslin-install --wipe-internal --progress --choices FILE`, with `--keyboard FILE` when a keyboard other than the UK's was chosen and `--hardkey-fd 3` when a key is enrolled, and shows the phases on a bar with the bytes written and the log.
 8. **Done.** It says what was read back, and offers Power off, which runs `ros poweroff`, or Later. An install that read back wrong says that the disc is not to be trusted. It says whether Home is encrypted, plain, or not protected after all and why, and how to protect a plain Home later.
 
 The choices file holds, after a comment line, one line for each item that is ticked and is not a system item. It is written to a `.new` file and renamed. When the disc has no catalogue, no `--choices` option is passed.
@@ -89,11 +89,11 @@ item ID GROUP DEFAULT NEEDS BYTES PATHS TITLE
 | BYTES | the size of the item's staged files, except files hard-linked elsewhere, which are shared and count nothing |
 | PATHS | `sys:` or `home:` paths, joined by commas; only paths that are staged |
 
-An application in `SYS/Apps` that the table does not name is added to `apps`, on, and named on standard error, so nothing on the disc escapes the choice. An item whose paths are none of them staged is left out. The script exits with status 1 when the table is wrong: a bad group or default, a path that leaves the tree, an id twice, or a need that names no item.
+An application in `SYS/Apps` that the table does not name is added to `apps`, on, and named on standard error, so nothing on the disc escapes the choice. An item whose paths are none of them staged is left out. A title of `-` in the table takes the application's words from `tools/app-folders.tab`, which the Filer's folders and !Launch use too. The script exits with status 1 when the table is wrong: a bad group or default, a path that leaves the tree, an id twice, or a need that names no item.
 
 ### 3.4 !GPU
 
-!GPU has one window. Its task name is `GPU`. The window shows the Mac, the boot entry this start came from, and the graphics processors the kernel found, each with its vendor, device and driver from `/sys/class/drm/*/device`. It offers a choice of this Mac's entries, starting at the entry the next start will come from (the one-shot entry if one is set, else the default), and **This time only** or **Always**. On a Mac with one entry to choose it says there is nothing to choose and offers no Restart.
+!GPU has one window. Its task name is `GPU`. The window shows the Mac, the boot entry this start came from, and the graphics processors the kernel found, each with its vendor, device and driver from `/sys/class/drm/*/device`. It offers a choice of this Mac's entries, starting at the entry the next start will come from (the one-shot entry if one is set, else the default), and **This time only** or **Always**. On a Mac with one entry to choose it says there is nothing to choose and offers no Restart. On a Raspberry Pi it names the board and its graphics processor, and there is nothing to choose.
 
 **Restart** writes `/run/roslin/boot/next`:
 
@@ -147,7 +147,7 @@ The history line shows Home's size at the last 60 samples, then the first and cu
 
 !Ferry is a Wimp task named `Ferry` with an icon on the icon bar. Its window holds two banks side by side, an output area that can be shown or hidden, a command line that is always there, and a key bar of F1 to F10 that shows the plain, Shift and Ctrl layers. Each bank shows a directory in RISC OS form, with the Filer's sprites and names, sorted by name, type, size or date, directories first unless the user turns that off. Names that begin with a dot are left out, as the Filer does.
 
-The keys move a cursor in the active bank. Tab swaps banks. Insert, `+`, `-`, Ctrl-A, Ctrl-Z and Ctrl-V select by row, by wildcard, all, none and inverted. The chosen objects are the selection, or the object under the cursor when nothing is selected. F5 copies and F6 moves them into the far bank's directory through a [Filer_Action](../key/K18-filer.md) task, with no question asked. Shift-F5 copies as, Shift-F6 renames, F7 makes a directory, F8 deletes through Filer_Action after a Y/N question, and Shift-F4 makes an empty Text file. F3 opens a viewer in text, wrapped or hex form, reading at most the first 16 MB. F4 passes a file to the editor command the choices name, or else runs it as Text so that the desktop's text editor loads it. Where libriscos's archive library is linked, an archive opens as a read-only directory and files can be copied out of it.
+The keys move a cursor in the active bank. Tab swaps banks. Insert, `+`, `-`, Ctrl-A, Ctrl-Z and Ctrl-V select by row, by wildcard, all, none and inverted. The chosen objects are the selection, or the object under the cursor when nothing is selected. F5 copies and F6 moves them into the far bank's directory through a [Filer_Action](../key/K18-filer.md) task, with no question asked. Shift-F5 copies as, Shift-F6 renames, F7 makes a directory, F8 deletes through Filer_Action after a Y/N question, and Shift-F4 makes an empty Text file. F3 opens a viewer in text, wrapped or hex form, reading at most the first 16 MB. F4 passes a file to the editor command the choices name, or else runs it as Text so that the desktop's text editor loads it. Where libriscos's archive library is linked, an archive opens as a read-only directory and files can be copied out of it. A name in an archive that is not one plain leaf name is refused, and a file is not written through a link.
 
 Text typed into the line is a `*` command. !Ferry runs it as a process, not a task, by starting its own program again as `!RunImage --cli DIR COMMAND`, which changes to DIR, obeys the command with `os_cli()` and prints any error on a line beginning `Error: `. !Ferry keeps polling while the command runs, then shows its output, keeping the last 2000 lines, and reads both banks again.
 
@@ -155,7 +155,7 @@ Text typed into the line is a `*` command. !Ferry runs it as a process, not a ta
 
 ## 4. Requirements
 
-- **M25-R01** !Install shall offer Next on its first step only on one of the three Macs it knows, started from an installer disc, from that Mac's own boot entry.
+- **M25-R01** !Install shall offer Next on its first step only on one of the three Macs it knows, or under a hypervisor, started from an installer disc, from that Mac's own boot entry.
 - **M25-R02** !Install shall not write a disc itself: every write shall be done by `roslin-install`, started as its child.
 - **M25-R03** !Install shall start the install with `--wipe-internal` only after a dry run that `roslin-install` did not refuse, and only while the confirming field holds exactly `ERASE`.
 - **M25-R04** Ticking an item in !Install shall tick every item it needs, and unticking an item shall untick every item that needs it.
@@ -173,6 +173,8 @@ Text typed into the line is a `*` command. !Ferry runs it as a process, not a ta
 - **M25-R16** !Ferry shall do copies, moves and deletes through Filer_Action, not in its own process.
 - **M25-R17** !Ferry shall run a typed command in a separate process and shall go on polling while it runs.
 - **M25-R18** !Ferry shall treat the inside of an archive as read-only.
+- **M25-R19** !Ferry shall copy nothing out of an archive whose name is not one plain leaf name, and shall not write through a symbolic link.
+- **M25-R20** Where a Wi-Fi firmware file is missing, !Install shall offer to take it from the Mac's own macOS before the disc is erased.
 
 ## 5. Interfaces
 
@@ -193,6 +195,7 @@ The `Makefile` lists `apps/install/install`, `apps/gpu/gpu`, `apps/diskusage/dis
 |---|---|---|---|
 | `install/catalogue` | `mkcatalogue.py` | !Install, `roslin-install` | [Section 3.3](#33-the-catalogue) |
 | `/home/.roslin/install-choices` | !Install | `roslin-install --choices` | one item id a line |
+| `/home/.roslin/install-choices-keyboard` | !Install | `roslin-install --keyboard` | the keyboard's choices, as !Keyboard keeps them |
 | `/roslin/.deselected` | `roslin-install` | `roslin-update` | one path a line |
 | `/run/roslin/boot/entries` | roslin-init | !GPU, `ros gpu` | [Section 3.5](#35-roslin-inits-side-of-gpu) |
 | `/run/roslin/boot/next` | !GPU, `ros gpu` | roslin-init at a restart | [Section 3.4](#34-gpu) |
@@ -220,9 +223,12 @@ The `Makefile` lists `apps/install/install`, `apps/gpu/gpu`, `apps/diskusage/dis
 | `ROSLIN_INSTALL_ROOT` | !Install | In place of `/roslin/install` |
 | `ROSLIN_INSTALL_DMI`, `ROSLIN_INSTALL_CMDLINE`, `ROSLIN_INSTALL_CPUINFO` | !Install | The files read for the product name, the command line and the processor |
 | `ROSLIN_INSTALL_CHOICES` | !Install | The choices file, in place of `/home/.roslin/install-choices` |
+| `ROSLIN_INSTALL_FIRMWARE` | !Install | In place of `/roslin/bin/roslin-firmware` |
+| `ROSLIN_INSTALL_HOME` | !Install | The running system's Home, in place of `/home` |
 | `ROSLIN_INSTALL_POWEROFF` | !Install | What Power off runs, in place of `/usr/bin/ros poweroff` |
 | `ROSLIN_GPU_STATE` | !GPU | In place of `/run/roslin/boot` |
 | `ROSLIN_GPU_SYS` | !GPU | In place of `/sys/class/drm` |
+| `ROSLIN_GPU_BOARD` | !GPU | The file read for a Raspberry Pi's name, in place of `/proc/device-tree/model` |
 | `ROSLIN_GPU_RESTART` | !GPU | `0` writes the choice and does not restart |
 | `ROSLIN_BOOT_CMDLINE` | roslin-init `--boot-*` | The file read in place of `/proc/cmdline` |
 | `ROSLIN_DISKUSAGE_HOME` | !DiskUsage | The folder looked at, in place of `$HOME` |

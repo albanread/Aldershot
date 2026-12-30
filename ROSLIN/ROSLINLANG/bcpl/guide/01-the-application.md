@@ -27,6 +27,7 @@ BCPL on ROSLIN is one [application directory](../glossary.md#a), `!BCPL`. It con
 | `riscos` | Common RISC OS calls, such as `riscos_time` | [The riscos module](../riscos/02-the-riscos-module.md) |
 | `declaritive` | Desktop windows described in JSON | [Declaritive windows](../riscos/04-declaritive.md) |
 | `gamepane` | Drawing in the game pane | [The game pane](../riscos/05-gamepane.md) |
+| `gamepad` | Game controllers | [The game pane](../riscos/05-gamepane.md#game-controllers) |
 
 A program uses a library module by calling one of its routines with the module's name as a prefix, for example `riscos_time()`. The compiler recognises the prefix and links the module in. [Modules and GET](../language/11-modules-and-get.md) explains the rule.
 
@@ -40,6 +41,12 @@ A program uses a library module by calling one of its routines with the module's
 | `Greeter` | A desktop window made with Declaritive, with typing, ticks and a Quit button |
 | `Bench` | Timing tests: a recursive Fibonacci function, a sieve of primes and a hash table |
 | `Mandelbrot` | The Mandelbrot set drawn in characters with floating-point arithmetic |
+| `Primes` | The primes below a number that you type, found with a sieve |
+| `Lines` | String art drawn with the game pane's routines, for GraphTask or GamePane |
+| `Bat` | A small game with a bat and a ball, for GamePane |
+| `Shapes` | [Classes](../language/14-classes-and-objects.md), drawn in characters in the output pane |
+| `Pond` | An animation whose fish, ducks and ripples are objects, for GamePane or GraphTask |
+| `Timers` | A desktop program of several windows, each an object |
 
 ## What !Boot sets
 
@@ -65,7 +72,7 @@ What happens to a BCPL file depends on how you open it.
 |---|---|
 | Double-click the file | The program runs in a task window named `BCPL`. Its output appears there, and it reads its input there. |
 | Edit the file (the filer's edit action) | The IDE opens with the file loaded. |
-| Double-click `!BCPL` | The IDE opens with a short program, or with the file that was passed to it. |
+| Double-click `!BCPL` | The IDE opens with the program that was open last, or with a short example the first time. |
 | Drag the file onto the IDE's window | The IDE loads it. |
 | Drag the file onto `!GraphTask` or `!GamePane` | The program runs in that pane. See [run targets](04-running-programs.md#run-targets). |
 

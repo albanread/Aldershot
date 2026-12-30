@@ -90,6 +90,7 @@ Creates a variable that the whole program can use. Its value is calculated when 
 
 ```
 define constant $NAME = EXPRESSION;
+define constant $NAME :: TYPE = EXPRESSION;
 ```
 
 Gives a name to a value. The name cannot be assigned to, but the object it names can still be changed if it is mutable. For example, a constant may name a table, and the program may add to it.

@@ -1,6 +1,6 @@
 # Vectors and numeric arrays
 
-These classes do arithmetic on many numbers at once. The vector values `Float64x2`, `Float32x4` and `Int32x4` hold two or four numbers in 16 bytes. Their arithmetic is lane by lane, and the compiler turns it into single vector instructions where the processor has them. `FloatArray` is an array of `Double`s with bulk operations written in Rust. `NativeFloatArray`, `NativeMatrix` and `FftSetup` keep their numbers outside the Smalltalk heap and call Accelerate's functions, which on ROSLIN are the engine's own plain loops of the same names.
+These classes do arithmetic on many numbers at once. The vector values `Float64x2`, `Float32x4` and `Int32x4` hold two or four numbers in 16 bytes. Their arithmetic is lane by lane, and the compiler turns it into single vector instructions where the processor has them. `FloatArray` is an array of `Double`s with bulk operations written in Rust. These four classes are in `!Smalltalk`'s world. `NativeFloatArray`, `NativeMatrix`, `FftSetup` and `Accel`, which keep their numbers outside the Smalltalk heap and call Accelerate's functions, are in MACVM's world on macOS only.
 
 ```smalltalk
 | v fa |
@@ -109,7 +109,7 @@ Instance side of `Int32x4`:
 ### FloatArray
 
 - Superclass: `ArrayedCollection`.
-- Defined in: `39_floatarray.mst`, `61a_accelerate.mst`.
+- Defined in: `39_floatarray.mst`, and on macOS also `61a_accelerate.mst`.
 
 A fixed-size array of `Double`s, indexed from 1. Its sum and dot product add in pairs, which can differ in the last bits from adding from left to right, whereas `sequentialSum` adds from left to right.
 
@@ -125,7 +125,7 @@ Instance side of `FloatArray`:
 | Message | What it does |
 |---|---|
 | `+@ other` | Answers a new array of the sums of two arrays of the same size. Primitive 145. |
-| `asNative` | Answers a `NativeFloatArray` with the same numbers. |
+| `asNative` | Answers a `NativeFloatArray` with the same numbers. It is on macOS only. |
 | `at: i` | Answers element n as a `Double`. Primitive 142. |
 | `at: i put: aDouble` | Stores a number at element n. Primitive 143. |
 | `do: aBlock` | Evaluates the block with each element. |
@@ -144,7 +144,7 @@ Instance side of `FloatArray`:
 
 - Superclass: `Object`.
 - Instance variables: `addr`, `lanes`, `alien`.
-- Defined in: `61a_accelerate.mst`.
+- Defined in: `61a_accelerate.mst`, on macOS only.
 
 An array of `Double`s in memory the garbage collector does not move. There are no finalisers, so an array lives until it is sent `free`. However, `NativeFloatArray lanes: n do: [ :a | ... ]` frees it when the block ends.
 
@@ -156,7 +156,7 @@ Instance side of `NativeFloatArray`: `absInto:`, `add:into:`, `address`, `asFloa
 
 - Superclass: `Object`.
 - Instance variables: `rows`, `cols`, `data`.
-- Defined in: `61a_accelerate.mst`.
+- Defined in: `61a_accelerate.mst`, on macOS only.
 
 A dense matrix of `Double`s, row by row, in a `NativeFloatArray`. `mm:into:` multiplies two matrices through `cblas_dgemm`.
 
@@ -168,7 +168,7 @@ Instance side of `NativeMatrix`: `at:at:`, `at:at:put:`, `columns`, `data`, `fre
 
 - Superclass: `Object`.
 - Instance variables: `setup`, `log2n`, `points`, `struct`.
-- Defined in: `61a_accelerate.mst`.
+- Defined in: `61a_accelerate.mst`, on macOS only.
 
 A plan for fast Fourier transforms of up to 2 raised to n points, used on two `NativeFloatArray`s holding the real and imaginary parts. The transforms work in place and are not scaled.
 
@@ -180,7 +180,7 @@ Instance side of `FftSetup`: `forwardReal:imag:`, `free`, `inverseReal:imag:`, `
 
 - Superclass: `Object`.
 - Class variables: `Loaded`, `Scratch`.
-- Defined in: `61a_accelerate.mst`.
+- Defined in: `61a_accelerate.mst`, on macOS only.
 
 The raw bindings to the Accelerate functions that the classes above use.
 

@@ -71,7 +71,7 @@ In the shorter examples, `{ => 42 }` after an expression shows what `Write` writ
 
 - [Files and their names](riscos/01-files-and-names.md).
 - [Graphics](riscos/02-graphics.md): the unit Graph, in `!GraphTask`.
-- [Windows and system calls](riscos/03-windows-and-system-calls.md): what a Pascal program cannot reach.
+- [Windows and system calls](riscos/03-windows-and-system-calls.md): what a Pascal program can use, and which language to choose for windows.
 
 ### Appendices
 

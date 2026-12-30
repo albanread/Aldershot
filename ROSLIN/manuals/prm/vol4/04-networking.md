@@ -39,9 +39,11 @@ flowchart TD
 
 roslin-init loads the Wi-Fi driver, with the radio's firmware from `/home/.roslin/Firmware` where the machine needs it, and starts `roslin-netd --machine`. netd finds the wireless interface, brings it up and starts `wpa_supplicant` inside the glibc root, which does the WPA2 and WPA3 Personal handshakes. netd gives `wpa_supplicant` every network it knows, and `wpa_supplicant` joins the best one in range. If `wpa_supplicant` ends, netd starts it again; if netd ends, roslin-init starts it again.
 
-When the radio has a link, roslin-init's DHCP client obtains an address for it. A cable's route has metric 101 and the radio's 601, so with both up the cable is used, and netd reports which (`via=`).
+When the radio has a link, roslin-init's DHCP client obtains an address for it. A cable's route has metric 100 and the radio's 600, so with both up the cable is used, and netd reports which (`via=`).
 
 The known networks are kept in `/home/.roslin/wifi/networks`, mode 0600, one line each, newest first. A network is remembered only once its key has worked. When a keyring exists and is unlocked, the key is kept there instead, as `wifi:<network>`, and the line contains `keyring` (see the chapter *Network settings and the Keyring*). `/home/.roslin/wifi/radio` contains `off` when the radio has been turned off, and the radio stays off over a restart.
+
+Each country has its own rules for radio. The user chooses the country in !Network, and netd keeps its two letters in `/home/.roslin/wifi/country` and gives them to `wpa_supplicant`. The file is absent while no country is chosen. A Raspberry Pi then has the whole world's rules (`00`), which allow only what is allowed everywhere, and any other machine keeps the rules its radio starts with.
 
 ### The netd socket
 
@@ -114,9 +116,10 @@ roslin-init sets the clock with an SNTP client once an interface has an address,
 |---|---|---|
 | `network on` or `off` | Whether the clock is set from the network | `on` |
 | `servers NAME[,NAME]` | The time servers | DHCP option 42's servers, else `pool.ntp.org` |
-| `zone NAME` | One of the 18 zones of `RL_ZONES`, each a POSIX TZ string | `UTC` |
+| `zone NAME` | One of the 43 zones of `RL_ZONES`, each a POSIX TZ string and its name in the IANA database | `UTC` |
+| `asked N` | How often the desktop has asked for the zone and been told Later, while none has been chosen | `0` |
 
-`rl_time_read()` and `rl_time_write()` read and write the file, `rl_zone_tz()` returns a zone's TZ string, and `rl_zone_follow()`, called at most once a second by the programs that show local time, sets `TZ` and calls `tzset()` when the file has changed. A change of zone therefore reaches every running program without a restart.
+`rl_time_read()` and `rl_time_write()` read and write the file, `rl_zone_tz()` returns a zone's TZ string, `rl_zone_chosen()` the zone in a Home's Choices, `rl_zone_file()` writes a zone file for a program that is given a zone by name, and `rl_zone_follow()`, called at most once a second by the programs that show local time, sets `TZ` and calls `tzset()` when the file has changed. A change of zone therefore reaches every running program without a restart.
 
 ### The SWIs
 
@@ -144,7 +147,7 @@ Internet events (Event_Internet, 19) are never raised, so programs must poll. Th
 
 **Answer**
 
-`ok`, `netd 1`, then a field for each thing the service can do: `scan`, `join`, `forget` and `radio`.
+`ok`, `netd 1`, then a field for each thing the service can do: `scan`, `join`, `forget`, `radio` and `country`.
 
 **Use**
 
@@ -170,6 +173,7 @@ A panel shows only what `hello` says the service can do.
 | `via` | Where the Internet is reached: `wired`, `wifi` or `none` |
 | `why` | Why the last join failed: `wrong-key`, `refused`, `not-found` or `timeout` |
 | `failed` | The network whose join failed |
+| `country` | The country chosen, as two letters, or empty |
 | `seq` | A number that increases at every change to the status or the list |
 
 ### `scan`
@@ -237,6 +241,20 @@ Forgets a known network. Its keyring item is not deleted.
 **Answer**
 
 `ok`, or `err` and the reason.
+
+### `country`
+
+**Syntax**
+
+`country`, a country's two letters
+
+**Answer**
+
+`ok`, or `err` and the reason.
+
+**Use**
+
+Chooses the country whose radio rules are used, from the list in `proto/countries.h`, and keeps the choice. An empty field takes the choice back.
 
 ## The calls
 
@@ -365,7 +383,7 @@ Performs CUPS-Get-Printers, which returns the printers a CUPS server lists, at m
 | `roslin-fetch METHOD URL [USER-AGENT [FROM]]` | One fetch; a URL of `-` is the first line of standard input, and the rest is the data of a POST or PUT. With FROM, a number of bytes, it asks the server for what follows them |
 | `ros wifi` | The control shell's view of netd |
 
-netd's options are `--socket PATH`, `--dir DIR` (the folder of the known networks and the radio's file), `--iface NAME`, `--join-timeout S` (30 by default) and `--routes FILE`.
+netd's options are `--socket PATH`, `--dir DIR` (the folder of the known networks, the radio's file and the country's), `--iface NAME`, `--join-timeout S` (30 by default), `--routes FILE` and `--world-rules` (the whole world's rules while no country is chosen, on any machine, for tests).
 
 ### Variables
 
@@ -380,6 +398,6 @@ netd's options are `--socket PATH`, `--dir DIR` (the folder of the known network
 
 - Sockets are IPv4 only, and Sendmsg and Recvmsg carry no control data.
 - A network that hides its name can be joined only if it is already known.
-- netd sets no regulatory country, and no addresses.
+- netd sets no addresses.
 - `roslin-shares` uses the first address of a name, IPv4 only. Files on a share appear owned by root and writable by all.
 - Bluetooth is for game controllers only (volume 3, the chapter on game controllers).

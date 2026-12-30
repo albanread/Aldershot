@@ -50,7 +50,7 @@ This glossary explains the terms that the manual uses, both those of Modula-2 an
 
 **File type.** A 12-bit number that RISC OS keeps with each file, written on ROSLIN as the suffix `,xxx` of the Linux name. Modula-2 programs have type &A7B and definition modules &A7C. See [The Modula-2 application](guide/01-the-application.md#file-types).
 
-**Filer.** The RISC OS desktop's file manager, which shows directories as windows of icons and runs a file when you double-click it. See [The Modula-2 application](guide/01-the-application.md).
+**Filer.** The desktop's file manager, which shows directories as windows of icons and runs a file when you double-click it. See [The Modula-2 application](guide/01-the-application.md).
 
 **Finalisation.** The `FINALLY` part of a module body, which runs when the program ends. See [Exceptions and termination](language/09-exceptions.md#finally).
 
@@ -114,7 +114,7 @@ This glossary explains the terms that the manual uses, both those of Modula-2 an
 
 **RISC OS name.** A file name in RISC OS's form, with `.` between directories and `$` for the root. See [Files, names and system variables](riscos/02-files-and-system-variables.md#risc-os-names).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs, of which `!Modula2` is a part. See [README](README.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs, of which `!Modula2` is a part. See [README](README.md).
 
 **Run target.** The place where a program shows its output: a command, GraphTask, the game pane or the desktop. See [Run targets and bundles](guide/06-run-targets-and-bundles.md).
 

@@ -28,7 +28,7 @@ The C library takes Linux paths. Everything the desktop shows the user, and ever
 void ro_host_path(const char *in, char *out, size_t n);
 ```
 
-`ro_host_path` converts a name in RISC OS form or Linux form to a Linux path. It expands `<Var>` with the variable's value, and resolves a path variable (`Tea:Messages`, where `Tea$Path` is a list of prefixes) to the first prefix that contains the file. A Linux path is returned unchanged. A name too long for `out` is returned as `""`, and is never truncated.
+`ro_host_path` converts a name in RISC OS form or Linux form to a Linux path. It expands `<Var>` with the variable's value, and resolves a path variable (`Tea:Messages`, where `Tea$Path` is a list of prefixes) to the first prefix that contains the file. A `^` in a name is the directory above the one before it, so `<Tea$Dir>.^.Cups` is beside the application. A Linux path is returned unchanged. A name too long for `out` is returned as `""`, and is never truncated.
 
 ```c
 int ro_file_path(const char *in, char *out, size_t n);
@@ -178,7 +178,7 @@ A file that came from the network into `Downloads` is not run, booted or obeyed 
 
 ## The current directory
 
-A program's current directory is its Linux working directory. In a task window, `*Dir` changes the directory in which the commands typed after it, and the programs they start, run. The SWIs that read or set RISC OS's current directory and library (OS_FSControl's) are not answered, so a program names the files it works on by full names, or by names relative to its working directory.
+A program's current directory is its Linux working directory. In a task window, `*Dir` changes the directory in which the commands typed after it, and the programs they start, run. ROSLIN does not keep RISC OS's own current directory and library, and the OS_FSControl calls that set them do nothing, so a program names the files it works on by full names, or by names relative to its working directory.
 
 ## See also
 

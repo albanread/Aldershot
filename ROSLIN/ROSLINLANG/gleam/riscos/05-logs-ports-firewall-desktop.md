@@ -61,9 +61,9 @@ Erlang distribution, by which separate emulators communicate, is off for every G
 
 ## The desktop
 
-Gleam on ROSLIN has no binding to the RISC OS desktop, so it has no windows, menus, icons or Wimp messages. A Gleam program with a user interface on ROSLIN does one of these:
+Gleam on ROSLIN has no binding to the desktop, so it has no windows, menus, icons or Wimp messages. A Gleam program with a user interface on ROSLIN does one of these:
 
-- serves HTML on a `machine` port, which the user opens in `!Browser`, as `!Hello` and the template do; or
+- serves HTML on a `machine` port, which the user opens in `!Browser`, as the `gleam-service` template does; or
 - works in a task window, reading lines and writing text; or
 - is the background part of a program whose desktop part is written in a language with a desktop binding, talking to it over a socket on 127.0.0.1.
 

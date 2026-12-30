@@ -16,7 +16,9 @@ Controls are placed one below another unless stated otherwise. Each of these con
 | `Pages`, and in it `Page(title)` | one page at a time, with a tab for each. Each `Page` has an `End`, and so has `Pages` |
 | `PagesOf()` | the same, and returns a Choice that selects the page shown |
 | `Toolbar` | along the top of the window |
-| `LeftPane`, `RightPane`, `Foot` | outside the window, at its sides and foot, and they move with it. If the screen has no room there, they overlap the window's edge. For something at the side inside the window, use a Row |
+| `LeftPane`, `RightPane`, `Foot` | outside the window, at its sides and foot, and they move with it. If the screen has no room there, they overlap the window's edge. For something at the side inside the window, use a Row or a Split |
+| `Split(id, sizes)` | beside each other, with a bar between each two that the user drags. `sizes` is the width of each part in OS units, and 0 for the one that takes what is left, as in `w.Split("main", "[340, 0, 540]")`. The window opens next time with the widths that the user left |
+| `Part(id)` | one below another, as a part of a Split with a name, which `ShowPane` shows and hides |
 
 `Space` is a gap that grows, so that whatever follows it in a Row is at the far end. `Divider` is a gap or a line.
 

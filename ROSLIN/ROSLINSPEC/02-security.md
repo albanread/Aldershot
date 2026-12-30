@@ -33,7 +33,7 @@ It does not cover the safety of the build machine, the security of the sites and
 ROSLIN's promises are few, and each is meant to hold:
 
 1. **Apart from the control shell, nothing that reads bytes from the network as part of the system runs as root.** The DHCP client, the network time client, the Wi-Fi service, the URL fetcher, the TLS helper, the two web browsers' engines and every background service run as other Linux users, with only the capabilities they need, and the fetcher, the TLS helper, the printer finder, the engines and the services run in [cells](glossary.md#c).
-2. **Other machines reach nothing that the user has not opened.** The inbound firewall refuses every connection that no rule lets in. The only port open by default is the control shell's, and only from the local network.
+2. **Other machines reach nothing that the user has not opened.** The inbound firewall refuses every connection that no rule lets in. No port is open by default on a public image. On our own machines' images the control shell's is, and only from the local network.
 3. **Code does not run where it lands.** Nothing is run or booted from the user's Downloads folder, and an application's `!Boot` file runs only from a trusted place.
 4. **Secrets are sealed at rest.** The keyring's store is encrypted under the user's passphrase or hardware key, and its keeper is not dumpable.
 5. **With a hardware key enrolled, a lost machine gives away nothing of Home.** Home is an encrypted LUKS2 volume, and the screen locks.
@@ -135,6 +135,7 @@ The [high-level design](01-high-level-design.md#102-who-runs-as-whom) gives the 
 | time | 104 | The network time client, with only `CAP_SYS_TIME` |
 | speakers | 106 | beatdropd, which keeps an Apple silicon Mac's speakers within safe limits, with only `CAP_SYS_RAWIO`, `CAP_SYS_NICE` and `CAP_IPC_LOCK` |
 | bt | 107 | roslin-btd, which owns the Bluetooth radio, with only the two network capabilities the kernel asks for |
+| media | 108 | roslin-media, which gives programs the Mac's video hardware, only in our QEMU on a Mac |
 | The cell user | 200 | Every cell made by a root starter. On a machine the starters are the desktop's programs, which are not root, so their cells (roslin-fetch, roslin-tls, roslin-printers, roslin-archive, the engines of `!NetSurf` and `!Browser`, the media helper of `!Movies`) are made in a user namespace that maps only the desktop's user |
 | The desktop's user | 1000 | **wimpd, the session, `!Keyring`, and every desktop program, application and engine**, with the groups render (112, the GPU's render nodes) and desk (113, the services' sockets), no capabilities and `no_new_privs`; and system services whose description says `user desktop`, such as `!Backup`, each in a cell |
 | A service's user | 20000 to 29999 | Each other background service, one user each, in a cell |
@@ -168,7 +169,7 @@ On a machine booted from its own disc, with nothing started by the user:
 
 | Port | Program | Runs as | Reachable from | State |
 |---|---|---|---|---|
-| TCP 2222 | The control shell, OpenSSH's `sshd` | root | The local network only, by the firewall | On, unless `roslin.nossh` is given |
+| TCP 2222 | The control shell, OpenSSH's `sshd` | root | The local network only, by the firewall | Off, and the port shut, until a key has been let in (5.3). On in an image made with keys. Always off with `roslin.nossh` |
 | UDP 68 | DHCP replies, read on the DHCP client's packet socket | user 103 | DHCP servers | On |
 | An ephemeral UDP port | mDNS answers to the printer finder, which binds no fixed port; no mDNS responder runs | `roslin-printers`, in a cell | The local network | Only while a program searches |
 
@@ -195,7 +196,7 @@ A port of `machine` scope is never opened in the firewall. Livebook runs code th
 `roslin-fw` (`netd/fw.c`) is specified in [services and the firewall](key/K21-services.md#815-the-firewall-at-boot). It is **implemented**.
 
 - roslin-init loads it before any interface but loopback is up, with `nft`, from one ruleset. The input policy is drop.
-- It lets in: loopback; replies to connections the machine made; DHCP replies; the ICMP and ICMPv6 that a network needs, and pings from the local network; mDNS from the local network; the control shell from the local network; and the ports of running services, each from the scope its description gives: `network` from the local network, `anywhere` from every source.
+- It lets in: loopback; replies to connections the machine made; DHCP replies; the ICMP and ICMPv6 that a network needs, and pings from the local network; mDNS from the local network; the control shell, while it is on, from the local network; and the ports of running services, each from the scope its description gives: `network` from the local network, `anywhere` from every source.
 - "The local network" is the subnets of the machine's own interfaces, which roslin-netd keeps current as addresses change.
 - A port a service asks for is open only while the service manager holds its socket. A program that binds a port of its own is not reachable from another machine unless the user opens the port by hand, in `!Services` or with `*FirewallOpen`.
 - Refused packets are logged at most once a second, and `!Services` shows them.
@@ -209,16 +210,25 @@ The firewall does not filter outbound traffic or traffic between programs on the
 
 ### 5.3 The control shell and developer mode
 
-The control shell is a root shell over SSH, for managing and testing a machine from the build machine. It is specified in [roslin-init](key/K12-init.md#53-the-control-shell). It is **implemented and on by default**.
+The control shell is a root shell over SSH, for managing and testing a machine from the build machine. It is specified in [roslin-init](key/K12-init.md#53-the-control-shell). It is **implemented, and off until a key has been let in**. While it is off, `sshd` does not run and the firewall has no rule for its port.
 
-- It accepts only public keys. Passwords and keyboard-interactive login are off. The keys are those in `/roslin/ssh/authorized_keys` on the read-only system partition, put there by `tools/build-image.sh`, which refuses a private key. An image for our own machines carries its maker's public login keys and must not be published. An image that may be handed on is made with no login key in it, and nobody can log in to it until one is put in (`docs/PUBLIC-IMAGE.md`).
+A key is let in in one of two ways:
+
+- **Built in**: `/roslin/ssh/authorized_keys` on the read-only system partition. `tools/build-image.sh` puts our own keys there for our own machines, and refuses a private key. Such an image must not be published. A public image has none, and the build stops if one is staged. `roslin-m4-install --ssh-key` also puts the key here.
+- **In Home**: `authorized_keys` in `/home/.ssh`, a folder that is root's alone. It comes from the user's yes in !Services, or from `roslin-install`: the keys of `--ssh-key FILE`, or without that option the keys in the Home of the system it runs from. So a disc installed from a system that has let keys in has the same keys let in, and its control shell on.
+
+A key in `ROSLIN/authorized_keys` on the disc's EFI partition is only an **offer**. !Services' Remote shell pane lists the offered keys by name and fingerprint, says what their holders will be able to do, and asks. On a yes roslin-init copies them into Home, opens the port and starts the shell. Turn off removes the copy, ends `sshd` and every login, and shuts the port. Keys that are built in are part of the system, and !Services cannot turn them off.
+
+The yes is not proof against the desktop user's own programs: any of them may send the service manager the same request. It does not need to be. Such a program cannot write the EFI partition or root's folder in Home, so it can let in only a key that somebody with the disc in their hands has put there. And whoever can write the disc, but is not at the machine, cannot give the yes. Two limits follow: whoever can write the whole disc can write the system partition too, which only a protected start could prevent; and a machine that has ROSLIN alone cannot put a key on its own EFI partition from the desktop.
+
+- It accepts only public keys. Passwords and keyboard-interactive login are off.
 - The firewall lets it in from the local network only.
 - A protected Home's machine uses a host key on the system partition, made once for each image, so that the control shell can start before Home is open.
 - It can be left out with `roslin.nossh` on the kernel's command line.
 
-The control shell is the machine's widest door. Anyone who holds a login key is root on every machine that trusts it and is on the same local network. A design leaves the control shell out of an end user's image, or runs it as a non-root user with a short list of commands; it is **designed, not built**.
+The control shell is the machine's widest door. Anyone who holds a login key is root on every machine that trusts it and is on the same local network. A design runs it, on an end user's machine, as a user that is not root with a short list of commands; it is **designed, not built**.
 
-**Developer mode** makes wimpd obey control requests: moving the pointer, typing keys, taking pictures of the screen. It is on only when the file `/roslin/ssh/developer` exists, root's, in a root-owned folder with no group or other permission bits, which only `ros developer on` in the control shell makes; or when `roslin.control` is on the kernel's command line. The control requests travel only over wimpd's own Unix socket, so a remote party needs the control shell first. The desktop's programs are not root (section 4), so they cannot make the file or the folder.
+**Developer mode** makes wimpd obey control requests: moving the pointer, typing keys, taking pictures of the screen. It is on only when the file `/roslin/ssh/developer` exists, root's, in a root-owned folder with no group or other permission bits, which only `ros developer on` in the control shell makes; or when `roslin.control` is on the kernel's command line. The control requests travel only over wimpd's own Unix socket, so a remote party needs the control shell first. While the file has developer mode on, a red glow at the screen's edges says so, and brightens at each remote request ([the presenter](key/K11-presenter-display.md)); it lies over every window, so no program can hide it. The presenter draws it: where wimpd draws the screen itself, as in a box, there is no glow. The desktop's programs are not root (section 4), so they cannot make the file or the folder.
 
 ### 5.4 Programs that read the network
 
@@ -230,6 +240,7 @@ The control shell is the machine's widest door. Anyone who holds a login key is 
 | roslin-btd | What Bluetooth devices in range say: advertisements, SDP, GATT and HID descriptors | user 107 | `CAP_NET_ADMIN` and `CAP_NET_BIND_SERVICE` only. It pairs only with a device the user asked for, and keeps only one that says it is a controller ([M34](minor/M34-game-controllers.md)) |
 | roslin-fetch | HTTP and HTTPS responses | user 200, in a cell with the network | Sees only the certificates and the name servers |
 | roslin-getdata | An archive that roslin-fetch brought it for an application | the application's user | Its SHA-256 must be the recipe's before anything is unpacked; only plain files the recipe names are taken |
+| `!Postbag`'s engine | Mail servers' answers and the mail itself | the desktop's user, in a cell with the network; as the service `!Postbag`, a user of its own in a cell | Two folders of Home alone: the accounts and what waits to be sent, and the cache (docs/MAIL.md) |
 | roslin-tls | TLS records | user 200, in a cell with no network | Gets the connected socket as a descriptor |
 | `!NetSurf`'s engine | Web pages, with JavaScript | user 200, in a cell with the network | No Home; files only as descriptors the shell opened |
 | `!Browser`'s engine, WPE WebKit | Web pages, with JavaScript, media | user 200, in a cell whose root is the Mesa root, read-only, with the network, drawing on the GPU through a render node of the cell's own | No Home; the machine's `/run` hidden; cookies in a folder bound in. WebKit's own inner sandbox is off |
@@ -267,6 +278,8 @@ A document from outside (a download, an e-mail attachment saved to disc, a memor
 | `!Movies`' media helper | Films: GStreamer's demuxers and the GPU's decoders | Yes, no network | C |
 | The archive reader, `roslin-archive`: SparkFS (`libriscos/sparkbox.c`) | Zip, Tar, Spark, LHA, ARJ and others, opened as directories by the filer and any program | Yes, no network and no files: the archive comes as a descriptor ([M16](minor/M16-shared-libraries.md#332-the-archive-reader)) | C |
 | `!PageTurner`'s engine | EPUB: a zip of XHTML, CSS, SVG and pictures. The zip is read by the engine's own code (`src/pageturner/src/zip.rs`), not by `roslin-archive` | Yes, no network and no Home, one for each book | Rust, drawn with Skia (C++) |
+| `!Postbag`'s view of a message | HTML mail, drawn by `!NetSurf`'s engine | Yes, no network | C |
+| The 3D view's reader, `roslin-model`: `!Diorama`, `!Trammel` and any program with a 3D view | glTF, OBJ and STL models, and pictures | Yes, no network and no files | Rust |
 | `!PDF` | PDF | No: one process, as the desktop's user | Rust (hayro) with a C viewer |
 | ROSAPPS engines | Their own formats and the foreign formats they import | Only if the application's `AppConfig` asks; today only `!NetSurf` and `!Browser` do | Rust |
 | RISC OS's own programs: `!Draw`, `!Paint`, `!Edit`, `!ChangeFSI`, StrongED, PipeDream and the rest | Draw files, sprites, text, images | No, as the desktop's user | C |
@@ -350,7 +363,9 @@ The key's design follows the threat it was made for: a machine lost or stolen wh
 | A service's port open only while it runs, only to its scope | Network | Implemented | [K21](key/K21-services.md#87-ports-and-the-firewall) |
 | Shipped services off until started | Network | Implemented | Each `!Service` says `start asked` |
 | Control shell: keys only, local network only | Network | Implemented | [K12](key/K12-init.md#53-the-control-shell) |
-| Control shell left out of an end user's image, or not root | Network | Designed | `docs/PRIVILEGE.md` |
+| Control shell off on a public image until the user turns it on | Network | Implemented | [K12](key/K12-init.md#53-the-control-shell) |
+| Control shell not root on an end user's machine | Network | Designed | `docs/PRIVILEGE.md` |
+| A glow at the screen's edges in developer mode | Network | Implemented, where a presenter shows the screen | [K11](key/K11-presenter-display.md#51-the-layer-list) |
 | DHCP, SNTP and Wi-Fi as users 103 and 104 with exact capabilities | Network | Implemented | [HLD](01-high-level-design.md#102-who-runs-as-whom), `init/drop.c`, `init/priv.c` |
 | The printer finder in a cell | Network | Implemented (rr22) | [K17](key/K17-netd.md#814-finding-printers-by-mdns) |
 | URL fetches and TLS in cells | Network | Implemented | [M16](minor/M16-shared-libraries.md#317-the-network-helpers) |
@@ -382,7 +397,7 @@ The key's design follows the threat it was made for: a machine lost or stolen wh
 | Outbound filtering | Network | Not provided | [K21](key/K21-services.md#15-known-limitations) |
 | A kernel security module (Landlock, AppArmor, SELinux), module signing | Programs | Not provided | - |
 
-In numbers: of the 35 rows, 22 are implemented (five of them with a stated limit), 3 are available, 4 are designed, 5 are not provided, and one is split between designed and not provided.
+In numbers: of the 37 rows, 24 are implemented (some with a stated limit), 3 are available, 4 are designed, 5 are not provided, and one is split between designed and not provided.
 
 ## 9. Residual risks and known gaps
 
@@ -390,7 +405,7 @@ In order of weight:
 
 1. **The desktop's programs have all of Home.** A fault in any program outside a cell that reads a hostile file, and any hostile program the user runs, can read and change every file in Home and use the services' sockets as the desktop does. It is not root: it needs a second fault, in a root service it can reach (the keyring's keeper, the presenter, the service manager, the mount service) or in the kernel, to become root. Where the desktop stays root (section 4) it is root.
 2. **The firewall fails open.** A machine whose firewall did not load is reachable on every port anything listens on, and says so only on the console and in `!Services`.
-3. **The control shell is on by default and is root.** Its safety rests on OpenSSH, on the login keys staying with the build machine, and on the firewall's local-network rule.
+3. **The control shell is root's, and is on in our own machines' images.** On a public image it is off until the user turns it on. Once on, its safety rests on OpenSSH, on the login keys staying with the build machine, and on the firewall's local-network rule.
 4. **No encryption by default.** A lost machine without a hardware key gives its Home to whoever finds it, apart from the keyring's store.
 5. **No checked boot.** A protected Home is not safe from a person who changes the boot files and returns the machine.
 6. **Cells share the kernel.** A kernel fault reachable from a cell escapes it, and the kernel has no security module to add a second wall. WebKit's own sandbox is off inside `!Browser`'s cell.

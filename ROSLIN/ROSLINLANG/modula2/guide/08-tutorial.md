@@ -4,7 +4,7 @@ This chapter presents four small programs. The first prints text, the second rea
 
 ## Step 1: a program that prints
 
-Double-click `!Modula2`. The IDE opens with a short program. Replace it with this one:
+Double-click `!Modula2`, and press Ctrl-N for a new program. Type this one:
 
 ```modula2
 MODULE Table;

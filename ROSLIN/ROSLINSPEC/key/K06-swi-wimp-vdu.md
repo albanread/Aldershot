@@ -74,11 +74,11 @@ The component does these things:
 | Id | Requirement | Traces to |
 |---|---|---|
 | K06-R01 | Each Wimp SWI handler shall read and write its block at RISC OS's byte offsets and shall perform the call through the typed Wimp calls. | HLD-R14 |
-| K06-R02 | The register layer shall keep only the state that the typed layer cannot hold: icons' original flags and data words, windows' first 88 bytes, menu block addresses, RAMFetch buffer addresses, the open template file and the message list. | HLD-R14 |
+| K06-R02 | The register layer shall keep only the state that the typed layer cannot hold: icons' original flags and data words, windows' first 88 bytes, menu block addresses, RAMFetch buffer addresses, the windows whose last redraw the screen's edge cut, the open template file and the message list. | HLD-R14 |
 | K06-R03 | `Wimp_GetIconState` and `Wimp_GetWindowInfo` shall return the icon data words and font handles that the program supplied, together with the live box and flags. | HLD-R14 |
 | K06-R04 | Every 32-bit address read from a block shall be turned into a host pointer with `swix_bp()` before it is used. | HLD-R15 |
 | K06-R05 | Window flags shall be adjusted by the rules of RISC OS 5.30's Wimp, so that old-style flags give the same furniture as on RISC OS. | HLD-R14 |
-| K06-R06 | A task whose message list is not empty shall receive only the listed messages of reasons 17 and 18, and Message_Quit in every case. | HLD-R14 |
+| K06-R06 | A task whose message list is not empty (R3 of Wimp_Initialise neither 0 nor -1) shall receive only the listed messages of reasons 17 and 18, and Message_Quit in every case. | HLD-R14 |
 | K06-R07 | `Wimp_RedrawWindow` shall give the program exactly one rectangle, the visible area, when the last event was a redraw request for that window and the begin hook accepts it. | HLD-R08 |
 | K06-R08 | A redraw that the program leaves open shall be ended and painted at the program's next `Wimp_Poll`. | HLD-R08 |
 | K06-R09 | The default VDU shall clear the picture to the work area's colour before the program draws. | HLD-R08 |
@@ -108,19 +108,19 @@ SWI numbers are hexadecimal. "R1" means the value in register 1 on entry. Offset
 
 | SWI | Number | Behaviour |
 |---|---|---|
-| Wimp_Initialise | &400C0 | R0 is the Wimp version the task knows. It is kept, and is 500 by default. R2 is the task name, ending at any control character, at most 63 characters, or "Task" if R2 is 0. R3 is the message list. A task that knows version 300 or later and gives a non-empty list receives only the listed messages. On exit R0 is 500 and R1 is the task handle. |
+| Wimp_Initialise | &400C0 | R0 is the Wimp version the task knows. It is kept, and is 500 by default. R2 is the task name, ending at any control character, at most 63 characters, or "Task" if R2 is 0. R3 is the message list, and 0 or -1 means all messages. A task that knows version 300 or later and gives a non-empty list receives only the listed messages. On exit R0 is 500 and R1 is the task handle. |
 | Wimp_CloseDown | &400DD | Closes the task and clears the remembered icons and window blocks. |
-| Wimp_CreateWindow | &400C1 | Creates a window from the block at R1 (see [section 7.1](#71-the-window-block)). It creates and remembers at most 256 icons. R0 is the new handle. |
+| Wimp_CreateWindow | &400C1 | Creates a window from the block at R1 (see [section 7.1](#71-the-window-block)). It creates and remembers at most 256 icons. Each icon has the number of its place in the block: one that the block has as deleted is made and then hidden, so that the icons after it keep their numbers. R0 is the new handle. |
 | Wimp_CreateIcon | &400C2 | R1 is the window handle followed by a 32-byte icon. A window of -1 to -8 means the icon bar, and R0 is then the priority or the icon to place beside. R0 is the icon number. |
 | Wimp_DeleteWindow, Wimp_DeleteIcon | &400C3, &400C4 | Forget the remembered data, then delete. An icon in a negative window is deleted from the icon bar. |
-| Wimp_OpenWindow | &400C5 | R1 of 0 does nothing. If R2 is "TASK" (0x4B534154), the open is nested: R3 is the parent (-1 for the top level) and R4 the link flags. If R4 bit 0 is set, the word at R1+32 gives new window flags. |
+| Wimp_OpenWindow | &400C5 | R1 of 0 does nothing. If R2 is "TASK" (0x4B534154), the open is nested: R3 is the parent (-1 for the top level) and R4 the link flags. If R4 bit 0 is set, the word at R1+32 gives new window flags. When a window at the screen's edge is opened at its size but in another place, the visible area it was opened with is written back at R1+4. |
 | Wimp_CloseWindow | &400C6 | Closes the window whose handle is at R1. |
 | Wimp_RedrawWindow | &400C8 | Starts a redraw (see [section 8.1](#81-a-programs-redraw-loop)). |
-| Wimp_UpdateWindow | &400C9 | Forces a redraw of the box and returns R0 = 0, with no rectangles. |
+| Wimp_UpdateWindow | &400C9 | Forces a redraw of the box, and gives one rectangle, the box within the visible area, whose drawing is not shown. R0 is 0 with no rectangle when the box is off the visible area. |
 | Wimp_GetRectangle | &400CA | Ends the redraw, paints the picture and returns R0 = 0. |
 | Wimp_GetWindowState | &400CB | Writes the visible area, scroll offsets, the handle behind, and the flags with bit 16 set if the window is open. |
 | Wimp_GetWindowInfo | &400CC | Copies the stored 88-byte block and overwrites the state, flags, extent and icon count with live values. R1 bit 0 set means no icons. Each icon has its live box and flags, the program's own font handle in the top byte and the program's own data words. |
-| Wimp_SetIconState, Wimp_GetIconState | &400CD, &400CE | Set passes the EOR word and clear word to the typed layer. For window -1 or -2 it rebuilds the icon bar icon from its remembered buffers. Get gives the live box and flags with the remembered data words, or up to 12 bytes of text for an icon that is not indirected. |
+| Wimp_SetIconState, Wimp_GetIconState | &400CD, &400CE | Set passes the EOR word and clear word to the typed layer. For window -1 or -2 it rebuilds the icon bar icon from its remembered buffers. Get gives the live box and flags with the remembered data words, or up to 12 bytes of text for an icon that is not indirected. For an icon that one of the program's windows does not have it writes zeros. For window -1 or -2 it gives the icon bar icon's box, with its x0 and x1 where the icon bar has put it, and the flags and data words it was created with or last set to. An icon bar icon that is not the program's gives error &288. |
 | Wimp_GetPointerInfo | &400CF | Copies the pointer state, which has RISC OS's layout, to R1. |
 | Wimp_DragBox | &400D0 | R1 of 0 or -1 stops the drag. Otherwise the type is at +4, the box at +8 and the parent box at +24. |
 | Wimp_ForceRedraw | &400D1 | R0 is the window and R1 to R4 the box. The form with R1 = "TASK" and R0 not -1 redraws the furniture, which reads the indirected titles again. |
@@ -134,7 +134,7 @@ SWI numbers are hexadecimal. "R1" means the value in register 1 on entry. Offset
 | Wimp_ProcessKey | &400DC | Passes R0 to the typed layer. |
 | Wimp_GetWindowOutline | &400E0 | Writes the visible area with the furniture after the handle. |
 | Wimp_ReadPalette | &400E5 | Writes 20 words: the 16 Wimp colours, the border and three pointer colours, each &BBGGRRxx. |
-| Wimp_SetColour | &400E6 | Sets the graphics colour to a Wimp colour. Bit 7 of R0 selects the background. |
+| Wimp_SetColour | &400E6 | Sets the graphics colour to a Wimp colour. Bit 7 of R0 selects the background. Wimp_TextOp paints in this colour too. |
 | Wimp_SendMessage | &400E7 | Sends a message. A RAMFetch of reason 17 or 18 sent to a task takes the path in [section 8.7](#87-ram-transfer). Other messages of reason 17, 18 or 19 are copied with their length clamped to 20 to 256 bytes, and the sender and reference that the Wimp fills in are written back to words 1 and 2 of the block. |
 | Wimp_CreateSubMenu | &400E8 | Opens a submenu or dialogue box at R2, R3. |
 | Wimp_SpriteOp | &400E9 | Works on the Wimp's [pool](../glossary.md#p). R2 names the sprite, and a name that the pool does not hold gives error &86. Reason 24 (select) does nothing. Reason 36 makes the sprite the pointer, unless bit 4 of R3 is set. Reason 40 gives the size in R3 and R4, no mask in R5 and mode 28 in R6. The plots 28, 34, 48 to 50 and 52 go to `swix_pool_sprite_plot_hook`. A plot in a program that has no plot hook, and any other reason, gives error &1E6. |
@@ -161,7 +161,7 @@ Wimp_Poll (&400C7) and Wimp_PollIdle (&400E1) are answered by `swi_poll()` in `l
 | OS_WriteN | &46 | Writes R1 bytes from R0. |
 | OS_WriteI | &100 + n | Writes the byte n. |
 | OS_ReadModeVariable | &35 | R0 is the mode and R1 the variable. R2 is the value. The C flag is set if the value is not known. |
-| ColourTrans_SetGCOL | &40743 | R0 is a colour &BBGGRR00, R3 bit 7 selects the background and the low 3 bits of R4 are the action. Inside a redraw it returns R0 = the colour shifted right by 8. Outside a redraw R0 is 0. R2 is always 3. |
+| ColourTrans_SetGCOL | &40743 | R0 is a colour &BBGGRR00, R3 bit 7 selects the background and the low 3 bits of R4 are the action. Inside a redraw it returns R0 = the colour shifted right by 8. Outside a redraw R0 is 0, unless the stream goes to GraphTask. Then ColourTrans_SetGCOL and OS_SetColour write VDU 18 and the tint of the nearest colour of a 256-colour mode, and SetGCOL returns that GCOL number, as RISC OS 5.30 does in such a mode. R2 is always 3. |
 
 All VDU output passes through one function, `out()`, in `libriscos/swix_vdu.cpp`.
 
@@ -189,10 +189,14 @@ When no runtime has set hooks, `default_hooks()` installs `swix_vdu_begin_hook`,
 | `swix_vdu_canvas(canvas)` | Font_Paint, JPEG, sprite plots | Gives the redraw's true-colour layer, the graphics window in pixels, the origin, the eigen factors and the graphics cursor. Returns 0 outside a redraw. |
 | `swix_vdu_hline()` | the Draw module | Draws a span in the graphics colour, as the kernel's HLine. |
 | `swix_vdu_var()`, `swix_vdu_status()` | `swix_os.c` | Read the redraw's VDU variables, and bit 5 of OS_Byte 117. |
+| `swix_vdu_var_program()` | `swix_os.c` | Reads a VDU variable as OS_ReadVduVariables gives it, which in a redraw is in the screen's terms. |
+| `swix_vdu_screen_cut()` | `swix_wimp.c` | Gives the part of the work area that the last redraw wrote to screen memory, when the screen's edge cut it. |
 | `swix_vdu_gcol()`, `swix_vdu_set_gcol()`, `swix_vdu_move()` | graphics SWIs | Get and set the graphics colour, and move the graphics cursor after a plot done elsewhere. |
 | `swix_vdu_text_colour()` | `swix_classic.c` | Sets the VDU 17 text colour for Wimp_TextColour. |
 | `swix_vdu_number_colour()` | graphics SWIs | Maps a colour number to &BBGGRR00 for the current output. |
 | `swix_vdu_target_begin()`, `swix_vdu_target_end()`, `swix_vdu_target_format()`, `swix_vdu_redirected()` | `swix_spriteplot.cpp` | Switch output to a sprite and back (see [section 8.4](#84-output-switched-to-a-sprite)). |
+| `swix_vdu_target_pixels()`, `swix_vdu_target_drawn()` | `swix_spriteplot.cpp` | The pixels of the sprite that output is switched to, and whether anything may have been drawn there since the last call. |
+| `swix_sprite_memory_hook` | set by `swix_spriteplot.cpp` | Gives the sprite's memory, for VDU variables 148, 149, 6 and 7 while output is switched to it. |
 | `swix_vdu_take(clear, use, ctx)` | `swix_pdriver.cpp` | Hands over what has been drawn since the last take, then clears it. |
 | `swix_vdu_stdout(b, n)` | `lowmem.c` | Draws a C program's standard output into the picture during a redraw. Returns 0 if there is no picture. |
 | `swix_vdu_bank(op, value)` | `swix_os.c` | Sends screen bank and WAIT requests to GraphTask. |
@@ -275,6 +279,7 @@ All state lives in static variables of the task's own process.
 | `msgs[]` | 256 words | The message list, used when `msgs_all` is 0 |
 | `fetches[]` | 16 records | A RAMFetch's reference and buffer address |
 | `origin[]` | 256 entries | Each menu node's program block address |
+| `cuts[]` | 8 windows | Windows whose last redraw wrote screen memory that the screen's edge cut. Wimp_OpenWindow forces a redraw of the part of one that comes onto the screen |
 | `own_task` | one word | The task handle |
 | `own_wimpver` | one word | The Wimp version the task knows, 500 by default |
 | `in_redraw` | one word | The window being redrawn, or 0 |
@@ -340,7 +345,7 @@ The drivers support these numbered modes, with at most 256 colours: 0, 1, 2, 4, 
 | 29 | Sets the graphics origin |
 | 127 | Deletes the character before the cursor |
 
-A text window given with VDU 28 is ignored unless its left column is not beyond its right, its top row is not below its bottom, and it fits the screen's 8 by 8 pixel character cells.
+A text window given with VDU 28 is ignored unless its left column is not beyond its right, its top row is not below its bottom, and it fits the screen's 8 by 8 pixel character cells. While a rectangle is printed, a graphics window given with VDU 24 is cut to the picture first.
 
 ## 8. Behaviour
 
@@ -396,7 +401,7 @@ stateDiagram-v2
 
 When a program polls without finishing the loop, `swix_wimp_before_poll()` calls `wb_get_rectangle()` for the open redraw, so the picture is painted.
 
-Wimp_UpdateWindow and Wimp_BlockCopy force a redraw of their boxes. The program then redraws them through the loop above when it next polls.
+Wimp_UpdateWindow and Wimp_BlockCopy force a redraw of their boxes. The program then redraws them through the loop above when it next polls. Wimp_UpdateWindow also gives one rectangle, so that the program's update loop runs, but what it draws there is not shown.
 
 A program that calls `wimp_direct_updates(1)` (`libriscos/riscos_stroke.h`) is served differently, as !Paint is. Its Wimp_UpdateWindow gives one rectangle, the box within the visible area, cleared to the work area's colour. What it draws there is in the window's next frame when Wimp_GetRectangle ends the update, and no redraw event follows. If a redraw is already due, or the window has changed its size or scrolled since it was last drawn, the box is asked for as Wimp_ForceRedraw does and there is no rectangle. Its Wimp_RedrawWindow gives the box that needs drawing instead of the whole visible area. During either loop `wimp_get_picture()` gives the pixels, for a program that writes them itself.
 
@@ -454,9 +459,9 @@ A template file holds window definitions by name. It has an index of 24-byte ent
 3. It checks that the entry's offset lies inside the file, that the size fits the rest of the file, that the size is at least 88 bytes, and that the icon count fits the size. If any check fails it returns "Template '%s' is damaged".
 4. If R1 is 0 or less, it returns the sizes: R1 the block size, R2 the indirected data size, and R6 the next index position.
 5. Otherwise it copies the 88-byte header and the icons to R1.
-6. `relocate()` copies each indirected item into the workspace at R2. Text gets its whole buffer size and is ended with CR. The item's new address, from `swix_addr()`, is stored in the icon, and the workspace pointer advances by the size rounded up to 4 bytes. If the workspace is too small the call gives error &2A0.
+6. `relocate()` copies each indirected item into the workspace at R2. Text gets its whole buffer size and is ended with CR. The item's new address, from `swix_addr()`, is stored in the icon (0 for an item whose offset is outside the window's data), and the workspace pointer advances by the size rounded up to 4 bytes. If the workspace is too small the call gives error &2A0. The sprite area word of a sprite-only icon becomes 1, the pool.
 7. If R4 is a count array, each font icon's number (counted from 1, in the flags' top byte) names a font entry. `template_font()` calls Font_FindFont with the entry's name and sizes, puts the handle in the flags' top byte and increments the count for that handle, up to 255. If R4 is 0 or -1, the numbers in the file are kept.
-8. The found name is written to R5, R2 is set to the next free workspace byte and R6 to the next index position.
+8. When the pattern has a wildcard, the found name is written to R5, up to its terminator. R2 is set to the next free workspace byte and R6 to the next index position.
 
 A name that is not found gives R6 = 0 and no error.
 
@@ -511,7 +516,7 @@ After each poll, `swi_poll()` drops messages that `swix_message_wanted()` reject
 `out()` chooses where each byte goes:
 
 1. If a picture is active, the bytes are fed to it.
-2. Otherwise, if `ROSLIN_TARGET` is `graphtask`, the bytes are written unchanged to standard output and flushed.
+2. Otherwise, if `ROSLIN_TARGET` is `graphtask`, the bytes are written unchanged to standard output and flushed. A Task window session's own shell, which `ROSLIN_OUTKIND_SHELL` names, writes text as in step 3.
 3. Otherwise printable bytes (32 and above) go to standard output. LF, CR, LF CR or CR LF give one newline. Other control codes are dropped.
 
 ### 8.10 Screen banks under GraphTask
@@ -528,10 +533,10 @@ A program that animates draws each frame in a screen bank that is not shown and 
 
 1. In programs that link RISC OS's C library, `swix_misc.c` first registers the sprite area at +64 in the pool, then calls `wb_create_window()`.
 2. The visible area, scroll offsets and handle behind are read. The flags are adjusted by `wimp_window_flags()` (see [section 8.12](#812-window-flag-rules)).
-3. The colours, extent, title and work area flags and minimum size are read. The title text is read up to its first control character, at most the buffer length or 255 characters when indirected, and at most 12 bytes otherwise.
+3. The colours, extent, title and work area flags and minimum size are read. The title text is read up to its first control character, at most 255 characters when indirected, whatever the buffer length, which limits only typing, and at most 12 bytes otherwise.
 4. A sprite area greater than 1 and not -1 is checked and given to the typed layer.
 5. The window is created. The first 88 bytes are stored in `bgs[]`. An indirected text title is registered with `wimp_title_buffer()`. Flag bit 4 makes the window auto-redraw: the Wimp draws it and the program receives no redraw requests for it.
-6. Each icon is converted by `to_icon()`. A font icon's handle is mapped through `swix_font_icon`. Indirected text is read up to its control character, limited by the buffer length only for writable icons (button types 14 and 15). Validation strings are read up to 127 characters. A sprite-only icon with a program sprite area loads that area. The icon is created and remembered, and an indirected text buffer is registered with `wimp_icon_buffer()`.
+6. Each icon is converted by `to_icon()`. A font icon's handle is mapped through `swix_font_icon`. Indirected text is read up to its control character, limited by the buffer length only for writable icons (button types 14 and 15). Validation strings are read up to 127 characters. A sprite-only icon with a program sprite area loads that area. The icon is created and remembered, and an indirected text buffer is registered with `wimp_icon_buffer()`, as is the name's buffer of a sprite-only icon that is named by a name.
 
 ### 8.12 Window flag rules
 
@@ -553,9 +558,9 @@ A program that animates draws each frame in a screen bank that is not shown and 
 1. The C flag is set by default.
 2. Mode -1 means the current output. If output goes to a sprite, the sprite's mode is used. Otherwise, for a variable below `MV_COUNT`, `swix_vdu_var()` answers for the picture during a redraw. `so_read_mode_variable()` answers for the desktop when there is no picture, or when the picture does not keep that variable. A variable of `MV_COUNT` or more goes to `so_read_mode_variable()`.
 3. For any other mode, a variable of `MV_COUNT` or more leaves the C flag set.
-4. An odd mode of 256 or more is a sprite mode word, answered by `sprite_word_var()`. Its type is in bits 27 to 30, and type 0 is not known. Type 15 marks a RISC OS 5 word. Such a word with any of bits &F0000 or &E set is treated as type 6. Otherwise its real type is in bits 20 to 26 and must be 1 to 18, and its eigen factors are in bits 4 and 5 and bits 6 and 7. In an older word the eigen factors come from the dots per inch in bits 1 to 13 and 14 to 26: 180 gives 0, 90 gives 1, 45 gives 2, and 22 or 23 gives 3. The size variables are not known.
+4. An odd mode of 256 or more is a sprite mode word, answered by `sprite_word_var()`. Its type is in bits 27 to 30, and type 0 is not known. Type 15 marks a RISC OS 5 word. Such a word with any of bits &F0000 or &E set is treated as type 6, and does not answer ModeFlags when those bits hold more than RGB order and alpha. Otherwise its real type is in bits 20 to 26 and must be 1 to 18, and its eigen factors are in bits 4 and 5 and bits 6 and 7. In an older word the eigen factors come from the dots per inch in bits 1 to 13 and 14 to 26: 180 gives 0, 90 gives 1, 45 gives 2, and 22 or 23 gives 3. The size variables are not known.
 5. An even mode of 256 or more is not known.
-6. Modes 0 to 53 come from `vwstab`, with bit 7 of the mode ignored.
+6. Modes 0 to 53 come from `vwstab`, with bit 7 of the mode ignored. For mode 28, which OS_Byte 135 gives as the desktop's, the size variables are the desktop's.
 7. Any other mode leaves the C flag set.
 
 `swix_modes.c` registers this handler with a constructor that calls `swix_register()`. It is linked only into RISC OS C programs. Other programs use `swix.c`'s own handler.
@@ -602,6 +607,7 @@ OS_ReadModeVariable reports a value it does not know with the C flag, not with a
 | Setting | Effect |
 |---|---|
 | `ROSLIN_TARGET=graphtask` | VDU output outside a redraw goes raw to standard output, and OS_Byte 19, 112 and 113 become the bank control code. GraphTask sets it for the programs it runs. It is read once. |
+| `ROSLIN_OUTKIND_SHELL` | The process number of a Task window session's own shell, whose output outside a redraw is text and not the stream. |
 | `ROSLIN_SWI_TRACE` (any value) | Writes Wimp_Poll results (from `swix.c`) and Wimp_CreateWindow icon words (from `swix_misc.c`) to standard error. |
 | `swix_set_redraw()`, `swix_set_colour_hook()`, `swix_set_ptr()` | Hooks set by a runtime. BBC BASIC's bridge sets all three. |
 | Wimp_Initialise R0 | A version below 380 changes the window flag rule for title colour 255. A version of 300 or more lets R3 give a message list. |
@@ -684,7 +690,7 @@ The tests are named in `tests/suites.tab` and described in [the build and test s
 
 ## 15. Known limitations
 
-- A redraw gives one rectangle, the visible area. Wimp_UpdateWindow and Wimp_BlockCopy give no rectangles and become forced redraws.
+- A redraw gives one rectangle, the visible area. Wimp_UpdateWindow and Wimp_BlockCopy become forced redraws, and what a program draws in Wimp_UpdateWindow's rectangle is not shown, except after `wimp_direct_updates(1)`.
 - VDU 22, the mode change, is dropped inside a redraw.
 - The drivers do not draw mode 7 (teletext), modes of 64 thousand or 16 million colours, or PLOT 208 and above. VDU 23 codes 7 and 8 and the direction bits of VDU 23,16 are not implemented.
 - In the default VDU's colour path, GCOL actions 1, 2 and 5 to 7 store, and actions 3 and 4 on the background store. The drivers give zero patterns for GCOL actions of 96 and above.

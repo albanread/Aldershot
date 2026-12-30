@@ -33,7 +33,7 @@ The core language is provided in full except where the tables below say otherwis
 | `BOLD`, `ITALIC`, `UNDERLINE`, `BLINK`, `INVERSE`, `NORMAL`, `CURSOR_ON`, `CURSOR_OFF` | Does not compile |
 | `FLUSH`, `BEGINPAINT`, `ENDPAINT` | Does not compile |
 | `WRCH`, `WRSTR` | Does nothing; use `SYS "OS_WriteC"` and `PRINT` |
-| `CLS` | Provided, but writes nothing; use `PRINT CHR$(12);` |
+| `CLS` | Provided, but writes nothing; use `PRINT CHR$(27); "[2J";` in a task window and `PRINT CHR$(12);` in `!GraphTask` |
 | `COMMAND$`, `COMMANDCOUNT` | Does not compile |
 | `ENVIRON$` | Does not compile; use `OS_ReadVarVal` |
 | `APPNAME` | Does not compile |

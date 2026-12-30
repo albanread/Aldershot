@@ -1,6 +1,6 @@
 # Writing a service
 
-A **service** is a program that ROSLIN's service manager runs in the background. It is started when the machine starts, when asked, or when a connection arrives, and is restarted whenever it ends. Gleam is the language of ROSLIN's own services, and the manager runs a Gleam program from its erlang-shipment. This chapter explains `!Code`'s `gleam-service` template, describes what the manager provides to a service and what the description can contain, and shows how a service reports that it is ready and reports its state.
+A **service** is a program that ROSLIN's service manager runs in the background. It is started when the machine starts, when asked, or when a connection arrives, and is restarted whenever it ends. Gleam is the language of most of ROSLIN's own services, and the manager runs a Gleam program from its erlang-shipment. This chapter explains `!Code`'s `gleam-service` template, describes what the manager provides to a service and what the description can contain, and shows how a service reports that it is ready and reports its state.
 
 ## The shape of a service
 
@@ -148,15 +148,18 @@ listen     tcp 8085 machine
 | `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again |
 | `stop`, `stopwait` | `term` or `int`; seconds, 10 by default | How it is asked to stop, and how long it has |
-| `listen` | `tcp` or `udp`, a port, `machine`, `network` or `anywhere` | A port it is given; one line each |
+| `listen` | `tcp` or `udp`, a port, `machine`, `network` or `anywhere`, and optionally `own` after `machine` | A port it is given; one line each |
 | `ready`, `startwait` | `started` or `notify`; seconds, 30 by default | When it counts as running |
 | `memory` | A size, 16M or more; 512M by default | Its address-space limit |
 | `files` | 16 to 65536; 1024 by default | Its open-files limit |
 | `reads`, `writes` | A folder of Home, such as `Home.Documents` | Folders it may read, or write |
 | `environment` | `NAME=value`, no spaces | A variable for it |
 | `needs` | Another service's name | Started only once that one runs |
+| `network` | `on`, `off` | Whether it runs on the machine's network. Without this line it does so when it has a `network`, `anywhere` or `own` port, or `distribution loopback`. Any other service has a network of its own that holds only loopback; its `machine` ports work all the same, but a service that makes connections to other machines needs `network on` |
 | `distribution` | `off` or `loopback` | Its own Erlang node on 127.0.0.1, for `*ServiceShell` |
 | `user` | `desktop` | Runs as the desktop's user; for `System.Services` only |
+
+A service in `Home.Services` does not follow its `start` rule until you have started it once, because any program could put a folder there. Its log says so, and says it again when its description changes. `*ServiceStart` and Start in `!Services` are enough, and so is dropping the service's folder on `!Services`, which copies it into `Home.Services`. `roslin-services boot NAME on`, typed in a task window, makes a `start asked` service start with the machine as well.
 
 A setting the manager does not know is refused, and the service is not run. The Erlang manual's chapter on writing a service describes every setting at length.
 

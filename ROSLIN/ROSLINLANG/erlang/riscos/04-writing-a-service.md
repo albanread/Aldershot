@@ -36,11 +36,11 @@ memory     256M
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A command | The program and its arguments. Required |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; once the desktop has started; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
+| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again: whenever it ends; only when it ends with an error status or a signal; never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | Seconds, 1 to 600 | How long it has to stop before it is killed; 10 by default |
-| `listen` | `tcp` or `udp`, a port, a scope | A port it is given; one line for each. The scope is `machine`, `network` or `anywhere` |
+| `listen` | `tcp` or `udp`, a port, a scope | A port it is given; one line for each. The scope is `machine`, `network` or `anywhere`; `own` after `machine` lets the program bind the port itself |
 | `ready` | `started` (the default), `notify` | When it counts as running: once started, or once it writes `READY` |
 | `startwait` | Seconds, 1 to 600 | How long a `ready notify` service has to write `READY`; 30 by default |
 | `memory` | A size, such as `256M` or `1G`, at least `16M` | Its address-space limit; 512M by default |
@@ -48,8 +48,11 @@ memory     256M
 | `reads`, `writes` | A folder of Home, such as `Home.Documents` | A folder it may read, or read and write; one line for each |
 | `environment` | `NAME=value`, with no spaces | A variable set in its environment; one line for each |
 | `needs` | Another service's name, without its `!` | It is started only once that service is running; one line for each |
+| `network` | `on`, `off` | Whether it runs on the machine's network. Without this line it does so when it has a `network`, `anywhere` or `own` port, or `distribution loopback`. Any other service has a network of its own that holds only loopback; its `machine` ports work all the same, but a service that makes connections to other machines needs `network on` |
 | `distribution` | `off` (the default), `loopback` | An Erlang node of its own on the loopback address; see [Distribution and \*ServiceShell](05-distribution-and-service-shell.md) |
 | `user` | `desktop` | Runs as the desktop's user. Only a service in `System.Services` may use this setting |
+
+A service in `Home.Services` does not follow its `start` rule until you have started it once, because any program could put a folder there. Its log says so, and says it again when its description changes. `*ServiceStart` and Start in `!Services` are enough, and so is dropping the service's folder on `!Services`, which copies it into `Home.Services`. `roslin-services boot NAME on`, typed in a task window, makes a `start asked` service start with the machine as well.
 
 A setting that the manager does not recognise is rejected with `no setting NAME`, so that a misspelt `listen` does not silently leave a port closed.
 
@@ -93,7 +96,7 @@ A service runs in a **cell**, which is a part of the system arranged for it alon
 - **The system**, read-only, as every program sees it, including `/roslin/Apps` and therefore `!Erlang`.
 - **Not** `/state`, `/run`, `/sys`, `/boot`, `/root`, or the keyring's and installer's folders.
 - **Its own processes** only.
-- **The network**, outbound as for any program, and inbound only on the ports its `listen` lines name.
+- **The network**, only if its description needs it, as the `network` setting above explains. It is then outbound as for any program, and inbound only on the ports its `listen` lines name.
 
 ## Its environment
 
@@ -232,7 +235,7 @@ The Task Manager shows each service's resident memory against its limit.
 
 ## Asking a service to do something
 
-`roslin-services ask NAME WORD`, typed in a task window, writes `WORD` to a file named `Asked` in the service's state folder. A service that looks for that file from time to time can act on it and remove it. `!Backup` uses it for `ask Backup run`, which requests an immediate backup.
+`roslin-services ask NAME WORD`, typed in a task window, writes `WORD` to a file named `Asked` in the service's state folder. A service that looks for that file from time to time can act on it and remove it. `!Backup` uses it for `ask Backup run`, which requests an immediate backup. The Run now button in `!Services` sends the word `run` to the service chosen.
 
 ```erlang
 check_asked() ->
@@ -332,7 +335,7 @@ A Gleam program is made into a service with `gleam export erlang-shipment`, whic
 run        erl-shipment erlang-shipment
 ```
 
-`erl-shipment DIR [ARGUMENTS]` reads the package's name from the line `PACKAGE=` of `DIR/entrypoint.sh`, adds every `DIR/*/ebin` to the code path, and runs the package's main module, `PACKAGE@@main:run(PACKAGE)`, with `-noshell`, and the arguments after `-extra`. The Gleam manual describes Gleam services in full, and ROSLIN's own services are of that kind. The Elixir manual describes Elixir's.
+`erl-shipment DIR [ARGUMENTS]` reads the package's name from the line `PACKAGE=` of `DIR/entrypoint.sh`, adds every `DIR/*/ebin` to the code path, and runs the package's main module, `PACKAGE@@main:run(PACKAGE)`, with `-noshell`, and the arguments after `-extra`. The Gleam manual describes Gleam services in full, and most of ROSLIN's own services are of that kind. The Elixir manual describes Elixir's.
 
 ## See also
 

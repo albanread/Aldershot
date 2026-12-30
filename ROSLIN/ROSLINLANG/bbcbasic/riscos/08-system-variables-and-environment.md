@@ -4,7 +4,12 @@ RISC OS keeps named settings called system variables, such as `Sys$Time` or `MyA
 
 ## System variables in the engine
 
-The BASIC engine has its own set of system variables, as each RISC OS machine has. When it starts, it copies in the few it needs from ROSLIN, such as the choices directory. A variable that a BASIC program sets exists only in the engine. Other desktop tasks do not see it, and it is lost when the engine ends.
+The BASIC engine has its own set of system variables, as each RISC OS machine has. When it starts, it copies in the few it needs from ROSLIN, such as the choices directory. What happens to a variable that a BASIC program sets depends on how the program runs:
+
+- In a `!BASIC` window, the variable exists only in the engine. Other desktop tasks do not see it, and it is lost when the engine ends.
+- In alone mode, with `*BASIC -quit`, the engine first copies in the desktop's variables, with the file names in them converted. When the program ends, the variables that it set, changed or removed are set, changed or removed in the desktop too.
+
+The variables that belong to one side only are not copied. Their names start with `Alias$`, `File$`, `Sys$`, `Key$`, `CLI$`, `Run$`, `Font$`, `Choices$`, `FileSwitch$` or `Obey$Failed`.
 
 A variable has a name and a value. Names are not case sensitive and are usually written with a `$` between the owner and the item: `MyApp$Dir`, `Sys$Year`. The kinds are:
 
@@ -61,7 +66,7 @@ A name in `<` `>` inside a file name or command is replaced by the variable's va
 | `Sys$Time`, `Sys$Date`, `Sys$Year` | The system | The time and date, as text |
 | `Sys$DateFormat` | The system | The format of the date that `*Time` prints |
 
-The first four are set in the desktop by `!BASIC`'s `!Boot` file. The others are in the engine, where a BASIC program reads them.
+The first three rows are variables of the desktop. The others are in the engine, where a BASIC program reads them.
 
 ## Memory
 
@@ -83,7 +88,7 @@ These Linux environment variables, set before `!BASIC` or the engine starts, cha
 | Variable | Effect |
 |---|---|
 | `ROSGD_HOSTED_DISPLAY` | The size of the first screen, such as `800x600`. The default is `640x480`. |
-| `ROSLIN_TASKWINDOW` | In alone mode, makes the engine read its standard input as the keyboard. Task windows set it. |
+| `ROSLIN_TASKWINDOW` | In alone mode, makes the engine read its standard input as the keyboard. It is set for programs run in a task window. |
 | `BASENGINE_SLOT` | In alone mode, the memory for the program, in the form `*WimpSlot` accepts, in place of `640K` |
 | `ROSLIN_SWI_TRACE` | Prints each SWI that is sent to the desktop, and each redraw, on standard error |
 | `ROSLIN_SWILOG` | The directory for the log of missing SWIs. `off` or `0` turns the log off. |

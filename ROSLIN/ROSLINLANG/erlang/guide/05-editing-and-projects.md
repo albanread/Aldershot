@@ -6,7 +6,7 @@ Erlang source is plain text, and any of ROSLIN's text editors can edit it. This 
 
 | Editor | What it offers for Erlang |
 |---|---|
-| `!Code` | Opens and edits `.erl` files as text. Its build and run commands, its language server and its colouring are for Gleam and Elixir, the other languages on the same emulator. It has no Erlang template. |
+| `!Code` | Opens and edits `.erl` files as text, and builds and runs a project made from its Erlang template, as [below](#projects-in-code). Its colouring and its language server are for the other languages on the same emulator, Elixir and Gleam. |
 | StrongED | Edits Erlang as text. Its task window runs `*Erlc` and `*Erl` beside the file. |
 | Edit | Edits Erlang as text. |
 
@@ -117,7 +117,28 @@ Dialyzer finds type errors and impossible code by reading BEAM files compiled wi
 
 ## Projects in !Code
 
-`!Code` creates new projects in `Home.projects.<language>.<name>`. Its templates include Gleam and Elixir programs and a Gleam service, all of which run on `!Erlang`, but no Erlang program. To start an Erlang program, create its folder yourself in `Home.projects.erlang`, with the layout above. A Gleam or Elixir project can contain its own Erlang modules, because Gleam compiles any `.erl` files in its `src`, and so does Elixir's `mix`.
+`!Code` creates new projects in `Home.projects.<language>.<name>`. *New project...*, in its Project menu, offers an Erlang program, and so does the command:
+
+```
+*Project new erlang clock
+```
+
+This creates `Home.projects.erlang.clock` with these files:
+
+| File | Contains |
+|---|---|
+| `clock.erl` | The module, whose `main/0` prints a greeting and three squares |
+| `Makefile` | How the module is compiled and run |
+| `README` | What the project is and how to build it |
+
+In `!Code`, Ctrl-Shift-B runs `make`, which compiles the module with `erlc`, and Ctrl-F5 runs `make run`, which runs its `main/0`. In a task window, in the project's folder, the same is:
+
+```
+*Erlc clock.erl
+*Erl -noshell -s clock main -s init stop
+```
+
+`!Code` also has templates for Gleam and Elixir programs and for a Gleam service, all of which run on `!Erlang`. A program of several modules is laid out as [above](#a-program-of-several-modules). A Gleam or Elixir project can contain its own Erlang modules, because Gleam compiles any `.erl` files in its `src`, and so does Elixir's `mix`.
 
 ## See also
 

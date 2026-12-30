@@ -208,6 +208,8 @@ The backdrop is a colour and, optionally, a sprite file whose first sprite is ti
 
 `WD_MODE` lists the screen's modes and chooses one. Only the task named "Display Manager" may choose, unless `wimpd` was started with `--control`. When the mode changes, `wimpd` closes the menus, broadcasts Message_ModeChange with the new size, keeps on the screen each top-level window that may not move off it, and sends every top-level open window's owner Open_Window_Request.
 
+In ROSLIN's own QEMU on a Mac, the screen is the Mac's window. When the user changes the window's size and the desktop is in the panel's own mode, `wimpd` changes the mode to match.
+
 A window's surface is created for the largest mode, so it never has to be recreated when the screen grows.
 
 ### Composing the screen
@@ -223,7 +225,7 @@ The display back end is chosen with `--display`:
 | `mem` | Composes into memory only, for timing |
 | none | Composes only pictures asked for by tests |
 
-With a presenter, a program may also give a window its own GPU layer (`wimp_gpu_layer()`).
+With a presenter, a program may also give a window its own GPU layer (`wimp_gpu_layer()`). On a Raspberry Pi, where wimpd draws on the display card itself, the display hardware's own layers show these.
 
 ### Messages wimpd sends
 
@@ -246,7 +248,7 @@ With a presenter, a program may also give a window its own GPU layer (`wimp_gpu_
 
 ### System variables
 
-`wimpd` keeps the system variables, so every task sees the same ones. Names are compared without regard to case. A name may be 255 characters, and names and values together 1 MB. At startup `wimpd` sets:
+`wimpd` keeps the system variables, so every task sees the same ones. The exception is `Obey$Dir`, of which each process that obeys a file has its own. Names are compared without regard to case. A name may be 255 characters, and names and values together 1 MB. At startup `wimpd` sets:
 
 | Variable | Value |
 |---|---|
@@ -277,7 +279,7 @@ A task that exceeds a limit on what it holds is refused with `WE_NO_ROOM`. One t
 
 ### Starting a task
 
-`WD_START_TASK` runs a command. `wimpd` splits it into words (a word in double quotes may contain spaces) and runs it with `posix_spawnp`, in its own environment with `ROSLIN_WIMPD` and a new `ROSLIN_START_TOKEN`. The parent receives one of these answers:
+`WD_START_TASK` runs a command. `wimpd` splits it into words (a word in double quotes may contain spaces) and runs it with `posix_spawnp`, in its own environment with `ROSLIN_WIMPD`, a new `ROSLIN_START_TOKEN` and the parent's `Obey$Dir`, if it has one. The parent receives one of these answers:
 
 | Case | Answer |
 |---|---|
@@ -318,12 +320,16 @@ wimpd [--theme NAME] [--res DIR] [--size WxH] [--panel WxH]
 | `--theme NAME` | The theme to load; `Classic` by default |
 | `--res DIR` | The resource directory, holding `Themes`, `Wimp` and `Fonts`; `$ROSLIN_RES` by default |
 | `--size WxH` | The desktop's size in pixels; 1280x800 by default |
+| `--panel WxH` | The size of the presenter's panel in pixels, from which the list of modes is made |
 | `--display SPEC` | The display back end |
 | `--choices FILE` | The choices file of !Appearance |
 | `--control` | Obey control requests (for tests and tools) |
 | `--presenter SOCKET` | Make the socket on which a presenter reads the layer list |
-| `--blank MINUTES` | The blanker's delay |
+| `--blank MINUTES` | The blanker's delay, unless the choices file gives one |
+| `--blank-state FILE` | The file in which wimpd says whether the screen is blanked |
+| `--lock-state FILE` | The file in which wimpd says whether the screen is locked |
 | `--unlock` | Be the start-up prompt of a protected Home, with one task |
+| `--check-frames` | A self-check: compare each frame with the whole scene composed afresh |
 | `--capture PROGRAM` | The program that may take pictures of the screen |
 
 See also: the chapter *The Wimp protocol* for the requests; Volume 4 for the lock screen and power.

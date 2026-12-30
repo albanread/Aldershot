@@ -185,7 +185,7 @@ clang finds many of these while the program runs, when it is built with the *und
 clang -g -O1 -fsanitize=undefined -fsanitize-trap=undefined prog.c -o prog
 ```
 
-Each check that fails stops the program immediately, with SIGILL (or SIGTRAP), at the line concerned. Run the program under `!Code`'s debugger (F5) to see that line. The SDK has only compiler-rt's built-in functions, not the sanitizers' run-time libraries, so `-fsanitize=undefined` without `-fsanitize-trap`, and `-fsanitize=address`, do not link.
+Each check that fails stops the program immediately, with SIGILL (or SIGTRAP), at the line concerned. Run the program under `!Code`'s debugger (F5) to see that line. Without `-fsanitize-trap`, each is reported with its file and line, and the program continues. `-fsanitize=address` finds uses of memory outside a block or after `free`. See [the sanitizers](../guide/06-debugging.md#the-sanitizers).
 
 `-fsanitize=bounds` alone, with `-fsanitize-trap=bounds`, checks array indexes where the compiler knows the array's size, cheaply enough to leave in a finished program.
 

@@ -6,14 +6,17 @@ The module is ROSLIN's own. It is in `!Python3/lib/python3.14/gamepane.py`, so `
 
 ## Where the pane is
 
-A program has a pane only when it is run by one of two applications:
+A program has a pane when it is run by one of these applications:
 
 | Application | How to run a program there | What the pane is |
 |---|---|---|
 | `!GamePane` | Drag the Python file onto `!GamePane`'s window or icon, or choose GamePane as `!Code`'s run place | The game pane's own canvas, drawn by `!GamePane` |
 | `!GraphTask` | Drag the Python file onto `!GraphTask`, or choose GraphTask as `!Code`'s run place | The middle 360 rows of a RISC OS screen in MODE 28 |
+| `!TaskWin`, the Task window | Double-click the Python file, or run it with `*Python3` | The same screen, shown in the program's block |
 
-Each application sets the environment variable `ROSLIN_TARGET`, to `gamepane` or `graphtask`, and the module draws in the way that suits it. The same program runs unchanged in both.
+Each application sets the environment variable `ROSLIN_TARGET`, to `gamepane` or `graphtask`, and the module draws in the way that suits it. The same program runs unchanged in `!GamePane` and `!GraphTask`.
+
+The Task window suits a program that draws and reads no keys. The window's terminal gives a program its keys a line at a time, so `getkey()` and `key()` see them only after Return, and Escape raises `KeyboardInterrupt` instead of arriving as code 27. Run a game in `!GamePane` or `!GraphTask`.
 
 ```mermaid
 flowchart LR
@@ -52,14 +55,14 @@ gamepane.attach(window=0)
 
 Returns a `Pane` object for the pane that the program runs in. Call it once, before any drawing. `window` is accepted for compatibility with BOX's module of the same name, and is not used.
 
-Under `!GamePane`, attaching sends the `Attach` call, which resets the pane: its size, its palette and its font. Under `!GraphTask`, attaching selects MODE 28 with `VDU 22,28`, and sets up the palette table.
+Under `!GamePane`, attaching sends the `Attach` call, which resets the pane: its size, its palette and its font. Under `!GraphTask` and in the Task window, attaching selects MODE 28 with `VDU 22,28`, and sets up the palette table.
 
 ```python
 import gamepane
 pane = gamepane.attach()
 ```
 
-Errors: `RuntimeError: this program is not in a game pane: drag it onto !GamePane or !GraphTask`, when `ROSLIN_TARGET` is neither `gamepane` nor `graphtask`, as in a task window.
+Errors: `RuntimeError: this program is not in a game pane: drag it onto !GamePane or !GraphTask`, when `ROSLIN_TARGET` is neither `gamepane` nor `graphtask`, as in a task window of Edit, StrongED or `!Code`.
 
 See also: [Pane](#gamepanepane), [The environment and processes](03-environment-and-processes.md#telling-where-a-program-runs).
 

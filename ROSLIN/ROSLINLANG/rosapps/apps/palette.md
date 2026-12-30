@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click a photograph in a Filer window (a JPEG or a PNG). !Palette starts and shows it. When started on its own (`Apps.!Palette`), it opens a new, white picture of 1024 by 768 pixels.
+1. Double-click a photograph in a Filer window (a JPEG or a PNG). !Palette starts and shows it. When started on its own (`Apps.Media.!Palette`), it opens a new, white picture of 1024 by 768 pixels.
 2. Choose Picture > Auto colour. The colours and brightness are corrected automatically.
 3. In the properties pane's Adjust part, type `20` in Brightness and press Return to brighten it further.
 4. Choose the crop tool on the palette and drag a box round the part to keep. The picture is cropped to the box.

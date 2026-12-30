@@ -1,5 +1,7 @@
 # Installing ROSLIN on the M4 MacBook Air
 
+[Home](../../../README.md) · [Download](../../../README.md#download) · [Machines](../../hardware/README.md) · [Applications](../../applications.md) · [Books](../../ROSLINLANG/README.md) · [Documents](../../README.md) · [What is new](../../whats-new.md) · [Licences](../../../LICENSES/README.md)
+
 *Part 2 of 2. [Contents](README.md). Before this: [Installing Linux over ssh](install-linux.md).*
 
 ## Introduction
@@ -272,7 +274,7 @@ Linux stays. The space is left free, for you to use again with `--install`.
 | The packages' sums do not match | fetch the files again |
 | The screen goes dark and the Mac restarts, in place of ROSLIN | the options of ROSLIN's menu entry have been changed. **Do not run `grub2-mkconfig` in Gravity Linux after installing ROSLIN**, because it writes Gravity's options into ROSLIN's entry. `sudo ./roslin-m4-install --update` writes the entry again |
 | The desktop does not appear | wait two minutes and try the control shell (section 4.2). Otherwise hold the power button for ten seconds, start again, and choose Gravity Linux |
-| There is no sound from the speakers | the installer found no measurements for them. Look at its line that begins `speakers:`. The headphone socket still works |
+| There is no sound from the speakers | the installer found no measurements for them. Look at its line that begins `speakers:`. |
 | Nothing starts at all | hold the power button for the startup options, and choose macOS |
 
 The installer keeps a record of what it did in `/boot/roslin/main/INSTALL.LOG`,

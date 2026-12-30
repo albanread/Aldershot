@@ -22,10 +22,10 @@ These terms are used throughout the document:
 
 The component has these parts:
 
-- **soundd** (`soundd/soundd.cpp`). It owns the output. It plays WAV files, which it calls clips, and shared-memory rings, which it calls streams. It mixes them 10 ms at a time at 48 kHz and writes the result to CoreAudio on macOS, to an ALSA device on Linux, to a WAV file, or to nothing.
-- **The music service** (`synth/roslin-synth.c`). It compiles BOX's Synth core unchanged: scores from ABC and Standard MIDI Files, a chip engine, a General MIDI engine that plays a SoundFont through TinySoundFont, and a player. It holds up to eight tunes and two live engines. It renders into its own ring, which soundd mixes.
+- **soundd** (`soundd/soundd.cpp`). It owns the output. It plays WAV files, which it calls clips, and shared-memory rings, which it calls streams. It mixes them 10 ms at a time at 48 kHz and writes the result to CoreAudio on macOS, to an ALSA device on Linux, to the speaker-safety daemon `beatdropd` on an Apple Silicon Mac, to a WAV file, or to nothing.
+- **The music service** (`synth/roslin-synth.c`). It compiles BOX's Synth core unchanged: scores from ABC and Standard MIDI Files, a chip engine, a General MIDI engine that plays a SoundFont through TinySoundFont, and a player. It adds the six Felucca engines (`synth/felucca.c`). It holds up to eight tunes, a live chip, a live General MIDI engine and one live engine for each Felucca part. It renders into its own ring, which soundd mixes.
 - **The soundd client** (`libriscos/riscos_sound.h`, `libriscos/sound.cpp`). Programs call `sound_play()`, `sound_stream()`, `sound_unstream()`, `sound_ask()` and `sound_beep()`.
-- **The music client** (`libriscos/riscos_synth.h`, `libriscos/synth.c`). It provides the typed `synth_*` calls, the Synth SWIs `&C03C0` to `&C03CD`, and the seven music star commands. It starts the music service on demand.
+- **The music client** (`libriscos/riscos_synth.h`, `libriscos/synth.c`). It provides the typed `synth_*` calls, the Synth SWIs `&C03C0` to `&C03D0`, and the seven music star commands. It starts the music service on demand.
 - **The game pane's chips** (`libriscos/gamepane_sound.h`, `libriscos/gamepane_sound.c`). They run BOX's game-pane sound code inside the calling program for the SWIs GamePane_Tune, GamePane_Music and GamePane_Effect.
 - **soundctl** (`tools/soundctl.cpp`). It sends soundd one request from the shell. On Linux it can also record an ALSA capture device to a WAV file for tests.
 
@@ -43,7 +43,7 @@ flowchart TD
     Synth["roslin-synth"]
     Soundd["soundd"]
     Ctl["soundctl"]
-    Out["CoreAudio, ALSA device, WAV file or nothing"]
+    Out["CoreAudio, ALSA device, beatdropd, WAV file or nothing"]
     Init -- "starts and restarts" --> Soundd
     Keys -- "louder, quieter, mute" --> Soundd
     Prefs -- "level, mute, sound on or off" --> Soundd
@@ -91,12 +91,12 @@ The requirements trace to the [high-level design requirements](../01-high-level-
 | K16-R10 | soundd shall write only the read count, the output rate, the underrun count and the device delay of a ring's header. | HLD-R02 |
 | K16-R11 | soundd shall stop playing a client's ring when that client sends `unstream`, sends a new `stream`, or closes its connection. | HLD-R04 |
 | K16-R12 | soundd shall serve clients within 2000 ms of starting, even when the first open of its output does not return. | - |
-| K16-R13 | soundd shall play to nothing when its output is lost and shall try to open it again every 2 s. | - |
+| K16-R13 | soundd shall play to nothing when its output is lost and shall try to open it again every 2 s. A first open that gives nothing, or a `sound on` whose open fails, shall play to nothing and is not tried again. | - |
 | K16-R14 | soundd shall keep the level and the mute in `$ROSLIN_HOME/Choices/Sound` when `$ROSLIN_HOME` is set and its output is not a file. | - |
 | K16-R15 | soundd shall obey `sound on` and `sound off` only when `$ROSLIN_SOUND` begins with `choice`. | - |
 | K16-R16 | soundd shall create its socket with mode 0600. | - |
 | K16-R17 | soundd shall accept at most 64 clients and shall drop a client whose unterminated line exceeds 8192 bytes. | HLD-R07 |
-| K16-R18 | The libriscos clients shall refuse a listener whose user is neither root nor the client's effective user. | - |
+| K16-R18 | The libriscos clients shall refuse a listener whose user is neither root nor the client's effective user. soundd's client shall also accept a listener that is seen as the overflow user, if the socket file is the client's own and lies in a directory that is sticky or that no other user may write. | - |
 | K16-R19 | `sound_play()` shall refuse a name that contains a character below space. | - |
 | K16-R20 | On an ALSA device, soundd shall cap the effective level at 70 when the card's driver is `AppleT2x6`. | - |
 | K16-R21 | soundd shall never play to the ALSA loopback card unless it is named with `device:C,D`. | - |
@@ -121,6 +121,9 @@ The requirements trace to the [high-level design requirements](../01-high-level-
 | K16-R40 | Synth_FEPreset shall set a preset when its R1 is zero or more and read the part's state otherwise, giving the preset count and the one before. | |
 | K16-R41 | The Felucca engines shall render deterministically: the same tune, part, preset and parameters give the same samples every time (checked as bytes, with nothing audible). | |
 | K16-R42 | soundd shall give what it plays only on a connection that roslin-init sent it over their own socket, and to no client of its public socket. | HLD-R33 |
+| K16-R43 | soundd shall never open the sound card of an Apple Silicon Mac's speakers (the driver `macaudio`), and shall play them only through `beatdropd`. | - |
+| K16-R44 | On an Apple Silicon Mac, soundd shall move its sound between the headphones and the speakers as the headphones go in and out. | - |
+| K16-R45 | On a Raspberry Pi, soundd shall play to the HDMI socket whose monitor takes sound, in IEC 958 subframes, and shall look every 5 s whether that monitor has gone and another is there. | - |
 
 ## 5. Interfaces provided
 
@@ -132,7 +135,7 @@ A request is one line that ends in a newline. soundd reads with `recvmsg()`, and
 
 | Request | Reply | Effect |
 |---------|-------|--------|
-| `play PATH` | none | Plays the WAV file at `PATH` as a clip. |
+| `play PATH` | none | Plays a WAV file as a clip: the file whose descriptor comes with the request, or without one the file at `PATH`. |
 | `stream OFFSET`, with a descriptor | none | Plays the ASND ring whose header is at byte `OFFSET` of the buffer. |
 | `unstream` | none | Stops this client's ring and unmaps its buffer. |
 | `level N` | none | Sets the level to `N`, clamped to 0 to 100. |
@@ -148,13 +151,13 @@ A request is one line that ends in a newline. soundd reads with `recvmsg()`, and
 
 `level`, `louder`, `quieter` and `mute` save the choices file at once. `sound on` and `sound off` save it when they are obeyed.
 
-`WHAT` is `none`, `file`, `CoreAudio`, or a description of an ALSA device in the form `card C device D (DRIVER), N channels of 16 bits at 48 kHz`. `DRIVER` is `?` when `/proc/asound/cards` does not name it. A device with one channel says `1 channel`. The sample part is `16 bits`, `24 bits in 32` or `32 bits`.
+`WHAT` is `none`, `file`, `CoreAudio`, or a description of an ALSA device in the form `card C device D (DRIVER), N channels of 16 bits at 48 kHz`. `DRIVER` is `?` when `/proc/asound/cards` does not name it. A device with one channel says `1 channel`. The sample part is `16 bits`, `24 bits in 32`, `32 bits` or `24 bits in IEC 958`. An Apple Silicon Mac's speakers are `the speakers, through beatdropd (period N)`.
 
 ### 5.2 Clips
 
-`play PATH` reads a RIFF WAVE file. The file must be a regular file of at most 64 MB. Its format must be 1 (PCM) with 16 bits a sample. A mono file plays its sample on both sides. A file with more than two channels plays its first two. The rate may be any positive rate.
+`play PATH` reads a RIFF WAVE file. The file must be a regular file of at most 64 MB. Its format must be 1 (PCM) with 16 bits a sample. A mono file plays its sample on both sides. A file with more than two channels plays its first two. The rate may be any from 1 to 2147483647.
 
-soundd caches each decoded file by its path. It clears the cache when the cache holds 64 entries and a new file is to be added. It plays a copy of the cached clip, so clearing the cache does not affect clips that are playing. A file that cannot be played gives a line on standard error and no reply.
+soundd caches each decoded file by its device, its inode, its size and its time of change, so a file that has changed is read again. It clears the cache when the cache holds 64 entries and a new file is to be added. It plays a copy of the cached clip, so clearing the cache does not affect clips that are playing. A file that cannot be played gives a line on standard error and no reply.
 
 ### 5.3 The ASND ring
 
@@ -182,7 +185,7 @@ soundd validates a stream in this order:
 4. It requires that word 0 is the magic, word 1 is 1, word 3 is a non-zero power of two, and the frames that word 3 gives end within the file.
 5. It records the size from word 3 and never reads that word again.
 
-A client has one ring at a time. A new `stream` request replaces the client's previous ring. The ring plays until `unstream` or until the client's connection closes.
+A client has one ring at a time. A new `stream` request drops the client's previous ring before it checks the new one, so a stream that is refused leaves the client with none. The ring plays until `unstream` or until the client's connection closes.
 
 soundd treats the ring as empty when the write count minus the read count is 0 or exceeds the size. It then adds one to the underrun count and leaves the rest of that 10 ms chunk silent for this ring. It does not remove the ring.
 
@@ -192,13 +195,13 @@ soundd treats the ring as empty when the write count minus the read count is 0 o
 
 | Call | Behaviour |
 |------|-----------|
-| `int sound_play(const char *path)` | Sends `play PATH` on one connection that the process keeps. It refuses an empty name and a name with a character below space. If the send fails, it reconnects and tries once more. It returns 0 when the request is sent, and otherwise -1. |
+| `int sound_play(const char *path)` | Opens the file and sends `play PATH` with its descriptor, on one connection that the process keeps. It refuses an empty name and a name with a character below space. If the send fails, it reconnects and tries once more. It returns 0 when the request is sent, and otherwise -1. |
 | `int sound_stream(int fd, size_t offset)` | Opens a new connection, sends `stream OFFSET` with `fd`, and returns the connection as the handle, or -1. |
 | `void sound_unstream(int handle)` | Closes the handle, which ends the stream. |
 | `int sound_ask(const char *line, char *answer, size_t size)` | Opens a new connection and sends `line`. With an answer buffer, it waits for one reply line, polling 500 ms at a time, and strips the newline. It returns 0, or -1 when there is no soundd or no reply. |
 | `int sound_beep(void)` | Plays `$ROSLIN_RES/Sounds/Beep.wav` through `sound_play()`. It returns -1 when `$ROSLIN_RES` is not set. |
 
-Every connection is close-on-exec. After connecting, the client reads the listener's user with `SO_PEERCRED` on Linux or `getpeereid()` on macOS. It closes the connection unless that user is root or the client's effective user. With no soundd, nothing is played and the calls return -1.
+Every connection is close-on-exec. After connecting, the client reads the listener's user with `SO_PEERCRED` on Linux or `getpeereid()` on macOS. It closes the connection unless that user is root or the client's effective user. A program that runs in a user namespace of its own, as [the game pane's](../minor/M07-gamepane.md) do, sees root as the overflow user. It accepts such a listener only when the socket file is its own user's and lies in a directory that is sticky or that no other user may write. With no soundd, nothing is played and the calls return -1.
 
 ### 5.5 The music service socket
 
@@ -211,24 +214,31 @@ The music service listens on a Unix stream socket at the path that `rl_synth_pat
 
 The machine's soundd socket `/tmp/roslin-soundd.sock` therefore gives `roslin-synth.sock` in the run directory, because `/tmp` is never private. For root that is `/run/roslin/roslin-synth.sock`.
 
-A request is a line. The requests `load`, `cplay` and `midi` carry `LEN` bytes after the line, at most 64 MB. A `LEN` that is negative or over 64 MB makes the service drop the connection. The service reads at most 2047 bytes of a request line. Each answer is one line: `ok` followed by any values, or `error HEX message`, where `HEX` is a RISC OS error number in hexadecimal.
+A request is a line. The requests `load`, `cplay` and `midi` carry `LEN` bytes after the line, at most 64 MB. A `LEN` that is negative or over 64 MB makes the service drop the connection. The service reads at most 2047 bytes of a request line and leaves out the rest of a longer one. Each answer is one line: `ok` followed by any values, or `error HEX message`, where `HEX` is a RISC OS error number in hexadecimal.
 
 | Request | Answer | Effect |
 |---------|--------|--------|
 | `load FLAGS LEN NAME` | `ok H` | Loads a tune into a free slot. Bit 1 of `FLAGS` marks a MIDI file. |
-| `cplay MIDI ENGINE LOOP LEN NAME` | `ok H` | Frees the previous command tune, then loads and plays this one. |
+| `cplay MIDI ENGINE LOOP LEN NAME` | `ok H` | Loads and plays a tune, then frees the previous command tune. |
 | `play H FLAGS ENGINE TEMPO VOLUME` | `ok` | Plays a loaded tune. Bit 0 of `FLAGS` loops it. |
-| `stop H` | `ok` | Stops a tune. `stop 0` stops every tune and both live engines, and cancels every pending note-off. |
+| `stop H` | `ok` | Stops a tune. `stop 0` stops every tune, the live chip and the live General MIDI engine, and cancels every pending note-off. |
 | `pause H P` | `ok` | Pauses the tune when `P` is not 0, and resumes it otherwise. |
 | `seek H TICK` | `ok` | Moves a tune that has been played to `TICK`. |
 | `status H` | `ok FLAGS TICK END CS LENGTHCS ENGINE` | Reports a tune's state, position and length. |
 | `free H` | `ok` | Frees a slot. |
-| `note CHAN NOTE VEL CS ENGINE` | `ok` | Plays a live note. |
+| `note CHAN NOTE VEL CS ENGINE` | `ok` | Plays a live note, on a Felucca engine when `ENGINE` is 3 to 8. |
 | `midi LEN` | `ok` | Sends MIDI channel messages to the live General MIDI engine. |
 | `chip CHAN WHAT VALUE` | `ok` | Sets a register of the live chip engine. |
 | `soundfont [PATH]` | `ok PRESETS` | Loads a SoundFont, or reports the presets of the loaded one. |
 | `font` | `ok PRESETS` | Loads the usual SoundFont if none is loaded. |
 | `render H ENGINE PATH` | `ok FRAMES 48000` | Renders a tune to a WAV file. |
+| `feinfo` | `ok 6 NAMES` | The Felucca engines' count and names. |
+| `feparams PART` | `ok LABEL:MIN:MAX:DEFAULT:UNIT,...` | The parameters that a part has. |
+| `feget PART INDEX` | `ok VALUE` | Reads a parameter. |
+| `feset PART INDEX VALUE` | `ok` | Sets a parameter. |
+| `fepresets PART` | `ok N NAMES` | A part's presets, their names divided by `;`. |
+| `fepreset PART PRESET` | `ok WAS` | Sets a preset and answers the one before. |
+| `festate PART` | `ok PRESET` | Reads the preset that is set, or -1. |
 | `volume N` | `ok WAS` | Sets the master music volume. A negative value only reads it. |
 | `engine N` | `ok WAS` | Sets the default engine to 1 or 2. Any other value only reads it. |
 | `now` | `ok H FLAGS CS LENGTHCS ENGINE WANTED FONT TITLE` | Reports the tune that a player shows. |
@@ -264,11 +274,16 @@ The music service keeps a state file beside its socket, at the socket's path wit
 | `synth_soundfont(name, &presets)` | `soundfont`. With no name and no service it returns 0 presets. |
 | `synth_render(handle, wav, engine, &frames)` | `render`. |
 | `synth_volume(volume, &was)`, `synth_engine(engine, &was)` | `volume`, `engine`. A read with no service gives 256 and 1. |
+| `synth_fe_engine_count()`, `synth_fe_engine_name(part)` | `feinfo`. |
+| `synth_fe_params(part, index, &param)` | `feparams`. |
+| `synth_fe_param_get(part, index)`, `synth_fe_param_set(part, index, value)` | `feget`, `feset`. |
+| `synth_fe_preset_count(part)`, `synth_fe_preset_name(part, preset)` | `fepresets`. |
+| `synth_fe_preset(part, preset, &was)` | `fepreset`, or `festate` when `preset` is negative. |
 | `synth_now(&playing)` | `now`. With no service it gives handle 0 and returns 0. |
 | `synth_service_path()`, `synth_state_path()` | The socket's and the state file's paths. |
 | `synth_command(cmd, argc, argv, err, n)` | Runs a music star command. |
 
-The engine values are `SYNTH_ENGINE_DEFAULT` 0, `SYNTH_ENGINE_CHIP` 1 and `SYNTH_ENGINE_GM` 2. The flag values are `PLAYING` 1, `PAUSED` 2, `FINISHED` 4 and `LOOPING` 8.
+The engine values are `SYNTH_ENGINE_DEFAULT` 0, `SYNTH_ENGINE_CHIP` 1, `SYNTH_ENGINE_GM` 2 and, for the Felucca engines, `SYNTH_ENGINE_FE` 3 to `SYNTH_ENGINE_FE_LAST` 8. The flag values are `PLAYING` 1, `PAUSED` 2, `FINISHED` 4 and `LOOPING` 8.
 
 `synth_load_file()`, `synth_play_file()` and `synth_soundfont()` turn a RISC OS name into a host path with `ro_file_path()` and use the name as it is when that fails. `synth_render()` uses `ro_host_path()` in the same way. The client reads a tune's file itself and sends the bytes, with the host path as the tune's name. The client replaces each control character in a name with a space, because a request is one line.
 
@@ -315,7 +330,7 @@ A star command is a RISC OS command-line command. The command table in `librisco
 
 | Command | Behaviour |
 |---------|-----------|
-| `*PlayABC <file> [-chip\|-gm] [-loop]` | Plays an ABC tune with `cplay`. The previous command tune gives way. |
+| `*PlayABC <file> [-chip\|-gm] [-loop]` | Plays an ABC tune with `cplay`. The previous command tune gives way, unless the new one cannot be read. |
 | `*PlayMIDI <file> [-chip\|-gm] [-loop]` | Plays a MIDI file in the same way. |
 | `*MusicStop` | Stops every tune with `stop 0`. It never fails. |
 | `*MusicStatus` | Prints the `list` answer, one line for each `\|`. With no service it prints `Nothing is loaded.` and a line saying that the service starts with the first tune. |
@@ -363,18 +378,19 @@ On Linux, `soundctl listen C,D CxB SECONDS FILE` records `SECONDS` seconds from 
 
 | From | What is used |
 |------|--------------|
-| [roslin-init](K12-init.md) | It starts soundd from `$home/bin/soundd` as a kept service and restarts it: at once up to five times in a minute, then once a minute. It sets `ROSLIN_SOUNDD=/tmp/roslin-soundd.sock`, sets `ROSLIN_SOUND` from the kernel command line's `roslin.sound` with the default `choice`. It does not set `ROSLIN_SOUND_START_LEVEL`, so the kept level holds across boots. It creates `/run/roslin`, root's run directory, at mode 0700, and `init/priv.c` later sets it to mode 0711, which still counts as private. `init/machine.c` sends `louder`, `quieter` and `mute toggle` for the volume keys on a connection of its own and does not read a reply. |
+| [roslin-init](K12-init.md) | It starts soundd from `$home/bin/soundd` as a kept service, as user 102 with no capability, and hands it its socket, its choices file and a porter that opens the sound devices. On an Apple Silicon Mac it starts `beatdropd` first, as user 106. It restarts soundd when it ends: at once up to five times in a minute, then once a minute. It sets `ROSLIN_SOUNDD=/tmp/roslin-soundd.sock`, sets `ROSLIN_SOUND` from the kernel command line's `roslin.sound` with the default `choice`. It does not set `ROSLIN_SOUND_START_LEVEL`, so the kept level holds across boots. It creates `/run/roslin`, root's run directory, at mode 0700, and `init/priv.c` later sets it to mode 0711, which still counts as private. `init/machine.c` sends `louder`, `quieter` and `mute toggle` for the volume keys on a connection of its own and does not read a reply. |
 | [The OS layer](K04-libriscos-os.md) | `ro_file_path()` and `ro_host_path()` turn RISC OS names into host paths. The command table and `os_cli()` run the star commands. |
 | [The SWI layer](K05-swi-layer.md) | The SWI dispatch table in `libriscos/swix.c`, `swix_fail()`, `_kernel_oserror`, the `reg` type, and the prototypes in `swix_internal.h`. |
 | [The Wimp and VDU on RISC OS blocks](K06-swi-wimp-vdu.md) | `libriscos/swix_vdu.cpp` calls `sound_beep()` for VDU 7, the bell. The terminal of !TaskWindow, in `apps/taskwindow/taskwindow.cpp`, also rings its bell with `sound_beep()`. |
 | [BBC BASIC](K15-bbc-basic.md) | `apps/basic/swi_bridge.c` registers a Synth module whose SWIs reach the `syn_swi_*` handlers. Its star commands turn file names into Linux paths and pass the line to `os_cli()`, and a failure gives error `&C03C5`. |
+| `beatdropd` (`tools/beatdropd`) | The audio socket `/run/beatdropd/audio.sock`, through which soundd plays an Apple Silicon Mac's speakers. |
 | [ROSAPPS](K14-rosapps.md) | The shell relays an engine's `sound PATH` line to `sound_play()` and its `audio OFFSET` line to `sound_stream()` of the engine's buffer. |
 | BOX | Sources compiled unchanged: the game pane's `sound.c`, `chip.c` and `abc.c`, the platform's `audio_mix.c`, and the Synth module's `score.c`, `abc.c`, `smf.c`, `chip.c`, `gm.c`, `player.c`, `wav.c`, `synth.h` and the vendored `tsf.h`. |
 | [Build, packaging and test](K20-build-test.md) | The Makefile rules for `soundd`, `soundctl`, `roslin-synth`, `synthrender` and the game pane's sound objects. `tests/run-host.sh` gives each suite its own soundd. `tools/build-image.sh` installs the programs and the SoundFont. |
 | [The game pane](../minor/M07-gamepane.md) | `libriscos/gamepane.c` calls the `gps_*` functions, gives the pane-closed predicate, and calls `gps_end()` when the pane closes. |
 | [Appearance and Display](../minor/M02-appearance-display.md) | !Appearance's Sound section sends `get`, `sound`, `sound on`, `sound off` and `level N`, and calls `sound_beep()`. |
 | [The desktop gadgets](../minor/M13-gadgets.md) | !Battery's slider, Mute box and menu send `get`, `level N`, `louder`, `quieter` and `mute toggle`. |
-| Linux | Unix sockets with `SCM_RIGHTS` and `SO_PEERCRED`, `memfd_create()` with `MFD_ALLOW_SEALING`, `F_ADD_SEALS` and `F_GET_SEALS`, shared `mmap()`, `prctl(PR_SET_NO_NEW_PRIVS)`, the ALSA PCM ioctls of `sound/asound.h`, `/proc/asound/cards`, and `/dev/snd/pcmC*D*p` and `c`. |
+| Linux | Unix sockets with `SCM_RIGHTS` and `SO_PEERCRED`, `memfd_create()` with `MFD_ALLOW_SEALING`, `F_ADD_SEALS` and `F_GET_SEALS`, shared `mmap()`, `prctl(PR_SET_NO_NEW_PRIVS)`, the ALSA PCM ioctls of `sound/asound.h`, `/proc/asound/cards`, the `eld#` files of each card, `/dev/snd/pcmC*D*p` and `c`, and `/dev/snd/controlC*`. |
 | macOS | AudioToolbox's audio queue, `getpeereid()`, `SO_NOSIGPIPE` and `shm_open()`. |
 
 ## 7. Data structures
@@ -385,12 +401,14 @@ On Linux, `soundctl listen C,D CxB SECONDS FILE` records `SECONDS` seconds from 
 |------|------|---------|
 | `clips` | vector of `Clip` | The clips playing, at most four. |
 | `streams` | vector of `Stream` | The rings playing, one for each client that has one. |
-| `cache` | map from path to `Clip` | Decoded WAV files, at most 64. |
+| `cache` | map from a file's identity to `Clip` | Decoded WAV files, at most 64. |
+| `monitors` | vector of `Monitor` | The recordings that the mix is written to. |
 | `level` | atomic int | The level, 0 to 100. |
 | `level_max` | atomic int | The highest effective level that the output allows: 70 or 100. |
 | `muted` | atomic bool | The mute. |
 | `sound_on` | atomic bool | The user's choice of sound on or off. |
 | `out_delay` | atomic uint32 | The frames that the device holds, copied to word 9 of each ring. |
+| `out_until` | atomic uint64 | When the device will have played all it holds, for the monitors' times. |
 | `out_what` | string | What `get` reports as the output. |
 | `by_choice` | bool | `$ROSLIN_SOUND` begins with `choice`. |
 
@@ -416,7 +434,7 @@ The chosen folder must be private as [the music service socket](#55-the-music-se
 |------|---------|
 | `slots[8]` | The tune slots. A handle is the slot's index plus 1. |
 | `bank` | The loaded SoundFont, or none. |
-| `live_chip`, `live_gm` | The live engines for notes, MIDI messages and chip registers. `live_gm` is made on first use. |
+| `live_chip`, `live_gm`, `live_fe[6]` | The live engines for notes, MIDI messages and chip registers. All but `live_chip` are made on first use. |
 | `offs[64]` | Timed note-offs for live notes, each with its engine, channel, note and frames left. |
 | `dying[8]` | Engines being faded out, each with its frames left. |
 | `master` | The master music volume, where 256 is full. It starts at 256. |
@@ -443,7 +461,7 @@ Both set the rate to 48000 and the gain to 256, and write the magic last.
 ### 8.1 soundd's start
 
 1. soundd ignores `SIGPIPE`. On Linux it sets `PR_SET_NO_NEW_PRIVS`.
-2. It creates its socket. If it cannot listen, it prints `soundd: cannot listen on PATH` and exits with status 1.
+2. It takes the socket that `$ROSLIN_SOUNDD_FD` gives, or creates one. If it cannot listen, it prints `soundd: cannot listen on PATH` and exits with status 1.
 3. It takes the output's name from `$ROSLIN_SOUND`, or `device` when it is not set. It uses the choices file when `$ROSLIN_HOME` is set and the name does not begin with `file:`. Choice mode applies when the name begins with `choice`. The chosen output is the text after `choice:`, or `device`.
 4. It sets the level to 30 and reads the choices file, so that the user's choice of sound on or off is known before any device is opened. In choice mode a Home with no choices file yet is a new one: the choice becomes on, the level stays 30, and both are saved.
 5. It starts the pump thread. The pump opens the first output: the chosen output or `none` in choice mode, and otherwise the named output.
@@ -461,7 +479,9 @@ The start levels are these.
 | Nothing, after a file or device that could not be opened | 100 |
 | CoreAudio | 80 |
 | ALSA device in 16-bit stereo | 80 |
-| ALSA device with a widened frame | 30 |
+| ALSA device with a frame of its own | 30 |
+| `beatdropd` | 30 |
+| A Raspberry Pi with no monitor that takes sound | 30 |
 | First open not returned within 2000 ms | 30 |
 
 ### 8.2 The pump
@@ -489,9 +509,10 @@ Each cycle of the pump does these steps:
 
 1. In choice mode, if the user's choice differs from the output's state, it closes the output and opens the chosen output or `none`.
 2. If the output is lost, it logs that, closes the output, and plays to nothing. It sets the next retry 2 s ahead. Otherwise, when a retry is due, it opens the output again without messages. On success it logs that the output is back. On failure it sets the next retry 2 s ahead.
-3. It mixes 480 frames. Each clip advances by its rate divided by 48000 and contributes the nearest earlier frame. Clips that have ended are removed. Each ring contributes from its read count, multiplied by its gain divided by 256. soundd writes 48000 into word 6 and the device delay into word 9. The sum is held in 32-bit integers and scaled by 1/32768 into floating point.
-4. It applies the master stage. The gain is 0 when muted, and otherwise the effective level cubed divided by 1000000. A level of 30 gives 0.027, about -31 dB, and a level of 50 gives about -18 dB. A sample whose magnitude exceeds the knee, which is 0.75 of the ceiling of 0.8913, is replaced by the knee plus the remaining room times the hyperbolic tangent of its excess divided by that room. The result never passes 0.8913, which is 29205 of 32768 in 16 bits.
-5. It writes the 480 frames to the output, which blocks for about 10 ms and so sets the pace.
+3. On Linux it looks every 5 s for a monitor that takes sound, when `hdmi` was asked for or the machine is a Raspberry Pi, and moves to it. On an Apple Silicon Mac it reads the headphone jack twice a second and moves between the headphones and the speakers.
+4. It mixes 480 frames. Each clip advances by its rate divided by 48000 and contributes the nearest earlier frame. Clips that have ended are removed. Each ring contributes from its read count, multiplied by its gain divided by 256. soundd writes 48000 into word 6 and the device delay into word 9. The sum is held in 32-bit integers and scaled by 1/32768 into floating point. The mix then goes to each recording that asked for it with `monitor`.
+5. It applies the master stage. The gain is 0 when muted, and otherwise the effective level cubed divided by 1000000. A level of 30 gives 0.027, about -31 dB, and a level of 50 gives about -18 dB. A sample whose magnitude exceeds the knee, which is 0.75 of the ceiling of 0.8913, is replaced by the knee plus the remaining room times the hyperbolic tangent of its excess divided by that room. The result never passes 0.8913, which is 29206 of 32768 in 16 bits.
+6. It writes the 480 frames to the output, which blocks for about 10 ms and so sets the pace.
 
 On macOS the audio queue's callback mixes, applies the master stage and converts to 16 bits on CoreAudio's own thread. The pump's write then only sleeps for 100 ms, and the pump still handles choice changes.
 
@@ -503,6 +524,7 @@ On macOS the audio queue's callback mixes, applies the master stage and converts
 | `file:PATH` | As `none`. It writes 16-bit stereo at 48 kHz and rewrites the WAV header every 24000 frames and when it closes. | A write fails with `EPIPE`. |
 | CoreAudio | Three audio-queue buffers of 480 frames, filled by the callback. | Never. |
 | ALSA | Blocks in the write ioctl. With `by_delay`, it also sleeps until the device holds at most 1920 frames, or sleeps 5 ms when the device reports no delay. | A write fails and recovery fails. |
+| `beatdropd` | Sends whole periods and sleeps until the next 10 ms is due. | The socket closes, or no answer comes for 200 ms. |
 
 The clock-paced outputs count the next due time in steps of 10 ms. When they fall more than 200 ms behind, they start again from the present time instead of hurrying.
 
@@ -511,12 +533,12 @@ The clock-paced outputs count the next due time in steps of 10 ms. When they fal
 soundd drives ALSA through the kernel's PCM ioctls, not through the ALSA library.
 
 1. `device:C,D` opens only `/dev/snd/pcmC{C}D{D}p`. If that fails, soundd plays to nothing and says so.
-2. `device` tries device 0 of cards 0 to 3, then devices 1 to 9 of cards 0 to 3. It skips the card whose identifier in `/proc/asound/cards` is `Loopback`.
-3. Each attempt opens the device with `O_WRONLY | O_CLOEXEC`. Unless `$ROSLIN_SOUND_FRAME` is set, it asks for 16-bit stereo at 48 kHz with 4 periods of 480 frames, then with whatever periods the device has.
-4. Otherwise it gives the device a frame of its own. With `$ROSLIN_SOUND_FRAME=CxB`, it asks for `C` channels of `B` bits, where `C` is 1 to 8 and `B` is 16, 24 or 32. Without it, it refines the parameters and prefers 16 bits, then 24 bits in a 32-bit word, then 32 bits. It takes 2 channels if the device allows 2, and otherwise the device's least number. It requires that 48 kHz is allowed.
+2. `device` tries device 0 of cards 0 to 3, then devices 1 to 9 of cards 0 to 3. It skips the first card whose identifier in `/proc/asound/cards` is `Loopback`, and none when that file cannot be read.
+3. Each attempt refuses a card whose driver is `macaudio`, then opens the device with `O_WRONLY | O_CLOEXEC`. The open goes through roslin-init's porter when `$ROSLIN_PORTER_FD` is set. Unless `$ROSLIN_SOUND_FRAME` is set, it asks for 16-bit stereo at 48 kHz with 4 periods of 480 frames, then with whatever periods the device has.
+4. Otherwise it gives the device a frame of its own. With `$ROSLIN_SOUND_FRAME=CxB`, it asks for `C` channels of `B` bits, where `C` is 1 to 8 and `B` is 16, 24 or 32. Without it, it refines the parameters and prefers 16 bits, then 24 bits in a 32-bit word, then 32 bits, then IEC 958 subframes, which are all that a Raspberry Pi's HDMI takes (`soundd/iec958.h`). It takes 2 channels if the device allows 2, and otherwise the device's least number. It requires that 48 kHz is allowed.
 5. It maps the stereo mix to the channels. One channel plays the mean of left and right. For the six speakers of the `AppleT2x6` driver, or a forced frame with `t2`, channels 0 to 2 play the left and 3 to 5 the right. Otherwise even channels play the left and odd channels the right.
 6. It sets the software parameters. The start threshold is the lesser of the buffer and 1920 frames. The stop threshold and the silence size equal the boundary, so an underrun never stops the device. It sets `by_delay` when the buffer exceeds 3840 frames.
-7. It sets the start level to 30 for a widened frame and 80 otherwise. It sets `level_max` to 70 for the `AppleT2x6` driver and 100 otherwise.
+7. It sets the start level to 30 for a frame of the device's own and 80 otherwise. It sets `level_max` to 70 for the `AppleT2x6` driver and 100 otherwise.
 
 A write recovers from failures in this way:
 
@@ -530,12 +552,21 @@ After each write soundd reads the device's delay. It records the delay in `out_d
 
 `$ROSLIN_SOUND_BATCH=N`, from 1 to 16, collects `N` chunks and writes them together.
 
+Before the scan of step 2, `device` and `hdmi` look for these outputs:
+
+- **A monitor.** With `hdmi`, or on a machine that has a card whose driver is `vc4-hdmi` (a Raspberry Pi), soundd looks for a monitor. On a Raspberry Pi each HDMI socket is a card, and the first whose ELD lists a kind of sound plays. On other machines it is the first device whose ELD says `monitor_present 1`, and soundd turns on that pin's `IEC958 Playback Switch`. Without a monitor the scan goes on, and the pump looks again every 5 s.
+- **An Apple Silicon Mac's speakers.** With a card whose driver is `macaudio` and no headphones in the jack, soundd connects to `beatdropd`, which starts with its version, its rate and its period. soundd sends one period of floating-point stereo in each packet, with at most 8 packets unanswered. `beatdropd` keeps the speakers' coils from harm. If it is not there, the scan goes on, and the headphones play. The speakers of the Apple Silicon Macs describes it.
+
+`speakers` names `beatdropd` alone, and nothing else is tried.
+
 ### 8.5 The output's lifecycle
 
 ```mermaid
 stateDiagram-v2
     [*] --> Opening
     Opening --> Playing : open returns
+    Opening --> Silent : open gives nothing
+    Silent --> Playing : sound on, open succeeds
     Opening --> Serving : 2000 ms pass
     Serving --> Playing : open returns
     Playing --> Lost : write fails
@@ -551,7 +582,7 @@ In the `Serving` state soundd answers clients and mixes nothing, because the pum
 
 ### 8.6 Playing a clip and streaming a ring
 
-`sound_play()` keeps one connection and sends `play PATH` on it. soundd reads and decodes the file without holding its lock, then adds the clip under the lock.
+`sound_play()` keeps one connection and sends `play PATH` on it. soundd reads and decodes the file whose descriptor came with the request, without holding its lock, then adds the clip under the lock.
 
 ```mermaid
 sequenceDiagram
@@ -625,7 +656,7 @@ stateDiagram-v2
 3. It unlinks the path, binds and listens with a backlog of 16 under a umask of 077, and sets close-on-exec.
 4. It makes the live chip engine at 48000 Hz and its ring. If either cannot be made, it prints `roslin-synth: no room for the chip and the ring`, unlinks the socket and exits with status 1.
 5. It connects to soundd, writes the state file and starts the ring thread.
-6. The main loop polls with a timeout of 250 ms, accepts up to 64 clients, reads each client into a buffer that starts at 128 KB and doubles while less than 64 KB is free, and answers each whole request. It drops a client whose unterminated line exceeds 4096 bytes, whose `LEN` is not valid, or whose buffer cannot grow. It writes the state file before and after each round, and the file changes only when its contents would differ.
+6. The main loop polls with a timeout of 250 ms, accepts up to 64 clients, reads each client into a buffer that starts at 128 KB and doubles while less than 64 KB is free, and answers each whole request. It drops a client that has sent more than 4096 bytes with no newline, whose `LEN` is not valid, or whose buffer cannot grow. It writes the state file before and after each round, and the file changes only when its contents would differ.
 7. When it ends, it joins the ring thread and unlinks the state file and the socket.
 
 ### 8.9 The music service's ring thread
@@ -634,7 +665,7 @@ stateDiagram-v2
 2. It decides whether anything is active: a slot that is playing and not finished, a live engine that sounds, a pending note-off, or a dying engine. When soundd has been absent for more than 1 s and nothing is active, the thread ends the service.
 3. When nothing is active for more than 1 s while soundd has the ring, it sends `unstream`. While soundd does not have the ring and nothing is active, it sleeps 5 ms at a time.
 4. When something is active and soundd is connected but does not have the ring, it sends `stream 0` with the ring. The ring still holds the silence that it was left with, so soundd does not find it empty.
-5. While soundd has the ring, it adjusts the lead from the underrun count and sleeps 2 ms whenever the write count is at least the lead ahead of the read count.
+5. While soundd has the ring, it raises the lead once for each change it sees in the underrun count, and sleeps 2 ms whenever the write count is at least the lead ahead of the read count.
 6. While soundd is absent, it renders at the clock's pace and discards the result, so that tunes keep their time. It starts again from the present time when it falls more than 200 ms behind.
 7. To render a chunk, it holds the lock and renders the slots' players, counts down the live note-offs, renders the live engines, and renders each dying engine with a gain that falls linearly to 0 over 960 frames. It multiplies the sum by the master volume divided by 256 and passes it through `synth_soft()` into 16 bits.
 
@@ -658,7 +689,7 @@ stateDiagram-v2
 
 - **Load.** The service parses the bytes as a Standard MIDI File or as ABC. A parse failure gives `&C03C1` with the parser's reason. With no free slot it gives `&C03C4`.
 - **Play.** The wanted engine is the engine asked for when that is 1 or 2, otherwise General MIDI for a MIDI file, otherwise the default engine. When General MIDI is wanted and no SoundFont can be loaded, the chip plays. The service makes a new engine when the kind changes and retires the old one. The tempo is `TEMPO` divided by 100, and 0 means 1.0. The gain is `VOLUME` divided by 127, capped at 127, and 0 means 1.0.
-- **cplay.** The service frees the previous command tune, loads the new tune and plays it. A MIDI tune with engine 0 plays on General MIDI. If the play fails, the slot is freed.
+- **cplay.** The service loads the new tune, plays it, and then frees the previous command tune. A tune that cannot be read leaves the previous one playing. With all eight slots in use, the new tune takes the previous one's slot. A MIDI tune with engine 0 plays on General MIDI. If the play fails, the new slot is freed.
 - **Stop.** The player stops and the engine releases its notes, which die away on their envelopes.
 - **Pause.** Pausing also releases the engine's notes.
 - **Seek.** A tune that has no engine gives `&C03C0` with the text that the tune has not been played yet.
@@ -671,7 +702,7 @@ The usual SoundFont is the first readable file of `$ROSLIN_SOUNDFONT`, `$SYNTH_S
 
 A live note masks the channel with 15 and the note with 127 and caps the velocity at 127. A velocity of 0 or less is a note-off. A positive `CS` queues a note-off after `CS` centiseconds in the first free place of `offs`, and no note-off is queued when all 64 places are in use. The `midi` request skips system messages, including SysEx up to `&F7`, keeps running status from one request to the next, and handles note-off, note-on, controller, program change and 14-bit pitch bend. A note-on with velocity 0 is a note-off. Polyphonic and channel pressure are read and ignored.
 
-`render` makes a fresh engine and player, writes a 44-byte WAV header, and renders blocks of 1024 frames through `synth_soft()` until the tune finishes or 600 s of audio have been written. `FRAMES` is therefore a multiple of 1024. It then rewrites the header and answers `ok FRAMES 48000`. A file that cannot be opened or written in full gives `&C03C1`, and an engine that cannot be made gives `&C03C3`.
+`render` makes a fresh engine, which may be a Felucca engine, and a player, writes a 44-byte WAV header, and renders blocks of 1024 frames through `synth_soft()` until the tune finishes or 600 s of audio have been written. `FRAMES` is therefore a multiple of 1024. It then rewrites the header and answers `ok FRAMES 48000`. A file that cannot be opened or written in full gives `&C03C1`, and an engine that cannot be made gives `&C03C3`.
 
 ### 8.11 The game pane's chips
 
@@ -726,7 +757,8 @@ The game pane's sound has one ring thread, with a mutex and a condition variable
 soundd never replies with an error. It ignores requests that are not valid and logs failures on standard error with the prefix `soundd:`. The messages include these:
 
 - `cannot listen on PATH`
-- `PATH is not a 16-bit PCM WAV file`
+- `a sound is not a 16-bit PCM WAV file of at most 64 MB`
+- `a sound could not be opened: ERROR`
 - `PATH cannot be written: nothing is played`, for a `file:` output
 - `a stream's buffer cannot be sealed against shrinking`, followed by the reason and `refused`
 - `the device takes no sound (ERROR)`
@@ -735,6 +767,10 @@ soundd never replies with an error. It ignores requests that are not valid and l
 - `the output is lost (WHAT)`, followed by the retry interval
 - `the output is back: WHAT`
 - `no sound device here: nothing is played`
+- `no monitor here takes sound: nothing is played until one does`, on a Raspberry Pi
+- `the monitor takes sound now: WHAT`
+- `the headphones are in: WHAT` and `the headphones are out: WHAT`
+- `beatdropd stopped taking sound`
 - `card C device D will not play: nothing is played`
 - `the output has not opened after 2 s`, followed by the reason
 
@@ -764,8 +800,10 @@ The game pane's sound reports reasons through `gps_why()`, and its SWIs raise `&
 | Variable | Read by | Meaning |
 |----------|---------|---------|
 | `ROSLIN_SOUNDD` | soundd and every client | soundd's socket path. The default is `/tmp/roslin-soundd.sock`. |
-| `ROSLIN_SOUND` | soundd | The output: `none`, `file:PATH`, `device`, `device:C,D`, `choice` or `choice:OUT`. soundd's default is `device`. roslin-init passes `roslin.sound`, whose default is `choice`. |
+| `ROSLIN_SOUND` | soundd | The output: `none`, `file:PATH`, `device`, `device:C,D`, `hdmi`, `speakers`, `choice` or `choice:OUT`. Any other name is taken as `device`, and on macOS `device:C,D` is CoreAudio. soundd's default is `device`. roslin-init passes `roslin.sound`, whose default is `choice`. |
 | `ROSLIN_HOME` | soundd | Locates `Choices/Sound`. |
+| `ROSLIN_SOUNDD_FD`, `ROSLIN_SOUND_CHOICES_FD`, `ROSLIN_SOUNDD_CONTROL_FD`, `ROSLIN_PORTER_FD` | soundd | Descriptors from roslin-init: the listening socket, the choices file, the socket that `monitor` connections come over, and the porter that opens devices. |
+| `ROSLIN_DESKTOP_UID` | soundd as root | The desktop's user, who is given the socket and as whom the choices file is read and written. |
 | `ROSLIN_SOUND_START_LEVEL` | soundd | A level that replaces the kept level and is saved. The tests use it; roslin-init does not set it. |
 | `ROSLIN_SOUND_FRAME` | soundd on Linux | Forces the device frame: `CxB` or `CxBt2`. |
 | `ROSLIN_SOUND_BATCH` | soundd on Linux | Writes 1 to 16 chunks together. |
@@ -782,6 +820,8 @@ The kernel command line's `roslin.sound=OUT` sets `ROSLIN_SOUND` through [roslin
 
 - soundd's socket has mode 0600, so only its owner may connect. soundd does not check the credentials of its clients.
 - The libriscos clients check that the listener's user is root or their own effective user, because the default socket is in `/tmp` and they send descriptors and tunes. `soundctl`, `init/machine.c` and !Battery do not make this check.
+- On a machine soundd is user 102 with no capability. It is root only with `roslin.soundd=root` or `roslin.priv=off` on the kernel's command line, or when its output is a file.
+- roslin-init's porter opens for soundd only playback devices and controls, never a capture device and nothing of the `macaudio` card. The speakers' amplifiers have no protection of their own, so only `beatdropd` has them.
 - soundd sets `PR_SET_NO_NEW_PRIVS` on Linux and starts no program.
 - `play PATH` plays the file whose descriptor comes with the line. libriscos and `soundctl` send one. Without one soundd opens PATH itself, as user 102 even when it is root, so it plays only what anybody may read. It accepts only regular files of at most 64 MB, so devices and FIFOs are refused, and opens without waiting.
 - On Linux soundd requires `F_SEAL_SHRINK` on a stream's buffer, so a client cannot shorten the buffer and make soundd fault with `SIGBUS`. macOS has no seals and accepts any buffer that can be mapped.
@@ -800,9 +840,9 @@ The kernel command line's `roslin.sound=OUT` sets `ROSLIN_SOUND` through [roslin
 |------|-------|
 | Mixing rate and chunk | 48000 Hz stereo, 480 frames (10 ms) |
 | Clips at once | 4 |
-| WAV cache | 64 paths |
+| WAV cache | 64 files |
 | WAV file size | 64 MB |
-| soundd clients | 64 |
+| soundd clients | 64, and 4 `monitor` connections |
 | soundd request line | 8192 bytes |
 | Ring rate | 768000 at most |
 | Ring gain | 256 at most |
@@ -810,6 +850,8 @@ The kernel command line's `roslin.sound=OUT` sets `ROSLIN_SOUND` through [roslin
 | ALSA scan | cards 0 to 3, devices 0 to 9 |
 | First open wait | 2000 ms |
 | Lost output retry | every 2 s |
+| Look for a monitor, for the headphone jack | every 5 s, twice a second |
+| `beatdropd` | period 16 to 2048 frames, 8 packets unanswered |
 | ALSA hold with `by_delay` | about 1920 frames (40 ms) for a buffer over 3840 frames (80 ms) |
 | ALSA recovery | 3 tries, with up to 100 resume attempts 10 ms apart |
 | `sound_ask()` reply wait | 500 ms |
@@ -841,8 +883,10 @@ The suites run under `tests/run-host.sh` and the box runners of [the build and t
 
 | Suite | Limits (host, box) | What it checks | Requirements |
 |-------|--------------------|----------------|--------------|
-| `soundtest` (`tests/soundtest.cpp`) | 60 s, 120 s | Level 100 leaves a tone unchanged. Level 30 makes a half-scale tone peak at 442 and a quarter-scale tone at 221. Mute gives silence. `louder` from 32 gives 35 and unmutes. `quieter` stops at 0. A full-scale tone stays at or below 29205. `/dev/zero` is refused. A name with a newline is not sent. Streams from a plain file or an unsealable memfd are refused on Linux, and the seal is applied. A file output whose reader has gone becomes `out none` and comes back. A first open that never returns leaves clients served at level 30, and `quit` still works. Choices persist. Choice mode turns on and off, and `sound` reports `fixed` outside it. The level is kept across a boot's soundd, and a new Home starts on at 30. | K16-R03 to R05, R07 to R09, R12 to R15, R19 |
-| `synthtest` (`tests/synthtest.cpp`) | 150 s, 300 s | The socket and state file lie in a private directory, and a world-writable or linked run directory is refused. A link planted at the state file is not written through. Read-only calls do not start the service, and `*PlayABC` does. A scale's notes have the right pitches, with timings within 40 ms. The position follows the clock within 80 ms. `*MusicRender` gives the same notes as BOX's `synthrender`, within 25 ms, when `synthrender` is built. A MIDI tune falls back to the chip with no SoundFont. The Synth SWIs and their errors behave as specified. A tune outlives its program. Starts, stops, frees and replacements make no click. Note latency is at most 80 ms. Stopping soundd and the service for 40 ms each leaves no hole. GamePane music and effects arrive within 80 ms, with their errors. The mixed peak is at most 29206. Closing the pane fades the sound. A SoundFont loads with more than 100 presets. The service ends after soundd quits. | K16-R02, R05, R22 to R35 |
+| `soundtest` (`tests/soundtest.cpp`) | 60 s, 120 s | Level 100 leaves a tone unchanged. Level 30 makes a half-scale tone peak at 442 and a quarter-scale tone at 221. Mute gives silence. `louder` from 32 gives 35 and unmutes. `quieter` stops at 0. A full-scale tone stays at or below 29206. `/dev/zero` is refused. A name with a newline is not sent. Streams from a plain file or an unsealable memfd are refused on Linux, and the seal is applied. A file output whose reader has gone becomes `out none` and comes back. A first open that never returns leaves clients served at level 30, and `quit` still works. Choices persist. Choice mode turns on and off, and `sound` reports `fixed` outside it. The level is kept across a boot's soundd, and a new Home starts on at 30. soundd handed its socket and its choices file runs as user 102 and plays a file that only the client can open. | K16-R03 to R05, R07 to R09, R12 to R15, R19 |
+| `iec958test` (`tests/iec958test.cpp`) | 30 s, 60 s | The IEC 958 subframes read back as a receiver reads them: every sample, the parity, the marks and the channel status. An ELD with and without kinds of sound. | K16-R45 |
+| `rosapps-soundns` (`tests/rosappstest.cpp`) | box only, 120 s | A program in a user namespace of its own reaches a soundd held by root. | K16-R18 |
+| `synthtest` (`tests/synthtest.cpp`) | 150 s, 300 s | The socket and state file lie in a private directory, and a world-writable or linked run directory is refused. A link planted at the state file is not written through. Read-only calls do not start the service, and `*PlayABC` does. A scale's notes have the right pitches, with timings within 40 ms. The position follows the clock within 80 ms. `*MusicRender` gives the same notes as BOX's `synthrender`, within 25 ms, when `synthrender` is built. A MIDI tune falls back to the chip with no SoundFont. The Synth SWIs and their errors behave as specified. A tune outlives its program. Starts, stops, frees and replacements make no click. Note latency is at most 80 ms. Stopping soundd and the service for 40 ms each leaves no hole. GamePane music and effects arrive within 80 ms, with their errors. The mixed peak is at most 29206. Closing the pane fades the sound. A SoundFont loads with more than 100 presets. The six Felucca engines have their names, parameters and presets, and render the same bytes twice. A star command's tune that cannot be read leaves the one that plays. The service ends after soundd quits. | K16-R02, R05, R22 to R35, R38 to R41 |
 | `musictest` (`tests/musictest.cpp`) | 300 s, 400 s | !Music's engine streams to a soundd that writes a file. | K16-R02, R11 |
 | `batterytest` (`tests/batterytest.cpp`) | 120 s, not run on the box | !Battery's level slider changes soundd's level. | K16-R14 |
 
@@ -863,7 +907,8 @@ K16-R01 and K16-R36 are verified by the build and by inspection. Only `soundd/so
 - `*MusicStop` does not stop the game pane's music, which runs in another process.
 - Synth_Render always writes 48 kHz.
 - `*MusicStatus`, `*MusicEngine`, `*SoundFont` and `*MusicRender` print with `printf()` to the process's standard output, not through the VDU.
-- The GamePane sound SWIs are not reachable from [BBC BASIC](K15-bbc-basic.md).
+- `stop 0`, and so `*MusicStop` and Synth_Stop with R0 = 0, does not release a note that sounds on a Felucca engine.
+- The service sends no answer to a `fe` request whose part or parameter does not exist, so a client waits out its 60 s.
 - Loading a new SoundFont cuts the General MIDI engines without a fade.
 - `sound_play()` is not safe to call from two threads at once.
 - A program in a [cell](../glossary.md#c) that has no access to the socket file cannot reach or start the music service.
@@ -885,3 +930,5 @@ K16-R01 and K16-R36 are verified by the build and by inspection. Only `soundd/so
 - [Music](../minor/M12-music.md)
 - [Desktop gadgets](../minor/M13-gadgets.md)
 - [Games and scene presenters](../minor/M15-games-scenes.md)
+- The speakers of the Apple Silicon Macs
+- Raspberry Pi, whose section 9 is about its sound

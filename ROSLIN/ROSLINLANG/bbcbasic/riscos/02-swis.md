@@ -81,7 +81,7 @@ The BASIC engine carries RISC OS's own modules below the desktop, so the SWIs of
 | The sound modules | `Sound_` | Sound channels, voices and the scheduler |
 | SuperSample, SpriteUtils | their own | Sprite scaling and sprite commands |
 
-The engine connects five more groups of SWIs to the rest of ROSLIN:
+The engine connects thirteen more groups of SWIs to the rest of ROSLIN:
 
 | Group | Chunk | Provides |
 |---|---|---|
@@ -90,19 +90,27 @@ The engine connects five more groups of SWIs to the rest of ROSLIN:
 | `Declaritive_` | &C0380 | Windows from descriptions, as [Declaritive](05-declaritive.md) describes |
 | `Synth_` | &C03C0 | ROSLIN's music service, as [music and the synthesiser](06-music-and-synth.md) describes |
 | `GamePane_` | &C0280 | The game pane, for a program run in `!GamePane` by dropping it on `!GamePane`'s icon. `LIBRARY "<GamePane$Dir>.Lib.GamePane"`, then `PROCgp_attach`, provides the common calls by name. Samples' Examples.GamePane.BASIC contains Worm and Copper |
+| `Gamepad_` | &C04C0 | Game controllers: `Gamepad_Count`, `Gamepad_Read`, `Gamepad_Info`, `Gamepad_Rumble`, `Gamepad_Release` and `Gamepad_Event` |
+| `Joystick_` | &43F40 | `Joystick_Read` and the two calibration SWIs |
+| `DragASprite_` | &42400 | Dragging a sprite with the pointer: `DragASprite_Start` and `DragASprite_Stop` |
+| `TaskManager_` | &42680 | `TaskManager_TaskNameFromHandle`, `TaskManager_EnumerateTasks`, `TaskManager_Shutdown` and `TaskManager_StartTask` |
+| `TaskWindow_` | &43380 | `TaskWindow_TaskInfo`: whether the program runs in a task window |
+| `DDEUtils_` | &42580 | Throwback, which sends errors to an editor: `DDEUtils_ThrowbackRegister`, `UnRegister`, `Start`, `Send` and `End` |
+| `Squash_` | &42700 | `Squash_Decompress` |
+| `PDriver_` | &80140 | Printing, as [printing a page](#printing-a-page) describes |
 
 The `Wimp_` group answers all of RISC OS's Wimp SWI names. Some are handled specially:
 
 - `Wimp_ReadSysInfo` fails with error &1E6. BASIC's own `*WimpSlot` uses this to detect that it must size the task's memory itself.
 - `Wimp_SlotSize` resizes the engine's memory for the program, on the Linux builds of ROSLIN.
-- `Wimp_ReadPixTrans` returns scale factors from the screen's eigen factors, and an identity colour table for modes of up to 256 colours.
+- `Wimp_ReadPixTrans` returns scale factors from the screen's eigen factors, and a colour table for modes of up to 256 colours. For a sprite of 2, 4 or 16 colours, the table gives the nearest of the screen's 256 colours to each of the sprite's colours, or to the Wimp's if the sprite has no palette. For a sprite of 256 colours it leaves each number as it is.
 - `Wimp_PollIdle` takes its time in the engine's own clock, which `OS_ReadMonotonicTime` reads, and converts it.
 
 ### SWIs that are not there
 
-A SWI that neither the engine nor ROSLIN provides fails with error &1E6, `SWI &XXXXX not known`, giving the SWI's number. When the SWI belongs to one of the five groups above but ROSLIN does not answer it, ROSLIN also records it in its log of missing SWIs, a file named after the program in the directory `SWILogs` in ROSLIN's home directory, so that the gaps can be found.
+A SWI that neither the engine nor ROSLIN provides fails with error &1E6, `SWI &XXXXX not known`, giving the SWI's number. When the SWI belongs to one of the thirteen groups above but ROSLIN does not answer it, ROSLIN also records it in its log of missing SWIs, a file named after the program in the directory `SWILogs` in ROSLIN's home directory, so that the gaps can be found.
 
-SWIs that RISC OS provides through modules the engine does not carry, such as the printer drivers, Toolbox, network and USB modules, are not available.
+SWIs that RISC OS provides through modules the engine does not carry, such as the Toolbox, network and USB modules, are not available.
 
 ### Strings returned by SWIs
 
@@ -143,6 +151,37 @@ ENDCASE
 SYS "ColourTrans_SetGCOL", &0080FF00, , , 0, 0     : REM orange, as &BBGGRR00
 RECTANGLE FILL 100, 100, 300, 200
 ```
+
+### Printing a page
+
+`OPENOUT "printer:"` opens a print job, and the `PDriver_` SWIs describe its pages. The program draws each page with the statements it uses on the screen. The job goes to the printer chosen in the desktop, or with `*PrintTo`.
+
+```basic
+DIM b% 79
+SYS "PDriver_PageSize" TO , , , left%, bottom%
+b%!0 = 0 : b%!4 = 0 : b%!8 = 1200 : b%!12 = 1600
+b%!16 = 1 << 16 : b%!20 = 0 : b%!24 = 0 : b%!28 = 1 << 16
+b%!32 = left% + 18000 : b%!36 = bottom% + 18000
+job% = OPENOUT "printer:"
+SYS "PDriver_SelectJob", job%, "Harbour plan" TO old%
+SYS "PDriver_GiveRectangle", 7, b%, b% + 16, b% + 32, &FFFFFF00
+SYS "PDriver_DrawPage", 1, b% + 64, 1, "1" TO more%
+WHILE more%
+  SYS "ColourTrans_SetGCOL", &0000FF00
+  RECTANGLE FILL 100, 1200, 400, 200
+  SYS "PDriver_GetRectangle", , b% + 64 TO more%
+ENDWHILE
+SYS "PDriver_EndJob", job%
+CLOSE#job%
+```
+
+`PDriver_GiveRectangle` takes the rectangle to draw in OS units, the scale and rotation as four numbers where 1 << 16 is 1, the place on the paper in thousandths of a point, and the background colour. `PDriver_DrawPage` and `PDriver_GetRectangle` return 0 when the page is complete.
+
+- A file name after `printer:`, as in `"printer:Plan"`, is the job's title.
+- Text written to the job with `BPUT#`, with no page drawn, is printed as text.
+- The engine puts a drawn page on the paper as a picture, at up to 180 pixels to the inch. The words of a page printed to a PDF file therefore cannot be searched.
+- A program can have 8 jobs open together.
+- If the program stops with an error during a job, call `PDriver_AbortJob` with the job's channel, then close the channel.
 
 ## Tracing SWIs
 

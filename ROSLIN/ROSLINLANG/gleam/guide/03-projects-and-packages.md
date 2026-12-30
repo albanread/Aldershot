@@ -93,7 +93,7 @@ On ROSLIN:
 - **Fetching needs the network.** `gleam add`, `gleam update` and the first build of a project with packages reach `hex.pm` and `repo.hex.pm`. Outbound connections are not filtered by ROSLIN's firewall.
 - **A project without packages builds anywhere.** The projects that `!Code` creates, and `!Hello`, use no packages. They reach Erlang's own modules through external functions and need nothing from Hex. This is the way to work when the machine is offline.
 - **Pure Gleam and Erlang packages work.** A package whose code is Gleam, or Erlang that the build tool compiles itself, compiles with the rest. A package that is built with `rebar3` cannot be compiled, because `!Erlang` has no `rebar3`.
-- **Packages with native code do not.** A package that includes C or Rust, as a NIF, cannot be loaded, because a ROSLIN program cannot load a shared library.
+- **Packages with native code do not.** A package that includes C or Rust, as a NIF, cannot be loaded, because `!Erlang`'s emulator is one static program that loads no shared library.
 
 ### The packages used most
 

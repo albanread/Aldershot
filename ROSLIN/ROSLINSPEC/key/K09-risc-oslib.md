@@ -46,6 +46,7 @@ flowchart TD
 The component has these responsibilities:
 
 - It stages RISC_OSLib's headers and C, and the sources of Edit and Draw, from [BOX](../glossary.md#b)'s `build/capps/pre` tree into `out/gen/rlib`, and it applies each LP64 edit as an asserted, idempotent text replacement.
+- It makes !Draw and !Paint OLE servers. `rlib/olesrv.c`, in `rlib.a`, takes a client's offer, acknowledges it, and tells the client of a save or a close. The patches that `tools/rlib-stage.py` makes to !Draw, and !Paint's own sources in `apps/paint/src`, call it. `rlib/spec/ole.md` has the requirements.
 - It makes 23 pointer fields in RISC_OSLib's headers `__ptr32 __uptr`, so that the blocks passed to the Wimp, to FileSwitch (RISC OS's file system interface), to the Draw module (its path renderer) and to ColourPicker (its colour selection dialogue) have RISC OS's layout.
 - It generates `inc/swinames.h`, which holds RISC OS's SWI names and numbers, and `inc/rl_names.h`, which renames RISC_OSLib's functions that share names with libriscos's.
 - It provides the SWI gate `rlib_swi_psr()`, through which the staged veneers reach libriscos's register layer.
@@ -179,7 +180,7 @@ Edit has a BASIC mode for files of type &FFB, which hold tokenised BBC BASIC pro
 | Table | Entries | Form |
 |---|---|---|
 | `FIELDS` | 23 | (header, exact text). Each `*` in the code part of each line, before any `/*`, becomes `* __ptr32 __uptr ` |
-| `SOURCE_PATCHES` | 18 | (file under `src`, old text, new text) |
+| `SOURCE_PATCHES` | 30 | (file under `src`, old text, new text) |
 | `HEADER_PATCHES` | 3 | (header, old text, new text) |
 
 `__ptr32 __uptr` is a clang extension, enabled by `-fms-extensions`. It declares a 4-byte pointer that is stored truncated and loaded zero-extended. In a 32-bit-clean process no address is lost by this.
@@ -231,6 +232,7 @@ Each application directory under `out/<t>` holds these files:
 | File | Source |
 |---|---|
 | `!RunImage` | The static program |
+| `!Boot,feb` | `apps/<app>/!Boot,feb`: the types the application opens, and for Draw and Paint `OLEServer$Type_AFF` and `OLEServer$Type_FF9` |
 | `!Run,feb` | `apps/<app>/!Run,feb` |
 | `!Sprites,ff9` | RISC OS's resources |
 | `Sprites,ff9` | RISC OS's resources (Draw and Paint only) |
@@ -299,10 +301,10 @@ The build of `rlib.a` takes these steps:
 
 Each application is then built in these steps:
 
-1. Each staged source in `src/Apps/<App>`, and for Paint each source in `apps/paint/src`, is compiled with `RLIB_CFLAGS`, `-Dmain=ro_main` and the application's directory on the include path. Paint also has `libriscos` on that path, for `riscos_stroke.h`, and compiles BOX's `ports/paint/brushtrans.c`, which is its one assembler routine in C.
+1. Each staged source in `src/Apps/<App>`, and for Paint each source in `apps/paint/src`, is compiled with `RLIB_CFLAGS`, `-Dmain=ro_main` and the application's directory on the include path. Paint also has `libriscos` on that path, for `riscos_stroke.h`, and compiles BOX's `ports/paint/brushtrans.c`, which is its one assembler routine in C. Draw also has ROSLIN's own `apps/draw/Keep.c`. That file and Paint's `Keep.c` keep a copy of work that is not saved, through `declaritive/decl_keep.h` (`docs/UNSAVED.md`), and both programs link `decl_keep.o`.
 2. `libriscos/lowmem.c` is compiled with `-std=c11 -O2 -Wall -fno-PIE`.
 3. `zig c++ -static -no-pie` links the objects with the Draw module, `rosc` and JPEG objects, `rlib.a`, `lib.a` and the Linux libraries.
-4. The `!Run`, sprites, messages and templates are copied into the directory.
+4. The `!Run`, sprites, messages and templates are copied into the directory. A rule of its own (`riscos_boot`) copies the `!Boot`.
 
 `ro_main` is the program's own `main`, renamed by `-Dmain=ro_main`. `lowmem.c` supplies the real `main`.
 
@@ -567,7 +569,7 @@ The staging environment may set `BASIC_T3` (the basic-tier3 checkout) and `BASIC
 | `ro_printf()` buffer | 512 bytes before it uses `malloc()` |
 | SWI names | More than 800 asserted |
 | Pointer fields made 4 bytes | 23 |
-| Source patches, header patches | 18, 3 |
+| Source patches, header patches | 30, 3 |
 
 flex costs one `malloc()` or `realloc()` a call and never moves other blocks, so its cost does not grow with the number of blocks.
 
@@ -581,7 +583,7 @@ flex costs one `malloc()` or `realloc()` a call and never moves other blocks, so
 | Suites `rosapps-edit`, `rosapps-editkeys`, `rosapps-editmenus` | `!Edit` starts, takes typing, and its menus work | K09-R01, K09-R05, K09-R19 |
 | Suites `rosapps-draw`, `rosapps-drawdrag`, `rosapps-drawtools` | Draw's drawing, drags, auto-scrolling, and a JPEG and a sprite dropped, saved and read back | K09-R02, K09-R07 |
 | Suites `rosapps-paint`, `rosapps-paintwork`, `rosapps-paintpal`, `rosapps-paintnew`, `rosapps-painttools` | Paint's windows, tools and palette | K09-R02 |
-| Suites `rosapps-paintfast`, `paintpixels` | Paint's quick strokes: no gaps, the processor time of a move; its drawing core alone ([M10](../minor/M10-riscos-apps.md)) | — |
+| Suites `rosapps-paintfast`, `paintpixels` | Paint's quick strokes: no gaps, the processor time of a move; its drawing core alone ([M10](../minor/M10-riscos-apps.md)) | |
 | Suite `rosapps-paintsort` | Paint's sort by name and by size, through OS_HeapSort and `flex_reanchor()` | K09-R10 |
 | Suites `classic-menus-edit`, `-draw`, `-paint`, `-pipedream`, `-stronged`, `-tboxcalc`, `-help` | Every menu item is chosen, and the task must stay alive with no unlisted error box | K09-R01, K09-R07 |
 | Suites `ports-pipedream`, `ports-pipedream-scroll`, `ports-stronged`, `ports-print` | PipeDream and StrongED, and Edit printing to PDF | K09-R01 |
@@ -598,11 +600,11 @@ K09-R11, K09-R12, K09-R15, K09-R16, K09-R17, K09-R18 and K09-R21 have no dedicat
 - These programs build and run only on Linux. macOS maps nothing below 4 GB, so they cannot be built for the Mac host or run in the host test suites.
 - ROSLIN's flex moves blocks only when they are resized. Code that writes its own flex header, or keeps a heap inside a flex block, needs a patch. PipeDream's `alloc.c` is patched for this reason, and Paint's sort is changed in the fork.
 - Each kind of 64-bit fault must be found and patched by hand. `tools/rlib-layouts.py` does not see storage used as two types, such as an `int` read through a pointer, and `tools/swi-outs.py` covers only veneer output arguments. `-ftrivial-auto-var-init=zero` protects only local variables.
-- The `rlib_g.a` rule does not depend on `out/gen/rlib-cflags`, so a flag change does not rebuild it. The `.SECONDARY` line in the Makefile names `out/$(t)/rlib_g.a` outside its `foreach`, so it names `out//rlib_g.a`.
+- The `rlib_g.a` rule does not depend on `out/gen/rlib-cflags`, so a flag change does not rebuild it.
 - BASIC mode needs the range at `0xFC100000` to be free. If it is taken, Edit's load and save of &FFB files fail with error &1E7.
 - The floating-point state switches `wimp_save_fp_state_on_poll()` and `wimp_corrupt_fp_state_on_poll()` are kept, but nothing reads their state, because each task is its own process.
 - OS_CallASWIR12 is not answered. The veneers call each SWI directly.
-- Edit's `!Run` does not set `Wimp$ScrapDir`, as Draw's and Paint's do. The application rules copy only `!Run`, although `apps/<app>/!Boot,feb` exists.
+- Edit's `!Run` does not set `Wimp$ScrapDir`, as Draw's and Paint's do.
 - Debugging data describes a `__ptr32` field without its size. The SDK's lldb is patched for structure members only, so a local `char *__ptr32` still reads as 8 bytes.
 
 ## 16. Related documents

@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Metropole`. A new city opens: a map of land, trees and water, with $20,000 to spend.
+1. Open `Apps.Games` and double-click !Metropole. A new city opens: a map of land, trees and water, with $20,000 to spend.
 2. Choose the coal power station on the palette and click on open land to build it.
 3. Choose the residential zone tool and click near it a few times. Each click zones 3 by 3 squares for houses.
 4. Choose the power line tool and drag from the power station to the zones, and the road tool to lay roads between them.

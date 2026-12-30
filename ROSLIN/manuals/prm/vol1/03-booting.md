@@ -41,18 +41,22 @@ sequenceDiagram
 
 *The order in which roslin-init starts the machine*
 
-1. roslin-init mounts `/dev` (devtmpfs), `/proc`, `/sys`, a tmpfs on `/tmp` with mode 1777, `/dev/pts`, and a tmpfs on `/run`. It creates `/run/roslin` with mode 0700 (0711 once the desktop's user is known), takes `/dev/console` as descriptors 0, 1 and 2, and sets the kernel's link-protection settings.
+1. roslin-init mounts `/dev` (devtmpfs), `/proc`, `/sys`, a tmpfs on `/tmp` with mode 1777, `/dev/pts`, a tmpfs on `/dev/shm`, and a tmpfs on `/run`. It creates `/run/roslin` with mode 0700 (0711 once the desktop's user is known), takes `/dev/console` as descriptors 0, 1 and 2, and sets the kernel's link-protection settings.
 2. It sets the processor's frequency governor and starts the *heat guard*, which keeps the processor package at or below its temperature limit. On real hardware a watchdog restarts the machine if the guard takes no reading for 60 s.
 3. It makes Ctrl-Alt-Delete a clean power-off and `SIGUSR2` a clean restart.
-4. On a disc boot it finds the partitions by their GPT identifiers, mounts the system read-only on `/roslin`, keeps the kernel's log on the EFI partition, and, if the clock starts earlier than the last known time, advances it to that time. It mounts a plain home on `/home`. When no home mounts, `/home` is a tmpfs. On a virtual-machine boot it mounts the host's share on `/host`.
-5. On a disc boot, unless `roslin.nonet` is given, it loads the inbound firewall while only the loopback interface is up. It then starts the control shell (sshd on port 2222), DHCP and network time as unprivileged processes, the laptop's keys and lid, and the GPU driver.
+4. On a disc boot it finds the partitions by their GPT identifiers, mounts the system read-only on `/roslin`, keeps the kernel's log on the EFI partition, and, if the clock starts earlier than the last known time, advances it to that time. It mounts a plain home on `/home`. A home that will not mount is checked and repaired, and tried again. When no home mounts, `/home` is a tmpfs, and the desktop first asks what to do (see *When Home will not open* below). On a virtual-machine boot it mounts the host's share on `/host`.
+5. On a disc boot, unless `roslin.nonet` is given, it loads the inbound firewall while only the loopback interface is up. It then starts the control shell (sshd on port 2222) if a key has been let in, DHCP and network time as unprivileged processes, the laptop's keys and lid, and the GPU driver.
 6. A home protected by a hardware key is opened and mounted here, after the start-up prompt. Volume 4 describes the hardware key.
-7. It starts the Wi-Fi driver and roslin-netd, the service manager (`roslin-services`) and the mount service for removable discs.
-8. It sets the environment every program inherits (see *The environment* below) and prints `roslin-init: home H, theme T, display D`.
+7. It starts the Wi-Fi driver and roslin-netd, the owner of the Bluetooth radio (`roslin-btd`) and the mount service for removable discs.
+8. It sets the environment every program inherits (see *The environment* below) and prints `roslin-init: home H, theme T, display D`. On a disc boot it then starts the service manager (`roslin-services`).
 9. It starts soundd and the keyring's keeper. It restarts each of them when it ends, immediately up to five times in 60 s and then once a minute.
 10. It runs the desktop loop (see *One run of the desktop* below).
 
-The control shell starts before the GPU driver is loaded, so that a driver that hangs still leaves a way into the machine.
+The control shell starts before the GPU driver is loaded, so that a driver that hangs still leaves a way into the machine. On a machine where no key has been let in it does not start, and its port is shut: the user turns it on in !Services' Remote shell pane.
+
+### When Home will not open
+
+When the kernel command line names a plain home partition and it is not found or will not mount, the first desktop shows only a box about Home, which !TaskManager draws (`--home-missing` or `--home-refused`). The box asks whether to go on with an empty Home in memory, whose contents are lost when the machine is turned off. The session starts when the user clicks *Carry on*. If the box ends with no answer, the desktop starts without it. A machine whose session is a `roslin.run` command does not ask.
 
 ### The environment
 
@@ -77,7 +81,7 @@ Here `$home` is ROSLIN's own directory. This is `roslin.home` if it is given, ot
 
 Each pass of roslin-init's main loop is one run of wimpd.
 
-1. roslin-init removes `/run/roslin/wimp/sock`.
+1. roslin-init removes `/run/roslin/wimp/sock`. On a disc boot with no screen connected, and no `roslin.display`, it then waits for a screen while the rest of the machine runs.
 2. It starts `$home/bin/wimpd --theme T --display D --choices $ROSLIN_HOME/Choices/Appearance`. With the GPU presenter it adds `--size`, `--panel` and `--presenter /run/roslin/wimp/present.sock`. It adds `--control` only when `roslin.control` is on the command line or developer mode is on. It waits up to 5 s for wimpd's socket.
 3. With the presenter, it starts `roslin-present` in the Mesa root `/roslin/gl`. If the presenter ends within 8 s of its first start, wimpd draws on the display card itself in the next desktop.
 4. If the keyring exists and is still locked, it starts !Keyring to ask for the passphrase.
@@ -124,12 +128,12 @@ Every task ends with wimpd, because each finds its socket closed and ends with e
 
 The session is the set of tasks started with each desktop. roslin-init takes the first of these that applies:
 
-1. In restart-box mode, only `!TaskManager/!RunImage --restart-box`.
+1. In restart-box mode, only `!TaskManager/!RunImage --restart-box`. While Home is in question, only the box about Home.
 2. With `roslin.run=CMD,ARG,...` on the kernel command line, that command, its words split at commas. A first word that does not start with `/` is taken from `$home/bin/`. With `roslin.poweroff` as well, the machine powers off when the command ends.
 3. Otherwise, each line of the file `$home/Session` that is not empty and does not start with `#`, split at spaces, with the same rule for the first word.
 4. Otherwise, the default tasks: `!Pinboard`, `filer`, `!Display` and `!TaskManager` from `$home/bin`, and then `!Clock`, `!Battery` (on a machine with a battery), `!Lights` (on a machine with a light to set) and `!CPUMon` from `$home/Apps`, 200 ms apart. `Clock off`, `Lights off` and `CPUMon off` lines in `Choices/IconBar` omit those tasks. `!Keyboard` follows, and ends at once unless several keyboard layouts are chosen. Each is started only if its file exists.
 
-In the third and fourth cases `!Clipboard` starts before the others, unless `Choices/Clipboard/Choices` has the line `manager off`. On a disc boot `homemerge` starts last, and brings the release's own files in Home up to date after an update.
+In the third and fourth cases `!Clipboard` starts before the others, unless `Choices/Clipboard/Choices` has the line `manager off`. On a disc boot whose system is not on a USB disc, `!Network --first-zone` starts after them. It asks for the time zone if none has been chosen, and otherwise ends at once. On any disc boot `homemerge` starts last, and brings the release's own files in Home up to date after an update.
 
 The icon bar's small tasks start last and 200 ms apart because the Wimp places each new icon to the left of the earlier ones, so the order on the bar stays fixed.
 
@@ -149,13 +153,25 @@ These words on the kernel command line change what roslin-init does. A word that
 | `roslin.sysuuid=UUID` | The system partition, which makes the boot a disc boot | None |
 | `roslin.homeuuid=UUID` | The home partition | None |
 | `roslin.present=on` | Use the GPU presenter | Off |
-| `roslin.scale=N` | Display pixels per desktop pixel, 1 to 4 | 2 above 2560 pixels wide, else 1 |
+| `roslin.scale=N` | Display pixels per desktop pixel, 1 to 4 | 2 above 2560 pixels wide, else 1. It is 1 in ROSLIN's own QEMU on a Mac |
 | `roslin.blank=MIN` | The blanker's delay, 0 to 600 | 10 on a real machine's disc boot, else 0 |
-| `roslin.nonet`, `roslin.nossh` | No network; no control shell | Off |
+| `roslin.gpu=amd\|intel\|none` | The graphics processor to use on a Mac with two | `amd` |
+| `roslin.dgpu=on` | Leave the unused Radeon powered | Off |
+| `roslin.fallback=MIN` | Restart after MIN minutes unless told to stay | Off |
+| `roslin.reset=sysrq` | End a restart with SysRq `b` | Off |
+| `roslin.unlock=console` | Ask for a protected Home's PIN on the console | The drawn prompt |
+| `roslin.nogrowhome` | Do not grow Home to fill its disc | Off |
+| `roslin.machine=NAME` | The Mac that the boot entry is for | None |
+| `roslin.maczone=ZONE`, `roslin.mackeys=LAYOUTS` | From ROSLIN.app: a new Home's first time zone and keyboard | None |
+| `roslin.nonet`, `roslin.nossh` | No network; no control shell, whatever keys have been let in | Off |
 | `roslin.nofw` | Do not load the inbound firewall | Off |
+| `roslin.nowifi`, `roslin.nobluetooth` | Do not start the Wi-Fi driver; do not start the Bluetooth radio | Off |
+| `roslin.wifimod=NAME` | The Wi-Fi driver's module | `brcmfmac` |
+| `roslin.capture=off` | Name no program to wimpd for `--capture`, so that no program can take pictures of the screen | On |
 | `roslin.net` | Start the network on a virtual-machine boot | Off |
 | `roslin.priv=off` | Run the network programs, the desktop and soundd as root | Off |
 | `roslin.desktop=root`, `roslin.soundd=root` | Run the desktop as root; run soundd as root | Off |
+| `roslin.desktop=user` | Run the desktop as its user when the system is on a USB disc too. A system on USB is otherwise taken for the installer. A Raspberry Pi's stick has it | Off |
 
 `roslin.home`, `roslin.theme`, `roslin.display`, `roslin.run` and `roslin.sound` use their first occurrence. Most other words that take a value use their last, so that a boot entry's options override the kernel's built-in line.
 
@@ -167,9 +183,12 @@ These words on the kernel command line change what roslin-init does. A word that
 | The DHCP client (`roslin-init --dhcp`) | user 103, with `CAP_NET_ADMIN`, `CAP_NET_RAW` and `CAP_NET_BIND_SERVICE` only |
 | The SNTP client (`roslin-init --sntp`) | user 104, with `CAP_SYS_TIME` only |
 | roslin-netd | user 103, with `CAP_NET_ADMIN`, `CAP_NET_RAW` and `CAP_SYS_CHROOT` only |
+| roslin-btd | user 107, with `CAP_NET_ADMIN` and `CAP_NET_BIND_SERVICE` only |
 | roslin-present | chrooted in `/roslin/gl`, with `no_new_privs` |
 | The keyring's keeper | root |
 | soundd | user 102, with no capability and `no_new_privs` |
+| beatdropd, an Apple Silicon Mac's speakers | user 106, with `CAP_SYS_RAWIO`, `CAP_SYS_NICE` and `CAP_IPC_LOCK` only |
+| `roslin-media serve`, films by the Mac's video hardware in ROSLIN's own QEMU | user 108, with no capability |
 | wimpd, the desktop's tasks, applications, engines | the desktop's user, 1000, with no capability and `no_new_privs` |
 
 On a virtual machine whose system is on the host's share, the desktop's user is the owner of ROSLIN's folder there. The desktop runs as root with `roslin.desktop=root` or `roslin.priv=off`, and when the system is on a USB disc. soundd runs as root with `roslin.soundd=root` or `roslin.priv=off`, and when its output is a file. A command given by `roslin.run` runs as root.
@@ -238,7 +257,7 @@ A file counts as an Obey file when its type is &FEB, or when its type is not &FE
 
 These commands are accepted and do nothing, because ROSLIN has no modules and no application slot: `*WimpSlot`, `*WimpMode`, `*RMEnsure`, `*RMLoad`, `*RMRun`, `*RMKill`, `*RMReInit`, `*RMInsert`, `*RMFaster`, `*RMTidy`, `*RMClear`, `*AddApp`, `*ChangeDynamicArea` and `*Unplug`. `*RMEnsure` of a module that libriscos answers natively runs its command when the version asked for is newer than RISC OS 5.30's.
 
-`Obey$Dir` is set to the Linux directory of the file being obeyed, and is set again before every line. A path in a `!Run` file may be in RISC OS form (`<Obey$Dir>.!RunImage`) or Linux form.
+`Obey$Dir` is the Linux directory of the file being obeyed. Each process that obeys a file has its own, and a program it starts has the one it was started with. A path in a `!Run` file may be in RISC OS form (`<Obey$Dir>.!RunImage`) or Linux form.
 
 A typical `!Run` file works unchanged:
 

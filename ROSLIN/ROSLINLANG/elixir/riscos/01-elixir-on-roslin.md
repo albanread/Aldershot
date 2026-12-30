@@ -21,8 +21,8 @@ An Elixir program on ROSLIN runs on `!Erlang`'s emulator, the Linux program `bea
 
 - **The desktop.** There is no Elixir or Erlang binding to the Wimp, so a program has no windows, menus or icons. A program with a user interface serves a web page that `!Browser` opens, as Livebook does.
 - **RISC OS SWIs and system variables.** No binding exists. A system variable can be passed to a program only on its command line, where it is expanded before the program runs.
-- **A command shell.** ROSLIN has no `/bin/sh`, so `System.shell/1`, `:os.cmd/1`, `mix cmd` and a release's start scripts do not work.
-- **Native code.** A package with a NIF, in C or Rust, cannot be built or loaded.
+- **A command shell.** ROSLIN has no `/bin/sh`, so `System.shell/1`, `:os.cmd/1`, `mix cmd --shell` and a release's start scripts do not work.
+- **Native code.** A package with a NIF, in C or Rust, cannot be loaded.
 
 ## The processors
 

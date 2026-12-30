@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Canvas`. A new white canvas of 1024 by 768 pixels opens, with the brush selected.
+1. Open `Apps.Media` and double-click !Canvas. A new white canvas of 1024 by 768 pixels opens, with the brush selected.
 2. Drag on the canvas to paint. The inspector at the foot shows the brush and its size.
 3. Press `]` a few times to make the brush larger, and `[` to make it smaller.
 4. Choose Brushes > Charcoal, and paint again. The mark is different.
@@ -31,7 +31,7 @@ The properties pane changes the current brush:
 - The mark's Mode, and Hard edge, Wet edges, Build up and Grain.
 - **Back to the preset** restores the brush to its settings in the Brushes menu.
 
-The inspector's Size and Opacity fields, with their - and + buttons, change those two quickly.
+The inspector's fields, with their - and + buttons, change the tool's main settings quickly: Size and Opacity for most tools, with Hardness for the brush, Flow for the airbrush, and Wetness and Mix for the wet brush.
 
 ### Filling with a colour or a gradient
 
@@ -79,13 +79,13 @@ Symmetry > Left and right, Top and bottom, or Both ways paints a mirror image of
 
 ### A new canvas
 
-Canvas > New 1024 x 768 or New 1600 x 1200 starts again with a canvas of that size, and Canvas > Clear it paints the canvas white again. Save the painting first if you want to keep it.
+Canvas > New 1024 x 768 or New 1600 x 1200 starts again with a canvas of that size, and Canvas > Clear it covers the canvas with the paper's colour, which is white unless you have changed it. Undo brings the painting back after Clear it, but not after New, so save the painting first if you want to keep it.
 
 ## The window
 
 - **The palette**: Brush, Pencil, Airbrush, Wet brush, Eraser, Fill, Gradient, Eyedropper.
 - **The properties pane**: the parts Brush, Shape, Paint and Fill, as above.
-- **The inspector**: the canvas's size and the current colour, the brush and its size, and the Size and Opacity fields.
+- **The inspector**: the canvas's size and the current colour, the brush and its size, and the fields for the tool's main settings.
 
 ## The menus
 

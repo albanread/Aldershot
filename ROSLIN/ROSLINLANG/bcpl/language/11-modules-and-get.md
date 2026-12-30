@@ -51,6 +51,7 @@ A library module is a BCPL file in the library directory, `<BCPL$Dir>.lib`, whos
 | `riscos` | [The riscos module](../riscos/02-the-riscos-module.md) |
 | `declaritive` | [Declaritive windows](../riscos/04-declaritive.md) |
 | `gamepane` | [The game pane](../riscos/05-gamepane.md) |
+| `gamepad` | [Game controllers](../riscos/05-gamepane.md#game-controllers) |
 | `maths`, `geom` | [Library modules](../library/07-library-modules.md) |
 | `libhdr` | [Library modules](../library/07-library-modules.md#libhdr) |
 

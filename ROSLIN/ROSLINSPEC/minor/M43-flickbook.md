@@ -38,6 +38,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 3. The page shown while playing is worked out from a clock.
 4. A file is read a part at a time, and each part has a check sum. A page whose part is spoiled is left out, and the user is told its number. What was read of a damaged file is never saved over it.
 5. A file is written beside the old one, and then takes its place.
+6. While a book has changes that are not saved, a copy of it is written to `Choices/FlickBook.Recovery` once nothing has changed for five seconds, and at least each minute. If the application is stopped by a fault, its next start offers the copy, to open, to leave for later or to delete. A save, Discard and a quit that has asked remove it. The user's own file is written only by a save (`docs/UNSAVED.md`).
 
 ## 4. Requirements
 
@@ -51,6 +52,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 | M43-R06 | No file, however damaged, shall end the application or make it use memory beyond the limits. | HLD-R23 |
 | M43-R07 | A book cut short shall open with the pages before the cut. | |
 | M43-R08 | Each page shall be shown for its turns, at the speed chosen, in the book's order. | |
+| M43-R09 | While !FlickBook has a book that is not saved, it shall keep a copy of it in Choices, and shall offer the copy after it has stopped without a proper end. | |
 
 ## 5. Tests
 
@@ -58,6 +60,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 |---|---|
 | `flickbook` | R03, R04, R06 and R07, with no window |
 | `flickbook-window` | R01, R02, R05, R07 and R08, and each task of a user, by mouse and keyboard |
+| `recover-flickbook` | R09: killed with unsaved work, and started again |
 
 ## 6. Limits
 

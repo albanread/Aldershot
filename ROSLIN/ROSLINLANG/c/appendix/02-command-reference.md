@@ -88,6 +88,7 @@ The SDK's programs are in `/roslin/sdk/usr/bin`. `clang`, `clang++`, `ld`, `ar` 
 | `throwback <command>...` | Runs a command, and sends the compiler errors in its output to the editor by throwback |
 | `clangd` | The C and C++ language server (`!Code` runs it) |
 | `lldb-dap`, `lldb-server` | The debugger (`!Code` runs them) |
+| `lldb` | The debugger's command line |
 
 ## clang's options
 
@@ -109,7 +110,8 @@ The SDK's programs are in `/roslin/sdk/usr/bin`. `clang`, `clang++`, `ld`, `ar` 
 | `-Wall`, `-Wextra`, `-Wpedantic`, `-Werror`, `-W<name>`, `-Wno-<name>` | Warnings |
 | `-march=native` | Uses every instruction of this processor |
 | `-fno-exceptions`, `-fno-rtti` | C++ without exceptions, without type information |
-| `-fsanitize=undefined -fsanitize-trap=undefined` | Checks for undefined behaviour while running, stopping at the first |
+| `-fsanitize=undefined` | Checks for undefined behaviour while running, and reports it; with `-fsanitize-trap=undefined`, stops at the first |
+| `-fsanitize=address`, `leak`, `thread`, `memory` | Other [sanitizers](../guide/06-debugging.md#the-sanitizers), for a dynamically linked program |
 | `-funsigned-char`, `-fsigned-char` | The sign of plain `char` |
 | `-MMD -MP` | Writes a `.d` file of each object's headers, for a Makefile to `-include` |
 | `-throwback` | ROSLIN's: sends errors to the editor by throwback |

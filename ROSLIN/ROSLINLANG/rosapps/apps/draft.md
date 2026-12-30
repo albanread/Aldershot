@@ -165,5 +165,6 @@ Export, in the menu, creates a web page, with its diagrams and pictures in the s
 
 - A colour you give a box is the same on the light, dark and crimson pages. A plain box changes with the page.
 - A Markdown file is plain text, so !Draft's documents can also be opened in !Edit or !Code, and kept in Git.
+- !Draft writes a copy of a document that is not saved about once a minute. If a fault or a power cut stops it, it shows you that work at its next start. Open brings it back, and Later keeps the copy for another time. Your own file stays as you last saved it until you save.
 - If another program changes the file while it is open here, !Draft tells you when you save, and asks before it overwrites the file.
 - A script can read, change and export an open document. See *rosapps* in the Tcl book.

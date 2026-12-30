@@ -11,7 +11,7 @@ An Erlang program on ROSLIN is the Linux process `beam.smp`. This chapter descri
 | `HOME` | ROSLIN, or the service manager | `/home` for the desktop's programs; a service's state folder for a service |
 | `PATH` | ROSLIN | The directories where Linux programs are found, such as `/roslin/bin`. `!Erlang`'s `bin` is not among them |
 | `ROSLIN_TASKWINDOW` | A task window | `1` |
-| `TERM` | A task window | `vt100`, or `dumb` in an editor's window |
+| `TERM` | A task window | `xterm-256color`, or `dumb` in an editor's window |
 | `ROOTDIR`, `BINDIR`, `EMU`, `PROGNAME` | `!Erlang`'s `erl` | Where OTP is, as OTP's own `erl` script would set them |
 | `ERL_FLAGS` | The service manager, for distribution | See [Distribution and \*ServiceShell](05-distribution-and-service-shell.md#a-service-with-distribution) |
 | `SERVICE_NAME`, `SERVICE_DIR`, `SERVICE_STATE`, `LISTEN_FDS`, `SERVICE_NOTIFY` and others | The service manager | See [Writing a service](04-writing-a-service.md#its-environment) |

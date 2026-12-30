@@ -134,7 +134,7 @@ The example `Pane` uses it. See [The examples](../guide/06-examples.md).
 
 ## Game controllers
 
-The library `GamePad` reads Xbox, PlayStation, Nintendo and other controllers. Any program may read the controllers, including one that is not in a pane. [Game controllers](../../programming/gamepane/06-game-controllers.md) describes the controllers, the buttons and when a controller types keys instead.
+The library `GamePad` reads Xbox, PlayStation, Nintendo and other controllers. A program loads it with `include <Forth$Dir>.Library.GamePad`. Any program may read the controllers, including one that is not in a pane. [Game controllers](../../programming/gamepane/06-game-controllers.md) describes the controllers, the buttons and when a controller types keys instead.
 
 | Word | Stack | What it does |
 |---|---|---|

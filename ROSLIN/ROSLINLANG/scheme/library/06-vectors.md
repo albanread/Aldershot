@@ -243,15 +243,15 @@ See also: [`vector->list`](#vector-list).
 
 ```scheme
 (vector-copy vector)
-(vector-copy vector start end)
+(vector-copy vector start n)
 ```
 
-`vector-copy` returns a new vector with the elements of `vector`, or of its part from `start` up to `end`.
+`vector-copy` returns a new vector with the elements of `vector`, or `n` of them from index `start`.
 
 Returns a vector.
 
 ```scheme
-(vector-copy '#(a b c d) 1 3)         ; => #(b c)
+(vector-copy '#(a b c d) 1 2)         ; => #(b c)
 ```
 
 Errors: An argument of the wrong type raises a condition of type `&assertion`, whose message names the procedure.
@@ -352,7 +352,7 @@ See also: [`vector->immutable-vector`](#vector-immutable-vector).
 
 ```scheme
 (immutable-vector-copy vector)
-(immutable-vector-copy vector start end)
+(immutable-vector-copy vector start n)
 ```
 
 `immutable-vector-copy` is like `vector-copy`, but returns an immutable vector.

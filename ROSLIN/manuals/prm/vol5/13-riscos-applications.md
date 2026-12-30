@@ -70,6 +70,8 @@ Edit's BASIC mode loads and saves files of type &FFB with BBC BASIC's own tokeni
 
 Draw and Paint answer Acorn OLE for other programs themselves, through `rlib/olesrv.h`, so a ROSAPPS document can have a drawing or a sprite edited in them. Paint's sort by name and by size works through OS_HeapSort and `flex_reanchor()`.
 
+Both keep a copy of work that has not been saved, and offer it when they are next started after an end that was not asked for (`docs/UNSAVED.md`).
+
 ### StrongED
 
 When F1 is pressed StrongED broadcasts Help_Word (&43B00) with the word at the caret. If StrongHelp does not answer, StrongED runs `Run <var>.!Run -lookup <word>`, where `<var>` is `StrongHelp$Dir` or else `StrongHelp$BootDir`. With neither set, it reports "StrongHelp is not available: it has not been seen by the Filer." The modes' `HelpPath` lines place ROSLIN's manuals (`SWIs`, `BASICKeys`, `StarCmds`, `RosBas`) before RISC OS's.

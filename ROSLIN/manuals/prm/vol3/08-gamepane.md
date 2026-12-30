@@ -7,8 +7,8 @@ The *game pane* is a fixed screen of 640 by 360 pixels for games and small graph
 The game pane comes from BOX. ROSLIN provides it to programs as:
 
 - typed calls, declared in `libriscos/riscos_gamepane.h` and defined in `libriscos/gamepane.c`, for C programs;
-- the `GamePane_*` SWIs, a veneer over the typed calls, so that C, BCPL, Modula-2 and Lua all use the same code;
-- an *escape stream*, a text form of the drawing calls written on standard output, for languages that cannot call SWIs (Scheme, Smalltalk).
+- the `GamePane_*` SWIs, a veneer over the typed calls, so that languages such as BBC BASIC, BCPL, Modula-2 and Lua use the same code;
+- an *escape stream*, a text form of the drawing calls written on standard output, for the game pane modules of Python, Tcl, Scheme and Smalltalk.
 
 A program runs in one of two places, its *run target*, chosen by `ROSLIN_TARGET`:
 
@@ -18,7 +18,7 @@ A program runs in one of two places, its *run target*, chosen by `ROSLIN_TARGET`
 | `graphtask` | !GraphTask | Write VDU codes on standard output: MODE 28, with the pane in the screen's middle 360 rows and its colours set by VDU 19. Only the canvas calls work |
 | anything else | none | `gamepane_attach()` fails |
 
-!GamePane (`apps/gamepane/`) is a ROSAPPS application. Opened with no program, it waits for one, and its window reports this. BOX's game Galaxigans, played by the same engine, is the application !Galaxigans (`apps/galaxigans/`). A program dropped on !GamePane runs as a child process of its *child engine*, which shows the program's pane in the window. With a GPU presenter, the pane can be drawn with the GPU and shown as a GPU layer (chapter *The presenter and the display*).
+!GamePane (`apps/gamepane/`) is a ROSAPPS application. Opened with no program, it waits for one, and its window reports this. BOX's game Galaxigans, played by the same engine, is the application !Galaxigans (`apps/galaxigans/`). A program dropped on !GamePane runs as a child process of its *child engine*, which shows the program's pane in the window. Where the machine has a GPU that it can use, the pane is drawn with it, and shown as a GPU layer where the display can show one (chapter *The presenter and the display*).
 
 ## Technical details
 
@@ -431,4 +431,4 @@ A program written with these calls runs in !GamePane with the whole of the pane,
 
 ### Languages
 
-C, BCPL, Modula-2, Lua and Lisp use the typed calls or the SWIs, whereas Scheme and Smalltalk write the escape stream. Volume 5 describes the language runtimes and their bindings.
+C, C++, BBC BASIC, BCPL, Dylan, Forth, Lisp, Lua, Modula-2 and Mojo use the typed calls or the SWIs, whereas Python, Tcl, Scheme and Smalltalk write the escape stream. Volume 5 describes the language runtimes and their bindings.

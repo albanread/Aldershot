@@ -239,7 +239,7 @@ Controls the filing system, running files, naming file types, and copying, renam
 
 **ROSLIN**
 
-Any other reason returns &1E6 `OS_FSControl n is not on ROSLIN`. Reason 21 never returns ResourceFS's number, because the Toolbox would read such a handle as the file's address. Reason 27 skips any object whose path does not fit in 1024 bytes, then fails with &C3 `Not all of '<name>' could be wiped`. Reason 31 returns &1E6 `Bad file type '<name>'`. Reason 26 is performed by `*Copy`, without prompts.
+Reason 12 returns &1E6 `ROSLIN cannot add a filing system`. Any other reason returns &1E6 `OS_FSControl n is not on ROSLIN`. Reason 21 never returns ResourceFS's number, because the Toolbox would read such a handle as the file's address. Reason 27 skips any object whose path does not fit in 1024 bytes, then fails with &C3 `Not all of '<name>' could be wiped`. Reason 31 returns &1E6 `Bad file type '<name>'`. Reason 26 is performed by `*Copy`, without prompts.
 
 **Related SWIs**
 
@@ -599,6 +599,74 @@ Creates, reads, resizes and removes dynamic areas, which are blocks of memory be
 
 An area is memory belonging to the program, numbered 256 to 263. There are at most 8 of them, each of at most 32 MB. An area is not shared with any other program. Other reasons return &1E6. OS_ChangeDynamicArea and OS_ReadDynamicArea work on the same areas; errors are &1C0.
 
+### `OS_ReadMemMapInfo` (&51)
+
+**On exit**
+
+R0 is 4096, the size of a page, and R1 is 65536, the number of pages.
+
+**ROSLIN**
+
+The answer is fixed at 256 MB, whatever memory the machine has.
+
+**Related SWIs**
+
+OS_Memory
+
+### `OS_Memory` (&68)
+
+**On entry**
+
+R0 bits 0 to 7 are the reason. For reason 8, bits 8 upwards are the kind of memory, 1 to 5.
+
+**On exit**
+
+R1 is the number of pages of that kind and R2 the size of a page.
+
+**ROSLIN**
+
+Reason 8 gives the RAM (kind 1) as OS_ReadMemMapInfo does, and 0 pages of the other kinds. A kind outside 1 to 5 returns &1ED `Bad parameters`. Any other reason returns &1E6 `OS_Memory n is not on ROSLIN`, because the machine's memory is Linux's.
+
+**Related SWIs**
+
+OS_ReadMemMapInfo, OS_DynamicArea
+
+### `OS_CheckModeValid` (&3F)
+
+**On entry**
+
+R0 is a mode number, a sprite's mode word, or the address of a mode selector.
+
+**On exit**
+
+C is clear if the mode exists. Otherwise C is set, R0 is -1 and R1 is the mode to use in its place.
+
+**ROSLIN**
+
+A number or a mode word is valid if a sprite may have that mode. A mode selector is valid if the desktop is at least as large as it asks for.
+
+**Related SWIs**
+
+OS_ScreenMode
+
+### `OS_ScreenMode` (&65)
+
+**On entry**
+
+R0 is the reason. For reason 2, R2 is the place in the list, R6 the block (0 to count only) and R7 its size.
+
+**Use**
+
+Reason 1 returns the current mode in R1. Reason 2 lists the modes.
+
+**ROSLIN**
+
+The list has one mode, of the desktop's size at 32 bits a pixel. Any other reason returns &1E6 `OS_ScreenMode n is not on ROSLIN`, because the user chooses the desktop's mode in !Display.
+
+**Related SWIs**
+
+OS_CheckModeValid
+
 ### `OS_Module` (&1E)
 
 **On entry**
@@ -648,6 +716,56 @@ Manages a heap in a block of memory that the program supplies, initialising it, 
 **ROSLIN**
 
 OS_Heap works as RISC OS 5's kernel does, and keeps its heap layout inside the block the program supplies. Any other reason returns &180 `Bad reason code`.
+
+### `OS_HeapSort` (&4F)
+
+**On entry**
+
+| Register | Contents |
+|---|---|
+| R0 | The number of items |
+| R1 | An array of words, one for each item. Bits 29 and 30 are flags |
+| R2 | How to compare: 0 the words as unsigned numbers, 1 as signed numbers, 2 and 3 the same for the numbers they point to, 4 the strings they point to with A to Z as a to z, 5 the strings with case counting, or the address of a routine |
+| R3 | The routine's workspace |
+| R4 | The items' blocks, when they are to be moved |
+| R5 | The size of a block |
+| R6 | Room for one block, used with bit 29 or when a block is over 1,024 bytes |
+
+**Use**
+
+Sorts the array. With bit 30, the array is first filled with the addresses of the R0 blocks at R4, and the blocks are put in order after the sort. Every register is preserved.
+
+**Errors**
+
+&1EA `Parameters not recognised`.
+
+**ROSLIN**
+
+A routine at R2 is ARM code. `runarm32` calls it in a classic program. In any other program, a value above 5 gives the error.
+
+**Related SWIs**
+
+OS_HeapSort32
+
+### `OS_HeapSort32` (&7F)
+
+**On entry**
+
+As OS_HeapSort, with a whole address in R1 and the flags in R7.
+
+| Bit of R7 | Meaning |
+|---|---|
+| 29 | Use the room at R6 |
+| 30 | Fill the array with the blocks' addresses first |
+| 31 | Put the blocks in order after the sort |
+
+**Use**
+
+Sorts as OS_HeapSort does. Bits 30 and 31 are separate here.
+
+**Related SWIs**
+
+OS_HeapSort
 
 ### `OS_ConvertDateAndTime` (&C1)
 
@@ -739,7 +857,7 @@ R0 is the territory (-1 for the current), R1 the five-byte time, R2 the buffer, 
 
 **ROSLIN**
 
-Only the UK territory, number 1, exists. Any other territory returns &190 `Territory <n> not loaded`. The other Territory SWIs answered are Number (&43040, returns 1), NumberToName (&43043, `UK`), ReadCurrentTimeZone (&43048), ConvertTimeToUTCOrdinals (&43049), ReadTimeZones (&4304A, GMT and BST), ConvertStandardDateAndTime (&4304C), ConvertStandardDate (&4304D, `%W3,%DY %M3 %CE%YR`), ConvertStandardTime (&4304E, `%24:%MI:%SE`), ConvertTimeToOrdinals (&4304F), ConvertOrdinalsToTime (&43051), ReadSymbols (&4305E, reasons 0 to 18), the character tables (&43056 to &43058), WriteDirection (&43055) and NameToNumber (&43060).
+Only the UK territory, number 1, exists. Any other territory returns &190 `Territory <n> not loaded`. The other Territory SWIs answered are Number (&43040, returns 1), NumberToName (&43043, `UK`), ReadCurrentTimeZone (&43048), ConvertTimeToUTCOrdinals (&43049), ReadTimeZones (&4304A, GMT and BST), ConvertStandardDateAndTime (&4304C), ConvertStandardDate (&4304D, `%W3,%DY %M3 %CE%YR`), ConvertStandardTime (&4304E, `%24:%MI:%SE`), ConvertTimeToOrdinals (&4304F), ConvertOrdinalsToTime (&43051), ReadSymbols (&4305E, reasons 0 to 18), the character tables (&43056 to &43058), WriteDirection (&43055), Collate (&4305D) and NameToNumber (&43060). Collate compares the strings at R1 and R2 in the UK's order and returns R0 below 0, 0 or above 0. Its flags in R3 are bit 0 to ignore case, bit 1 to ignore accents and bit 2 to compare runs of digits as numbers.
 
 ### Tasks
 

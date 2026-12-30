@@ -76,7 +76,7 @@ Nothing is written but the sheet that the user saves, and a scrap file that is d
 
 | Suite | What |
 |---|---|
-| `purlin` | The application, by its windows (R01 to R05 and R08): 440 sets of numbers against `tests/purlin/cases.tab`, some 5500 unwanted inputs, every sheet and drawing, finding, links, units, a user's own file and faults in it |
+| `purlin` | The application, by its windows (R01 to R05 and R08): 1041 sets of numbers against `tests/purlin/cases.tab`, some 13 500 unwanted inputs, every sheet and drawing, finding, links, units, a user's own file and faults in it |
 
 `tests/purlin/answers.py --check` says whether the table of answers is what the second methods give.
 

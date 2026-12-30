@@ -82,11 +82,11 @@ This glossary defines the terms used in this manual, from Python, from RISC OS a
 
 **File type.** RISC OS's 12-bit number for the kind of a file, written in hexadecimal, such as &A73 for Python. ROSLIN keeps it in a `,xxx` suffix on the Linux name, or takes it from the name's extension. See [File names and file types](riscos/02-file-names-and-types.md#file-types).
 
-**Filer.** The RISC OS desktop's file manager, which shows directories in windows and runs files when you double-click them.
+**Filer.** The desktop's file manager, which shows directories in windows and runs files when you double-click them.
 
 ## G
 
-**Game pane.** A picture of 640 by 360 pixels in 256 colours, for games and animation, shown by `!GamePane` or on GraphTask's screen. See [The gamepane module](riscos/04-gamepane.md).
+**Game pane.** A picture of 640 by 360 pixels in 256 colours, for games and animation, shown by `!GamePane`, on GraphTask's screen or in the Task window. See [The gamepane module](riscos/04-gamepane.md).
 
 **!GamePane.** The ROSLIN application that runs a program in the game pane when the program's file is dropped on it. See [The gamepane module](riscos/04-gamepane.md#where-the-pane-is).
 
@@ -190,9 +190,9 @@ This glossary defines the terms used in this manual, from Python, from RISC OS a
 
 **RISC OS name.** A file name in the RISC OS form, with `.` between components, such as `HostFS::Home.$.Documents.Notes`. Python does not understand these names. See [File names and file types](riscos/02-file-names-and-types.md#two-ways-of-naming-a-file).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs. This manual describes Python on ROSLIN. See [Python on ROSLIN](riscos/01-python-on-roslin.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs. This manual describes Python on ROSLIN. See [Python on ROSLIN](riscos/01-python-on-roslin.md).
 
-**ROSLIN_TARGET.** The environment variable that `!GamePane` and `!GraphTask` set to `gamepane` or `graphtask` for the programs they run. See [The environment and processes](riscos/03-environment-and-processes.md#the-variables-roslin-sets).
+**ROSLIN_TARGET.** The environment variable that tells a program where it can draw. `!GamePane` sets it to `gamepane`, and `!GraphTask` and the Task window set it to `graphtask`. See [The environment and processes](riscos/03-environment-and-processes.md#the-variables-roslin-sets).
 
 **!Run.** The Obey file inside an application directory that runs when the application is double-clicked. See [The !Python3 application](guide/01-the-application.md#double-clicking-the-application).
 
@@ -236,9 +236,9 @@ This glossary defines the terms used in this manual, from Python, from RISC OS a
 
 **t-string.** A template string literal, with the prefix `t`, whose value keeps its literal parts and evaluated fields apart. See [Lexical structure](language/01-lexical-structure.md#template-string-literals).
 
-**Task window.** A window in which a command line runs inside the desktop, on a pseudo-terminal. Python's prompt and most Python programs run in one. See [Task windows](guide/04-task-windows.md).
+**Task window.** A window in which a command line runs inside the desktop, on a pseudo-terminal. Python's prompt and most Python programs run in one. ROSLIN's own is `!TaskWin`, the Task window, and editors can show one too. See [Task windows](guide/04-task-windows.md).
 
-**Tk.** The window toolkit of Tcl, which `tkinter` uses. ROSLIN's Tk 9.1 draws on the RISC OS desktop, and its scripts are in `!Tcl`. See [tkinter](riscos/06-tkinter.md).
+**Tk.** The window toolkit of Tcl, which `tkinter` uses. ROSLIN's Tk 9.1 draws on the desktop, and its scripts are in `!Tcl`. See [tkinter](riscos/06-tkinter.md).
 
 **tkinter.** Python's module for windows, widgets and menus, over Tk. See [tkinter](riscos/06-tkinter.md).
 
@@ -262,4 +262,4 @@ This glossary defines the terms used in this manual, from Python, from RISC OS a
 
 ## W
 
-**Wimp.** RISC OS's window manager. A Python program on ROSLIN cannot open its own Wimp windows. See [Python on ROSLIN](riscos/01-python-on-roslin.md#what-python-does-not-provide-on-roslin).
+**Wimp.** RISC OS's window manager. A Python program on ROSLIN does not call the Wimp itself. Declaritive and Tk open its windows. See [Python on ROSLIN](riscos/01-python-on-roslin.md#what-python-does-not-provide-on-roslin).

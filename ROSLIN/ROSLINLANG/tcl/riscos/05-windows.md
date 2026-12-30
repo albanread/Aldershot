@@ -53,13 +53,15 @@ A spec describes one window. Each node of the window, the window itself included
 
 | Property | Contains | Written as |
 |---|---|---|
-| `children`, `tabs`, `rows`, `columns`, `cells`, `commands` | A list of nodes | A list of dicts |
-| `menu`, `items`, `options`, `points`, `menuBar` | A list of items | Each item a word, such as `Info`, `-` or `quit`, or a dict |
-| `body`, `content`, `toolbar`, `left`, `right`, `bottom`, `iconbar` | One node | A dict |
-| `text`, `title`, `label`, `value`, `name`, `id`, `event`, `help`, `href`, `sprite`, `placeholder`, `filetype`, `type`, `dialog`, `key`, `colour`, `color`, `tick`, `labelPosition`, `orientation`, `align` | Text | Always a string, so `007` stays `007` |
+| `children`, `tabs`, `rows`, `columns`, `cells`, `commands`, `links` | A list of nodes | A list of dicts |
+| `menu`, `items`, `options`, `points`, `menuBar`, `extent` | A list of items | Each item a word, such as `Info`, `-` or `quit`, or a dict |
+| `body`, `content`, `toolbar`, `left`, `right`, `bottom`, `iconbar`, `models` | One node | A dict |
+| `tags`, and a rich text's `styles` in a run | A list of names | A list of words |
+| `actions`, and a rich text's `styles` | Names, each with its own properties | A dict of dicts |
+| `text`, `title`, `label`, `value`, `name`, `id`, `event`, `help`, `href`, `sprite`, `placeholder`, `filetype`, `type`, `dialog`, `key`, `colour`, `color`, `tick`, `labelPosition`, `orientation`, `align`, `model`, `when`, `set`, `press`, `report` | Text | Always a string, so `007` stays `007` |
 | Anything else | A value | `true`, `false` or `null`; a whole number; or else a string |
 
-An element of a list of items is treated as a dict when it has an even number of words and its first word is one of the item properties: `type`, `id`, `text`, `value`, `key`, `title`, `items`, `dialog`, `checked`, `enabled`, `disabled`, `separator`, `sprite`, `event`, `content`, `help`, `label` or `op`. Therefore `{id save text Save}` is a dict and `"Save as"` is a word. A list property whose value is a whole number, such as a text area's `rows 8`, stays a number.
+An element of a list of items is treated as a dict when it has an even number of words and its first word is one of the item properties: `type`, `id`, `text`, `value`, `key`, `title`, `items`, `dialog`, `checked`, `enabled`, `disabled`, `separator`, `sprite`, `event`, `content`, `help`, `label`, `op` or `kind`. Therefore `{id save text Save}` is a dict and `"Save as"` is a word. A list property whose value is a whole number, such as a text area's `rows 8`, stays a number.
 
 A value that already looks like JSON, starting `{"` or `[`, is passed through unchanged, and so is a whole spec given as JSON. Anything the dict form cannot express can be written that way. [declaritive::json](#declaritivejson) shows the JSON a dict becomes.
 
@@ -88,6 +90,7 @@ declaritive::json {type text id msg text 007}
 | `fit` | The window is as tall as its contents and has no size icon |
 | `scrollbar` | `false` for no vertical scroll bar |
 | `menuTitle` | The title of the window's menu |
+| `links`, `models` | One control follows another, or shares its value. See [Links and models](#links-and-models) |
 
 A save box's spec has `type save-as`, an `id`, a `title`, a `filetype` (three hexadecimal digits) and a `name` (the file's leaf name).
 
@@ -99,10 +102,10 @@ A save box's spec has `type save-as`, an `id`, a `title`, a `filetype` (three he
 | Text and decoration | `text`, `heading`, `link`, `badge`, `image`, `divider`, `spacer` |
 | Controls | `button`, `checkbox` (also `switch` and `option`), `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `table`, `tool-button`, `colour`, `tile`, `icon-button` |
 | Pictures | `picture`, `picture-card`, `picture-grid`, `swatches`, `lamp`, `parts-bar`, `sprite-row` |
-| Trees | `tree` |
-| Drawn areas | `canvas`, `surface` |
+| Trees and long texts | `tree`, `rich-text`, `code`, `document` |
+| Drawn areas | `canvas`, `surface`, `drawing`, `view3d` |
 
-Common node properties are `id`, `text`, `label`, `value`, `event` (a name for the node's event, used by `bind`), `default` (the button that Return presses), `enabled` and `help`. Declaritive's own specification lists every property of every type.
+Common node properties are `id`, `text`, `label`, `value`, `event` (a name for the node's event, used by `bind`), `default` (the button that Return presses), `enabled` and `help`. [Every type and its properties](../../declaritive/reference/02-types-and-properties.md), in the Declaritive manual, lists them all.
 
 ## Events and bindings
 
@@ -125,6 +128,7 @@ Declaritive reports what the user does as events. Each event has a kind, a windo
 | `resize` | A surface changes size | | |
 | `save` | A save box's file is to be written | Where to write it | The size, or -1 |
 | `paste` | Pasted text arrives | The text | Its length |
+| `model` | A model has a new value. The event's name is the model's. | The value | |
 
 ### Which binding runs
 
@@ -147,6 +151,8 @@ The script runs at the global level. Before it runs, these codes in it are repla
 | `%k` | The kind |
 | `%N` | The number |
 | `%x`, `%y` | The position, or for a drop the data's length and its sort |
+| `%l` | 1 when a link caused the event and not the user, otherwise 0 |
+| `%p` | 1 when the event is about [part of a control](../../declaritive/guide/04-events.md#events-about-part-of-a-control) and not its value, otherwise 0 |
 | `%%` | A `%` |
 
 Because each code becomes a whole word, write `"%v"` inside a quoted string as `[declaritive::event value]` instead.
@@ -246,7 +252,7 @@ See also: [declaritive::validate](#declaritivevalidate), [declaritive::event](#d
 declaritive::event ?key?
 ```
 
-Inside a bound script, returns the event being handled, as a dict with the keys `window`, `id`, `name`, `node`, `value`, `kind`, `number`, `x` and `y`, or, when `key` is given, the value of that key. Outside a bound script it returns an empty string.
+Inside a bound script, returns the event being handled, as a dict with the keys `window`, `id`, `name`, `node`, `value`, `kind`, `number`, `x`, `y`, `linked` and `part`, or, when `key` is given, the value of that key. Outside a bound script it returns an empty string.
 
 ```tcl
 declaritive::bind $w line { puts "typed: [declaritive::event value]" }
@@ -362,7 +368,32 @@ declaritive::update w spec
 
 Rebuilds the window from a new spec, keeping its handle.
 
-See also: [declaritive::patch](#declaritivepatch), [declaritive::press](#declaritivepress).
+See also: [declaritive::patch](#declaritivepatch), [declaritive::model](#declaritivemodel).
+
+### declaritive::model
+
+```tcl
+declaritive::model w name ?value? ?-quiet?
+```
+
+Returns the value of the window's model `name`. With `value`, sets it instead: every control that shares the model follows it, and the program receives a `model` event unless `-quiet` is given. See [Links and models](#links-and-models).
+
+```tcl
+declaritive::model $w unit mi
+puts [declaritive::model $w unit]        ;# mi
+```
+
+See also: [declaritive::update](#declaritiveupdate), [declaritive::links](#declaritivelinks).
+
+### declaritive::links
+
+```tcl
+declaritive::links w
+```
+
+Returns the window's links and models as text, one to a line.
+
+See also: [declaritive::model](#declaritivemodel), [declaritive::press](#declaritivepress).
 
 ### declaritive::press
 
@@ -412,6 +443,73 @@ Returns the box of the node's icon on the screen, in OS units, and its text, as 
 Errors: `ID has no icon of its own`.
 
 See also: [declaritive::saved](#declaritivesaved), [declaritive::windows](#declaritivewindows).
+
+### declaritive::text
+
+```tcl
+declaritive::text w id command ?arg ...?
+```
+
+Works on a `rich-text` or `code` node. A position is a number of characters from the start, or `end`, `caret`, `anchor` or a mark's name. [Rich text](../../declaritive/controls/05-rich-text.md) describes styles and positions.
+
+| Command | What it does |
+|---|---|
+| `get ?from to?` | Returns the text, or the part between two positions |
+| `insert at text ?style ...?` | Inserts `text`, in the styles named |
+| `delete from to` | Deletes the text between two positions |
+| `apply style from to`, `remove style from to` | Applies a style to some text, or removes it |
+| `style name dict` | Sets how a style looks |
+| `styles at` | Returns the styles at a position |
+| `select from to`, `selection`, `selected` | Selects text; returns the selection's place; returns its text |
+| `caret ?at?`, `mark name ?at?` | Returns or sets the caret or a mark |
+| `length`, `see at` | Returns the number of characters; brings a position into view |
+| `undo`, `redo`, `cut`, `copy`, `paste`, `toggle style` | Does what the user's keys do |
+
+See also: [declaritive::box](#declaritivebox), [declaritive::draw](#declaritivedraw).
+
+### declaritive::draw
+
+```tcl
+declaritive::draw w id command ?arg ...?
+```
+
+Works on the items of a `drawing` node, each named by its id or a tag. [Drawings](../../declaritive/controls/07-drawings.md) describes the items.
+
+| Command | What it does |
+|---|---|
+| `create kind dict` | Adds an item, such as a `line` or a `rect`, and returns its id |
+| `item id dict` | Changes some of an item's properties |
+| `delete id ...` | Removes items |
+| `move id dx dy`, `moveto id x y` | Moves an item by an amount, or to a place |
+| `coords id n ...` | Sets an item's points |
+| `raise id ?other?`, `lower id ?other?` | Changes the order of the items |
+| `tag tag id`, `untag tag id` | Gives an item a tag, or takes one away |
+| `action tag dict` | Sets what a tag does |
+| `ids`, `find tag`, `tags id`, `at x y` | Return all the ids, those with a tag, an item's tags, and the item at a place |
+| `bbox id`, `items` | Return the box around an item, and all the items as JSON |
+
+See also: [declaritive::text](#declaritivetext), [declaritive::tree](#declaritivetree).
+
+### declaritive::tree
+
+```tcl
+declaritive::tree w id command ?arg ...?
+```
+
+Works on the rows of a `tree` node. A list of rows is a list of dicts, or JSON. [The tree](../../declaritive/controls/04-the-tree.md) describes a row.
+
+| Command | What it does |
+|---|---|
+| `rows list` | Replaces all the rows |
+| `add list ?under?` | Adds rows, at the top level or in the row `under` |
+| `children ?id? ?list?` | Returns the ids of a row's children, or replaces them |
+| `remove id ...` | Removes rows and their children |
+| `select id ...`, `selection` | Selects rows; returns the ids selected |
+| `open id ?bool?` | Opens a row, or closes it when the last word is 0 |
+| `reveal id` | Brings a row into view |
+| `cell id key` | Returns a cell's text |
+
+See also: [declaritive::draw](#declaritivedraw), [declaritive::windows](#declaritivewindows).
 
 ### declaritive::windows
 
@@ -489,6 +587,59 @@ declaritive::bind * quit {
 
 See also: [declaritive::quit](#declaritivequit), [declaritive::bind](#declaritivebind).
 
+## Links and models
+
+A window's `links` state that one control follows another, and its `models` are named values that several controls share. Declaritive carries both out, so the script needs no binding for them. A link's table of values, its `to`, is written as JSON:
+
+```tcl
+set w [declaritive::window {
+    type window id units title Units
+    models {unit km}
+    links {
+        {when @unit set shown.text
+         to {{"km": "In kilometres", "mi": "In miles"}}}
+    }
+    children {
+        {type select id choice model unit options {
+            {value km text Kilometres} {value mi text Miles}}}
+        {type text id shown text "In kilometres"}
+    }
+}]
+declaritive::bind $w unit {puts "The unit is now [declaritive::event value]"}
+```
+
+[Links and models](../../declaritive/guide/05-links-and-models.md), in the Declaritive manual, describes everything that a link may say.
+
+## 3D views
+
+A `view3d` node shows a 3D scene. The package `scene3d`, version 1.0, describes the scene in words:
+
+```tcl
+package require declaritive
+package require scene3d
+declaritive::task Cube
+set w [declaritive::window {
+    type window id cube title Cube padding 0
+    children {{type view3d id view width 720 height 600 grow 1}}
+}]
+set s [scene3d::open $w view]
+scene3d::do $s "sheet 30 30 colour 0.2 0.3 0.3"
+scene3d::do $s "box 1 1 1 place 0 0.5 0 colour 0.8 0.2 0.1"
+scene3d::do $s "turning 9 0 1 0 name cube"
+scene3d::do $s "camera 2 2 4  0 0.5 0  40 play 1"
+```
+
+| Procedure | What it does |
+|---|---|
+| `scene3d::open w id ?frames?` | Returns the scene of the `view3d` called `id`. `w` is the window's handle. When `frames` is 1, each frame first sends an event named `step`, to which a script can be bound. |
+| `scene3d::new` | Returns a scene that is in no window, for its rays and its files |
+| `scene3d::do s words` | Gives the scene words, and returns the answer as a whole number |
+| `scene3d::ask s words` | Does the same, and returns the answer in words |
+| `scene3d::text t` | Returns `t` in double quotes, for a text or a file name among the words |
+| `scene3d::close s` | Closes the scene |
+
+[A scene in words](../../declaritive/controls/13-3d-views.md#a-scene-in-words) lists the words.
+
 ## Save boxes and dropped files
 
 A save box lets the user save a file by dragging its icon to a directory or to another program.
@@ -524,11 +675,13 @@ The commands above are built on the package's C half, which is part of `tclsh`. 
 | `declaritive::Delete w`, `Open w flags`, `Close w` | Window operations. Open's flags: 1 centre, 2 at the pointer, 4 as a menu. |
 | `declaritive::Set w id prop value`, `Get w id prop`, `Number w id prop` | Properties |
 | `declaritive::Patch w json`, `Update w json`, `Validate json` | Changes and checks in JSON |
-| `declaritive::Press w id value` | Performs a click and returns the event as `kind window name id value number x y` |
+| `declaritive::Press w id value` | Performs a click and returns the event as `kind window name id value number x y flags` |
+| `declaritive::ModelGet w name`, `ModelSet w name value ?quiet?`, `Links w` | Models and links |
+| `declaritive::Load flags file id` | Creates a window from a file of layouts |
 | `declaritive::Find name` | A window's handle by its id |
 | `declaritive::Windows`, `Nodes w`, `Box w id` | Lists and boxes |
 | `declaritive::Report text ?title?` | An error box |
-| `declaritive::Event kind window name id value number x y` | Called by the C half for each event; it finds and runs the binding |
+| `declaritive::Event kind window name id value number x y ?flags?` | Called by the C half for each event; it finds and runs the binding |
 
 Errors from these: `not a task: declaritive::task first`, with the error code `DECLARITIVE notask`, and `wrong # args: should be "declaritive::..."`.
 

@@ -84,7 +84,7 @@ On ROSLIN:
 - **It needs the network**: `hex.pm`, `repo.hex.pm` and `builds.hex.pm` over HTTPS. The firewall does not filter outbound connections.
 - **The packages are kept in the service's state folder**, outside Home. *Clear package cache* in `!Livebook`'s Service menu removes them.
 - **Packages written in Elixir and Erlang work**: Kino and its widgets, VegaLite, Req, NimbleCSV and most others.
-- **Packages with native code do not**: Explorer, Nx's EXLA and Torchx, the database drivers with C in them, and anything built with `rustler` or `elixir_make`. They fail when they are compiled or at their first call. ROSLIN has no C compiler for programs, and a ROSLIN program cannot load a shared library.
+- **Packages with native code do not**: Explorer, Nx's EXLA and Torchx, the database drivers with C in them, and anything built with `rustler` or `elixir_make`. They fail when they are compiled or at their first call. `!Erlang`'s emulator is one static program that loads no shared library, and a service has no C compiler.
 
 ## What a notebook can reach
 

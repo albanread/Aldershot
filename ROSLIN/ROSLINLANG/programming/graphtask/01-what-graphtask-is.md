@@ -45,6 +45,7 @@ When the program ends, its screen remains as the program left it, and the window
 | `.lisp` | Common Lisp | `!Lisp`'s engine |
 | &ED1, `.ss` or `.scm` | Scheme | `!Scheme`'s engine |
 | &A71, `.st` or `.mst` | Smalltalk | `!Smalltalk/bin/stpane` |
+| &A72, `.lg` or `.logo` | Logo | `!Logo`'s engine |
 
 The environment variable `ROSLIN_RUNNER_XXX`, where `XXX` is the type in upper-case hexadecimal, names another runner for type `XXX`. Any other file that `!GraphTask` is given is played, which means that its bytes are drawn as VDU codes on the current screen. A file saved from a VDU stream can therefore be shown again.
 

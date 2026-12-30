@@ -138,7 +138,7 @@ Run <GraphTask$Dir> <Obey$Dir>/!RunImage %*0
 
 Inside the program, `<Obey$Dir>` or `<Viewer$Dir>` names the application's directory, so the program can find its own files as `<Viewer$Dir>.Templates` or `<Obey$Dir>.Sprites`.
 
-ROSLIN's own build makes its Mojo applications this way (`apps/mojo/mojo.mk`): `!SysInfo` from a directory with `main.mojo`, and `!Window`, `!Shapes`, `!Mandel`, `!Viewer`, `!Workers` and `!MojoProbe` from single files. `!Shapes` is a VDU program, so its `!Run` runs it in GraphTask.
+ROSLIN's own build makes its Mojo applications this way (`apps/mojo/mojo.mk`): `!SysInfo` from a directory with `main.mojo`, and `!Window`, `!Shapes`, `!Mandel`, `!Workers`, `!MojoControls` and `!MojoLinks` from single files. `!Shapes` is a VDU program, so its `!Run` runs it in GraphTask.
 
 ## Programs and memory
 

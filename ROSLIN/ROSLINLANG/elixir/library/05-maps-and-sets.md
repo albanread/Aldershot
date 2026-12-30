@@ -65,7 +65,8 @@ Enum.map(%{a: 1, b: 2}, fn {k, v} -> "#{k}=#{v}" end)   # ["a=1", "b=2"]
 | `MapSet.union(a, b)`, `MapSet.intersection(a, b)`, `MapSet.difference(a, b)`, `MapSet.symmetric_difference(a, b)` | Set operations |
 | `MapSet.subset?(a, b)`, `MapSet.disjoint?(a, b)`, `MapSet.equal?(a, b)` | Comparisons |
 | `MapSet.to_list(set)` | Its members |
-| `MapSet.filter(set, fun)`, `MapSet.reject(set, fun)`, `MapSet.map(set, fun)` | As for lists |
+| `MapSet.filter(set, fun)`, `MapSet.reject(set, fun)` | As for lists, returning a set |
+| `MapSet.new(set, fun)` | A set of what `fun` returns for each member |
 
 ```elixir
 seen = MapSet.new(["ada", "alan"])

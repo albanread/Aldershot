@@ -38,6 +38,9 @@ Undo, Redo and Cut are greyed out, because the text of a Task window is a record
 | **Find...** | Asks for some text, and finds it in the window (also Ctrl-Shift-F) |
 | **Find again** | Finds the next occurrence of the same text. If you have not used Find yet, it asks for the text |
 | **Clear** | Clears the window. The text of the blocks is removed, but the history of lines is kept for Up and Ctrl-R |
+| **VDU output** | While this is ticked, the output of what you run is treated as VDU codes. It is for a program that writes them and does not say so. `*VDUOutput On` and `*VDUOutput Off` set the same tick |
+| **Fill the window** | Makes the last screen that a program drew fill the window, and restores it (also Shift-F11) |
+| **Make an Obey file** | Opens the commands of the blocks you have selected, or of all the blocks, as a new file in the [Obey editor](07-limits.md#the-obey-editor) |
 
 If the text is not found, a box reports it: `"text" is not in the text.`
 
@@ -52,13 +55,14 @@ Click MENU on `!TaskWin`'s icon on the icon bar. **New** opens another Task wind
 | Key | What it does |
 |---|---|
 | Return | Enters the line |
-| Escape | Clears the line |
+| Escape | Closes the list if it is open. Otherwise clears the line |
 | Left, Right; with Ctrl | Move by a character; by a word |
 | Home or Ctrl-A; Copy (End) or Ctrl-E | Move to the start; to the end |
 | Backspace; with Ctrl | Deletes a character; a word |
 | Delete | Deletes the character at the caret |
 | Ctrl-K, Ctrl-U | Delete the text after the caret; the whole line |
-| Up, Down | Recall earlier lines |
+| Up, Down | Recall earlier lines. With the list open, they choose a name in it |
+| Tab | Inserts the name chosen in the list, or opens the list |
 | Ctrl-R | Searches the earlier lines |
 | Page Up, Page Down | Scroll through the earlier output |
 
@@ -78,6 +82,7 @@ Click MENU on `!TaskWin`'s icon on the icon bar. **New** opens another Task wind
 | Ctrl-Shift-V | Paste |
 | Ctrl-Shift-A | Select all |
 | Ctrl-Shift-F | Find... |
+| Shift-F11 | Makes the last screen fill the window, and restores it |
 | Shift-Page Up, Shift-Page Down | Scroll |
 
 Without Shift, Ctrl-C, Ctrl-V and Ctrl-A do not belong to the window. At the prompt Ctrl-A moves to the start of the line, and while a program is running all three are sent to the program, as in a terminal, where Ctrl-C is the interrupt. This is why the window's own copy and paste keys need Shift as well.

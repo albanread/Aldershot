@@ -43,7 +43,7 @@ A RISC OS program redraws a window by calling Wimp_RedrawWindow, drawing each re
 3. The program draws with VDU codes, OS_Plot, Wimp_SetColour, ColourTrans_SetGCOL and the drawing SWIs, in screen OS units.
 4. Wimp_GetRectangle ends the picture, paints it into the window with the icons over it, and returns R0 = 0.
 
-If the last event was not a redraw for this window, Wimp_RedrawWindow returns R0 = 0. A program that polls again without finishing the loop has its picture ended and painted at that poll. Wimp_UpdateWindow and Wimp_BlockCopy force a redraw of their boxes, which the program draws at its next poll.
+If the last event was not a redraw for this window, Wimp_RedrawWindow returns R0 = 0. A program that polls again without finishing the loop has its picture ended and painted at that poll. Wimp_BlockCopy forces a redraw of its box, which the program draws at its next poll. Wimp_UpdateWindow does the same, and its loop runs too, but what the program draws in that loop is not shown.
 
 ### The default VDU during a redraw
 
@@ -125,7 +125,7 @@ Wimp_CloseDown, Wimp_AddMessages
 
 **ROSLIN**
 
-The flags are adjusted (see *Window flags*). The sprite area at +64 is added to the program's pool. Up to 256 icons are created from the block and remembered. An indirected title or icon text becomes the program's own buffer, so that typed text is written to its memory.
+The flags are adjusted (see *Window flags*). The sprite area at +64 is added to the program's pool. Up to 256 icons are created from the block and remembered. An icon that the block marks as deleted is hidden and keeps its number. An indirected title or icon text becomes the program's own buffer, so that typed text is written to its memory.
 
 ### `Wimp_CreateIcon` (&400C2)
 
@@ -178,7 +178,7 @@ An icon in a negative window is deleted from the icon bar.
 
 **ROSLIN**
 
-R1 of 0 does nothing. With R2 "TASK" (&4B534154) the open is nested, and if R4 bit 0 is set, the word at R1+32 gives new window flags. See `wimp_open_window_nested_flags()`.
+R1 of 0 does nothing. With R2 "TASK" (&4B534154) the open is nested, and if R4 bit 0 is set, the word at R1+32 gives new window flags. See `wimp_open_window_nested_flags()`. If `wimpd` moved a window that was asked for past the edge of the screen, its new visible area is written back to the block.
 
 ### `Wimp_CloseWindow` (&400C6)
 
@@ -231,12 +231,12 @@ Returns one rectangle, the visible area (see *The redraw loop*).
 
 **On exit**
 
-| R0 | 0 |
+| R0 | 1 if there is a rectangle to draw, else 0 |
 |---|---|
 
 **ROSLIN**
 
-Forces a redraw of the box and returns no rectangles. The program draws it at its next poll. !Paint asks for updates drawn at once, by a call of ROSLIN's own (`wimp_direct_updates`, not in the SDK).
+Forces a redraw of the box, which the program draws at its next poll. It also returns one rectangle, the part of the box that is in the visible area, so that a program's update loop runs as on RISC OS. What the program draws in that loop is not shown. There is no rectangle if the window is closed, if the box is outside the visible area, or during a redraw or another update. !Paint asks for updates drawn at once, by a call of ROSLIN's own (`wimp_direct_updates`, not in the SDK). What it draws in the loop is then shown, and no redraw follows.
 
 ### `Wimp_GetRectangle` (&400CA)
 
@@ -247,7 +247,7 @@ Forces a redraw of the box and returns no rectangles. The program draws it at it
 
 **ROSLIN**
 
-Ends the redraw and paints the picture, with the icons over it.
+Ends the redraw and paints the picture, with the icons over it. After Wimp_UpdateWindow it ends the update.
 
 ### `Wimp_GetWindowState` (&400CB)
 
@@ -291,7 +291,7 @@ For window -1 or -2 it rebuilds the icon bar icon from its remembered buffers. A
 
 **ROSLIN**
 
-Returns the present box and flags with the remembered data words, or up to 12 bytes of text for an icon that is not indirected.
+Returns the present box and flags with the remembered data words, or up to 12 bytes of text for an icon that is not indirected. For window -1 or -2 it returns the icon bar icon's block as it was created, with its present x coordinates. An icon that the window does not have gives a block of zeros, without an error.
 
 ### `Wimp_GetPointerInfo` (&400CF)
 
@@ -445,12 +445,12 @@ Frees the open file.
 
 | R2 | The next free byte of workspace |
 |---|---|
-| R5 | The name found |
+| R5 | The name found, if the name given has wildcards |
 | R6 | The next position, or 0 if not found |
 
 **ROSLIN**
 
-`*` matches any run of characters and `#` any one, without regard to case; the name is at most 12 characters. A template whose offset, size or icon count does not fit the file gives "Template '%s' is damaged". Each indirected item is copied into the workspace and its new address stored. With a reference count array, each font is found with Font_FindFont and its handle stored in the icon. A workspace that is too small gives &2A0.
+`*` matches any run of characters and `#` any one, without regard to case; the name is at most 12 characters. When R1 is 0 or less, R1 returns the size of the window block and R2 the size of its indirected data, and nothing is loaded. A template whose offset, size or icon count does not fit the file gives "Template '%s' is damaged". Each indirected item is copied into the workspace and its new address stored. With a reference count array, each font is found with Font_FindFont and its handle stored in the icon. A workspace that is too small gives &2A0.
 
 ### `Wimp_ProcessKey` (&400DC)
 
@@ -504,7 +504,7 @@ The command is run in a new process, as OS_CLI would run it. A failure to start 
 
 **ROSLIN**
 
-Behaves as RISC OS 5.30's Wimp does. The title is "Error" with no name, the name alone with R1 bit 4, and otherwise "Message from" and the name. R4 is ignored, because the Wimp's pool is always used. A program error (error number with bit 31 set, &1Bxxxxxx, or one of the Wimp's list of program errors) is first shown as "\<name> may have gone wrong" with Describe, Quit and Continue; Quit with no code given ends the task, as the Wimp does.
+Behaves as RISC OS 5.30's Wimp does. The title is "Error" with no name, the name alone with R1 bit 4, and otherwise "Message from" and the name. R4 is ignored, because the Wimp's pool is always used. A program error (error number with bit 31 set, &1Bxxxxxx, or one of the Wimp's list of program errors) is first shown as "\<name> may have gone wrong" with Describe, Quit and Continue; Quit with no code given returns 2 if the program allowed Cancel (R1 bit 1), and otherwise ends the task, as the Wimp does.
 
 ### `Wimp_GetWindowOutline` (&400E0)
 
@@ -573,7 +573,7 @@ Writes the 16 Wimp colours, the border and the three pointer colours, each &BBGG
 
 **ROSLIN**
 
-Sets the graphics colour for the redraw's picture. Outside a redraw it does nothing.
+Sets the graphics colour for the redraw's picture, and the colour in which Wimp_TextOp 2 paints where the Font Manager is linked. Outside a redraw a program run by GraphTask sets the colour of its screen, and in any other program the graphics colour is not set.
 
 ### `Wimp_SendMessage` (&400E7)
 
@@ -736,7 +736,7 @@ Items 9, 10, 12 to 14, 16 and 28 give 0 and are logged; items 6, 15, 18 to 20, 2
 
 **ROSLIN**
 
-Does nothing with the default VDU, but a runtime that sets its own colour hook receives it.
+In a program that links the Font Manager it sets the font colours. In any other it does nothing with the default VDU, but a runtime that sets its own colour hook receives it.
 
 ### `Wimp_GetMenuState` (&400F4)
 
@@ -880,7 +880,7 @@ Does nothing when a program written for RISC OS calls it; the request is logged.
 | OS_ReadVduVariables | &31 | Answers with the values of the picture being drawn, or the desktop's |
 | ColourTrans_SetGCOL | &40743 | Sets the graphics colour from &BBGGRR00; bit 7 of R3 selects the background and the low 3 bits of R4 are the action |
 
-Mode -1 is the picture being drawn during a redraw, the sprite being drawn into after OS_SpriteOp 60, or the desktop otherwise.
+Mode -1 is the picture being drawn during a redraw, the sprite being drawn into after OS_SpriteOp 60, or the desktop otherwise. Volume 1, *System SWIs*, describes OS_CheckModeValid (&3F) and OS_ScreenMode (&65).
 
 ## Application notes
 

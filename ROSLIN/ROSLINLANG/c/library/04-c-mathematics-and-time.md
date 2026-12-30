@@ -91,7 +91,7 @@ int main(void)
 }
 ```
 
-ROSLIN has no time zone database. Local time is UTC unless the environment variable `TZ` specifies a zone in POSIX's form, such as `GMT0BST,M3.5.0/1,M10.5.0` for the United Kingdom.
+ROSLIN has no time zone database. The environment variable `TZ` specifies the zone in POSIX's form, such as `GMT0BST,M3.5.0/1,M10.5.0` for the United Kingdom. ROSLIN sets it when the machine starts, to the zone chosen in `!Network`. Without it, local time is UTC.
 
 RISC OS's own clock, `OS_ReadMonotonicTime`, counts centiseconds since the machine started. A desktop program on the Wimp's SWIs uses it with `Wimp_PollIdle`.
 

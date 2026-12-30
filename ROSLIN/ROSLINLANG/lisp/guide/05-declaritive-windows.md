@@ -139,6 +139,29 @@ the window above as such a program:
 | `declaritive:model` win name | returns a model's value as text, and `setf` sets it |
 | `declaritive:delete-window` win | deletes the window and its bindings |
 | `declaritive:file-type` path | returns the type of a file, as `riscos:file-type` does |
+| `declaritive:validate` spec | returns `T` if a window can be made from the description, and `NIL` if not. It makes nothing |
+| `declaritive:update` win spec | gives the window a new description, and keeps what is unchanged |
+| `declaritive:patch` win json | sets many properties at once: `"{'name':{'value':'Ada'},'go':{'enabled':false}}"` |
+| `declaritive:find-window` name | returns the handle of the window whose `id` is name, or `NIL` |
+| `declaritive:handles` win id | returns two values, the Wimp's window handle and icon handle for a node |
+
+## A copy of unsaved work
+
+A program can keep a copy of each document while it has changes that are not
+saved, and offer the copies when it is next started after a fault. !LispIDE
+does this. The calls are:
+
+| Name | What it does |
+|---|---|
+| `declaritive:keep-start` program thing things | begins, once the program is a task. thing and things are words for the messages, such as `"file"` and `"files"` |
+| `declaritive:keep-offer` | shows a window of the copies left by the last run, and returns `T` if there are any. Call it when the program is ready to open a document |
+| `declaritive:keep` key name `&key` path kind head window id text | says that the document called key has changes. Its text is read from the node id of window when a copy is written, or is text when there is no window |
+| `declaritive:keep-drop` key | says that the document is saved or discarded, so its copy is not needed |
+| `declaritive:next-kept` | after a poll, returns a document that the user wants back, or `NIL`. It is a property list of `:key`, `:name`, `:path`, `:kind`, `:head`, `:text` and `:file` |
+| `declaritive:kept-is` from key | says that the document that came back with the key from is open, under the program's own key. Its old copy is kept until then |
+
+path is the document's file, or `""` when it has none. kind and head are the
+program's own, and come back as they were given.
 
 ## See also
 

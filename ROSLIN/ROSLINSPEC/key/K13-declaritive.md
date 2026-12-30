@@ -32,6 +32,10 @@ The same JSON gives the same window on BOX, where Declaritive is a RISC OS modul
 | `declaritive/decl_document.cpp` | Documents (`document`): a page of Markdown to read, with its tables, pictures, links and places found |
 | `declaritive/markdown.*`, `declaritive/mermaid.*` | Markdown read into blocks, and mermaid diagrams laid out, with nothing of the Wimp |
 | `declaritive/decl_drawing.cpp` | Drawings (`drawing`): items with ids and tags, hit-testing, drags, damaged-area redraws |
+| `declaritive/decl_gradient.cpp` | The strip of a gradient's stops (`gradient`) |
+| `declaritive/decl_html.cpp`, `declaritive/html_skia.cpp` | The `html` control, linked only by the programs that use it |
+| `declaritive/decl_3d.h`, `declaritive/decl_3d*` | The 3D view ([M36](../minor/M36-3d-view.md)) |
+| `declaritive/decl_recover.hpp`, `declaritive/decl_keep.*`, `declaritive/decl_keeplist.*` | A copy of work that is not saved, offered back after a fault: for C++, for C, and for other languages (`docs/UNSAVED.md`) |
 | `declaritive/decl_picker.c` | The ColourPicker dialogue, built as a Declaritive window |
 | `declaritive/kernel.h` | The error block type `_kernel_oserror` for BOX's headers |
 | `declaritive/examples/Tree,fd1` | A BBC BASIC example of the tree widget |
@@ -146,8 +150,8 @@ Declaritive:
 - **K13-R20** Deleting a window shall clear every reference to it held by a save, a paste, a menu, a drag, the input focus or the ColourPicker.
 - **K13-R21** The ColourPicker shall be usable by any Wimp task, including one that did not call `decl_initialise()`.
 - **K13-R22** Every Declaritive test suite shall be named in `tests/suites.tab` (HLD-R28).
-- **K13-R23** A link shall fire when its trigger takes a new value, whether by the user, `decl_set()`, `decl_patch()`, a press or another link, and not when a property is set to the value it has.
-- **K13-R24** In one chain each link shall fire at most once, and a chain shall stop eight links deep; the call that started it shall then return error `0xC038A`, "links too deep at ID".
+- **K13-R82** A link shall fire when its trigger takes a new value, whether by the user, `decl_set()`, `decl_patch()`, a press or another link, and not when a property is set to the value it has.
+- **K13-R83** In one chain each link shall fire at most once, and a chain shall stop eight links deep; the call that started it shall then return error `0xC038A`, "links too deep at ID".
 - **K13-R25** An event that a link makes shall reach the program after the event that started the chain, with `DECL_RF_LINKED` set.
 - **K13-R26** A change by the user of a node bound to a model shall give one `DECL_EV_MODEL` event in place of the node's change event, and every other node bound to the model shall show the new value.
 - **K13-R27** `decl_set_ex()` with `DECL_SET_QUIET` shall fire no link.
@@ -185,10 +189,10 @@ Declaritive:
 - **K13-R73** Get `value` of an `input` or a `textarea` shall be the whole text, however long it is.
 - **K13-R74** The text that Get gives shall be a copy: a program may hand it to Set, for the same control or for another, and Set shall store it whole.
 - **K13-R75** If a program sets the `value` of an `input` to more than the 255 characters that a field holds, then the field shall have the first 255 of them.
-- **K13-R76** *(22 December 2026, for rr24: in !WimpBASIC the program's scroll bar across, and the end of its scroll bar down, were under the foot pane.)* A pane that goes in over its window shall take that much of the window, and the body shall be arranged in what is left, so that no part of the body is under the pane. That is a foot pane where the screen has no room for it under the window, and a side pane where it has none beside the window. If the body could not then be as high as it must be, the foot pane shall give way: it shall not be shown until there is room. Side panes that would leave the body less than its least width shall lie over it, as they did. The pane's height is taken off once: a surface with an `extent` ends where the body ends *(mended for rr25: it was taken off a second time, and an empty strip was left above the pane)*.
-- **K13-R77** *(22 December 2026, for rr24.)* A window that can be resized, or that has a foot pane, shall be wholly on the screen, with its title bar, its scroll bars and its size icon, when the program opens it, when the program sets its `size`, after the screen's mode has changed, and *(rr25)* after a change of theme whose taller furniture leaves no room for the foot pane that was under it, or takes its title off the top. At a change of theme a window that the user or the program has put too low for its foot pane, so that the pane is in over it, shall stay where it is. *(rr26)* That is judged by where the window was put, not by where the pane is when the theme's message comes: the new furniture is on the screen before the message, and the pane may have been placed by it since. One that can be resized shall be made narrower and shorter if the screen is smaller than it, though never less than its least size, and then it shall be moved. A window with a foot pane shall be far enough above the icon bar for the pane to go under it, and shorter for that, while the window can be that short. Where the user then drags a window is the user's: it may go over the icon bar or off the screen's side, as any window may.
-- **K13-R79** *(22 December 2026, for an IDE's lower pane hidden and shown.)* Set of a window's `grow` to `DH` shall move the foot of a window that is open and can be resized `DH` OS units down, or up if `DH` is below 0, and leave its top: no lower than the icon bar, and never shorter than the window can be. Get of a window's `box` shall give its visible area on the screen as `X0 Y0 X1 Y1`, or the empty text while it is closed. Set of a tool button's `sprite` shall show the new picture at once.
-- **K13-R78** *(22 December 2026.)* Get of a node's `onscreen` shall give where the node is on the screen, as `X0 Y0 X1 Y1` in OS units, whether that part of its window is seen or not, and the empty text while the node is not shown. A list's, a tree's and a drawn control's box has its scroll bars inside it. It is for a test that tells whether a control is wholly in its window.
+- **K13-R76** A pane that goes in over its window shall take that much of the window, and the body shall be arranged in what is left, so that no part of the body is under the pane. That is a foot pane where the screen has no room for it under the window, and a side pane where it has none beside the window. If the body could not then be as high as it must be, the foot pane shall give way: it shall not be shown until there is room. Side panes that would leave the body less than its least width shall lie over it. The pane's height is taken off once: a surface with an `extent` ends where the body ends.
+- **K13-R77** A window that can be resized, or that has a foot pane, shall be wholly on the screen, with its title bar, its scroll bars and its size icon, when the program opens it, when the program sets its `size`, after the screen's mode has changed, and after a change of theme whose taller furniture leaves no room for the foot pane that was under it, or takes its title off the top. At a change of theme a window that the user or the program has put too low for its foot pane, so that the pane is in over it, shall stay where it is. That is judged by where the window was put, not by where the pane is when the theme's message comes: the new furniture is on the screen before the message, and the pane may have been placed by it since. One that can be resized shall be made narrower and shorter if the screen is smaller than it, though never less than its least size, and then it shall be moved. A window with a foot pane shall be far enough above the icon bar for the pane to go under it, and shorter for that, while the window can be that short. Where the user then drags a window is the user's: it may go over the icon bar or off the screen's side, as any window may.
+- **K13-R79** Set of a window's `grow` to `DH` shall move the foot of a window that is open and can be resized `DH` OS units down, or up if `DH` is below 0, and leave its top: no lower than the icon bar, and never shorter than the window can be. Get of a window's `box` shall give its visible area on the screen as `X0 Y0 X1 Y1`, or the empty text while it is closed. Set of a tool button's `sprite` shall show the new picture at once.
+- **K13-R78** Get of a node's `onscreen` shall give where the node is on the screen, as `X0 Y0 X1 Y1` in OS units, whether that part of its window is seen or not, and the empty text while the node is not shown. A list's, a tree's and a drawn control's box has its scroll bars inside it. It is for a test that tells whether a control is wholly in its window.
 - **K13-R59** A `tiles` node shall be as docs/DECL-CONTROLS.md section 4 has it (DC-R60 to DC-R66).
 - **K13-R60** A toolbar whose text or tabs wrap shall be as high as they are at the window's width, and what is under it shall begin below it, when the window is resized too.
 - **K13-R61** A `document` node shall be as docs/DECL-CONTROLS.md section 11 has it (DC-R101 to DC-R109).
@@ -203,7 +207,7 @@ Declaritive:
 - **K13-R70** The shared completion (`apps/ideshell/complete.hpp`, [section 5.8](#58-completion-over-the-code-control)) shall drop an answer whose question is no longer the one asked, show an answer's items in the order given without filtering them again, and put an item in, with every change it brings, as one change of the text that one Undo takes back.
 - **K13-R71** The clipboard shall go through libriscos's `riscos_clip.h`: a window's `clipboard` (RISC OS Latin-1) and a drawn control's copy (UTF-8) shall each be offered as UTF8, Text, HTML and, when it holds a tab, CSV, each made correctly from it; a window's `paste` shall give RISC OS Latin-1, a drawn control's UTF-8, whatever the holder gave (`docs/CLIPBOARD.md` CB-R2, CB-R3).
 - **K13-R72** A window's `pastetypes` shall make its next `paste` ask for those types, best first, and the paste event shall give the data whole, its length as the number and its type as `x`.
-- **K13-R73** Where a surface's spec says `"f12": true`, F12 alone or with Shift or Ctrl shall be given to the program as a key event of the surface's, and shall not be passed on by Declaritive.
+- **K13-R84** Where a surface's spec says `"f12": true`, F12 alone or with Shift or Ctrl shall be given to the program as a key event of the surface's, and shall not be passed on by Declaritive.
 - **K13-R80** Where a surface's spec says `"drops": "text"`, Message_Dragging with text over it shall be claimed, and the text shall be its `drop` event, in UTF-8 when the sender has it. A surface's `dropped` shall be the place of the last drop event's data on it as `X Y`, in a press's units, or empty (`docs/DECL-CONTROLS.md` DC-R166).
 - **K13-R81** Where a surface's spec says `"history": true`, Ctrl-Shift-V shall be passed on with `wimp_process_key()` and shall not be a key event (DC-R167).
 
@@ -217,14 +221,16 @@ Declaritive:
 |---|---|
 | `decl_initialise(flags, name, *task)` | Calls `wimp_initialise()` with `name`, or `"Declaritive"` when `name` is NULL, and starts Declaritive for the task. `flags` is ignored. |
 | `decl_closedown()` | Deletes the task's windows, icon bar icons and menus, then calls `wimp_close_down()`. |
-| `decl_create(flags, spec, *handle, *wimp)` | Makes a window from a spec and gives its handle and its Wimp window handle. It opens the window centred when the spec says `open: true`, unless `flags` bit 0 is set. |
+| `decl_create(flags, spec, *handle, *wimp)` | Makes a window from a spec and gives its handle and its Wimp window handle. It opens the window centred when the spec says `open: true`, unless `flags` bit 0 is set. Bit 1 makes the window in design mode, for a layout editor: clicks in it are `design` pointer events and do nothing else. |
+| `decl_load(flags, file, id, *handle, *wimp)` | Makes a window from a file of layouts, as `!Glazier` makes them. `file` is a RISC OS name or a Linux one. `id` names the window wanted; NULL or `""` is the file's only or first. |
+| `decl_load_spec(file, id, *spec)` | Gives that window's spec as text, for `decl_update()` and `decl_validate()`. |
 | `decl_delete(handle)` | Deletes a window, its panes, its surfaces and its icon bar icon. |
 | `decl_open(handle, flags)` | Opens a window. Bit 0 centres it. Bit 1 opens it at the pointer. Bit 2 asks for it as a menu, which on ROSLIN opens it at the pointer with the caret in a save box's name field. Bit 3 leaves the caret where it is: without it, a window that was not open and has a field takes the caret there. |
 | `decl_close(handle)` | Closes a window and its panes and surfaces. |
 | `decl_dispatch(ev, *out)` | Takes every event from `wimp_poll()` and gives back a result (see [section 5.2](#52-the-result)). |
 | `decl_paint(ev)` | Answers a redraw and does nothing else: no event is made, and a result in hand stays good. It returns 0 if the window is not Declaritive's. It is for `wimp_draw_due()` |
 | `decl_poll(*raw, *out)` | Polls with the mask and idle time that the last dispatch asked for, then dispatches. `raw` receives the event as it came. |
-| `decl_set(handle, id, prop, value)` | Sets a property of a node, a menu item or the window. The id `""` means the window. |
+| `decl_set(handle, id, prop, value)` | Sets a property of a node, a menu item or the window. The id `""` means the window. A node's `text` or `label` set to what it is already does nothing: no layout and no redraw. |
 | `decl_get(handle, id, prop, *value, *num)` | Reads a property as text and as a number. On an error it gives `""` and 0. |
 | `decl_patch(handle, json)` | Sets many properties at once from an object of the form `{id: {prop: value}}`. |
 | `decl_update(handle, spec)` | Replaces the window's body, menu and tick from a new spec, and keeps the new spec text. |
@@ -238,6 +244,13 @@ Declaritive:
 | `decl_model_set(handle, name, value, flags)` | Sets a model: every node bound to it shows the value, its links fire, and the program has a `DECL_EV_MODEL` event unless `flags` has `DECL_SET_QUIET`. A handle of 0 names the task's first window, for `task.` models. |
 | `decl_model_get(handle, name, *value)` | Reads a model's value. |
 | `decl_links(handle, *text)` | The window's models and links, a line each, with how often each link has fired. |
+| `decl_design_at(handle, x, y, *spot)` | Design mode: the node at a place on the screen, and where a new one would go. |
+| `decl_design_mark(handle, path, *bar)` | Design mode: frames the node at a path, or at several, and shows a spot's bar. |
+| `decl_design_cut(handle, out, max)` | Lists the words of any window that do not fit at its size. |
+| `decl_clip()` | Gives the task's clipboard, an `ro_clip` (see [section 8.8](#88-data-arriving)). |
+| `decl_document_pictures(read)` | Gives the `document` control a reader for pictures other than PNG. |
+
+`declaritive/decl_3d.h` declares the calls of the 3D view, `decl_3d_*` ([M36](../minor/M36-3d-view.md)). `declaritive/decl_recover.hpp` (C++) and `declaritive/decl_keep.h` (C) are for programs that keep a copy of work that is not saved, and offer it back after a fault (`docs/UNSAVED.md`).
 
 ### 5.2 The result
 
@@ -254,7 +267,7 @@ Declaritive:
 | `x`, `y` | Coordinates, or for a drop, the length and the drop's sort |
 | `mask` | The Wimp_Poll mask to poll with next |
 | `idle_ms` | When the mask allows null events, the time to wait for one, in milliseconds; 0 means do not wait |
-| `flags` | `DECL_RF_LINKED`: the event was made by a link |
+| `flags` | `DECL_RF_LINKED` (1): the event was made by a link. `DECL_RF_PART` (2): it is about a part of the node, such as a row opened or an item moved, and not its value |
 
 The strings are valid until the next Declaritive call.
 
@@ -278,6 +291,7 @@ The strings are valid until the next Declaritive call.
 | `DECL_EV_SAVE` | 14 | the save box's event name | A save box's save is to be written |
 | `DECL_EV_PASTE` | 15 | `paste` | Pasted text has arrived. The number is its length. |
 | `DECL_EV_MODEL` | 16 | the model's name | A model changed. The id is its name and the value its new value. |
+| `DECL_EV_FRAME` | 17 | `start`, `draw` or `stopped` | A 3D view that was opened with no functions is to be set up or drawn, or has stopped (`declaritive/decl_3d.h`) |
 
 ### 5.3 The Declaritive SWIs
 
@@ -325,7 +339,8 @@ ROSLIN adds node types of its own, which are translated before BOX's reader sees
 - `fold`, a heading that shows or hides its content;
 - `view3d`, a surface that the program draws in with OpenGL ES 3.0 or fills with a scene ([M36](../minor/M36-3d-view.md));
 - `sprite-row`, a row of a sprite, a text and further children;
-- `tree`, a tree of rows with columns.
+- `tree`, a tree of rows with columns;
+- the drawn controls `rich-text`, `code`, `document`, `drawing`, `tiles`, `gradient` and `size-grip` (`docs/DECL-CONTROLS.md`), and `html`, in a program that links it.
 
 ROSLIN also reads these extra keys:
 
@@ -334,7 +349,9 @@ ROSLIN also reads these extra keys:
 | `fit` | window | The window is as tall as its contents and has no size icon |
 | `scrollbar: false` | window | The window has no vertical scroll bar |
 | `toggleSize: true` | window | The toggle-size icon, and the screen for the window's extent. No scroll bar across and no size icon: a `size-grip` in what it shows is its size icon |
+| `minWidth: n` | window | The least width, in OS units, that the window can be given, though its toolbar or foot pane is wider and is then cut off at the window's edge. For a program that hides some of its buttons in a narrow window: it hears of the new size only after the window has it |
 | `plain: true` | window | The work area filled with its colour alone, without the theme's tile: extra flags bit 0 |
+| `large: true` | window | Large type, for a box that asks for a hardware key's PIN |
 | `menuTitle` | window | The title of the window's menu |
 | `scrolls` | surface | The surface's page scrolls with the window |
 | `across` | surface | With `scrolls`, `false` leaves out the window's scroll bar across, for a page always as wide as the window (!Terminal's) |
@@ -343,6 +360,9 @@ ROSLIN also reads these extra keys:
 | `input: "none"` | surface | A bound surface passes nothing to its engine, and its pointer events give `dclick X,Y` for a double click: the program speaks to the engine itself (!NZap, one engine for many views) |
 | `painter: NAME` | surface | The program draws it, with the function it registered for the name ([section 5.5](#55-picture-painters), K13-R36) |
 | `wheel: true` | surface | The wheel over the surface is the program's own: a pointer event `wheel LX LY` at the pointer's place, and nothing scrolled (K13-R33) |
+| `f12: true` | surface | F12, alone or with Shift or Ctrl, is a key event of the surface's (K13-R84) |
+| `drops: "text"` | surface | Text dragged over the surface is claimed, and is a drop event (K13-R80) |
+| `history: true` | surface | Ctrl-Shift-V is passed on, for the clipboard's history (K13-R81) |
 | `samples: N` | view3d | Samples a pixel for smooth edges, 0 to 8; 4 if it is not given ([M36](../minor/M36-3d-view.md)) |
 | `ground: "#RRGGBB"` | card or group with an id | The colour drawn behind the card |
 
@@ -398,8 +418,7 @@ Each dialogue is a Declaritive window with the id `colourpicker`, `colourpicker2
 
 ### 5.8 Completion over the code control
 
-*15 December 2026, made with !BASIC's editor (docs/BASIC-EDITOR.md 7) for it, the Task window and !BeefIDE (docs/BEEFIDE.md 4.1).*
-`apps/ideshell/complete.hpp` is a header, in C++, beside `ideshell.hpp`. It has no language in it: the program says which characters
+`apps/ideshell/complete.hpp` is a header, in C++, beside `ideshell.hpp`, for `!BASIC`'s editor (`docs/BASIC-EDITOR.md` 7), the Task window and `!BeefIDE` (`docs/BEEFIDE.md` 4.1). It has no language in it: the program says which characters
 open the list, and answers. It works over a `code` node by its Set and Get (`offer`, `replace`, `caret`, `range`, `place`); the node
 should have `"offerEvents": true` (K13-R69).
 
@@ -646,7 +665,7 @@ Otherwise Declaritive finds the node from the icon, and ignores the click if the
 6. Page Up (`0x19F`) and Page Down (`0x19E`) scroll by a page, and Ctrl-Up (`0x1AF`) and Ctrl-Down (`0x1AE`) scroll to an end. The first view around the caret that can move does, and then the window.
 7. In a window with `keys: true`, any other key gives `DECL_EV_KEY` with the code in `number` and the node's id, or the window's id when the caret is in no node. In other windows it is passed on with `wimp_process_key()`.
 
-A key in a surface goes to the surface's engine and gives `DECL_EV_KEY`, except F12 alone or with Shift or Ctrl (`0x1CC`, `0x1DC`, `0x1EC` and `0x1FC`), which are passed on with `wimp_process_key()`. A surface whose spec says `"f12": true` gets those too, and its program passes on the ones it does not use (K13-R73). A surface whose spec says `"history": true` never gets Ctrl-Shift-V, which is passed on and opens the clipboard's history (K13-R81).
+A key in a surface goes to the surface's engine and gives `DECL_EV_KEY`, except F12 alone or with Shift or Ctrl (`0x1CC`, `0x1DC`, `0x1EC` and `0x1FC`), which are passed on with `wimp_process_key()`. A surface whose spec says `"f12": true` gets those too, and its program passes on the ones it does not use (K13-R84). A surface whose spec says `"history": true` never gets Ctrl-Shift-V, which is passed on and opens the clipboard's history (K13-R81).
 
 A key for the window of a tree or a drawn control that is not shown is handled by `key()`, as one the control does not use (K13-R65). In a window that is closed it is dropped.
 
@@ -968,7 +987,7 @@ The tree keeps its rows by id in a hash map and paints only the visible rows. It
 | `tests/declpython.py` | `apps/python3/decl_python.c`, `declaritive.py` | Python's module, run as a task |
 | `decltest` | `tests/decltest_wheel.inc` | The wheel over a list, table, textarea, picture grid and tree on a page taller than its window; a scrolling surface larger than its window; gesture ownership; Shift and sideways scrolling; no scrolling of a view the pointer is not over. K13-R16. A surface with `"wheel": true` is given the wheel as its own pointer event, `wheel LX LY`, at the pointer's place in it, three lines down and Shift's three across, with nothing scrolled; a plain surface without the key still scrolls its window and gives no event. K13-R33 |
 | `decltest` | `tests/decltest_tree.inc` | Two trees, with columns, sorting, a bar column, a lazy parent and multiple selection, driven by pointer, keys, wheel and properties; a timing with 10,000 rows |
-| `decltest` | `tests/decltest_links.inc` | Links and models: a click and presses firing links (copy, negation, format, table, condition, the window's title), a Set firing them and a quiet Set not, a link's change event after its cause and marked, a press made by a link, two nodes bound to a model giving one model event, `decl_model_set` with and without its event, a loop ending, a chain stopped eight deep, the listing, a bad link refused by its place, a deleted window's queued events dropped. K13-R23 to R28 |
+| `decltest` | `tests/decltest_links.inc` | Links and models: a click and presses firing links (copy, negation, format, table, condition, the window's title), a Set firing them and a quiet Set not, a link's change event after its cause and marked, a press made by a link, two nodes bound to a model giving one model event, `decl_model_set` with and without its event, a loop ending, a chain stopped eight deep, the listing, a bad link refused by its place, a deleted window's queued events dropped. K13-R25 to R28, R82, R83 |
 | `decltest` | `tests/decltest_panes.inc`, `fills` | A fill's rows as the ROSAPPS applications have them: a stop chosen, dragged through old answers and taken off the strip; a slider dragged while the rows are set again, with its number following, and a number typed. K13-R62, R63, R64 |
 | `decltest` | `tests/decltest_panes.inc` | A properties pane of !Present's: nothing cut, scrolled by the wheel and Tab, its bar only when needed, widened and narrowed by its size icon and by each edge, the pointer's shape there, its rows changed with the caret in a field; the same in Archimedes' font and Homerton Bold 13; with `DECLTEST_PANES=DIR`, all 440 panes pictured. K13-R34, R35 |
 | `wimpbasic-fit` | `tests/wimpbasictest.cpp`, `run_fit` | !WimpBASIC on the MacBook Air's screen (1440 by 900 pixels) and five more of its modes, from 800 by 500 to 2880 by 1800: after each change of mode, as its window opens, with the side views wide, made small, made larger than the screen, moved to the screen's foot, and dragged by its size icon and its title bar, the program with its scroll bars is inside the window, on the screen and under no pane, and the window with its title bar is on the screen. K13-R76 to R78 |
@@ -983,7 +1002,7 @@ The tree keeps its rows by id in a hash map and paints only the visible rows. It
 | `rosapps-sysinfo` | `tests/rosappstest.cpp` | Declaritive's unchanged Mojo example `!SysInfo`. |
 | `rosapps-mojowimp` | `tests/rosappstest.cpp`, `tests/mojocontrols.mojo` | Mojo's `RichText`, `Drawing`, `Tree` and `Window.press`. K13-R29 |
 
-`tests/suites.tab` names `decltest` (120 s on the host, 600 s on a box), `widgettest` (300 s and 400 s), `rosapps-controls` (300 s and 400 s), `pickertest` (300 s and 300 s), `rosapps-examples` (300 s on a box), `rosapps-sysinfo` (300 s on a box) and `tcl-decl` (600 s on a box) (K13-R22). `tests/run-host.sh`, `tests/run-box.sh` and `tests/gate.sh` run them (see [build and test](K20-build-test.md)).
+`tests/suites.tab` names `decltest` (180 s on the host, 600 s on a box), `widgettest` (480 s and 400 s), `rosapps-controls` (300 s and 400 s), `pickertest` (300 s and 300 s), `rosapps-examples` (300 s on a box), `rosapps-sysinfo` (300 s on a box) and `tcl-decl` (600 s on a box) (K13-R22). `tests/run-host.sh`, `tests/run-box.sh` and `tests/gate.sh` run them (see [build and test](K20-build-test.md)).
 
 No suite checks the memory transfer limits (K13-R12, K13-R13) or the scrap-file rule (K13-R14) on their own, nor a tree's rows saved to another task as text (DC-R05) or a drawing item's help (DC-R36).
 
@@ -996,7 +1015,7 @@ No suite checks the memory transfer limits (K13-R12, K13-R13) or the scrap-file 
 - The drawn controls (K13-R29) are ROSLIN's own: BOX's module has no `rich-text` or `drawing`. Rich text has no images, tables or ruler; a drawing has no curves, dashes or rotation; a tree's drag to another task gives text, not rows.
 - Declaritive_Initialise gives its poll word as 0. There is no work queued from other tasks, and `decl_press()` acts at once.
 - C examples that keep addresses in `int`s need memory below 2 GB, which the Mac host cannot give, so they run only on Linux.
-- The tree's rows are all one height. Its cells are one line, cut with an ellipsis. Its columns cannot be resized. It has no row drag and no editing in place. Its sort mark is `^` or `v` in the title text.
+- The tree's rows are all one height. Its cells are one line, cut with an ellipsis. Its columns cannot be resized. It has no editing in place. Its sort mark is `^` or `v` in the title text.
 - A picture grid's scroll bar is Declaritive's, scrolling by rows, not the window's. File pictures are sprite files or PNG only. Painters draw in screen pixels. A properties pane's rows cannot be picture widgets.
 - A field whose text exceeds 256 bytes forces a structural relayout. An option, row or tab whose index exceeds 32767 gets no icon.
 - `ds_dispatch()` ignores most layout errors raised while it handles an event.

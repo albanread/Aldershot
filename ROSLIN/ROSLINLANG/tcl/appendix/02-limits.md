@@ -75,7 +75,7 @@ This appendix lists the fixed sizes and times in ROSLIN's Tcl and its packages, 
 | The icon bar | One icon while any toplevel is iconified, and one more made with `roslin::iconbar` |
 | Clipboard text sent to other programs | Latin-1 |
 | Characters typed | Latin-1, the desktop keyboard's |
-| Fonts | RISC OS outline fonts; no fallback font |
+| Fonts | RISC OS outline fonts, with DejaVu for characters they lack |
 
 The parts of Tk that are not available on ROSLIN (`tk print`, `tk systray` and `tk sysnotify`, embedding with `-use`, `wm manage` and `wm forget`, and `send`) are listed in [Differences](03-differences.md#from-tk-on-x11).
 

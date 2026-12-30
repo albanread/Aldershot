@@ -2,7 +2,7 @@
 
 `!Code` is ROSLIN's integrated development environment for C, C++ and Mojo, and it runs programs in many other languages. For C and C++ it colours the source, runs the language server clangd for errors, completion and navigation as you type, builds and runs a file or a project with one key, packages a program as an application, debugs it with lldb, and works with Git. This chapter covers `!Code`'s work with C and C++. [Debugging](06-debugging.md) describes its debugger.
 
-`!Code` is in the Apps directory. Double-click it to install it on the icon bar. For a desktop application whose windows you draw, [!CppIDE](09-cppide.md) is the IDE.
+`!Code` is in the Editors folder of Apps. Double-click it to install it on the icon bar. For a desktop application whose windows you draw, [!CppIDE](09-cppide.md) is the IDE.
 
 ## Opening files and projects
 
@@ -50,7 +50,7 @@ Ctrl-Shift-F formats according to the project's `.clang-format`. When no directo
 |---|---|
 | Ctrl-F5 | Saves the file, builds it, and runs it |
 | Ctrl-Shift-B, or Project, Build | Saves the file and builds it |
-| Project, Build -B | Builds everything again |
+| Project, Build all | Builds everything again |
 | Project, Clean | `make clean` |
 | Project, Stop | Stops the running program |
 | F7, or the Project menu | Moves Run to the next place a program can run |
@@ -67,13 +67,15 @@ A file is also linked with the other C and C++ sources of its folder that have n
 
 A file without `main(` is refused with `This file has no main(): it is not a program of its own (a project builds it with others)`. A file that has never been saved is refused with `Save the file first: Build and Run work from its file`.
 
+A project inside the SDK, or in a directory that cannot be written, is not built. The Output tab says `Copy it to your Home (drag its directory to a Filer viewer there) and build the copy.`
+
 ### A project without a Makefile
 
 Every C and C++ file of the project, four levels down, in either layout, is compiled to an object in the project's `o` directory (`o/c.main.o`, `o/units.c.o`) and linked into one program at the project's root, named after the folder. Each file is compiled in its own language, so a project may mix C and C++. The SDK's example `planets` is such a project.
 
 ### A project with a Makefile
 
-Build is `make -C <project>`, Build -B is `make -B`, Run is `make run` and Clean is `make clean`, by the SDK's make. A compiler error with a relative path is completed from the project's directory, so F8 finds it. A project that contains an application directory (a `!Name` at its root with a `!Run`) is run as a double-click runs it. Ctrl-F5 builds it with make and passes the application to `Filer_Run`, so its `!Boot` and `!Run` are obeyed.
+Build is `make -C <project>`, Build all is `make -B`, Run is `make run` and Clean is `make clean`, by the SDK's make. A compiler error with a relative path is completed from the project's directory, so F8 finds it. A project that contains an application directory (a `!Name` at its root with a `!Run`) is run as a double-click runs it. Ctrl-F5 builds it with make and passes the application to `Filer_Run`, so its `!Boot` and `!Run` are obeyed.
 
 ### The Output tab
 
@@ -83,11 +85,11 @@ A program run in the Output tab takes its standard input from `/dev/null`, so a 
 
 ### Git
 
-A project that is a Git repository has `!Code`'s Git menu: status, the changes, the history, commit, commit all, pull, push, fetch, branches and clone, using the SDK's git. A build lists what it made (the program, `o`, `compile_commands.json`, `.clang-format`) in the repository's `.git/info/exclude`, so that Status shows only the project's own files and Commit all does not include objects.
+A project that is a Git repository has `!Code`'s Git menu: status, the changes, the history, commit, commit all, pull, push, fetch, branches and clone, using the SDK's git. Its items at the end go to the next or the previous change since the last commit (also Ctrl-F7 and Ctrl-Shift-F7), show the changes and revert one. A build lists what it made (the program, `o`, `compile_commands.json`, `.clang-format`) in the repository's `.git/info/exclude`, so that Status shows only the project's own files and Commit all does not include objects.
 
 ## Where Run runs
 
-F7 moves Run between four places, each an item of the Project menu. `!Code` keeps the choice for the project in its `.box/code-run`.
+F7 moves Run between four places, each an item of the Project menu (Run in task window, Run in GraphTask, Run in GamePane and Run on the desktop). `!Code` keeps the choice for the project in its `.box/code-run`.
 
 | Place | `.box/code-run` | How the program starts |
 |---|---|---|
@@ -107,6 +109,7 @@ Build for packages a program that `!Code` builds itself (not a Makefile project,
 | Shift-F6, with Run in the task window | A command | The program itself, beside its source |
 | Ctrl-F6 | The desktop | An application directory `!Name` beside the source |
 | Shift-F6, with Run in GraphTask or the game pane | GraphTask, the game pane | An application whose `!Run` runs the program there |
+| Project, Deploy to Apps | The desktop, in Home's `Apps` | The application that Ctrl-F6 makes, copied into `Apps` in your Home, where a double-click starts it. An application of the same name that `!Code` did not make is left unchanged |
 
 The application's name is the program's leaf name, letters, digits and underscores, with its first letter in capitals. It contains:
 
@@ -139,6 +142,7 @@ The C and C++ templates are these:
 | `c-gamepane` | `main.c` (`riscos_gamepane.h`), `.box/code-run` | `!Code` itself; Ctrl-F5 runs it in the game pane |
 | `cpp-cli` | `main.cpp`, `tally.h`, `tally.cpp` (a class), Makefile | make, C++23 |
 | `cpp-wimp` | `main.cpp` (an icon bar icon, a window, a menu with Info and Quit, a lambda for a handler), Makefile, `!Name` | as `c-wimp` |
+| `cpp-glazier` | `!Name` with a drawn window (`Layout`), your code (`Name.cpp`) and the code made from the window, Makefile. Open it in [!CppIDE](09-cppide.md) | make |
 | `cpp-graphtask` | `main.cpp` (VDU codes, a key read), Makefile, `.box/code-run` | make; runs in GraphTask |
 | `cpp-gamepane` | `main.cpp` (a canvas class over `gpcanvas.h`), Makefile, `.box/code-run` | make; runs in the game pane |
 | `cpp-boost-cli` | `main.cpp` (Boost.Program_options, Boost.Filesystem), Makefile | make, `-lboost_program_options -lboost_filesystem` |
@@ -150,7 +154,7 @@ Open recent, the second item of the Project menu, lists the last ten projects op
 
 ## Throwback
 
-`!Code` accepts RISC OS's throwback messages from any program, not only from its own builds. A compile run in a task window with `-throwback` (`cc -throwback c.main`, or a Makefile whose `CFLAGS` has it), or by `*CC` and `*C++`, sends each error with its file and line, and `!Code` lists them as its problems ("Throwback: 2 errors"), and F8 moves to each.
+`!Code` accepts RISC OS's throwback messages from any program, not only from its own builds. A compile run in a task window with `-throwback` (`cc -throwback c.main`, or a Makefile whose `CFLAGS` has it), or by `*CC` and `*C++`, sends each error with its file and its line. `!Code` lists them as its problems (`Throwback: 2 errors; 0 warnings`), and F8 moves to each.
 
 ## Keys
 
@@ -158,15 +162,19 @@ Open recent, the second item of the Project menu, lists the last ten projects op
 |---|---|
 | F1 | Information on the name under the caret; while debugging, its value |
 | F2 | Rename |
-| F3, Shift-F3 | Find |
+| Ctrl-F, F3, Shift-F3 | Find, find the next, find the previous |
+| Ctrl-F3 | Search the project's files for the selected text |
 | F4, Shift-F4 | Go to the definition; list the references |
 | Ctrl-F4 | Switch between a source and its header |
 | F5, Shift-F5, Ctrl-F5 | Debug go, debug stop, Run |
 | F6, Shift-F6, Ctrl-F6 | Pause the debugged program; Build for where Run runs; Build for the desktop |
 | F7 | Next place for Run |
+| Ctrl-F7, Ctrl-Shift-F7 | Next and previous change since the last commit |
 | F8, Shift-F8, Ctrl-F8 | Next and previous problem; quick fix |
 | F9 | Breakpoint |
 | F10, F11, Shift-F11 | Step over, step in, step out |
+| Ctrl-P, Ctrl-G | Go to a file of the project, to a line |
+| Ctrl-Tab | Next tab |
 | Ctrl-Space | Complete |
 | Ctrl-Shift-B | Build |
 | Ctrl-Shift-F | Format |

@@ -25,15 +25,23 @@
 | `Greeter` | A desktop window from JSON through `Declaritive`: a field, a greeting and a clock. |
 | `Calc` | A calculator form: two fields, a button for each operation and an answer. Real numbers are read and written with `RealStr`. |
 | `ToDo` | A to-do list with a list box, buttons and a clock. |
+| `Shapes` | A program with a module of its own, `Geometry`, which exports points and the arithmetic on them. |
+| `Orbit` | An animation for GamePane, with a module of its own, `Bodies`. Space adds a body, and Q or Escape ends it. |
+| `Tally` | A Declaritive window whose buttons count, with a module of its own, `Tallies`. |
+| `Controls` | Declaritive's models, links, rich text, drawing and tree, used through `DeclText`, `DeclDraw` and `DeclTree`. |
+| `Notes` | A notebook of styled text, written with the [Wimp library](10-applications-and-the-wimp-library.md). |
+| `Planner` | A room planner whose furniture you drag about a drawing, written with the Wimp library. |
 
 ## Running the graphical examples
 
-`Figures` and `Bounce` draw with VDU codes. In a task window their drawing is not shown. Run them in GraphTask in one of these ways:
+`Figures` and `Bounce` draw with VDU codes. The Task window shows their drawing in its block, and the IDE's output pane does not. To give them a window of their own, run them in GraphTask in one of these ways:
 
 1. Open the example in the IDE, press F7 until the status shows `F5 runs it in: GraphTask`, and press F5.
 2. Drag the example's file onto `!GraphTask`.
 
-`Greeter`, `Calc` and `ToDo` open desktop windows. They run from a double-click like the others, but the task window stays empty while the window is open.
+`Orbit` draws with the `GamePane` module. Run it in GamePane or GraphTask in the same ways.
+
+`Greeter`, `Calc`, `ToDo`, `Tally`, `Controls`, `Notes` and `Planner` open desktop windows. They run from a double-click like the others, but the task window stays empty while the window is open.
 
 ## The module example
 

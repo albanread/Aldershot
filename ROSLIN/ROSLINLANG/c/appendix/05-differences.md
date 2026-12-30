@@ -21,7 +21,7 @@ C and C++ on ROSLIN are the standard languages, compiled by clang for 64-bit Lin
 | Templates files made with a template editor | Loaded with Wimp_LoadTemplate as before; new programs describe their windows with Declaritive |
 | OS_File loads a file at the address it was saved from | Not supported (`Loading '<file>' at its own address is not on ROSLIN`): load into a buffer of the program's, or read with `fopen` |
 | Throwback through DDEUtils | The same messages, sent by libriscos; `cc -throwback` works |
-| `*` commands from `system()` or `OS_CLI` | `os_cli()` or OS_CLI. `system()` needs `/bin/sh`, which a ROSLIN root does not have |
+| `*` commands from `system()` or `OS_CLI` | `os_cli()` or OS_CLI. `system()` runs a Linux command through `/bin/sh`, not a `*` command |
 | File types in the catalogue | In the Linux name, as a `,xxx` suffix |
 | A file name is a RISC OS name | Linux paths underneath: `ro_host_path()` converts one to the other, and a Wimp message's file name reaches a `riscos_wimp.h` program as a Linux path |
 | Escape sets a flag, and the C library raises SIGINT | Escape in a task window sends SIGINT |
@@ -30,21 +30,21 @@ C and C++ on ROSLIN are the standard languages, compiled by clang for 64-bit Lin
 
 | Elsewhere | On ROSLIN |
 |---|---|
-| glibc, and programs linked dynamically | musl, and every program static |
+| glibc, and programs linked dynamically | musl, and programs static unless [asked otherwise](../riscos/12-libroslin-and-linking.md#a-dynamically-linked-program) |
 | `gcc` | clang (it accepts most of GCC's options) |
 | libstdc++ | libc++ |
-| A shell, `/bin/sh`, and the Unix tools | None on the root: `system()` and `popen()` fail, and make runs recipes as programs. `bash` is in the SDK |
+| A shell, `/bin/sh`, and the Unix tools | `/bin/sh` is busybox's, and `ls`, `cat` and the like are inside it, not programs that can be started. `bash` is in the SDK |
 | `/etc/ssl/certs` | `/roslin/Apps/!NetSurf/Resources/ca-bundle.txt` |
-| `/usr/share/zoneinfo` | No time zones |
+| `/usr/share/zoneinfo` | None. `TZ` is set in POSIX's form, to the zone chosen in `!Network` |
 | Locales with their own rules | The C locale's rules |
 | Threads' stacks of 8 MB | 128 KB |
 | `backtrace()` (`execinfo.h`) | Not available |
 | `dlopen` | Not in a static program |
-| AddressSanitizer, the sanitizers' libraries | `-fsanitize=undefined -fsanitize-trap=undefined` only |
+| `-fsanitize=address` with no other option | A dynamically linked program: see [the sanitizers](../guide/06-debugging.md#the-sanitizers) |
 | X11 or Wayland for windows | The desktop is RISC OS's: Declaritive, `riscos_wimp.h`, the Wimp's SWIs, or Tk |
 | A terminal emulator | A task window, a `vt100` of its own |
 | The program's home in `$HOME`, its settings in `~/.config` | `$HOME` too; settings in `<Choices$Write>.<App>` by RISC OS's convention |
-| `gdb`, or `lldb` at a prompt | lldb through `!Code`'s Debug pane |
+| `gdb` | lldb, through `!Code`'s Debug pane or at a prompt (`/roslin/sdk/usr/bin/lldb`) |
 
 ## See also
 

@@ -54,7 +54,7 @@ Everything else in the language and the library, including TclOO, coroutines, `z
 
 ## From Tk on X11
 
-ROSLIN's Tk is Tk 9.1.0, with its C and scripts unchanged, over a port to the RISC OS desktop. `tk windowingsystem` returns `x11`, so Tk's scripts take their X11 branches, and the port's `roslin.tcl` changes what differs. A Tk program written for X11 runs here, and these are the places where it will see a difference.
+ROSLIN's Tk is Tk 9.1.0, with its C and scripts unchanged, over a port to the desktop. `tk windowingsystem` returns `x11`, so Tk's scripts take their X11 branches, and the port's `roslin.tcl` changes what differs. A Tk program written for X11 runs here, and these are the places where it will see a difference.
 
 ### Not done
 
@@ -88,7 +88,7 @@ ROSLIN's Tk is Tk 9.1.0, with its C and scripts unchanged, over a port to the RI
 | `tk_messageBox`, `tk_chooseColor` | Tk's own dialogues | The desktop's error box and colour picker |
 | `tk_getSaveFile` | Tk's file chooser | A save box: drag the icon to a directory |
 | `tk_getOpenFile`, `tk_chooseDirectory` | Tk's file chooser | A drop box: drag a file to it. Tk's chooser is used when `::tk::roslin::fileDialog` is `chooser`. |
-| Fonts | X's or fontconfig's | RISC OS's outline fonts; a character that a font lacks is shown as a box, with no fallback font; no shaping or right-to-left text |
+| Fonts | X's or fontconfig's | RISC OS's outline fonts, with DejaVu for characters they lack, and a box for a character that is in neither; no shaping or right-to-left text |
 | ttk's theme | `default` | `roslin`, the desktop's controls |
 | Classic widgets' colours | Tk's greys | The theme's system colours |
 | Scroll bars | Tk's own, `-width` wide | The desktop's, as thick as the theme's |
@@ -97,7 +97,7 @@ ROSLIN's Tk is Tk 9.1.0, with its C and scripts unchanged, over a port to the RI
 | Binary extensions | Loaded with `load` | Cannot be loaded; built into one's own `wish` with the SDK |
 | File paths from dialogues | Linux paths | Linux paths, with the file type after a comma, such as `Notes,fff` |
 
-Tk's own test suite is run on ROSLIN. Of the 12,159 tests it counts, 10,817 pass and 976 are skipped, on Arm, and most of the rest fail for the reasons above. ROSLIN's source lists each failure, with its reason where it is known, in `tests/tk-known-failures.txt`.
+Tk's own test suite is run on ROSLIN. Of the 12,159 tests it counts, 10,818 pass and 976 are skipped, on Arm, and most of the rest fail for the reasons above. ROSLIN's source lists each failure, with its reason where it is known, in `tests/tk-known-failures.txt`.
 
 ## See also
 

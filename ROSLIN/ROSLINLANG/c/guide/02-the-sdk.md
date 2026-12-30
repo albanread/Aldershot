@@ -6,8 +6,8 @@ ROSLIN's SDK is the toolchain that runs on a ROSLIN machine itself. It is part o
 
 The tools look for the SDK in this order:
 
-1. the system variable `ROSLIN$SDK`;
-2. the environment variable `ROSLIN_SDK`;
+1. the environment variable `ROSLIN_SDK`;
+2. the system variable `ROSLIN$SDK`, which the `*` commands read and `!Code` does not;
 3. `/roslin/sdk`.
 
 A directory is treated as an SDK when it contains `usr/bin/clang`. `!Code` also has its own small SDK directory, with ROSLIN's headers, so that clangd can check a desktop program on a machine without the full SDK. Building such a program needs the full SDK.
@@ -27,19 +27,19 @@ The SDK's `README` states which processor it is for and which build of ROSLIN it
 | `usr/bin/gmake`, `bash` | GNU make 4.4.1 and bash 5.3 |
 | `usr/bin/cmake`, `ctest`, `cpack`, `ninja`, `gn` | CMake 4.0.3, ninja 1.13.2 and gn, with CMake's modules in `usr/share/cmake-4.0` |
 | `usr/bin/clangd` | The C and C++ language server |
-| `usr/bin/lldb-dap`, `lldb-server` | The debugger, as `!Code` drives it |
+| `usr/bin/lldb-dap`, `lldb-server`, `lldb` | The debugger as `!Code` drives it, and its command line |
 | `usr/bin/throwback` | Runs a command and sends its compiler errors to the desktop's editor |
 | `usr/bin/git` | git (boxgit, over libgit2), as `!Git` has it |
 | `usr/bin/rosbas`, `mojo`, `mojo-lsp-server` | The BBC BASIC and Mojo compilers, and Mojo's language server |
 | `usr/include` | musl's headers, Linux's headers for programs (`linux/`, `asm/`), OpenSSL's (`openssl/`), Boost's (`boost/`) |
 | `usr/include/c++/v1` | libc++'s headers |
 | `usr/lib` | musl's start files and libraries (`libc.a`, `libm.a`, `libpthread.a` ...), `libc++.a`, `libc++abi.a`, `libunwind.a`, `libssl.a`, `libcrypto.a`, `libboost_*.a`, and Boost's CMake files in `cmake` |
-| `usr/lib/clang/22` | clang's own headers (`stdarg.h`, `stddef.h`, `arm_neon.h`, `immintrin.h` and the rest) and compiler-rt's built-in functions |
+| `usr/lib/clang/22` | clang's own headers (`stdarg.h`, `stddef.h`, `arm_neon.h`, `immintrin.h` and the rest), compiler-rt's built-in functions, and the [sanitizers'](06-debugging.md#the-sanitizers) libraries |
 | `usr/share/libc++/v1` | libc++'s module sources, for `import std;` |
 | `usr/share/boost`, `usr/share/openssl` | Boost's and OpenSSL's licences |
-| `roslin/include` | ROSLIN's headers: libriscos's `riscos_*.h`, `riscosc/kernel.h` and `riscosc/swis.h`, `declaritive.h` (with `decl.h` and `json.h`), `wimpd_proto.h`, the game pane's `gpcanvas.h` and `gpblock.h`, and Tk's in `tk/` |
-| `roslin/lib` | ROSLIN's libraries: `libroslin.a` (libriscos, the Wimp's client, Declaritive, the look), Skia's (`libskia.a`, `libskpdf.a`, `libfreetype2.a`, `libpng.a`, `libzlib.a`, `libskcms.a`), Tk's (`libtkroslin.a`, `libtk9.1.a`, `libtcl9.1.a`), RISC_OSLib's (`librlib.a`, `librlib_g.a`, `lowmem.o`), `app-sprites,ff9` |
-| `roslin/rlib/include` | RISC_OSLib's headers. `roslin/rlib/src` contains its sources, for the debugger |
+| `roslin/include` | ROSLIN's headers: libriscos's `riscos_*.h`, `riscosc/kernel.h` and `riscosc/swis.h`, `declaritive.h` (with `decl.h` and `json.h`), `decl_app.hpp` for C++ programs made with `!CppIDE` (over `decl_roslin.h`), the 3D view's `decl_3d.h`, `decl_3d_scene.h` and `decl_3d.hpp` with OpenGL ES's in `GLES3/`, `wimpd_proto.h`, the game pane's `gpcanvas.h` and `gpblock.h`, and Tk's in `tk/` |
+| `roslin/lib` | ROSLIN's libraries: `libroslin.a` (libriscos, the Wimp's client, Declaritive, the look), Skia's (`libskia.a`, `libskpdf.a`, `libfreetype2.a`, `libpng.a`, `libzlib.a`, `libskcms.a`), Tk's (`libtkroslin.a`, `libtk9.1.a`, `libtcl9.1.a`), RISC_OSLib's (`librlib.a`, `librlib_g.a`, `lowmem.o`), the spelling checker's (`libroslin_lang.a`), `app-sprites,ff9` |
+| `roslin/rlib/include` | RISC_OSLib's headers. `roslin/rlib/src` contains its sources, for the debugger, and `roslin/rlib/rlib.mk` its options, for a Makefile to include |
 | `examples` | The example programs |
 | `README` | The processor, the build, and the licences |
 

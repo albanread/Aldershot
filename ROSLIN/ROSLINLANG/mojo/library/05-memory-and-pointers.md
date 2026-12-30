@@ -285,7 +285,7 @@ See also: [OwnedDLHandle](#owneddlhandle).
 
 ### OwnedDLHandle
 
-`std.ffi.OwnedDLHandle` loads a shared library at run time with `dlopen`. A ROSLIN Mojo program is linked statically, with every library it uses inside it, so it has no use for this.
+`std.ffi.OwnedDLHandle` loads a shared library at run time with `dlopen`. A ROSLIN Mojo program is linked statically, with every library it uses inside it, and `dlopen` always fails in a static program. The exception is a program that imports `std.python`, which is linked dynamically and loads Python's library this way.
 
 See also: [external_call](#external_call).
 

@@ -95,13 +95,11 @@ Config port.                                                "8080, after the war
 [ work ] ifCurtailed: [ clean up only on failure ]
 ```
 
-`ensure:` runs its argument after the receiver however the receiver ends: normally, by a `^` out of it, or by an error that unwinds through it. `ifCurtailed:` runs its argument only when the receiver does not end normally. Use them to close files and sockets.
+`ensure:` runs its argument after the receiver however the receiver ends: normally, by a `^` out of it, or by an error that unwinds through it. `ifCurtailed:` runs its argument only when the receiver does not end normally. Use them to put back what the code changed.
 
 ```smalltalk
-| f |
-f := PosixFile openForRead: path.
-f isNil ifTrue: [ ^self error: 'cannot open ' , path ].
-[ ^f readAll ] ensure: [ f close ]
+busy := true.
+[ ^self readAll: path ] ensure: [ busy := false ]
 ```
 
 ## Unhandled errors

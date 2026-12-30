@@ -25,11 +25,11 @@ The game pane comes from BOX, ROSLIN's sister project. ROSLIN shows it in the ap
 | Way | What happens |
 |---|---|
 | Drag the program onto `!GamePane`'s icon or window | `!GamePane` runs it in its pane. A program already running there is ended first |
-| `!Code`'s Run in GamePane | `!Code` builds the program if necessary and runs it in `!GamePane` |
+| `!Code`'s Run in GamePane | `!Code` builds the program if necessary and runs it in `!GamePane`, for [the languages it offers there](../guide/04-projects-in-code.md#where-run-runs) |
 | `*Run <GamePane$Dir>.!RunImage FILE` | Runs `FILE` in a new `!GamePane` |
 | An application made by `!Code`'s Build for | Its `!Run` runs its `!RunImage` in `!GamePane` |
 
-`!GamePane` runs an executable file directly, and runs a source file under its language's runner, as `!GraphTask` does. The runners are listed in [What GraphTask is](../graphtask/01-what-graphtask-is.md#which-programs-graphtask-runs). A file it cannot run is refused with the error `NAME is not a program GamePane can run.`
+`!GamePane` runs an executable file directly, and runs a source file under its language's runner, as `!GraphTask` does. The runners are listed in [What GraphTask is](../graphtask/01-what-graphtask-is.md#which-programs-graphtask-runs). `!GamePane` also runs BBC BASIC programs, with `!BASIC`'s engine, and Dylan programs, with `!Dylan`. A file it cannot run is refused with the error `NAME is not a program GamePane can run.`
 
 The program is given these:
 
@@ -40,7 +40,7 @@ The program is given these:
 | Standard input | A pipe that carries the codes of the keys typed in the pane, from 1 to 255 |
 | Standard output and standard error | A pipe that `!GamePane` reads. The last line of text is shown in the window's status strip |
 
-The picture is scaled to fill the window, keeping its shape, with black borders. When the program ends, its last picture remains and the status strip shows `Finished`. A program that closes its pane with the close call ends with its window, quietly.
+The window takes the shape of the picture, and the picture is scaled to fill it. If the shapes differ, the picture keeps its own and has black borders. When the program ends, its last picture remains and the status strip shows `Finished`. A program that closes its pane with the close call ends with its window, quietly.
 
 While the window is closed but `!GamePane` is still running, the program is paused in its wait for the next frame, using no processor time, and its sound is silent. When the window is opened again the program continues from the same frame.
 
@@ -50,12 +50,12 @@ There are two ways.
 
 | Way | Languages | What it provides |
 |---|---|---|
-| The GamePane SWIs, &C0281 to &C0296, or the typed C calls of `riscos_gamepane.h` | C, C++, Lua, BCPL, Modula-2, Forth, Dylan | Everything: the index plane, the palettes, scenes, sprites, tiles, text, input, the pointer and sound, as far as each library offers them |
-| The escape stream: the calls written as text on standard output | Python, Tcl, Common Lisp, Scheme, Smalltalk | Clearing, points, lines, rectangles, colours and text. No sprites, tiles, scenes, line colours, pointer or sound |
+| The GamePane SWIs, &C0281 to &C0296, or the typed C calls of `riscos_gamepane.h` | C, C++, BBC BASIC, Lua, Mojo, BCPL, Modula-2, Forth, Common Lisp, Dylan | Everything: the index plane, the palettes, scenes, sprites, tiles, text, input, the pointer and sound, as far as each library offers them |
+| The escape stream: the calls written as text on standard output | Python, Tcl, Scheme, Smalltalk | Clearing, points, lines, rectangles, colours and text. No sprites, tiles, scenes, line colours, pointer or sound |
 
 The escape stream is for languages whose programs call no SWIs. Each call consists of the bytes ESC `_`, the text `GP` and the call's name, its numbers separated by spaces, and the bytes ESC `\`. `!GamePane` finds the calls in the program's output and draws them. [The calls and their errors](05-the-calls-and-their-errors.md) lists both.
 
-FasterBASIC draws on the pane with its own graphics statements, with its own picture size, initially 320 by 240 pixels. BBC BASIC has no binding to the game pane. Mojo draws on it with `riscos.gamepane`. Erlang, Elixir and Gleam have no calls for it.
+FasterBASIC draws on the pane with its own graphics statements, with its own picture size, initially 320 by 240 pixels. A BBC BASIC program loads the library `<GamePane$Dir>.Lib.GamePane`, whose procedures call the SWIs. Logo's turtle draws its picture on the pane. Beef, Oberon, Pascal, Erlang, Elixir and Gleam have no calls for it.
 
 ## The game pane in GraphTask
 

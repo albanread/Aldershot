@@ -136,7 +136,7 @@ This glossary explains the terms used in this manual, from Tcl and from RISC OS.
 
 **ROSAPPS.** The family of document applications that ROSLIN shares with BOX, each a shell over an engine. See [ROSAPPS applications](riscos/07-rosapps.md).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs: a window server, a library of RISC OS interfaces, and the desktop's applications. See [the home page](README.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs: a window server, a library of RISC OS interfaces, and the desktop's applications. See [the home page](README.md).
 
 **!Run.** An Obey file inside an application directory that is run when the application is double-clicked. See [The !Tcl application](guide/01-the-application.md#what-boot-and-run-do).
 
@@ -176,7 +176,7 @@ This glossary explains the terms used in this manual, from Tcl and from RISC OS.
 
 **tclsh.** The Tcl program. ROSLIN's copy is `!Tcl`'s `bin/tclsh`. See [The !Tcl application](guide/01-the-application.md).
 
-**Tk.** Tcl's window toolkit, which makes widgets and binds scripts to their events. ROSLIN includes Tk 9.1.0, over its own port to the RISC OS desktop, in `wish`. See [Tk on ROSLIN](tk/01-tk-on-roslin.md).
+**Tk.** Tcl's window toolkit, which makes widgets and binds scripts to their events. ROSLIN includes Tk 9.1.0, over its own port to the desktop, in `wish`. See [Tk on ROSLIN](tk/01-tk-on-roslin.md).
 
 **TkScript.** The file type &A6B, for a Tk script. A TkScript file, or a file whose name ends in `.tk`, runs in `wish` with no task window when it is double-clicked. See [wish, the windowing shell](guide/05-wish.md#a-tkscript-file).
 

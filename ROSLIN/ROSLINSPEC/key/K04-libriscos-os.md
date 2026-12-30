@@ -46,9 +46,13 @@ The sources are these files:
 | `libriscos/os.cpp` | File types, name conversion, access, running, booting, the command line `cli()`, redirection, the commands that `!Boot` and `!Run` files use, `*Spool`, the Obey runner, the C wrappers of the readers and the archive dispatch. |
 | `libriscos/os_commands.h` | The internal C++ interface between `os.cpp` and `commands.cpp`. |
 | `libriscos/commands.cpp` | The table of `*` commands, `*Help`, `*Commands`, and the filing, variable and other commands. |
+| `libriscos/deskcmds.cpp`, `libriscos/syscmds.cpp`, `libriscos/netcmds.cpp` | The commands of the desktop and the sound, of the machine, and of the Wi-Fi and SMB shares. |
+| `libriscos/inetres/` | BOX's network commands and digests, copied, with their notices. |
+| `libriscos/exttypes.h` | The table of extensions and their types. |
 | `libriscos/cliparse.h`, `libriscos/cliparse.cpp` | The pure readers of command text, with no dependency on the desktop. |
 | `libriscos/boxtools.cpp` | The build commands and the SDK's programs run by name. |
 | `libriscos/riscos_lineedit.h`, `libriscos/lineedit.c` | The line editor. |
+| `libriscos/riscos_lang.h`, `libriscos/lang.c`, `libriscos/lang_use.c` | The spelling and grammar checker's calls ([section 8.15](#815-spelling-and-grammar)). |
 
 ## 3. Responsibilities
 
@@ -94,7 +98,7 @@ The OS layer has these responsibilities:
 | K04-R18 | A command name that is no command, no alias, no file on `Run$Path` and no SDK tool shall fail with "File '\<name\>' not found". | |
 | K04-R19 | Redirection of the form `{ > file }`, `{ >> file }` or `{ < file }` shall apply to the one command on the line and shall be undone when that command returns. | |
 | K04-R20 | An Obey file shall stop at its first line that fails, and that error shall be the file's error. | |
-| K04-R21 | `Obey$Dir` shall be the Linux directory of the Obey file being obeyed before each of its lines, and shall be restored when the file ends. | |
+| K04-R21 | `Obey$Dir` shall be the Linux directory of the Obey file being obeyed before each of its lines. When a file that another obeyed ends, the outer file's shall be restored; when the outermost ends, it shall be unset. An Obey file shall read its own `Obey$Dir`, and a program that it starts shall read the same, whatever another process obeys meanwhile. | |
 | K04-R22 | In a process without a CLI hook, an Obey file shall be handed to runarm32 from the first line that runs 32-bit ARM code. | HLD-R15 |
 | K04-R23 | `*Help`, `*Commands` and `*Commands -table` shall take every command's name, syntax, help, template and kinds from the one table `os_commands[]`. | |
 | K04-R24 | A refused command shall fail with "*Name is not obeyed on ROSLIN. " followed by the second line of its help. | |
@@ -102,7 +106,7 @@ The OS layer has these responsibilities:
 | K04-R26 | `cl_evaluate()` shall use RISC OS 5.30's operators, precedences and error texts. | |
 | K04-R27 | `cl_read_args()` shall read an OS_ReadArgs template with the qualifiers `/A`, `/K`, `/S`, `/E` and `/G`. | |
 | K04-R28 | `os_return_code()` shall set `Sys$ReturnCode`, and shall fail with "Return code limit exceeded" for a code above `Sys$RCLimit`, which is 256 when unset. | |
-| K04-R29 | A program started by a process that is not a task shall run in its own session, with standard input from `/dev/null` and without `ROSLIN_START_TOKEN` or `ROSLIN_TASKWINDOW` in its environment. | |
+| K04-R29 | A program started by a process that is not a task shall run in its own session, with standard input from `/dev/null` and without `ROSLIN_TASKWINDOW` in its environment, nor `ROSLIN_START_TOKEN` unless `os_start_hand_on()` asked for it. | |
 | K04-R30 | An error from the `Run` or `Filer_Run` form of `os_start_task()` shall be written to standard error and shall not be returned to the caller. | |
 | K04-R31 | `*CC` and `*C++` shall refuse the options `-target`, `--target`, `-B`, `--sysroot` and `-isysroot`. | |
 | K04-R32 | `*Delete`, `*Remove` and `*Wipe` shall never follow a link and shall never remove a disc's root. | |
@@ -114,6 +118,7 @@ The OS layer has these responsibilities:
 | K04-R38 | In a command line, in an alias that is used and in the value that `*Set` gives to an `Alias$` variable, a word that has outside quotes a variable whose whole value is the path of an existing directory with a space in it shall stay one word. No other variable's value shall be quoted. | |
 | K04-R39 | A file's run or load action that has a parameter inside its own quotes shall be given a parameter with a space as `""parameter""`, and the splitting of a command into words shall read `""` inside quotes as one double quote, so that `TaskWindow "prog %0"` gives prog one name. | |
 | K04-R40 | Every line of `os_commands[]` shall have a kinds template that `cl_kinds_ok()` accepts; for a line with a template, the kinds template without its kinds shall be that template. `os_command_kinds(i)` and the eighth field of `*Commands -table` shall give it. | TW-R2 |
+| K04-R41 | In a process with a CLI hook that is not a task, a BASIC file (&FFB) run by a command shall have ended before the next command is obeyed. | HLD-R15 |
 
 ## 5. Interfaces provided
 
@@ -144,6 +149,9 @@ The file type constants are `FT_DIRECTORY` 0x1000, `FT_APPLICATION` 0x2000, `FT_
 | `ro_riscos_name(in, out, n)` | Gives a Linux path in RISC OS form: `/tmp/dir/Note,fff` is `$.tmp.dir.Note`. A name that is not an absolute Linux path is returned unchanged. |
 | `ro_canonical_name(in, out, n)` | Gives the canonical name that OS_FSControl 37 returns, such as `HostFS::Home.$.Documents`. |
 | `ro_run_path_find(name, out, n)` | Gives the file `*Run` would find for a name, searching `Run$Path`. |
+| `ro_unknown_disc(host, disc, n)` | Returns 1, with the disc's name, if a path that `ro_host_path()` gave is of a disc that is not known. |
+| `ro_save_name(name, out, n)` | Makes a name typed in a save box whole: `Home.Letters.Staff` is in the disc Home, and `Letters.Staff` is in Home when the directory is there and not where the program runs. |
+| `ro_save_place(name, why, n)` | Before a file is made, returns 0 if its directory exists, -1 with the reason if it does not, and 1 with the reason if the whole may be meant as a leaf name, such as `v1.2`. |
 
 Every function here that returns a path returns the empty string when the result does not fit the buffer.
 
@@ -166,21 +174,28 @@ Every function here that returns a path returns the empty string when the result
 |---|---|
 | `ro_run(path, args, err, n)` | Runs a file by its type. |
 | `ro_run_as(path, type, args, err, n)` | Runs a file as if it had the given type. The filer uses it to run a Shift-double-clicked file as Text (&FFF) when its type has no edit action. |
+| `ro_filer_run_as(path, type, args, err, n)` | Runs a file as `ro_run_as()` does, for the filer: ARM code is started by `runarm32 --dir` with the object's own directory as the current one, as RISC OS's Filer runs it. |
 | `ro_edit(path, type, err, n)` | Edits a file by its type's edit action, `Alias$@EditType_XXX`, which an application's `!Boot` sets (a language's IDE, !Movies for films). `RO_NO_EDIT` when the type has none. The filer tries it first on a Shift-double-click. |
 | `ro_boot(appdir, err, n)` | Boots an application when the filer first shows it. |
 | `ro_booted(appdir)` | Returns 1 if this process has booted the application or loaded its sprites. |
 | `ro_download_refused(path, type)` | Returns 1 if the path lies inside Downloads and the type runs code. |
-| `ro_is_arm_code(path)` | Returns 1 for an Absolute (&FF8), Utility (&FFC) or Module (&FFA) file that does not start with the ELF magic `\177ELF`. |
+| `ro_app_list(out, n)`, `ro_app_folders(out, n)`, `ro_app_used(appdir)` | The applications of the system's Apps and Home's, a line for each with its directory, name, folder and description; the folders in the order they are shown; and a note that the user started an application, which `Choices.AppsUsed` keeps with the eleven before it. |
+| `ro_is_arm_code(path)` | Returns 1 for an Absolute (&FF8), Utility (&FFC) or Module (&FFA) file of at least four bytes that does not start with the ELF magic `\177ELF`. |
 | `ro_icon_sprites(name)` | Obeys `*IconSprites`: loads a sprite file and its vector icons into the Wimp's pool. It loads `NAME22` in place of `NAME` when that exists, each with or without `,ff9`, and the vector icons `NAMEV,a6f` beside it. It returns 0 when either file loaded. |
 
 ### 5.5 The command line
 
 | Function | What it does |
 |---|---|
-| `os_cli(command, err, n)` | Obeys one command line. It returns 0, or -1 with the error's text. |
+| `os_cli(command, err, n)` | Obeys one command line. It returns 0, or -1 with the error's text. When a CLI hook gives the error it returns 1, so a caller tests for a result other than 0. |
+| `os_cli_errnum()` | The number of the error that the last `os_cli()` on this thread gave: RISC OS 5.30's number for the same error, &FE where it has none for the words, and 0 after a success. |
+| `os_obey_stack(av, max)` | The Obey files being run, as the words of `--obey` options, for a program that hands them on. |
+| `os_set_escape_hook(fn)`, `os_escape_pending()`, `os_escape_peek()` | Escape for a command that runs in this process and waits, such as `*Ping`. The process that has the terminal sets the hook. `os_escape_pending()` clears Escape and `os_escape_peek()` does not. |
 | `os_obey(path, args, err, n)` | Runs an Obey file, with `args` split into the parameters `%0` to `%9`. |
 | `os_obey_from(path, from, args, nargs, err, n)` | Runs an Obey file from a byte offset, with its parameters given as words. runarm32 uses it to hand an Obey file back. |
 | `os_start_task(command, child, err, n)` | Starts the command given to Wimp_StartTask. |
+| `os_start_hand_on(on)` | For a process that Wimp_StartTask started only to obey a command: a program that the command starts keeps the start token, and this process waits for its first poll, 8 s at most, before it ends. |
+| `os_native_module(title)`, `os_module_version(text)` | The version of a module that libriscos answers natively, as RISC OS 5.30 has it, or NULL; and a version as `*RMEnsure` compares them (units times 100 plus hundredths), or -1. |
 | `os_set_program_runner(fn)` | Sets the **program runner**: a callback through which a shell runs Linux programs (&FE6) and Absolute files (&FF8) its own way. NULL restores the default. |
 | `os_set_cli_hook(fn)` | Sets the **CLI hook**: a callback that sees every line before the table does. It returns 0, 1 with an error, or -1 for a line that is not its own. NULL removes it. |
 | `os_return_code(code, err, n)` | Keeps a program's return code. |
@@ -196,7 +211,7 @@ Every function here that returns a path returns the empty string when the result
 - Mojo's OS_CLI (`apps/mojo/mojo_swis.c`) and BBC BASIC's SWI bridge (`apps/basic/swi_bridge.c`);
 - the task window (`apps/taskwindow/taskwindow.cpp`), Tcl (`apps/tcl/riscos.c`) and runarm32 (`apps/runarm32/runarm32.c`).
 
-The filer and the pinboard do not obey command lines. They run a file through `ro_run()` or `ro_run_as()`.
+The filer and the pinboard do not obey command lines. They run a file through `ro_run()`, `ro_run_as()` or `ro_filer_run_as()`.
 
 The flags of a table line are these:
 
@@ -235,29 +250,35 @@ The data of each message is a 32-bit filing system number 0x99 (HostFS), 32-bit 
 
 ### 5.8 The `*` commands
 
-The table `os_commands[]` in `libriscos/commands.cpp` has 112 lines in these groups:
+The table `os_commands[]` in `libriscos/commands.cpp` has 253 lines in these groups:
 
 | Group | Commands |
 |---|---|
 | Help | Help, Commands |
-| Filing | Cat, Ex, Info, FileInfo, Dir, Up, Back, CDir, Copy, Rename, Delete, Remove, Wipe, Access, SetType, Stamp, Count, Free, HomeMerge, Type, List, Dump, Print, Create, Build, Append, Close, Shut, ShutDown |
+| Filing | Cat, Ex, Info, FileInfo, Dir, Up, Back, CDir, Copy, Rename, Delete, Remove, Wipe, Access, SetType, Stamp, Count, Free, ShowFree, HomeMerge, Type, List, Dump, Print, Create, Build, Append, Close, Shut, ShutDown, URD, NoURD, Lib, NoLib, NoDir, LCat, LEx, MimeMap, ReadMimeMap |
 | Variables | Set, SetMacro, SetEval, Unset, Show, Echo, Eval, Key, FX |
 | Command files | Obey, If, IfThere, Do, X, Error, Time, Spool, SpoolOn, Repeat |
-| Running | Run, Load, WimpTask, TaskWindow, Quit, AemuExecute |
-| Desktop | Filer_OpenDir, Filer_CloseDir, Filer_Run, Filer_Boot, IconSprites, WimpTheme, MachineInfo |
-| Printing | Printers, PrintTo |
+| Running | Run, Load, WimpTask, TaskWindow, Quit, VDUOutput, AemuExecute, StartDesktopTask, ShellCLI |
+| Desktop | Filer_OpenDir, Filer_CloseDir, Filer_Run, Filer_Boot, IconSprites, WimpTheme, MachineInfo, BatteryInfo, Battery, LinuxStats, BrowserOpen, Pin, Pinboard, PinboardOptions, AddTinyDir, RemoveTinyDir, BlankTime, Filters |
+| Printing | Printers, PrintTo, PrintQueue, PrintInfo |
 | Music | PlayABC, PlayMIDI, MusicStop, MusicStatus, MusicEngine, SoundFont, MusicRender |
 | Building | RosBas, RosBasRun, Mojo, CC, C++, CXX, Make, Git, RunScrap, Project |
 | Scripting | Tcl, Workflow |
 | Services | Services, ServiceStart, ServiceStop, ServiceRestart, ServiceLog, Firewall, FirewallOpen, FirewallClose |
-| Refused | Exec, Configure, Status, Desktop, Pin, Backdrop |
-| Accepted | WimpSlot, WimpMode, RMEnsure, RMLoad, RMRun, AddApp, Opt, ChangeDynamicArea, RMKill, RMReInit, RMInsert, RMFaster, RMTidy, RMClear, Unplug |
+| Boot | AppPath, PrepPath, RemPath, Canonical |
+| Digests | MD5, SHA1, SHA224, SHA256, SHA384, SHA512, SHA512t256, RMD160, Skein256, Skein512, Skein1024, and each with `Sum` after its name |
+| Sound | Volume, Speaker, Audio, SpeakerVolume, ListSpeakers, Stereo, Voices, ChannelVoice, Sound, Tuning, SoundGain, Tempo, QSound |
+| Sprites | SList, SInfo, SChoose, SGet, SFlipX, SFlipY, SDelete, SLoad, SMerge, SNew, SSave, SRename, SCopy, ScreenSave, ScreenLoad |
+| Territory | Territory, Territories, Country, Countries, Keyboard, Alphabet, Alphabets |
+| Network | IfConfig, Ping, GetHost, Route, InetStat, ShowStat, ARP, TraceRoute, SysCtl, IPVars, IfRConfig, Tftp, InetInfo, InetGateway, ResolverConfig, DHCPInfo, DHCPExecute, URLProtoShow, NetTime_Status, NetTime_Kick, CheckMem, TriggerCBs, WiFiStatus, WiFiScan, WiFiJoin, WiFiConnect, WiFiStart, WiFiDisconnect, WiFiForget, WiFiLog, NetConfig, LanMan, LMConnect, LMDisconnect, LMInfo, LMLogon, LMLogoff |
+| Refused | Exec, Configure, Status, Desktop, Backdrop |
+| Accepted | WimpSlot, WimpMode, RMEnsure, RMLoad, RMRun, AddApp, Opt, ChangeDynamicArea, RMKill, RMReInit, RMInsert, RMFaster, RMTidy, RMClear, Unplug, AppSize, AppSlot, FreePool, ShrinkRMA, AddToRMA, Pointer, WimpVisualFlags, WimpWriteDir, WimpPalette, ToolSprites, WimpKillSprite, Filer_Options, Filer_Truncation, Filer_Layout, Filer_DClickHold, Filer_Visibility, MouseButtons |
 
-The group named `Accepted` holds the commands that are accepted and ignored, except that `*RMEnsure` of a native module runs its command when the version asked for is newer than RISC OS 5.30's, as section 8.12 says. The Services group is specified in [services, the firewall and the BEAM runtimes](K21-services.md). The table does not keep a group's lines together: some Command files, Filing and Variables commands come later in the table than the rest of their group.
+The group named `Accepted` holds the commands that are accepted and ignored, except that `*RMEnsure` of a native module runs its command when the version asked for is newer than RISC OS 5.30's, as section 8.12 says. The Services group is specified in [services, the firewall and the BEAM runtimes](K21-services.md). What each command does, beside RISC OS 5.30's, is in docs/COMMANDS.md. The table does not keep a group's lines together: some Command files, Filing and Variables commands come later in the table than the rest of their group.
 
 Each line has an **origin**: `R` for a command of RISC OS, `B` for one of BOX, and `L` for one of ROSLIN's own. An abbreviation such as `C.` names the first command in the whole table whose name starts with the letters, so the order of the table decides it.
 
-`*Commands -table` prints one line per command, with seven fields separated by tabs:
+`*Commands -table` prints one line per command, with eight fields separated by tabs:
 
 1. the name;
 2. the group;
@@ -265,7 +286,8 @@ Each line has an **origin**: `R` for a command of RISC OS, `B` for one of BOX, a
 4. the kind: `command`, `ignored`, `refused` or `prompt`;
 5. the syntax;
 6. the help, with each newline written as the two characters `\n`;
-7. the template: `-` for a command that reads its text whole, empty for one that takes no arguments.
+7. the template: `-` for a command that reads its text whole, empty for one that takes no arguments;
+8. the kinds template, empty for one that takes no arguments.
 
 The build reads this output to make the manuals: the `MAN_MAKE` rule of the `Makefile` runs `taskwindow --shell 'Commands -table'` and passes the result to `tools/mkmanuals.py`. [Build, packaging and test](K20-build-test.md) describes the rule.
 
@@ -438,7 +460,7 @@ A static record holds the terminal's state during a read: whether a read is acti
 5. An executable file gives &FE6.
 6. Anything else gives &FFD.
 
-The extension table maps, for example, `txt`, `c`, `h`, `md`, `json` and `sh` to &FFF (Text), `html` to &FAF, `png` to &B60, `jpg` to &C85, `pdf` to &ADF, `zip` to &A91, `py` to &A73, `tcl` to &A6D, `tk` to &A6B (TkScript), `pas` to &A89 (Pascal), `gleam` to &A69 (Gleam), `ex` and `exs` to &A68 (Elixir), `livemd` to &A6A (LiveMD), `lua` to &18C, `bas` to &FFB, `mid` to &FD4 and `opus` to &A65. The table of names gives each type its built-in name, for example &FFF Text, &FEB Obey, &FF8 Absolute, &FF9 Sprite and &AFF DrawFile. Both tables are in `libriscos/os.cpp`. A suffix that ROSLIN writes is always lower-case hexadecimal.
+The extension table maps, for example, `txt`, `c`, `h`, `json` and `sh` to &FFF (Text), `md` to &A8C (Markdown), `epub` to &A8F, `html` to &FAF, `png` to &B60, `jpg` to &C85, `pdf` to &ADF, `zip` to &A91, `py` to &A73, `tcl` to &A6D, `tk` to &A6B (TkScript), `pas` to &A89 (Pascal), `gleam` to &A69 (Gleam), `ex` and `exs` to &A68 (Elixir), `livemd` to &A6A (LiveMD), `lua` to &18C, `bas` to &FFB, `mid` to &FD4 and `opus` to &A65. The table of names gives each type its built-in name, for example &FFF Text, &FEB Obey, &FF8 Absolute, &FF9 Sprite and &AFF DrawFile. The extension table is in `libriscos/exttypes.h` and the names are in `libriscos/os.cpp`. A suffix that ROSLIN writes is always lower-case hexadecimal.
 
 ### 8.2 Converting a RISC OS name to a Linux path
 
@@ -447,7 +469,7 @@ The extension table maps, for example, `txt`, `c`, `h`, `md`, `json` and `sh` to
 1. If the name contains `<`, its variables are expanded.
 2. If the name has `X:` before any of `.`, `/`, `<` and `$`, and is not `X::`, the path variable `X$Path` is read. With no `Resources$Path`, the name `Resources:$.rest` becomes `$ROSLIN_RES/rest`, where `ROSLIN_RES` defaults to `res`.
 3. Each comma-separated prefix of the path variable is translated by GSTrans and joined to the rest. The first result that exists, with or without a type suffix, wins. When none exists, the first prefix's result is used.
-4. A path that starts `//` loses its first `/`. An existing Linux path is returned as it is.
+4. A path that starts `//` loses its first `/`. An existing Linux path is returned as it is. In any other, a `^` between dots is the parent of what is before it, if that is a directory: `<Obey$Dir>.^.!CPUMon` is the application beside this one. The parent of `$` is `$`.
 5. A name of the form `FS::Disc.$...` takes its base from the disc of that name. These are tried in order: `Host`, which is the Linux root; a disc of that exact name; a directory of the Linux root of that name, because !BASIC names a path's first directory as a disc (`HostFS::home.$.x` is `/home/x`, and `hostTop` is `/host`); `Host` or `Root` in any case; and a disc of that name in any case. A disc that is none of these is not known: the result is a path that cannot exist, under `/dev/null`, so that nothing done with it touches a file. `ro_unknown_disc()` recognises it and gives the disc's name, for the error. The name goes in the program's SWI log once.
 6. `$` alone is `/`, and `$.` becomes `/`. A `./` sequence after the root becomes `/.`, so that Linux names that start with a dot are reachable.
 7. In a quick path, every `.` after the last `/` becomes `/`. The result is taken if the file, typed or not, or its directory exists.
@@ -506,9 +528,9 @@ The attribute byte is kept in two places: the file's mode and an extended attrib
 5. An application (&2000) is booted in full if it has not been, even when untrusted, because the user asked to run it. Then its `!Run` is obeyed if it is an Obey file, or started if it is a program. Without `!Run`, its `!RunImage` is started, under runarm32 if it is ARM code. Without either, the error is "Application '\<name\>' has no !Run file".
 6. A directory (&1000) fails with "'\<leaf\>' is a directory".
 7. An Obey file (&FEB) is obeyed by `os_obey()`.
-8. An Absolute file (&FF8) of ARM code, with no program runner, is started as `runarm32 <file> <args>`.
+8. An Absolute file (&FF8) of ARM code, with no program runner, is started as `runarm32 <file> <args>`. When the Filer runs it, it is started so with a program runner too. A Utility (&FFC) of ARM code always has a runarm32 to itself.
 9. A Linux program (&FE6) or Absolute file goes to the program runner if one is set, and is started otherwise. While an application's `!Run` file is obeyed the runner is put aside, as it is for `*Filer_Run` and `*WimpTask`: what a `!Run` starts in a task window is a task of its own, which Escape in the window and the window's close do not end.
-10. A BASIC file (&FFB), in a process with a CLI hook and with `Alias$BASIC` set, runs as `BASIC -quit <file> <args>`.
+10. A BASIC file (&FFB), in a process with a CLI hook and with `Alias$BASIC` set, runs as `BASIC -quit <file> <args>`. If the process is not a task (an application's `!Run` in runarm32), it waits for the program to end, so that the next line has the variables that the program set (K04-R41).
 11. Any other type runs through `Alias$@RunType_XXX`. A MIDI file (&FD4) with no run action is played by `PlayMIDI %*0`. With no run action the error is "There is no run action for files of type \<name\>", except that for TkScript and Tcl files it is "\<name\> files are run by !Tcl, and !Tcl has not been seen: open the directory that holds it (Apps), then try again". The run action's `%0` is the file and the arguments follow. A parameter with a space is put in quotes, and inside the action's own quotes in doubled ones (K04-R39).
 
 ```mermaid
@@ -533,13 +555,14 @@ The Downloads folder is `Downloads` in `$ROSLIN_HOME`, else in `$HOME`, else in 
 
 1. When this process is a Wimp task, it calls `wimp_start_task()`. A failure is "Wimp_StartTask failed for \<command\>". The new task's handle is kept in `last_child`.
 2. When this process is not a task, as a task window's shell is not, it splits the command into words. A path that is not executable fails with "File '\<leaf\>' not found".
-3. It forks. The child calls `setsid()`, forks again and exits, so that nothing has to wait for the program.
-4. The grandchild removes `ROSLIN_START_TOKEN` and `ROSLIN_TASKWINDOW` from its environment, takes standard input from `/dev/null`, and calls `execv()` or `execvp()`. If that fails, it exits with status 127.
+3. It forks. The child calls `setsid()`, forks again and exits, so that nothing has to wait for the program. After `os_start_hand_on(1)` it forks once only, leaves `ROSLIN_START_TOKEN` in the environment, and waits up to 8 s for the program.
+4. The grandchild removes `ROSLIN_START_TOKEN` and `ROSLIN_TASKWINDOW` from its environment, sets `ROSLIN_OBEY_DIR` to this process's `Obey$Dir` if it has one of its own, takes standard input from `/dev/null`, and calls `execv()` or `execvp()`. If that fails, it exits with status 127.
 5. The parent waits for the first child only.
 
 `os_start_task()` answers Wimp_StartTask:
 
-- A command whose first word is `Run` or `Filer_Run` is obeyed as `*Run`, with the program runner cleared for the time it runs. An error is written to standard error as `Wimp_StartTask: <command>: <error>` and is not returned, because on RISC OS the new task reports its own errors.
+- Stars before the first word are removed.
+- A command whose first word is `Run` or `Filer_Run`, or that is `/` alone, begins `//` or `/<`, or begins `/` and holds a colon, as `/FS:name` does, is obeyed as `*Run`, with the program runner cleared for the time it runs. An error is written to standard error as `Wimp_StartTask: <command>: <error>` and is not returned, because on RISC OS the new task reports its own errors.
 - A command that starts `TaskWindow` starts the `taskwindow` program (`TaskWindow$RunImage`, else `taskwindow` on `PATH`) with the rest of the line.
 - Any other command goes to `wimp_start_task()` as a Linux command line.
 
@@ -575,7 +598,7 @@ stateDiagram-v2
 1. At a depth above 16 it fails with "Too many nested commands".
 2. It strips leading spaces and stars and trailing CR, LF and spaces. An empty line, or one that starts with `|` or `#`, is a comment and does nothing.
 3. A leading `%` is removed and means that no alias is looked up.
-4. A run of letters, digits, `_` and `.` followed at once by `"` gets a space before the quote, so `Run"<App$Dir>.!Words"` is read as `Run "<App$Dir>.!Words"`.
+4. A run of letters, digits, `_` and `.` followed at once by `"` gets a space before the quote, so `Run"<App$Dir>.!Words"` is read as `Run "<App$Dir>.!Words"`. A filing system's name before a command, as in `-HostFS-Cat` and `HostFS:Cat`, is left out.
 5. `FX`, `Key` and `Opt` followed at once by a decimal or `&` hexadecimal number, then the end, a space or a comma, get a space after the name. So `*FX15` and `*Opt4,2` work.
 6. Redirection braces are taken off and applied (see [section 8.9](#89-redirection-and-spooling)). A line that is empty after that does nothing.
 7. If a CLI hook is set, it sees the line. A result of 0 or more is returned.
@@ -583,7 +606,7 @@ stateDiagram-v2
 9. If the line is the command's name and `?` alone, and the command lacks `OS_CMD_NO_QUERY`, its syntax and template are printed.
 10. A table command without `OS_CMD_AFTER_ALIAS` runs at once. Its line is first expanded, unless it is `OS_CMD_RAW` or already expanded: `quote_dirs()` puts quotes around each word that names a directory with a space in its path by a variable (K04-R38), and `cl_expand_vars()` replaces the variables.
 11. Otherwise the line is expanded. A first word of `/` alone, or one that starts `/<`, is `*Run`.
-12. Unless a `%` came first, `Alias$<name>` is read. A macro's value (one that starts with byte 1) is translated by GSTrans keeping quotes, and any other value has its variables expanded, each after `quote_dirs()`. The parameters are put in by `cl_substitute()`, and the text after the highest parameter used follows. The text is split at CR and LF, and each part is obeyed at the next depth.
+12. Unless a `%` came first, `Alias$<name>` is read. A word that ends in `.` and names no command of the table names the first alias, in name order, that starts with it. A macro's value (one that starts with byte 1) is translated by GSTrans keeping quotes, and any other value has its variables expanded, each after `quote_dirs()`. The parameters are put in by `cl_substitute()`, and the text after the highest parameter used follows. The text is split at CR and LF, and each part is obeyed at the next depth.
 13. Otherwise a table command with `OS_CMD_AFTER_ALIAS` runs.
 14. Otherwise the word is looked for on `Run$Path`, and a file found is run by `ro_run()` with the rest of the line.
 15. Otherwise the word is tried as an SDK tool.
@@ -610,7 +633,7 @@ flowchart TD
     L -- no --> M["File not found"]
 ```
 
-A **macro** is a variable set with `*SetMacro`. It is stored with a leading byte 1 and is translated each time it is read. An **alias** is a command defined as the text of `Alias$Name`, whose parameters are `%0` to `%9` and `%*n`. `%0` is the first parameter, not the command's name.
+A **macro** is a variable set with `*SetMacro`. It is stored with a leading byte 1 and is translated each time it is read. A **number variable** is one that `*SetEval` or OS_SetVarVal sets to a number. It is stored as a byte 2 and its digits, and is read as its digits. An **alias** is a command defined as the text of `Alias$Name`, whose parameters are `%0` to `%9` and `%*n`. `%0` is the first parameter, not the command's name.
 
 Some variables have values even when unset: `Sys$Time` (`%H:%M:%S`), `Sys$Date` (`%a,%d %b`), `Sys$Year` (`%Y`), `Sys$ReturnCode` (`0`) and `Sys$RCLimit` (`256`). `*Set Sys$ReturnCode` and `*Set Sys$RCLimit` read their value as a signed number. The limit is stored as its absolute value. A negative return code is "Negative return code", and one above the limit is "Return code limit exceeded".
 
@@ -708,7 +731,7 @@ Truth is -1 and falsehood is 0. `+` joins two strings. Strings compare byte by b
 
 ### 8.11 The filing commands
 
-The filing commands accept names in RISC OS or Linux form. In addition, a leading `@` is the current directory, `&` is `$HOME`, `\` is the previous `*Dir` location and `^` is the parent, which may repeat. The wildcards `*` and `#` match without regard to case, and only in the last element. Names that start with a dot never match a wildcard. Objects are sorted without regard to case.
+The filing commands accept names in RISC OS or Linux form. In addition, a leading `@` is the current directory, `&` is `$HOME` or the directory that `*URD` gave, `%.` is the library that `*Lib` gave, `\` is the previous `*Dir` location and `^` is the parent, which may repeat. The wildcards `*` and `#` match without regard to case, and only in the last element. Names that start with a dot never match a wildcard. Objects are sorted without regard to case.
 
 The options of `*Copy`, `*Wipe` and `*Count` come from `Copy$Options`, `Wipe$Options` or `Count$Options`, then from the command's own letters. `~` turns the next option off.
 
@@ -727,7 +750,7 @@ The rules of the main commands are these:
 
 - `*Delete` and `*Remove` take one name and no wildcards. They never follow links. They refuse a disc's root with "A disc's root cannot be deleted". `*Remove` of a missing object is not an error.
 - `*Wipe` without R removes a directory only when it is empty. It removes files whatever the R option says. It unlinks links rather than following them, and refuses a disc's root.
-- `*Copy` refuses to copy an object onto itself (the same device and inode) or into itself. It keeps the source's type suffix, mode and modification time, and copies links as links. It copies with a 64 KiB buffer, and removes a partial copy.
+- `*Copy` refuses to copy an object onto itself (the same device and inode) or into itself. It keeps the source's type suffix, mode and modification time, and copies links as links. It copies with a 64 KiB buffer, and removes a partial copy. When the destination has a file of the same name under another type suffix, matched without regard to case, that file is removed. Without R it passes over a directory with a message.
 - `*Rename` refuses wildcards, roots, existing targets and locked sources.
 - `*Create` takes a length, execution address and load address in hexadecimal. A load address of the form &FFFtttxx gives type ttt, and with no execution address the file is Data.
 - `*Build` and `*Append` read standard input a byte at a time and translate each line by GSTrans, keeping leading spaces. At a terminal they prompt with a line number. They end at the end of input (Ctrl-D).
@@ -740,7 +763,7 @@ Linux errors are reported in RISC OS words:
 |---|---|
 | `ENOENT` | "'\<name\>' not found" |
 | `EACCES`, `EPERM` | "Access not allowed ('\<name\>')" |
-| `EROFS` | "The file is locked ('\<name\>')" |
+| `EROFS` | "This item is locked to stop changes being made to it" |
 | `ENOTEMPTY`, `EEXIST` | "Directory '\<name\>' not empty" |
 | `ENOSPC` | "Disc full" |
 | `EISDIR` | "'\<name\>' is a directory" |
@@ -750,12 +773,12 @@ Linux errors are reported in RISC OS words:
 
 ### 8.12 The other commands
 
-- `*Show` prints `Name : value`, or `Name(Macro) : value`, with control characters shown as `|X` and 127 as `|?`.
+- `*Show` prints `Name : value`, or `Name(Macro) : value`, or `Name(Number) : value`, with control characters shown as `|X` and 127 as `|?`.
 - `*Eval` prints `Result is an integer, value : X` or `Result is a string, value : X`.
 - `*Key n` sets `Key$n` for n from 0 to 15, and an empty text unsets it.
 - `*Load` runs `Alias$@LoadType_XXX`, or fails with "There is no load action for files of type X".
-- `*SetType` takes a type's name or hexadecimal number, or fails with "Unknown file type X".
-- `*Filer_Run`, with no task named Filer running, is `*Run`.
+- `*SetType` takes a type's name or hexadecimal number, or fails with "File type is unrecognised".
+- `*Filer_Run`, with no task named Filer running, runs the file that `Run$Path` finds with `ro_filer_run_as()`.
 - `*FX` passes up to three numbers to OS_Byte.
 - `*Close`, `*Shut` and `*ShutDown` call OS_Find with 0, 0.
 - `*X` obeys a command and does not raise its error. It keeps the error's text in `X$Error` when that variable is not already set.
@@ -768,7 +791,7 @@ Linux errors are reported in RISC OS words:
 - `*SetEval VAR EXPR` stores a number or a string. `*If` and `*SetEval` evaluate sums and differences of operands, comparisons, and `AND` and `OR` of them outside quotes, and take a variable's name as an operand.
 - `*Set` takes away a string's quotes, as GSTrans does, so that `Set Alias$ImpRun "AemuExecute "` keeps the space. The value of an `Alias$` variable that does not start with a quote goes through `quote_dirs()` first, so that `Set Alias$@RunType_123 Run <Obey$Dir>.!Run %%*0` works in a folder with a space in its name.
 - An alias that names no parameter takes the rest of the line after it.
-- `*RMEnsure MODULE VERSION COMMAND` runs COMMAND when MODULE is a native module and VERSION is newer than its RISC OS 5.30 version, as RISC OS 5.30 does. `native_modules[]` in `libriscos/os.cpp`, which `os_native_module()` reads, holds 39 titles, among them `Aemulor` 2.36, `ArtworksRenderer` 2.16 and `GDraw` 3.12. Any other `*RMEnsure` does nothing outside runarm32.
+- `*RMEnsure MODULE VERSION COMMAND` runs COMMAND when MODULE is a native module and VERSION is newer than its RISC OS 5.30 version, as RISC OS 5.30 does. `native_modules[]` in `libriscos/os.cpp`, which `os_native_module()` reads, holds 51 titles, among them `Aemulor` 2.36, `ArtworksRenderer` 2.16 and `GDraw` 3.12. Any other `*RMEnsure` does nothing outside runarm32.
 - `*AemuExecute COMMAND` hands its line and the rest of every open Obey file to `runarm32 --26bit --obey`, and alone it runs `runarm32 --26bit --cli-hex` ([runarm26](../minor/M19-runarm26.md#31-how-a-26-bit-program-is-recognised)).
 - `*Project` runs `project` ([new projects](../minor/M09-dev-tools.md#323-new-projects)).
 - `SharedCLibrary:` with no `SharedCLibrary$Path` is `Resources:$.Resources.CLib.`.
@@ -796,7 +819,7 @@ The other build commands work alike:
 - `*Make` runs the SDK's `make`, else `/roslin/bin/make`. It converts the names given to `-f`, `--file`, `--makefile`, `-C` and `--directory`. A failed build is "Make: the build failed".
 - `*Git` runs the git that !Code uses: `$CODE_GIT`, else the SDK's `usr/bin/git`, else boxgit found through `Git$Dir`, `Code$Dir` or the system's `!Git`. It converts each leading `-C` directory.
 
-Each child gets the default action for SIGINT and SIGQUIT, and its standard error is joined to its standard output. `*CC`, `*C++`, `*Make`, `*Git` and the SDK's programs run by name also get the SDK's `usr/bin` first on `PATH` and `ROSLIN_SDK` set. A child that ends by a signal has status 128 plus the signal. `*RosBas`, `*Mojo`, `*CC`, `*C++`, `*Make`, `*Git` and the SDK's programs report status 130 as "Escape".
+Each child gets the default action for SIGINT and SIGQUIT, and its standard error is joined to its standard output. `*CC`, `*C++`, `*Make`, `*Git` and the SDK's programs run by name also get the SDK's `usr/bin` first on `PATH` and `ROSLIN_SDK` set. A child that ends by a signal has status 128 plus the signal. `*Project` also sets `Sys$ReturnCode`. `*RosBas`, `*Mojo`, `*CC`, `*C++`, `*Make`, `*Git`, `*Project` and the SDK's programs report status 130 as "Escape".
 
 ```mermaid
 sequenceDiagram
@@ -908,7 +931,7 @@ System variables are held in wimpd and shared by every task (HLD-R13). A `*Set` 
 
 Calls return 0, or -1 with a message in the caller's buffer. BoxTools returns 1 for an error. The messages are plain English and are mostly RISC OS 5.30's own. The main ones are listed in [section 8](#8-behaviour) beside the flows that give them.
 
-The register layer turns a -1 into a RISC OS error block. OS_CLI gives error number &FE for any failure, with the command's error text, or "Bad command" when the text is empty. OS_FSControl gives &D6 for a command that fails. OS_GSTrans and OS_ReadArgs give &FD. OS_EvaluateExpression's errors take the numbers &162 to &169, "Buffer overflow" takes &1E4, and an error with no number of its own takes &161 (see `libriscos/swix_os.c`).
+The register layer turns a -1 into a RISC OS error block. OS_CLI gives the number of `os_cli_errnum()` with the command's error text, or "Bad command" when the text is empty. OS_FSControl gives &D6 for a command that fails. OS_GSTrans and OS_ReadArgs give &FD. OS_EvaluateExpression's errors take the numbers &162 to &169, "Buffer overflow" takes &1E4, and an error with no number of its own takes &161 (see `libriscos/swix_os.c`).
 
 These failures behave specially:
 
@@ -991,27 +1014,28 @@ Every suite is named in `tests/suites.tab` (HLD-R28). [Build, packaging and test
 | `lineedittest` | `tests/lineedittest.cpp` | The editor against the task window's terminal, with made-up keys; the task window's key encodings; `lineedit_read()` on a real pseudo-terminal, including resize, interrupt and a pipe giving `LINEEDIT_PLAIN`. | K04-R33, K04-R34 |
 | `cli` | `tests/rosappstest_cli.inc` | One Obey file obeyed in a task window, through `os_cli()` with redirection and through OS_CLI, with the same output from each; `*Help` at a prompt; `*Commands -table`; the refusals of `*Delete` and `*Wipe`; ROSLIN's commands from BASIC's OSCLI. | K04-R18, K04-R19, K04-R20, K04-R23, K04-R32 |
 | `cli-obey` | `tests/rosappstest_obey.inc` | `*Obey` options and parameters, `*If` and `*Eval`, redirection, GSTrans in commands, aliases, the return code, the filing and spool commands, refused and ignored commands, every template, and the OS_ReadArgs and OS_GSTrans SWIs. | K04-R16, K04-R17, K04-R20, K04-R24, K04-R25, K04-R27, K04-R28, K04-R38 |
+| `cli-lang` | `tests/rosappstest_lang.inc` | The command line against RISC OS 5.30's results: each error's number and words, number variables, abbreviated aliases, a filing system's name before a command, `*Help`'s keywords, OS_GSInit and OS_GSRead. | K04-R18, K04-R25 |
+| `cli-system`, `cli-net`, `cli-desk` | `tests/rosappstest_system.inc` and its neighbours | The filing and system commands, the network's, and the desktop's and the sound's. | |
 | `cli-tools` | `tests/rosappstest_tools.inc` | The build commands, with and without an SDK: naming customs, `-o`, `-c`, desktop detection, compile errors and throwback, refusals, `*Make`, `*Git` and `*clang` by name. | K04-R31 |
 
-The filer and application suites exercise `ro_file_type()`, `ro_run()` and `ro_boot()` through the desktop, and so cover K04-R01 to K04-R05, K04-R11 to K04-R14 and K04-R22 indirectly. `filertest` double-clicks documents whose application, folder and name have spaces (K04-R38), and one whose run action is a language's, `TaskWindow "<Obey$Dir>.count %%0"` (K04-R39). `rosapps-basic` runs a BBC BASIC application from a folder called `My Things`, by its type and alone (K04-R38 here; BBC BASIC's own names, in which a space is a hard space, are [K15-R42](K15-bbc-basic.md)). No suite names a check of the nesting limit (K04-R15) or of `Obey$Dir` (K04-R21). The `cli-tools` suite checks only the `-target` refusal of K04-R31.
+The filer and application suites exercise `ro_file_type()`, `ro_run()` and `ro_boot()` through the desktop, and so cover K04-R01 to K04-R05, K04-R11 to K04-R14 and K04-R22 indirectly. `filertest` double-clicks documents whose application, folder and name have spaces (K04-R38), and one whose run action is a language's, `TaskWindow "<Obey$Dir>.count %%0"` (K04-R39). `rosapps-basic` runs a BBC BASIC application from a folder called `My Things`, by its type and alone (K04-R38 here; BBC BASIC's own names, in which a space is a hard space, are [K15-R42](K15-bbc-basic.md)). `cli-obey` obeys two files at the same time and checks that each reads its own `Obey$Dir` (K04-R21). No suite names a check of the nesting limit (K04-R15). The `cli-tools` suite checks only the `-target` refusal of K04-R31.
 
 ## 15. Known limitations
 
-- `*Exec`, `*Pin`, `*Backdrop`, `*Configure`, `*Status` and `*Desktop` are refused. The module, slot and mode commands are accepted and do nothing.
-- OS_GSInit and OS_GSRead are not answered as SWIs.
-- A command name abbreviated with a dot is not looked up among aliases. A filing system prefix before a command, such as `-net-`, is not read.
+- `*Exec`, `*Backdrop`, `*Configure`, `*Status` and `*Desktop` are refused. The module, slot and mode commands are accepted and do nothing.
+- OS_GSInit translates the whole string at once, so a change to the string before OS_GSRead is not seen.
 - Variables are replaced across the whole line before most commands see it, which RISC OS does not do.
-- There are no number variables: `*SetEval` stores digits as a string. A value cannot contain byte 0, and a leading byte 1 marks a macro.
+- A value cannot contain byte 0. A leading byte 1 marks a macro and a leading byte 2 a number.
 - `Obey$Dir` is a Linux path. Lines that start with `#` are comments. Tabs in the text of `*Set`, `*Echo`, `*Key` and `*Do` become spaces, where RISC OS gives an error.
-- Wimp_StartTask treats only `Run`, `Filer_Run` and `TaskWindow` as `*` commands. Anything else is a Linux command line.
+- Wimp_StartTask treats only `Run`, `Filer_Run`, `TaskWindow` and the `/` forms of [section 8.5](#85-starting-a-program) as `*` commands. Anything else is a Linux command line.
 - Escape does not stop a long `*Copy` or `*Wipe`.
 - `*Show` needs a wimpd that answers `WD_ENUM_VARS`.
 - A new name `a.b`, where `a` is not a directory, is made as the Linux file `a.b` and shown as `a/b`. The two forms of a name are told apart only by what exists.
 - Under `*Spool`, a program that asks whether its output is a terminal is told that it is not.
-- !BASIC's OSCLI uses BOX's runtime's own command line, and passes on only the commands in its list. `*CC`, `*C++`, `*Make` and `*Git` are not among them.
+- !BASIC's OSCLI uses BOX's runtime's own command line, and passes on only the commands of `roslin_names[]` in `apps/basic/swi_bridge.c`. `*CC`, `*C++`, `*Make` and `*Git` are not among them.
 - Archives are not available on the Mac host, because the archive library needs memory below 2 GB.
 - `ro_type_of_leaf()` is defined with C linkage in `libriscos/os.cpp` but is not declared in `libriscos/riscos_os.h`.
-- The header's comment on `boxtools_command()` omits `runscrap` and `cxx`, which the function accepts.
+- The header's comment on `boxtools_command()` omits `runscrap`, `cxx`, `project` and `homemerge`, which the function accepts.
 - Most process state is not thread-safe.
 
 ## 16. Related documents

@@ -80,7 +80,7 @@ A CMake project finds Boost with `find_package(Boost CONFIG REQUIRED COMPONENTS 
 - **Stacktrace** gives addresses only, not function names, because a static program has no symboliser.
 - **Interprocess**'s shared memory needs `/dev/shm`.
 - **GIL** with clang 22 needs `-Wno-error=missing-template-arg-list-after-template-kw`.
-- **Process** starts programs directly. A command that names a shell fails, because a ROSLIN root has no `/bin/sh`.
+- **Process** starts programs directly. The Unix tools, such as `ls`, are inside busybox's shell and are not programs that it can start.
 
 ## OpenSSL
 

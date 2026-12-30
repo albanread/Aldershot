@@ -286,7 +286,11 @@ s.step([&](const decl_3d_frame &frame) { cube.turn(frame.time * 40, 0, 1, 0); })
 s.animate();
 ```
 
-To draw with OpenGL ES 3.0, use `decl_3d_open` from `decl_3d.h` and pass it two functions. One creates your buffers and shaders, and the other draws a frame. The calls are the standard ones, so what other books teach about OpenGL ES applies unchanged. A complete frame is shown when the function returns, and there are no buffers to swap. The view has a property for this:
+To draw with OpenGL ES 3.0, use `decl_3d_open` from `decl_3d.h` and pass it two functions. One creates your buffers and shaders, and the other draws a frame. The calls are the standard ones, so what other books teach about OpenGL ES applies unchanged. A complete frame is shown when the function returns, and there are no buffers to swap.
+
+On a panel that has more pixels than the desktop, such as a laptop's, `decl_3d_dense(view, 1)` asks for the picture to be drawn at the panel's own resolution, which is sharper. Framebuffer 0 is then `frame->dots_w` by `frame->dots_h` pixels, and this size can change while the program runs. Use it for `glViewport`, not `frame->width` and `frame->height`. A scene does this itself.
+
+The view has a property for smooth edges:
 
 | Property | Meaning |
 |---|---|
@@ -296,16 +300,16 @@ The headers `decl_3d.h` and `decl_3d_scene.h`, in the SDK, describe the calls.
 
 ## A scene in words
 
-Every other language describes a scene in words, given to the SWI `View3D_Do`. In BBC BASIC:
+Other languages describe a scene in words. In Lua:
 
-```basic
-SYS "View3D_Open",0,win%,"view" TO scene%
-SYS "View3D_Do",scene%,"sheet 30 30 colour 0.2 0.3 0.3"
-SYS "View3D_Do",scene%,"box 1 1 1 place 0 0.5 0 colour 0.8 0.2 0.1 turning 9 0 1 0 name cube"
-SYS "View3D_Do",scene%,"camera 2 2 4  0 0.5 0  40 play 1"
+```lua
+local s = require("scene3d").open(win, "view")
+s:add("sheet 30 30 colour 0.2 0.3 0.3")
+s:add("box 1 1 1 place 0 0.5 0 colour 0.8 0.2 0.1 turning 9 0 1 0 name cube")
+s:add("camera 2 2 4  0 0.5 0  40 play 1")
 ```
 
-`win%` is the window's handle, from Declaritive, and `"view"` the id of its `view3d`. Lua, Tcl and Lisp have a module that does the same:
+`win` is the window's handle, from Declaritive, and `"view"` the id of its `view3d`. Lua, Tcl and Lisp each have a module for this. BCPL, Modula-2, Forth, Beef, Mojo and FasterBASIC give the same words to the SWI `View3D_Do`, for a scene that `View3D_Open` has opened:
 
 | Language | |
 |---|---|

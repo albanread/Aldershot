@@ -63,7 +63,7 @@ Not every language has a binding for every kind. The table gives the general pic
 
 | Language | Command line | GraphTask | Game pane | Desktop | Service |
 |---|---|---|---|---|---|
-| BBC BASIC | Yes | Draws in `!BASIC`'s own window | No | Yes | No |
+| BBC BASIC | Yes | Draws in `!BASIC`'s own window | Yes | Yes | No |
 | FasterBASIC | Yes | Yes | Yes | Yes | No |
 | Python 3 | Yes | Yes | Yes | Yes | Yes |
 | Lua (LuaJIT) | Yes | Yes | Yes | Yes | Jobs with no ports |
@@ -72,10 +72,15 @@ Not every language has a binding for every kind. The table gives the general pic
 | Mojo | Yes | Yes | Yes | Yes | Yes, as a compiled program |
 | BCPL | Yes | Yes | Yes | Yes | No |
 | Modula-2 | Yes | Yes | Yes | Yes | No |
+| Oberon | Yes | No | No | Yes | No |
+| Pascal | Yes | Yes | No | No | No |
+| Beef | Yes | No | No | Yes | No |
+| Dylan | Yes | No | Yes | Yes | No |
 | Forth | Yes | Yes | Yes | Yes | No |
 | Common Lisp | Yes | Yes | Yes | Yes | No |
 | Scheme | Yes | Yes | Yes | Yes | No |
 | Smalltalk | Yes | Yes | Yes | Yes | No |
+| Logo | Yes | Yes, the turtle | Yes, the turtle | Yes | No |
 | Gleam | Yes | No | No | No | Yes, recommended |
 | Elixir | Yes | No | No | No | Yes, recommended |
 | Erlang | Yes | No | No | No | Yes |

@@ -103,7 +103,7 @@ The same commands can be given from a program with `OSCLI` or with a `*` line. [
 
 ## Leaving BASIC
 
-`QUIT` ends BASIC. In a `!BASIC` window the operating system's own prompt, `*`, then appears. Type `BASICVFP` there to start BASIC again, or any `*` command to carry it out. Closing the window ends the engine and everything in it.
+`QUIT` ends BASIC. A `!BASIC` window stays open with its screen unchanged, and the next key you press starts BASIC again, with no program. Closing the window ends the engine and everything in it.
 
 ## Memory at the prompt
 

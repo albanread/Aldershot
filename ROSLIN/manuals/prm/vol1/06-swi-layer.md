@@ -144,7 +144,7 @@ Every program that has the SWI layer records, as it runs, each SWI it calls that
 The file starts with a header line, and has one line for each distinct SWI and reason:
 
 ```
-&80158 PDriver_SelectDriver reason=- count=8 kind=none R0=&0 ... caller=swi_inout+0x35b<draw_print_have_postscript+0x1f note="not in libriscos's table"
+&80159 PDriver_EnumerateDrivers reason=- count=8 kind=none R0=&0 ... caller=swi_inout+0x35b<draw_print_have_postscript+0x1f last=2026-12-28 release=rr35 note="not in libriscos's table"
 ```
 
 | Kind | Meaning |
@@ -152,7 +152,15 @@ The file starts with a header line, and has one line for each distinct SWI and r
 | `none` | The SWI is in no table. The program received error &1E6 `SWI &<number> not known` |
 | `part` | The SWI is present, but not this reason, flag or register. Its handler returned an error that says `... is not on ROSLIN`, or recorded what it omitted |
 
-The log holds at most 512 entries. The program's name is the leaf of its executable, or the application directory's name for a `!RunImage` or an engine.
+`last` and `release` are the day and the ROSLIN release of the latest such call. They are `-` on a line written before the log recorded them.
+
+A line of another kind records a name that the program asked for and that is not known, such as a disc in a file name, or a SWI given to OS_SWINumberFromString:
+
+```
+name "HostFS::NoDisc.$.x" why="Disc not known" last=2026-12-28 release=rr35
+```
+
+The log holds at most 512 SWI entries and 128 names. The program's name is the leaf of its executable, or the application directory's name for a `!RunImage` or an engine. For an ARM program under runarm32 it is the name of the program's own application. Several copies of a program may write one log, and their counts are added together.
 
 ### Tracing and profiling
 
@@ -856,7 +864,7 @@ Returns the name of any SWI that `libriscos/swix_names.c` knows, without the X, 
 
 **Use**
 
-The table of 1310 names is made from RISC OS's `swis.h`, BOX's list of SWIs and the PRMs by `tools/swis-table.py --names`, and covers SWIs that libriscos does not answer. The log uses it to name a missing SWI.
+The table of 1388 names is made from RISC OS's `swis.h`, BOX's list of SWIs and the PRMs by `tools/swis-table.py --names`, and covers SWIs that libriscos does not answer. The log uses it to name a missing SWI.
 
 ## Application notes
 

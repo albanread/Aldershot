@@ -8,25 +8,26 @@ This document specifies the three editors: how each front end starts its editor,
 
 | Path | Lines | Content |
 |---|---|---|
-| `apps/nvim/nvimapp.cpp` | 2078 | !Nvim's front end: the window, the menus, the dialogues, the Choices, the main loop |
+| `apps/nvim/nvimapp.cpp` | 2183 | !Nvim's front end: the window, the menus, the dialogues, the Choices, the main loop |
 | `apps/nvim/engine.cpp`, `engine.h` | 296 | The Neovim child process and its MessagePack-RPC |
 | `apps/nvim/msgpack.cpp`, `msgpack.h` | 369 | A MessagePack coder |
 | `apps/nvim/grid.cpp`, `grid.h` | 334 | The grid of cells that Neovim's redraw events describe |
 | `apps/nvim/ui.cpp`, `ui.h` | 379 | The tab line, command line, completion menu and messages, kept apart from the grid |
-| `apps/nvim/keys.cpp`, `keys.h` | 199 | Wimp key codes to Neovim's key names |
-| `apps/nvim/riscos.lua` | 216 | The setup the front end runs in Neovim before it attaches |
+| `apps/nvim/keys.cpp`, `keys.h` | 212 | Wimp key codes to Neovim's key names |
+| `apps/nvim/riscos.lua` | 235 | The setup the front end runs in Neovim before it attaches |
 | `apps/nvim/pins.txt`, `apps/nvim/patches/` | | The engine's pinned source tarballs and two patches |
 | `apps/nvim/nvim.mk`, `tools/build-nvim.sh`, `tools/nvim-notices.py`, `tools/nvim-tools.py` | | The build of the front end, the engine, its notices and its toolbar pictures |
-| `apps/nzap/nzap.cpp` | 1360 | !NZap's front end |
+| `apps/nzap/nzap.cpp` | 1766 | !NZap's front end |
 | `apps/nzap/nzkeys.h` | 142 | Wimp key codes to Zap's key numbers |
-| `apps/nzap/engine/` | about 20000 | !NZap's engine, a Rust crate: buffers, views, commands, keymaps, modes, search, the renderer |
+| `apps/nzap/engine/` | about 27000 | !NZap's engine, a Rust crate: buffers, views, commands, keymaps, modes, search, spelling, the renderer |
 | `apps/nzap/config/` | | The default Keys, Menus, Settings and Types files, compiled into the engine |
-| `apps/nzap/spec.md`, `apps/nzap/commands.md` | 509, 1429 | !NZap's own requirements and its command reference |
+| `apps/nzap/spec.md`, `apps/nzap/commands.md` | 627, 1476 | !NZap's own requirements and its command reference |
 | `apps/nzap/nzap.mk`, `apps/nzap/engine/engine.mk` | | The build of the front end and the engine |
-| `apps/lem/lem.cpp` | 4189 | !Lem's front end, also !Lisp's |
+| `apps/lem/lem.cpp` | 4526 | !Lem's front end, also !Lisp's |
 | `apps/lem/json.hpp` | 323 | A JSON coder |
 | `apps/lem/lisp/` | | ROSLIN's extension to Lem, loaded into the engine's image |
 | `apps/lem/patches/` | | Three patches to Lem and its JSON-RPC library |
+| `apps/lem/enchant_roslin.c` | 409 | ROSLIN's provider for enchant, the library through which Lem checks spelling |
 | `apps/lem/which.c` | 78 | A `which` program, which Lem asks whether a program is on the path |
 | `apps/lem/lem.mk`, `tools/lem-notices.py`, `tools/lem-tools.py` | | The build of !Lem, its notices and its toolbar pictures |
 
@@ -111,7 +112,7 @@ The front end watches the engine's pipe with a poll word, so that it never waits
 
 ### 3.5 !NZap: start
 
-!NZap is Zap made again. Its own specification, `apps/nzap/spec.md`, states every behaviour it is to have, in requirements NZ-R01 to NZ-R179, and lists in its section 8 those that the code does not yet keep. This section describes the front end and the link as the code has them.
+!NZap is Zap made again. Its own specification, `apps/nzap/spec.md`, states every behaviour it is to have, in requirements NZ-R01 to NZ-R184, and lists in its section 8 those that the code does not yet keep. This section describes the front end and the link as the code has them.
 
 1. `!Run` sets `NZap$Dir`, loads the icons and runs `!RunImage` with its arguments.
 2. The front end puts its icon on the icon bar. With a file argument, it opens the file.
@@ -140,7 +141,9 @@ The front end handles them as follows.
 
 ### 3.7 !NZap: the engine
 
-The engine is a static Rust program built with cargo, offline, for the host and for the two musl targets. It holds each buffer as bytes and gives positions as byte offsets. It has Zap's built-in modes: Text, the binary modes (Byte, HalfWord, Word, DoubleWord, ASCII), Code (a disassembler of 32-bit ARM and AArch64), BASIC (tokenised BBC BASIC as text), Taskwindow and Throwback, and table-driven colouring modes for many languages. Its cell font is the RISC OS system font from `apps/graphtask/vdufont.h`, made by `build.rs` into an 8 by 16 cell. No file of Zap's is read at build time.
+The engine is a static Rust program built with cargo, offline, for the host and for the two musl targets. It holds each buffer as bytes and gives positions as byte offsets. It has Zap's built-in modes: Text, the binary modes (Byte, HalfWord, Word, DoubleWord, ASCII), Code (a disassembler of 32-bit ARM and AArch64), BASIC (tokenised BBC BASIC as text), Taskwindow and Throwback, and table-driven colouring modes for many languages. Its cell font is the RISC OS system font from `apps/graphtask/vdufont.h`, made by `build.rs` into an 8 by 16 cell. The user can choose an anti-aliased font and its size instead (`options.rs`). No file of Zap's is read at build time.
+
+ZapSpell's commands, and the check of each word as it is typed, use ROSLIN's one checker of spelling, `roslin-lang`, with the user's own words (`spell.rs`, `docs/LANGUAGE.md`).
 
 The engine also has two command-line forms for testing: `--batch`, a headless runner for comparing its results with Zap's, and `--run FILE COMMANDS`, which runs one command string on a file and writes the result to standard output.
 
@@ -152,16 +155,19 @@ The engine also has two command-line forms for testing: `--batch`, a headless ru
 
 When the engine ends by itself, the front end closes every view, dialogue and question, ends any task windows the engine had started, and shows a note that says how the engine ended. The icon stays on the icon bar, and the engine is started again when it is next needed.
 
-### 3.9 !Lem: start
+While a file has changes that are not saved, the engine writes a copy of it to `Choices:NZap.Recovery` when the front end asks: once nothing has changed for five seconds, and at least each minute. If only the engine stops, the front end offers the copies at once. If the program stops, they are offered at its next start. A save, Discard or a quit that has asked removes the copy (`docs/UNSAVED.md`, NZ-R184).
+
+### 3.10 !Lem: start
 
 1. `!Boot` sets `Lem$Dir`, loads the icons and sets `Alias$Lem` so that `*Lem` runs the engine as a plain command. `!Run` runs `!Boot` and then starts `!RunImage` as a Wimp task with its arguments.
 2. The front end reads its Choices from `Choices:Lem.Choices`, creates its window and its boxes, and opens each file named on its command line.
 3. It starts the engine `Engine-<machine>` from its own directory, where `<machine>` is `uname`'s machine name, as `Engine-<machine> --core <dir>/lem.core`. It removes `ROSLIN_START_TOKEN` from the child's environment, so that the child does not look like the task itself. If the engine is missing, it reports that the engine could not be started and ends with status 1.
-4. It sends Lem's `login` with the display's size in cells.
+4. Lem's home is `Choices/Lem/` in the user's Home. The front end writes Lem's `init.lisp` there at each start. It loads the engine's share of keeping copies (`apps/lem/lisp/keep.lisp`) and then the user's own `.lemrc` in Home, if there is one.
+5. It sends Lem's `login` with the display's size in cells.
 
 The engine launcher is `apps/lisp/engine.c`, the one launcher of SBCL for !Lem and !Lisp. With `-lang lisp`, the same front end is the face of !Lisp: the window is titled Lisp, Lem's home is `Choices/Lisp/` in the user's Home, its `init.lisp` is written there at each start, and the working directory is Home's `Lisp`. [Language runtimes](M08-languages.md) describes !Lisp.
 
-### 3.10 !Lem: the window and the protocol
+### 3.11 !Lem: the window and the protocol
 
 The window is a Declaritive window with a toolbar, a status bar and a surface. The front end draws on the surface the tab strip and Lem's views, in Corpus.Medium. Wimp key codes become Lem's key names, and a place on the surface becomes a cell.
 
@@ -173,9 +179,15 @@ The front end handles Lem's own notifications (`make-view`, `delete-view`, `chan
 
 In the other direction the front end invokes the extension's commands, among them `roslin/command` (a Lem command by name), `roslin/open`, `roslin/save`, `roslin/save-as`, `roslin/save-all`, `roslin/write-file`, `roslin/write-copy`, `roslin/insert-text`, `roslin/revert`, `roslin/wrap`, `roslin/keys`, `roslin/resize`, `roslin/line`, `roslin/clipboard`, `roslin/unsaved` and `roslin/quit`. A buffer with no file is saved through the window's save box.
 
-### 3.11 !Lem: end
+### 3.12 !Lem: end
 
 Quit asks the engine which buffers are not saved, and the front end asks the user the question about work that is not saved (K03, section 8.11). A file changed by another program as well as in its buffer is asked about in Lem's echo area before it is saved, with the window shown (`apps/lem/lisp/files.lisp`, docs/UNSAVED.md); a Cancel there stops the quit. Save has the engine write those with a file, and opens the save box for each of the others. Message_PreQuit is acknowledged at once if the tab strip shows a changed buffer, and the same follows. If the engine does not answer within 5 s, the question is dropped with an error and Lem stays. When the user agrees to quit, the engine is told to go. If it has not gone after 5 s it is sent TERM, and after 2 s more KILL. If the engine ends before it is asked to, the front end reports that the editor ended and ends too.
+
+While a buffer that Quit would ask about is not saved, a copy of it is kept in `Choices:Lem.Recovery`, as !NZap keeps one of a file. The engine says which buffers are not saved (`roslin/keep`), writes the copy (`roslin/keep-copy`) and takes one back (`roslin/recover`). The copies are offered at the next start.
+
+### 3.13 !Lem: spelling
+
+Lem checks spelling through enchant. ROSLIN's provider, `enchant_roslin.so`, starts `langpipe`, a small program with `roslin-lang` in it, and asks it over a socket pair. So Lem and !Lisp check in the user's chosen English, with the words that the user has taught any other program.
 
 ## 4. Requirements
 
@@ -200,6 +212,8 @@ Quit asks the engine which buffers are not saved, and the front end asks the use
 - **M23-R19** Where a window is split, !Lem shall draw a line between the views that covers no letter of either.
 - **M23-R20** !Lem shall read again a file that another program has changed, when its buffer has no changes not saved, keeping the point with its text, and shall say so in the echo area.
 - **M23-R21** When a file was changed both by another program and in its buffer, !Lem shall ask in the echo area, before an edit and before any save, whether to keep the buffer's text, take the file's, keep both (the buffer's in a file beside it) or cancel; Return, Escape and C-g shall cancel, and a cancelled save shall stop a quit or a shutdown.
+- **M23-R22** While !NZap or !Lem has text that is not saved, it shall keep a copy of it in its Recovery directory in Choices, and shall offer the copies after its engine or the program itself has stopped without a proper end.
+- **M23-R23** !NZap and !Lem shall check spelling with `roslin-lang`, in the user's chosen English and with the user's own words.
 
 These refine HLD-R01, HLD-R04, HLD-R06 and HLD-R17.
 
@@ -238,6 +252,8 @@ These refine HLD-R01, HLD-R04, HLD-R06 and HLD-R17.
 | `<Choices$Write>.Nvim.Choices` | !Nvim | `font Corpus\|Homerton\|Trinity`, `size N` (8 to 24), `colours dark\|light\|desktop`. Without `Choices$Write`, `$HOME/.config/roslin/Nvim/Choices` |
 | `<Choices$Write>.NZap` | !NZap | Zap's `Keys`, `Settings` and `Menus` files, in Zap's formats, with or without a `,fff` suffix |
 | `<Choices$Write>.Lem.Choices` | !Lem | `font N` (6 to 36), `colours dark\|light`, `keys emacs\|roslin\|default` (!Lem's), `lispkeys emacs\|roslin\|default` (!Lisp's), `files on\|off`, `props on\|off`, `theme roslin\|lem` |
+| `Choices/Lem/` in Home | !Lem | Lem's home: `init.lisp`, written at each start. The user's own settings are `.lemrc` in Home |
+| `Choices/NZap.Recovery/`, `Choices/Lem.Recovery/` in Home | !NZap, !Lem | The copies of work that is not saved, which only their owner can read |
 | `Choices/Lisp/` in Home | !Lem with `-lang lisp` | Lem's home: `init.lisp`, written at each start, and the user's own `user.lisp` |
 
 | Variable | Program | Meaning |
@@ -286,6 +302,8 @@ Each editor and its engine run as the desktop user with no special privileges. !
 | `rosapps-nvim` | `rosappstest` | box only, 300 s | !Nvim: the grid drawn, keys edit the buffer, `:w` writes the file byte for byte, a resize, the clipboard both ways, a dropped file, the toolbar, menus, tab strip, command line, completion menu, scroll bar, messages, Find and Replace, the save box, and Quit leaving no engine |
 | `rosapps-lem` | `rosappstest` | box only, 900 s | !Lem: a file opened in a tab, edits, the status bar, F3 saving, undo and redo, a dropped file in a second tab, tab keys, the quit question, and no process left; with no Choices, Emacs's keys pressed on the keyboard, and the lines between views |
 | `lisp-lem` | `rosappstest` | box only, 900 s | !Lem's front end as !Lisp ([language runtimes](M08-languages.md)) |
+| `lem-spell` | `rosappstest` | box only, 300 s | Lem's spelling: enchant's provider in !Lem and !Lisp, with an `en_GB` dictionary, the words found wrong, and a word learnt |
+| `recover-nzap`, `recover-lem`, `recover-lisp` | `recovertest` | 200 s, 600 s | Each editor stopped by its process number with work that is not saved, and started again: the copies offered, opened, left for later and deleted |
 
 `nvimapp --selftest` and `lem --selftest` test the coders, the grid and the key names on the host. `tests/lem-keys.sh` drives !Lem's extension in the Mac's own SBCL: every key of Lem's list, and the splits. `make nzap-engine-test` runs the engine's own cargo tests.
 

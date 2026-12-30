@@ -14,15 +14,20 @@ These appear in RISC OS error boxes, titled `Scheme`.
 | `The task window could not be started: TEXT` | Run in > A task window failed. |
 | `!GraphTask could not be started: TEXT`, `!GamePane could not be started: TEXT` | The application beside `!Scheme` is missing or failed. |
 | `The file could not be saved: the REPL says why.` | A save failed. The REPL shows the reason. |
+| `The file could not be saved: TEXT` | A save asked for when closing a buffer or quitting failed. The close or quit is abandoned. |
+| `The sample could not be copied into Home.Documents.Scheme` | A program of the Samples menu could not be copied to your home directory. |
+| `!Help could not be opened: TEXT` | Help... on the icon's menu failed. |
 
-The toolbar's status shows `The engine has ended` when the engine has stopped.
+A box titled `Message from Scheme` shows `NAME was changed by another program, and here too. Keep both puts yours in a file beside it.` when you save a buffer whose file another program has changed. [Saving](../guide/02-the-ide.md#saving) describes its buttons.
+
+The toolbar's status shows `The engine has ended` when the engine has stopped. If there were buffers not saved, `!Scheme` offers them, and Open starts the engine again. Otherwise quit `!Scheme` and start it again.
 
 ## The IDE's REPL
 
 | Message | Meaning |
 |---|---|
 | `Starting Chez Scheme…` | The engine is starting Chez Scheme. |
-| `; library: DIR` | The Scheme tree was found at `DIR` and `init.ss` loaded. |
+| `; Scheme's library is loaded` | The Scheme tree was found and `init.ss` loaded. |
 | `; the Scheme tree (lib/, init.ss) was not found` | The engine found no Scheme tree, so `load-module` and the modules are missing. |
 | `Chez Scheme Version 10.4.1 on ROSLIN — ready.` | The engine is ready. |
 | `Ctrl-R run buffer · Ctrl-Return eval form · Escape stop · Ctrl-E/L focus` | A reminder of the main keys. |
@@ -30,6 +35,14 @@ The toolbar's status shows `The engine has ended` when the engine has stopped.
 | `; FORM` | Eval form has started evaluating `FORM`. |
 | `; saved PATH` | The buffer was saved. |
 | `save failed: TEXT`, `save as PATH: TEXT` | A save failed, with the system's reason. |
+| `; loaded PATH` | A file was opened in a buffer. |
+| `open PATH: TEXT` | A file could not be opened, with the system's reason. |
+| `; NAME was changed by another program, and has been read again` | The buffer had no changes of its own, and now shows the file as it is. |
+| `; NAME was changed by another program too. You are asked when you save` | Both the buffer and its file have changed. |
+| `; NAME: the file's is taken` | You chose Take the file's. |
+| `; yours is in PATH, beside it` | You chose Keep both. |
+| `; nothing was written` | You chose Cancel. |
+| `; there is no place for yours beside PATH: nothing was written` | Keep both could not save your version beside the file. |
 | `Interrupted (Escape or Stop)` | Escape or Stop ended the evaluation. |
 | `exit: the engine stays; quit !Scheme to end it` | The program called `exit`. |
 | `reset` | The program called `reset`. |
@@ -53,6 +66,7 @@ Chez Scheme reports a condition as `Exception in WHO: MESSAGE`, or `Exception: M
 | Message | Cause |
 |---|---|
 | `variable X is not bound` | A reference to, or assignment of, a variable that has no binding. |
+| `attempt to reference unbound identifier X` | A name in a library, or in an environment made by `environment`, that has no binding there. |
 | `attempt to reference undefined variable X` | A `letrec` or internal-definition variable used before its value is ready. |
 | `attempt to apply non-procedure X` | A call whose operator is not a procedure, such as `(5 1)`. |
 | `incorrect number of arguments N to #<procedure F>` | A procedure called with too few or too many arguments. |

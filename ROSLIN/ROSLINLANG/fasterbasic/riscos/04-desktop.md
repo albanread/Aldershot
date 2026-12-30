@@ -130,6 +130,7 @@ The strings stay valid until the next Declaritive call, so copy them into variab
 | 13 | `resize` | A surface changed size. |
 | 14 | the save box's event name | A save box's file is to be written. |
 | 15 | `paste` | Pasted text arrived. |
+| 16 | the model's name | A model has a new value. |
 
 ## Writing a spec
 
@@ -150,10 +151,12 @@ Each node has a `type` and, if the program needs to refer to it, an `id`. The no
 
 | Kind | Types |
 |---|---|
-| Containers | `stack`, `row`, `grid`, `form`, `card`, `toolbar`, `tabs`, `properties`, `cards` |
+| Containers | `stack`, `row`, `grid`, `form`, `card`, `toolbar`, `tabs`, `properties`, `cards`, `split` |
 | Furniture | `divider`, `spacer`, `text`, `heading`, `link`, `badge`, `image` |
-| Controls | `button`, `checkbox`, `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `table`, `tool-button`, `colour`, `tile` |
-| Drawn areas | `canvas`, `surface` |
+| Controls | `button`, `checkbox`, `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `rich-text`, `code`, `table`, `tree`, `tiles`, `tool-button`, `colour`, `tile` |
+| Drawn areas | `canvas`, `surface`, `drawing` |
+
+[Types and properties](../../declaritive/reference/02-types-and-properties.md) lists every type with its keys.
 
 `Declaritive_Validate` checks a spec without creating a window, and returns an error for one it cannot read. Call it in its X form while you develop a spec:
 

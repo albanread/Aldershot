@@ -10,7 +10,7 @@ In these, `CC` is `C++` for `*C++`.
 |---|---|
 | `Syntax: *CC [<options>] <source>... [-o <program>]` | No source was given |
 | `CC: -o needs a value` | `-o` was the last word; likewise for `-I`, `-L`, `-D`, `-include` and the others that take a value |
-| `CC: <option> is refused: the target is the SDK's own` | `-target`, `--target`, `-B` or `--sysroot` was given |
+| `CC: <option> is refused: the target is the SDK's own` | `-target`, `--target`, `-B`, `--sysroot` or `-isysroot` was given |
 | `CC: <name> is not there` | A file named on the line does not exist, by its Linux or its RISC OS name |
 | `CC: the C compiler is in ROSLIN's SDK (/roslin/sdk: usr/bin/clang), and this machine has none` | The machine has no SDK, or `ROSLIN$SDK` names the wrong place |
 | `CC: a desktop program is linked with ROSLIN's libraries, which are in the SDK (/roslin/sdk: roslin/lib), and this machine's has none` | The SDK has no `roslin/lib` |
@@ -50,7 +50,8 @@ Every message of the SDK's make starts `Make: `. A failed build ends with status
 | `Save the file first: Build and Run work from its file` | A new document has not been saved |
 | `Build: failed; N errors; M warnings (F8 goes to each)` | The build failed: F8 moves to each problem |
 | `A desktop program is linked with ROSLIN's libraries, which are in the SDK (/roslin/sdk): this machine has none` | No SDK |
-| `Throwback: N errors` | A compile elsewhere sent its errors to `!Code` |
+| `Throwback: N errors; M warnings` | A compile elsewhere sent its errors to `!Code` |
+| `Not built: copy the project to Home first (see Output)` | The project is in the SDK, or in a directory that cannot be written |
 
 ## The compiler
 
@@ -86,7 +87,7 @@ clang writes each message as `<file>:<line>:<column>: error: <text>` (or `warnin
 | `undefined symbol: main` | No source in the link has `main` |
 | `duplicate symbol: f` | Two files define the same name: make one `static`, or define a variable in one file and declare it `extern` in a header |
 | `unable to find library -lfoo` | No `libfoo.a` in the directories `-L` names, or the SDK's |
-| `cannot open .../libclang_rt.ubsan_standalone.a` | `-fsanitize=undefined` without `-fsanitize-trap=undefined`: the SDK has no sanitizer libraries |
+| `undefined symbol: _DYNAMIC` | A static link with `-fsanitize=address`, `leak`, `thread` or `memory`: these need a dynamically linked program. See [the sanitizers](../guide/06-debugging.md#the-sanitizers) |
 
 ## A running program
 

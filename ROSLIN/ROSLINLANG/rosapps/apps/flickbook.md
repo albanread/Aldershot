@@ -83,4 +83,5 @@ The menu has three more things. **Show the page after** lets the next page show 
 - **The page before does not show.** Tick **Show the page before**, below the page.
 - **The paint goes everywhere.** There is a gap in the line. Undo, and close it.
 - **"The book is nearly full."** A book can have 2,000 pages, or fewer if they are full of fine detail. When there is no more room, the last change is not made and you are told. Save the book, and go on in a new one.
+- **!FlickBook was stopped by a fault, or the power went.** It writes a copy of a book that is not saved about once a minute, and shows you that work at its next start. Open brings it back, and Later keeps the copy for another time. Your own file stays as you last saved it until you save.
 - **"This book is damaged."** !FlickBook opens the pages that it can read and says which are missing. Save them under another name. It will not replace the damaged file, because more might be saved from that one day.

@@ -54,7 +54,7 @@ Double-clicking `!Gleam` runs its `!Run` file, which sets the same variables as 
 TaskWindow "Gleam --help" -name Gleam
 ```
 
-The window shows the list of commands and stays open with ` (finished)` in its title. To use the commands, open your own task window and type them there.
+The window shows the list of commands and stays open at its `*` prompt, where you can type them.
 
 ## How the compiler finds Erlang
 

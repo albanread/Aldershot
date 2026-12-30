@@ -56,6 +56,8 @@ A program you open and save without a change is written back exactly as it was, 
 
 F3 saves the program. A new program has no name yet, so F3 opens the save box. Type a name, or drag the icon to a filer window.
 
+The editor asks before it closes a program that has unsaved changes. While you work, it also keeps a copy of a program that is not saved, and writes it again about once a minute. If the editor is stopped by a fault or a power cut, it offers you that copy when you next start it. Your own file is not changed until you save.
+
 ## Running a program
 
 F5, or the run button, passes the program to BASIC as the editor shows it, saved or not, and runs it. The screen receives the keys, so a program that reads the keyboard reads what you type. Escape, or the stop button, stops it, as Escape does in BASIC.
@@ -206,10 +208,6 @@ Click in the margin beside line 3 and press Ctrl-F5. The program stops at line 3
 | Ctrl-Z, Ctrl-Y | Undo, redo |
 | Ctrl and a click | Go to the `DEF` of a `PROC` or `FN` |
 | Ctrl-F2 | Close the window |
-
-## What the editor does not do yet
-
-- Indent a line for you as you type it. **Edit**, **Indent the program** indents the whole program when you ask.
 
 ## See also
 

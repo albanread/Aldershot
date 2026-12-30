@@ -35,7 +35,7 @@ The words used here are these:
 | Calls-only task | An ARM task of the bridge that is used only to call module entries when no application is running. |
 | Gateway address | An address from &FFE00000 to &FFE0FFFF that is never memory. The bridge treats a jump to one as a way out to native code. |
 | Safe point | A point where callbacks and tickers may be entered: the return of a SWI, or the bridge's poll, which comes after about 500000 ARM instructions without a SWI (about a millisecond). |
-| Native module | A RISC OS module whose work libriscos or runarm32 does. libriscos's `os_native_module()` gives the titles and versions of 39 of them. |
+| Native module | A RISC OS module whose work libriscos or runarm32 does. libriscos's `os_native_module()` gives the titles and versions of 51 of them. runarm32 adds the FilterManager, 0.30, whose filters are linked into it. |
 | Stand-in module | A small header in the RMA that holds a native module's title and help string, so that OS_Module 18 can return a base address for it. |
 | Shadow policy | The rule that loading an ARM module whose title is a native module's succeeds without loading anything, unless the title is on the allowlist. |
 | Hand-over | libriscos passing the rest of the open Obey files to `runarm32 --obey` at the first line that runs ARM code. |
@@ -74,6 +74,7 @@ The parts are these:
 - `apps/runarm32/runarm32.c` is the process. It holds the argument handling, the memory map, the loader, the kernel-layer SWI dispatcher `on_swi()`, dynamic areas, tickers, OS_ReadSysInfo, the bridge's callbacks, fault reports and the trace's watch thread.
 - `apps/runarm32/modules.c` is the module chain. It holds the RMA, the loading and finalising of modules, the shadow policy, the native titles, the SharedCLibrary loader, OS_Module, OS_ServiceCall, vector claims, Utilities and the command-line hook `mod_cli()`.
 - `apps/runarm32/awrender.c` answers ArtworksRenderer's SWIs natively, and `apps/runarm32/gdraw.c` GDraw's. `apps/runarm32/aa.h` holds the anti-aliased fill they share.
+- `apps/runarm32/abibox.c` gives the error box of ABI, Impression Style's library module, to the Wimp's own Wimp_ReportError.
 - `apps/runarm32/fpshim.c` links BOX's packed decimal conversions, which the FPA's `STFP` and `LDFP` need.
 - `apps/runarm32/unsqueeze.c` restores modules squeezed by modsqz. It is a C translation of the RISC OS kernel's `CheckForSqueezedModule`, under the Apache 2.0 licence, taken from BOX's runtime.
 - `apps/runarm32/runarm32.h` holds the address map and the functions that the two main files share.
@@ -89,16 +90,16 @@ libriscos decides when a file is ARM code and puts runarm32 in front of it ([run
 `libriscos/lowmem.c` provides `main()`. It runs `ro_main()` on a thread whose stack lies at &10000000, with the heap at &20000000 ([start of a 32-bit-clean process](../key/K05-swi-layer.md#84-start-of-a-32-bit-clean-process)). `ro_main()` then does the following:
 
 1. It turns on the trace if the Linux environment variable `RUNARM32_TRACE` is set.
-2. If `argv[1]` is `--trace`, it turns on the trace, sends standard error to standard output with `dup2(1, 2)`, drops the option and starts the watch thread.
+2. If `argv[1]` is `--trace`, it turns on the trace, sends standard error to standard output with `dup2(1, 2)`, drops the option and starts the watch thread. If the next argument is `--dir`, it makes the directory that follows the current one: the Filer starts ARM code so, in the object's own directory. With `--26bit`, or an AIF image whose header says 26-bit, the process becomes [runarm26](M19-runarm26.md), which lies beside it.
 3. With no arguments it prints the usage to standard error and returns 2. With `--help` it prints the usage and returns 0.
 4. If the trace is off and the system variable `RunARM32$Trace` is set, it reopens standard error in append mode on the file `<value>.<pid>`, makes it line-buffered, writes a line `runarm32: process <pid>:` with the arguments, and starts the watch thread.
 5. It installs `host_fault()` for SIGSEGV, SIGBUS, SIGILL, SIGFPE and SIGABRT.
 6. It maps the guest's memory with a 16 MB slot (see [the address map](#61-the-address-map)).
 7. It sets the code of environment handlers 1 to 16 to the command-line gateway addresses, as RISC OS's command line sets them.
-8. It sets `Boot$OSVersion` to `530` if it is unset or empty. It sets `System$Path` to `$ROSLIN_RES/System/` if it is unset or empty. Without `ROSLIN_RES` the value is `/roslin/res/System/`.
+8. It sets `Boot$OSVersion` to `530` if it is unset or empty. It sets `System$Path` to `$ROSLIN_RES/System/` if it is unset or empty. Without `ROSLIN_RES` the value is `/roslin/res/System/`. When `$ROSLIN_HOME/System` is a directory, it comes first in the path.
 9. It creates the calls-only task with `arm_task_create_calls()` and makes it the current task.
 10. `mod_start()` makes the RMA with OS_Heap 0 at &60000000, of size &10000000. If OS_Heap fails, it writes `runarm32: the RMA could not be made` to standard error.
-11. It sets `mod_cli()` as libriscos's command-line hook with `os_set_cli_hook()`.
+11. It sets `mod_cli()` as libriscos's command-line hook with `os_set_cli_hook()`, and the hook through which `OS_HeapSort` calls an ARM comparison routine with `swix_set_sort_hook()`.
 12. It chooses its work from `argv[1]`: `--cli-hex`, `--obey`, a file of type &FFC, or otherwise an image to run as the application.
 
 ```mermaid
@@ -118,7 +119,7 @@ stateDiagram-v2
 
 ### 3.2 Running an Absolute or AIF image
 
-`rk_run_application()` runs an image as the application:
+`rk_run_application()` runs an image as the application. An AIF image whose header has 26 in the low byte of its address mode word is 26-bit code, and the process becomes [runarm26](M19-runarm26.md). For any other image it does the following:
 
 1. `load()` reads the whole file to &8000. It refuses a file it cannot open, an empty file, a file larger than the slot, and an ELF file. For the first three it writes `runarm32: <path>: <reason>` to standard error. For an ELF file it writes `runarm32: <path> is an ELF program, not a RISC OS image: run it as it is`.
 2. `set_command_line()` writes OS_GetEnv's command line at &70001000: the image's name, then each argument. An argument that starts with `/` and is the path of an existing object is replaced by its canonical RISC OS name, such as `HostFS::Home.$.Documents.Letter`, from `ro_canonical_name()`. A quoted argument that holds a space stays quoted.
@@ -128,7 +129,7 @@ stateDiagram-v2
 6. `arm_task_run()` runs the task until it calls OS_Exit, returns through the bridge's R14, or ends with an error that no handler takes.
 7. If the task ended with an error, runarm32 prints the error's text on standard output and the result is 1. Otherwise the result is the return code ANDed with &FF.
 
-An AIF image needs no special handling. Its header is ARM code, and it runs as such. `is_aif()` is used only to label the trace.
+A 32-bit AIF image needs no special handling. Its header is ARM code, and it runs as such. `is_aif()` is used only to label the trace.
 
 ### 3.3 SWI dispatch
 
@@ -181,6 +182,7 @@ OS_CallASWI (&6F) and OS_CallASWIR12 (&71) call `on_swi()` again with the SWI nu
 - OS_CallEvery adds a ticker that repeats every R0 + 1 centiseconds, first due R0 + 1 centiseconds from now.
 - `tickers_due()` runs after every SWI and on the bridge's poll. It acts only on the current task, and never on the calls-only task. Each due ticker becomes a callback. An OS_CallAfter ticker is then removed, and an OS_CallEvery ticker is given its next time.
 - OS_RemoveTickerEvent removes every ticker whose code is R0 and whose R12 is R1.
+- A key that Wimp_Poll gives the task goes first through the claims that ARM modules have made of InsV (&14). When a module has enabled event 11 with OS_Byte 14, its claim of EventV (&10) is told of the key's press, and of its release at the next Wimp_Poll. The first byte that InsV's claimants pass on or put in becomes the task's key, and up to 16 more wait for its next polls. No other claimed vector is called.
 
 OS_ChangeEnvironment keeps handlers 1 to 16 in the table `env[17][3]`: code, R12 and buffer. A non-zero value in R1, R2 or R3 replaces the old one, and the old values are returned in R1 to R3. Handlers 0 (the memory limit) and 14 (the application space) read the slot's top in R1. When R1 lies above &8000 and not above the current top, the top is lowered to R1. R2 and R3 are returned as 0.
 
@@ -191,7 +193,7 @@ OS_ReadDefaultHandler returns `&FFE0F000 + 4n` in R1, with R2 and R3 0. When the
 `place()` loads a module image into the chain:
 
 1. If bit 31 of the initialisation offset is set, `unsqueeze_module()` decodes the squeezed image into a new buffer. A damaged image gives `Squeezed module is damaged`.
-2. An image shorter than &34 bytes gives `This is not a relocatable module`.
+2. An image shorter than &34 bytes gives `This is not a relocatable module`. A module with no flags word, or with bit 0 of it clear, is 26-bit code unless its title is a native module's that may not be replaced. If the process has loaded no ARM module, it becomes [runarm26](M19-runarm26.md) and starts again from there. Otherwise the load fails with `Module 'X' is not 32-bit compatible`.
 3. If the title is a native module's and is neither on the allowlist nor in `RunARM$Shadowable`, the load succeeds and nothing is loaded. The native module goes on answering.
 4. A loaded module with the same title is finalised and dropped. Finalising enters its finalisation code, if it has any, with R10 = 1. A stand-in with the same title is dropped.
 5. With 64 modules in the chain, the load fails with `No room for another module`.
@@ -242,7 +244,7 @@ sequenceDiagram
 
 The steps are these:
 
-1. `hand_to_runarm32()` in `libriscos/os.cpp` builds the command `runarm32 --obey FILE OFFSET N ARG1 .. ARGN` with one group for each open Obey frame, innermost first. The innermost group starts at the offset of the ARM line itself. Each outer group starts at the offset of that file's next line. The program is `RunARM32$RunImage` if that variable is set, and otherwise `runarm32` on the `PATH`.
+1. `hand_to_runarm32()` in `libriscos/os.cpp` builds the command `runarm32 --obey FILE OFFSET N ARG1 .. ARGN` with one group for each open Obey frame, innermost first. The innermost group starts at the offset of the ARM line itself. Each outer group starts at the offset of that file's next line. An empty argument is written as `""`. For the command `AemuExecute`, `--26bit` comes before the groups. The program is `RunARM32$RunImage` if that variable is set, and otherwise `runarm32` on the `PATH`.
 2. libriscos starts the command as a task. A process that is not a Wimp task starts it itself, in its own session, by forking twice.
 3. runarm32 calls `os_obey_from()` for each group in turn and stops at the first non-zero result. The command-line hook is set, so `RMEnsure`, `RMLoad` and `Run` lines go to `mod_cli()` and act in this process.
 4. A `Run` of an Absolute or AIF image makes it the application. The process exits with the application's code.
@@ -325,6 +327,7 @@ GDraw's anti-aliased Fill and Stroke are drawn the same way in the graphics fore
 | M14-R24 | runarm32 shall build for `aarch64` and `x86_64` Linux as a static musl program linked at &12000000. | HLD-R27 |
 | M14-R25 | runarm32 shall answer ArtworksRenderer's and GDraw's SWIs natively and shall never load their ARM modules. | HLD-R15 |
 | M14-R26 | For an ARM program, OS_File shall change R6 only for reasons 20 to 23. | HLD-R14 |
+| M14-R27 | `OS_HeapSort` and `OS_HeapSort32` shall call an ARM comparison routine of the program's own in SVC mode, with the two words in R0 and R1 and its workspace in R12, and shall sort by the flags it returns. | HLD-R15 |
 
 ## 5. Interfaces
 
@@ -336,6 +339,8 @@ GDraw's anti-aliased Fill and Stroke are drawn the same way in the graphics fore
 | `runarm32 --obey FILE OFFSET N ARG1..ARGN [--obey ...]` | Continues each Obey file from byte OFFSET with its N arguments, innermost first. Bad arguments give exit status 2. |
 | `runarm32 --cli-hex HEX` | Decodes a command and runs it with `os_cli()` in this process. |
 | `runarm32 --trace ...` | Must be the first argument. Turns on the trace on standard output and starts the watch thread. |
+| `runarm32 --dir DIR ...` | Makes DIR the current directory first. It comes after `--trace`. |
+| `runarm32 --26bit ...` | Hands the process to `runarm26` beside it, with the arguments that follow. |
 | `runarm32 --help` | Prints the usage on standard error and exits with 0. |
 
 The exit status is the application's return code ANDed with &FF. It is 1 when the application ended with an error that no handler took, when the image could not be loaded, or when an Obey file, a command or a Utility failed. It is 2 with no arguments or with bad `--obey` arguments. OS_ExitAndDie exits with R2 ANDed with &FF when R1 is &58454241 ("ABEX"), and with 0 otherwise.
@@ -364,14 +369,17 @@ The kernel layer in `on_swi()` answers these SWIs. The bridge itself answers OS_
 | OS_SynchroniseCodeAreas | &6E | Through OS_CallASWI: invalidates translated code over all memory, or over R1 to R2 when bit 0 of R0 is set. |
 | OS_CallASWI, OS_CallASWIR12 | &6F, &71 | Call the SWI in R10 or R12. |
 | OS_ValidateAddress | &3A | Clears C when every byte from R0 up to R1 is valid memory. Sets C otherwise, and when R1 is below R0. |
-| OS_ReadDynamicArea | &5C | -1 gives the application space: R0 &8000, R1 the slot's size, R2 &FFF8000. An area of this process gives its base, size and maximum. Other numbers go to the loaded modules and then to libriscos. |
+| OS_ReadDynamicArea | &5C | -1 gives the application space: R0 &8000, R1 the slot's size, R2 &FFF8000. 1 and &81 give the RMA: R0 &60000000, R1 &10000000 and, for &81, R2 &10000000. An area of this process gives its base, size and maximum. Other numbers go to the loaded modules and then to libriscos. |
 | OS_DynamicArea | &66 | Reasons 0 (create), 1 (remove), 2 (read details) and 3 (enumerate). |
 | OS_ChangeDynamicArea | &2A | Grows or shrinks an area of this process by R1, and returns in R1 the number of bytes moved. Other areas go to the loaded modules and then to libriscos. |
 | OS_Module | &1E | See below. |
 | OS_ServiceCall | &30 | Passes R0 to R9 to each loaded module's service entry until R1 becomes 0. |
 | OS_Claim, OS_AddToVector | &1F, &47 | Record a vector claim. A 65th gives &1E1 `No room for another vector claim`. |
 | OS_Release | &20 | Removes a recorded claim, or gives &1A1 `Bad vector release`. |
-| OS_CallAVector | &34 | Does nothing. |
+| OS_CallAVector | &34 | For InsV, while a key goes through its claimants, puts the byte in R0 into the keyboard buffer. Otherwise does nothing. |
+| OS_Byte | &06 | 13 and 14 disable and enable an event for the process's ARM modules. 138 and 153 into buffer 0 put a byte in while a key goes through InsV. Every other OS_Byte goes to libriscos. |
+| Wimp_Poll, Wimp_PollIdle | &400C7, &400E1 | Give a key that an InsV claimant put in, if one waits. Otherwise they go to libriscos. |
+| XRunARM32_InsVNext | &DFF00 | For runarm32's own use: the end of InsV's chain of claimants. |
 
 Wimp_SlotSize sets the slot when R0 is not negative. The size is clamped to at least 4 KB and at most &FFF8000, and rounded up to 4 KB. A non-negative R1 sets the "next" slot, which starts at 640 KB. It returns R0 the slot's size, R1 the next slot, and R2 the space left above the slot's top.
 
@@ -400,11 +408,12 @@ OS_Module answers these reasons:
 | 4 (Delete) | Finalises and drops the module that R1 names. |
 | 5 | Returns the RMA's free space from OS_Heap 1 in R2 and R3. |
 | 6 (Claim) | Claims R3 bytes in the RMA and returns the block in R2, or &101 `Not enough memory in module area`. |
-| 7 (Free) | Frees the block in R2. |
+| 7 (Free) | Frees the block in R2. An address that is not a block gives OS_Heap's error. |
 | 8, 9 | Do nothing. |
+| 10 (Insert from memory) | Loads the module at R1, whose length is in the word before it, from a block of the RMA. The image is copied. |
 | 13 (Extend) | Changes the block in R2 by R3 bytes through OS_Heap 4. |
 | 18 (Lookup) | Finds the title in R1, which ends at a space or `%`. A native title gets a stand-in. Returns R1 the index, R2 0, R3 the base, R4 the private word's value and R5 0. |
-| 24 (Claim aligned) | R4 must be a power of two of at least 4, or &117 `Bad alignment request`. The block is over-claimed and aligned, and cannot be freed. |
+| 24 (Claim aligned) | R4 must be a power of two of at least 4, or &117 `Bad alignment request`. The block comes from OS_Heap 7, and reason 7 frees it. |
 | Others | &1E6 `OS_Module n is not in runarm32` |
 
 ArtworksRenderer's and GDraw's SWIs are answered as [section 3.12](#312-native-artworksrenderer-and-gdraw) says. OS_File goes to libriscos, and for an ARM program R6 is put back as it was except for reasons 20 to 23, which return the file's type there.
@@ -433,16 +442,18 @@ A module's version is read from its help string: the number after the first tab,
 
 Trace lines go to standard error and start with `runarm32: `. They show:
 
-- each SWI with R0 to R4 on entry and on exit, and its error's text
+- each SWI with R0 to R4 on entry and on exit, and its error's text with the address that made the call
 - the names given to OS_File, OS_Find and OS_CLI
 - the pairs that OS_ReadVduVariables asked for and gave
-- the blocks of Wimp_CreateWindow, Wimp_PlotIcon, Wimp_SendMessage and Wimp_ReportError
+- the blocks of Wimp_CreateWindow, Wimp_PlotIcon, Wimp_SendMessage, Wimp_ReportError and the Wimp's other calls on windows, icons, drags, the pointer and the caret
+- the text that Font_Paint, OS_Write0 and OS_WriteN are given, the boxes and matrices of printing and transformed plots, and the URLs and socket data of the network's calls
+- each command given to `mod_cli()`
 - the text of an [indirected](../glossary.md#i) text icon from Wimp_GetIconState
 - the messages 17 to 19 that Wimp_Poll and Wimp_PollIdle return
 - each module placed and each module absorbed by the shadow policy
 - the watch thread's samples
 
-OS_ReadMonotonicTime (&42), and a Wimp_Poll or Wimp_PollIdle that returns event 0, are left out, because a program polling for null events makes very many of them.
+OS_ReadMonotonicTime (&42), OS_Mouse (&1C), OS_Byte &98, and a Wimp_Poll or Wimp_PollIdle that returns event 0, are left out, because a program that waits in a loop makes very many of them.
 
 The watch thread wakes every 5 s. When no SWI has been made since the last wake, it prints up to eight of the bridge's PC samples with their counts and module offsets, and then resets the samples.
 
@@ -456,6 +467,7 @@ The watch thread wakes every 5 s. When no SWI has been made since the last wake,
 | `RMKill title` | Finalises and drops a loaded module. For a native title with no loaded module it does nothing. Otherwise an unknown title gives `Module 'X' not found`. |
 | `WimpSlot [-min] N[K\|M] [-next N] [-max N]` | Sets the slot to the first size given by `-min`, `-next` or a bare number. `-max` is read and ignored. |
 | `WimpTask command` | Starts the command as a task in another runarm32. |
+| `AemuExecute command` | The process becomes [runarm26](M19-runarm26.md), which carries on from this line of the Obey file. |
 | `Modules` | Lists the loaded ARM modules with their number, position, workspace and title. |
 | `RMTidy`, `RMClear`, `WimpMode` | Accepted and do nothing. |
 | A loaded module's command | Entered as described in [the command-line hook](#38-the-command-line-hook). |
@@ -475,7 +487,7 @@ The watch thread wakes every 5 s. When no SWI has been made since the last wake,
 | BOX's ARM container | `armrun.cpp`, `bridge.c`, `fpa.c` and `arm/SharedCLibrary,ffa` from `rosgd/runtime/armrun` in BOX's A7232ToolChain tree, and BOX's musl build of dynarmic (`lib/libarmrun-engine.a`), built with `DYNARMIC_EXTERNAL_SIGNALS`. |
 | Linux | `mmap()` with `MAP_FIXED_NOREPLACE` and `MAP_NORESERVE` at low fixed addresses, `mprotect()`, `sigaction()`, `/proc/self/exe`, `clock_gettime()` and POSIX threads. |
 
-The bridge is given these callbacks in `struct arm_ops` (`bridge.h`): `on_swi()`, `on_handler()`, `on_valid()`, `on_ended()`, `on_poll()` and `on_fault()`, with the SVC stack's top at &72100000 and the shared FPA state. The `gate` and `native` callbacks are not given, so no guest address is native code.
+The bridge is given these callbacks in `struct arm_ops` (`bridge.h`): `on_swi()`, `on_handler()`, `on_valid()`, `on_ended()`, `on_poll()` and `on_fault()`, with the SVC stack's top at &72100000 and the shared FPA state. The gate callback runs the native renderers' entries, and the native callback the one routine that `abibox.c` puts in place of ARM code.
 
 ## 6. Configuration and files
 
@@ -517,7 +529,7 @@ The constants are in `apps/runarm32/runarm32.h`.
 
 ### 6.3 Dynamic areas
 
-Each dynamic area is reserved with no access at its maximum size and made readable and writable as it grows, in whole 4 KB pages. A gap of 64 KB follows each area. When R1 is -1, the area gets the next number, starting at 256. Any other R1 is used as the area's number. R3 must be -1, because an area at a given address is refused. When R5 is -1, the maximum is 64 MB. The maximum is never less than the initial size in R2. Reason 0 returns the number in R1, the base in R3 and the maximum in R5. The name in R8 is kept, up to 31 characters. The handler and workspace are kept and returned by reason 2, but never called. The address range of a removed area is not used again.
+Each dynamic area is reserved with no access at its maximum size and made readable and writable as it grows, in whole 4 KB pages. On a kernel with larger pages, the memory is opened in the host's pages, and the size that the program sees stays in 4 KB pages. A gap of 64 KB follows each area. When R1 is -1, the area gets the next number, starting at 256. Any other R1 is used as the area's number. R3 must be -1, because an area at a given address is refused. When R5 is -1, the maximum is 64 MB. The maximum is never less than the initial size in R2. Reason 0 returns the number in R1, the base in R3 and the maximum in R5. The name in R8 is kept, up to 31 characters. The handler and workspace are kept and returned by reason 2, but never called. The address range of a removed area is not used again.
 
 ### 6.4 Variables
 
@@ -528,11 +540,13 @@ Each dynamic area is reserved with no access at its maximum size and made readab
 | `RunARM32$RunImage` | System variable, read by libriscos | The path of runarm32 to put in front of ARM code. Without it, `runarm32` is found on the `PATH`. |
 | `RunARM$Shadowable` | Linux environment | Extra module titles, separated by commas or spaces, that ARM modules may replace. |
 | `Boot$OSVersion` | System variable | Set to `530` if unset or empty. |
-| `System$Path` | System variable | Set to `$ROSLIN_RES/System/` if unset or empty. |
+| `System$Path` | System variable | Set to `$ROSLIN_RES/System/` if unset or empty, with `$ROSLIN_HOME/System/` before it when that is a directory. |
 | `ROSLIN_RES` | Linux environment | The resources root. The default is `/roslin/res`. |
+| `RUNARM_ARM_GDRAW` | Linux environment | Loads GDraw's ARM module in place of our own answers to its SWIs. |
+| `RUNARM_WATCH`, `RUNARM_INSV`, `RUNARM_FAULT_DUMP`, `AWRENDER_TRACE` | Linux environment | Debugging aids: a watched address, the keys put in through InsV, the stack at a fault, and ArtworksRenderer's calls. |
 | `Wimp$NullPace` | System variable, read by libriscos | The pacing of null events, which applies to programs under runarm32 as to any other. |
 
-The allowlist of native titles that an ARM module may replace is MimeMap, Squash, ZLib, CompressPNG, CompressJPEG, BootCommands, ColourPicker and SharedCLibrary. The 39 native titles in libriscos's `native_modules[]` include UtilityModule 5.30, FileSwitch 2.92, WindowManager 5.87, SharedCLibrary 6.23, FPEmulator 4.39, Toolbox 1.60, HostFS 2.06, Aemulor 2.36, ArtworksRenderer 2.16 and GDraw 3.12.
+The allowlist of native titles that an ARM module may replace is MimeMap, Squash, ZLib, CompressPNG, CompressJPEG, BootCommands, ColourPicker and SharedCLibrary. The 51 native titles in libriscos's `native_modules[]` include UtilityModule 5.30, FileSwitch 2.92, WindowManager 5.87, SharedCLibrary 6.23, FPEmulator 4.39, Toolbox 1.60, HostFS 2.06, Aemulor 2.36, ArtworksRenderer 2.16 and GDraw 3.12.
 
 ### 6.5 Build
 
@@ -558,6 +572,8 @@ The rules are in the `Makefile` ([the build](../key/K20-build-test.md)).
 | &1E1 | `No room for another vector claim` | A 65th vector claim |
 | &1EC | `Unknown OS_ReadSysInfo call` | An unknown reason |
 | &100 | The load's text | OS_Module 0 or 1 failed, for example `File 'x' not found`, `This is not a relocatable module`, `Squeezed module is damaged`, `No room for another module`, `Not enough memory in the module area`, or the module's own initialisation error |
+| &1FF | The load's text | OS_Module 10 failed |
+| &105 | `This is not a relocatable module` | OS_Module 10 with a block too short to be a module, or outside the RMA |
 | &101 | `Not enough memory in module area` | An RMA claim failed |
 | &102 | `Module not found` | OS_Module 2, 4 or 18 for an unknown title |
 | &103 | `This module has no start code` | OS_Module 2 for a module without start code |
@@ -622,7 +638,7 @@ The test driver `tests/arm32test.c` takes `arm32test --box OUT WIMPD RES APPS HO
 4. It compares the output byte for byte with `APPS/arm32/NAME.expected`, the output of RISC OS 5.30 on the [farm](../glossary.md#f).
 5. It prints `PASS arm32-NAME: N bytes, the same as RISC OS 5.30's`, or `FAIL` with both texts, and then `ALL PASSED: 0 failed` or `FAILED: n failed`.
 
-The suites are rows of `tests/suites.tab` ([the build and test system](../key/K20-build-test.md#71-a-row-of-testssuitestab)). They run in a box, with a time limit of 120 s each unless the table says otherwise.
+The suites are rows of `tests/suites.tab` ([the build and test system](../key/K20-build-test.md#71-a-row-of-testssuitestab)). They run in a box, with a time limit of 120 s each unless the table says otherwise. The `arm26-*` suites, which use the same driver, are [runarm26's](M19-runarm26.md).
 
 | Suite | What it shows | Requirements |
 |---|---|---|
@@ -631,10 +647,13 @@ The suites are rows of `tests/suites.tab` ([the build and test system](../key/K2
 | `arm32-aif` | An AIF header's code runs, and the entry is reached through it | M14-R04 |
 | `arm32-env` | An error handler of the program's own, with the error in its buffer, an exit handler, and the default handlers | M14-R11 |
 | `arm32-calls` | A callback, an OS_CallAfter ticker once, an OS_CallEvery ticker at least three times, and OS_RemoveTickerEvent | M14-R09 |
+| `arm32-areas` | OS_ReadDynamicArea of the module area, 1 and &81 | |
+| `arm32-sort` | `OS_HeapSort` and `OS_HeapSort32` with a comparison routine of the program's own (R2 above 5), and a block sort by one | M14-R27 |
 | `arm32-fpa` | FPA instructions through the native FPA: FLT and FIX with each rounding, the sums, SQT, ABS, RND, compares, STF and LDF, SFM and LFM, and the FPSR | |
 | `arm32-smc` | Code the program writes and runs, with OS_SynchroniseCodeAreas over all memory and over a range | |
 | `arm32-modes` | USR and SVC through OS_EnterOS and OS_LeaveOS and through MSR, a SWI from SVC mode, and the flags across a SWI | |
 | `arm32-nulls` | A Wimp task polling for null events is paced, Wimp_PollIdle's times are kept, and a ticker is still entered. The expected output is ROSLIN's own, because RISC OS does not pace nulls. | M14-R09 |
+| `arm32-outsprite` | Output switched to a sprite whose memory the program reads and writes between its plots: each plot is in memory when the SWI returns. The expected numbers are from the kernel's sources. | |
 | `arm32-obey` | An Obey file run as libriscos hands it over: RMEnsure of native and ARM modules, RMLoad of the test module `Arm32Test` 1.05 (its initialisation, its SWI chunk &5AE40, its command `*Arm32Hello` and its finalisation), RMKill, a Utility, and an image that finds the module with OS_Module 18 | M14-R13, M14-R15, M14-R17, M14-R18 |
 
 These suites are manual and need private programs, which `tests/run-box.sh` copies in only when `ROSLIN_PRIVATE` is set and removes after the run:
@@ -653,9 +672,9 @@ The desktop tests set `RunARM32$RunImage` to the staged runarm32 and `RunARM32$T
 
 ## 9. Known limitations
 
-- Vector claims are only recorded. OS_CallAVector does nothing, and no claimant is ever called.
+- Vector claims are only recorded, except for keys: InsV's claimants and, for event 11, EventV's are called for each key that Wimp_Poll gives. OS_CallAVector calls no claimant.
 - OS_ServiceCall reaches only this process's ARM modules.
-- OS_Module answers reasons 0, 1, 2, 4, 5, 6, 7, 8, 9, 13, 18 and 24 only. A block from reason 24 cannot be freed.
+- OS_Module answers reasons 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 13, 18 and 24 only.
 - OS_DynamicArea refuses an area at a given base address and every reason beyond 0 to 3. Area handlers are kept but never called.
 - Callbacks and tickers run only at safe points. A task asleep in Wimp_Poll with null events masked enters no tickers.
 - The guest can write over runarm32's own memory. `on_valid()` ignores whether an access is a write.

@@ -65,7 +65,7 @@ are read in that package.
 (lisp-implementation-type)   ; => "SBCL"
 ```
 
-The box's Lisp is Debian's build, `2.6.4.debian` at the time of writing, and
+ROSLIN's Lisp is Debian's build, `2.6.4.debian` at the time of writing, and
 the version is the one Debian shipped when the image was made. Threads, Unicode
 and ASDF are included, as SBCL's manual describes them. For what ROSLIN's Lisp
 does not have, see [limits](../appendix/limits.md).

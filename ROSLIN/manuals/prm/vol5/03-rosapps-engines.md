@@ -156,8 +156,8 @@ A spreadsheet. gridcraft provides the workbook, its calculation, number formats 
 
 | Direction | Lines |
 |---|---|
-| From the shell | `new`, `sample NAME`, `open PATH`, `save PATH`, `page`, `view SX SY`, `press`, `drag`, `release`, `dclick`, `key CODE MODS`, `set TEXT`, `action NAME`, `menu I S`, `shown`, `quit` |
-| To the shell | `hello`, `doc 1 W H W H`, `extent W H`, `scrollto SX SY`, `cell REF\|INPUT`, `type TEXT`, `title`, `modified`, `saved`, `error`, `inspect WHAT\|SELECTION\|X\|Y\|W\|H`, `damage` |
+| From the shell | `new`, `sample NAME`, `open PATH`, `save PATH`, `page`, `view SX SY`, `press`, `drag`, `release`, `dclick`, `key CODE MODS`, `set TEXT`, `action NAME`, `menu I S`, `shown`, `quit`; and `writes`, `entryat`, `entrydrag`, `entrydbl`, `entrypick`, `entrymend`, `entryhelp` |
+| To the shell | `hello`, `doc 1 W H W H`, `extent W H`, `scrollto SX SY`, `cell REF\|INPUT`, `type TEXT`, `title`, `modified`, `saved`, `error`, `inspect WHAT\|SELECTION\|X\|Y\|W\|H`, `damage`; and `etext`, `eruns`, `entry`, `etip`, `eitem`, `tip`, `erow`, `ehelp` |
 
 In `page`, `PPMM100` divided by 3.54 is the zoom in per cent.
 
@@ -183,7 +183,56 @@ type TEXT
 
 **Use**
 
-From the engine. Typing has begun in a cell. The shell moves the caret to the formula bar, after `TEXT`, which is what was typed or, for F2, the cell's contents. Text typed in the formula bar is returned with `set TEXT`.
+From the engine. Typing has begun in a cell. The shell moves the caret to the formula bar, after `TEXT`, which is what was typed or, for F2, the cell's contents. Text typed in the formula bar is returned with `set TEXT`. An engine that has been sent `writes` uses the lines of the entry box instead.
+
+### `writes`
+
+**Syntax**
+
+```
+writes
+key CODE MODS
+entryat I SHIFT
+entrydrag I
+entrydbl I
+entrypick N
+entrymend
+entryhelp
+```
+
+**Use**
+
+To the engine, from a shell whose `AppConfig` has `formula_entry 1`. The formula bar's field is then the *entry box*, which the shell draws and the engine controls. The same entry is shown in the cell. `writes` is sent once, at the start. Keys typed in the box are sent as `key`, as from the sheet. `entryat` is a press at character `I` of the text, `entrydrag` a drag to it and `entrydbl` a double click on it. `entrypick` is a click on row `N` of the list of functions and names, `entrymend` a click on the mend that is offered, and `entryhelp` one on the help.
+
+### `entry`
+
+**Syntax**
+
+```
+etext PIECE
+eruns RUNS
+entry VIEW CARET ANCHOR MISSING FROM TO AT PARTNER
+```
+
+**Use**
+
+From the engine: what the entry box shows. `etext` lines carry the text, escaped, in pieces. `eruns` gives its parts, each a length and a letter for its kind, which choose the colours. `entry` then completes the change. `VIEW` is 0 at rest, 1 while the text is written in the box and 2 while it is written in the cell. `CARET` and `ANCHOR` are the ends of the selection, `MISSING` is the number of brackets that the end lacks, `FROM` and `TO` are the place of a mistake, and `AT` and `PARTNER` are the bracket at the caret and its partner. Places are in characters, and -1 means none.
+
+### `tip`
+
+**Syntax**
+
+```
+etip KIND ...
+eitem KIND N TEXT
+tip PICK AT X0 Y0 X1 Y1
+erow WAY SHIFT
+ehelp NAME
+```
+
+**Use**
+
+From the engine: the help and the list beside the entry. `etip` lines are the help's lines and `eitem` lines the list's rows. `tip` then shows them, with the row picked, the character they hang under and the box of the cell being written, in the view. `erow` asks for the caret to go a row up or down in the entry box. `ehelp` opens the manual's page on a function.
 
 ### !Present
 

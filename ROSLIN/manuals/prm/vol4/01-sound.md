@@ -54,7 +54,7 @@ A request is one line ended by a newline. A request that `soundd` does not recog
 | `streams` | `streams N clips M held D`, then each ring's figures | What is playing, for tests |
 | `quit` | none | Ends `soundd` |
 
-`WHAT` is `none`, `file`, `CoreAudio`, or an ALSA device described as `card C device D (DRIVER), N channels of 16 bits at 48 kHz`. On an Apple Silicon Mac it may also be `the speakers, through beatdropd (period N)`.
+`WHAT` is `none`, `file`, `CoreAudio`, or an ALSA device described as `card C device D (DRIVER), N channels of BITS at 48 kHz`, where `BITS` is `16 bits`, `24 bits in 32`, `24 bits in IEC 958` or `32 bits`. On an Apple Silicon Mac it may also be `the speakers, through beatdropd (period N)`.
 
 The level, the mute and the choice are kept in `$ROSLIN_HOME/Choices/Sound`, as the lines `level N`, `mute M` and `sound on` or `sound off`. The level kept persists across boots. A new Home starts with sound on, at level 30.
 
@@ -114,9 +114,9 @@ Every 10 ms `soundd` mixes 480 frames, with each clip at its rate and each ring 
 |---|---|
 | `none` | Nothing; `soundd` keeps time by the clock |
 | `file:PATH` | A 16-bit stereo WAV file at 48 kHz |
-| `device` | The first ALSA device that opens (Linux), or CoreAudio (macOS) |
+| `device` | The first ALSA device that opens (Linux), or CoreAudio (macOS). On a Raspberry Pi, as `hdmi` |
 | `device:C,D` | ALSA card C, device D |
-| `hdmi` | The sound of a monitor on HDMI or DisplayPort; with none, as `device`, and `soundd` looks for the monitor every 5 s |
+| `hdmi` | The sound of a monitor on HDMI or DisplayPort; with none, as `device`, and `soundd` looks for the monitor every 5 s. A Raspberry Pi has a card for each HDMI socket, and the first whose monitor takes sound is used. When that monitor goes, `soundd` moves to another that takes sound |
 | `speakers` | An Apple Silicon Mac's speakers, and nothing else |
 | `choice`, `choice:OUT` | The output, turned on and off by `sound on` and `sound off` |
 

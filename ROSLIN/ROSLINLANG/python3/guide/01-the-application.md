@@ -14,9 +14,11 @@ An [application directory](../glossary.md#a) is a directory whose name starts wi
 | `bin/python3` | The program. It starts the interpreter, and has Tcl and Tk linked in for `tkinter`. The Tcl and Tk scripts are those of `!Tcl`. |
 | `lib/libpython3.14.so` | The interpreter itself, CPython 3.14, a shared library with Python's C interface, which extension modules use. |
 | `lib/libz.so.1` | zlib, which some compiled packages expect the system to have. |
-| `lib/python3.14` | The standard library, as Python source files with their compiled forms in `__pycache__` directories. It also holds ROSLIN's own modules, `gamepane.py` and `declaritive.py`. |
-| `lib/python3.14/lib-dynload` | The library's compiled extension modules that are separate files: `_ctypes`. The others are inside `libpython3.14.so`. |
+| `lib/libncursesw.so.6` | ncurses, which `curses` uses. |
+| `lib/python3.14` | The standard library, as Python source files with their compiled forms in `__pycache__` directories. It also holds ROSLIN's own modules, such as `gamepane.py`, `gamepad.py`, `declaritive.py` and `scene3d.py`. |
+| `lib/python3.14/lib-dynload` | The library's compiled extension modules that are separate files: `_ctypes`, `_sqlite3`, `_bz2`, `_lzma`, `_zstd`, `_curses` and `_curses_panel`. The others are inside `libpython3.14.so`. |
 | `lib/python3.14/site-packages` | `pip`. Packages that you add are not installed here, but in Home. |
+| `lib/tools`, `include` | The compiler commands and Python's headers, which `pip` uses to build packages written in C and C++. |
 | `pip.conf` | ROSLIN's choices for `pip`. |
 
 The interpreter is built for both processors that ROSLIN runs on, `aarch64` and `x86_64`. Each build of ROSLIN includes the one that matches its processor.
@@ -78,7 +80,7 @@ Both forms run in the same way. They differ when Python imports a file as a modu
 
 When you double-click a file of type &A73, the Filer runs its run action, `Alias$@RunType_A73`. That opens a task window named `Python3` and runs `bin/python3` with the file's Linux path as its only argument. The program's output appears in the window, and its input comes from what you type there.
 
-When the program ends, the window stays open with ` (finished)` added to its title, so that you can read the output. Close the window to remove it.
+When the program ends, the window stays open so that you can read the output. `ok` or `failed` appears at the right of the line that ran the program, and the window's `*` prompt appears below the output. Close the window to remove it.
 
 A double-click passes no extra arguments to the program. To pass arguments, type the command in a task window instead:
 

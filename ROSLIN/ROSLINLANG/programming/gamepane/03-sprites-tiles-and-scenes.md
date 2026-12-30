@@ -55,9 +55,14 @@ A tile's pixels use the colours of the pane, and colours 0 to 15 take the line c
 | Language | Sprites | Tiles | Scenes | Line colours |
 |---|---|---|---|---|
 | C, C++ | Yes | Yes | Yes | Yes |
-| BCPL | Yes | Yes | See its manual | See its manual |
-| Lua | No | No | Yes | Yes |
-| Python, Tcl | No | No | No | No |
+| Lua | Yes | Yes | Yes | Yes |
+| BCPL | Yes | By the SWIs | Yes | Yes |
+| Dylan | Yes | Yes | By the SWIs | Yes |
+| Common Lisp | By the SWIs | Yes | By the SWIs | Yes |
+| Mojo | By the SWIs | By the SWIs | Yes | Yes |
+| Python, Tcl, Scheme, Smalltalk | No | No | No | No |
+
+"By the SWIs" means that the language's own module has no call for it, and a program calls the SWI instead.
 
 The other languages' manuals state which they offer, and [Targets by language](../languages/01-targets-by-language.md#game-pane-programs) lists them.
 

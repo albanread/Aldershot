@@ -15,13 +15,14 @@ Modula-2 on ROSLIN is the application `!Modula2`. Like every RISC OS application
 | `bin/modula2` | The compiler and run-time system, a static 64-bit Linux program. |
 | `bin/ide` | The IDE, the editor that `!Run` opens. |
 | `lib` | The standard library: definition modules and implementation modules in subdirectories. |
-| `Examples` | Example programs, with their own module in `Examples.def` and `Examples.mod`. |
+| `Examples` | [Example programs](09-examples.md), with the modules that some of them import in `Examples.def` and `Examples.mod`. |
+| `Docs` | `Docs.Wimp`, the manual of the [Wimp library](10-applications-and-the-wimp-library.md). |
 
 The [library](../glossary.md#l) directory has these subdirectories. Each `...def` directory contains definition modules and the matching `...mod` directory contains their implementations.
 
 | Directories | Contents |
 |---|---|
-| `boxdef`, `boxmod` | The RISC OS modules: `SWI`, `Declaritive`, `GamePane` and `System_Memory`. |
+| `boxdef`, `boxmod` | The RISC OS modules: `SWI`, `Declaritive`, `DeclText`, `DeclDraw`, `DeclTree`, `DeclJson`, `Wimp`, `GamePane`, `GamePad`, `Collector` and `System_Memory`. |
 | `isodef`, `isomod` | The ISO standard library: text and number input and output, channels and files, strings, conversions, mathematics, exceptions and storage. |
 | `pimdef`, `pimmod` | The classic PIM modules, such as `InOut` and `MathLib0`. |
 | `shareddef`, `sharedmod` | Utility modules shared with other builds of the compiler, such as `StrBuf`, `Vector` and `StrMap`. |
@@ -59,7 +60,7 @@ The compiler also accepts the names that other Modula-2 systems use, such as `He
 
 | You double-click | What happens |
 |---|---|
-| `!Modula2` | `!Run` runs `bin/ide -lang modula2` and the IDE opens with a short program to start from. |
+| `!Modula2` | `!Run` runs `bin/ide -lang modula2` and the IDE opens with the program that was open last, or with a short program the first time. |
 | A file of type &A7B | The run action opens a [task window](../glossary.md#t) called `Modula2` and runs `*Modula2` on the file in it. The program's output appears in the task window, which also supplies its input. |
 | A file of type &A7C | Nothing runs. A definition module is not a program. Drop it on the IDE or open it with an editor. |
 | A bundle (&FE6) made for the command target | It runs as a Linux program. |

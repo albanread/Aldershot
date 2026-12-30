@@ -111,4 +111,4 @@ Escape, pressed in the task window, interrupts the `f66` program and ends it. To
 
 `%*0` stands for all the arguments typed after the command, and `%0` for the file that was double-clicked.
 
-For one release after the application was renamed (it was called F66), `!Boot` also sets `F66$Dir` and `Alias$F66`, so `*F66 file` runs a file as `*Forth file` does.
+The application was once called F66. `!Boot` also sets `F66$Dir` and `Alias$F66`, so `*F66 file` runs a file as `*Forth file` does.

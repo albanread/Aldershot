@@ -107,8 +107,8 @@ pub type FileError {
   Eisdir
 }
 
-@external(erlang, "file", "del_dir")
-fn del_dir(path: String) -> Result(Nil, FileError)
+@external(erlang, "file", "read_file")
+fn read_file(path: String) -> Result(BitArray, FileError)
 ```
 
 This works only if the Erlang function can return no atom outside the list. Otherwise a `case` on the value meets an atom that it does not expect. Take an unknown reason as `Dynamic`, or convert it in your own Erlang module.

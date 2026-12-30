@@ -18,7 +18,7 @@ A service runs in a **cell**, which is a view of the system arranged for it alon
 | The folders its `reads` lines name | Read-only, at their usual paths, such as `/home/Documents` |
 | The folders its `writes` lines name | Read and write, at their usual paths. A folder that does not exist is created. What the service creates in it belongs to Home's owner, so that the desktop can use it |
 | `/tmp` | Its own folder, of 64 MB |
-| The network | Outbound, as any program has it. Inbound only on the ports its `listen` lines name |
+| The network | Inbound, only on the ports its `listen` lines name. Outbound, if it has a `network` or `anywhere` port, or a `machine` port that is `own`, or if its description has `distribution loopback`, `user desktop` or `network on`. `network off` takes that away, except with `distribution loopback`. Any other service has a network of its own that reaches nothing else, though its `machine` ports still work |
 
 It does not see the rest of Home, or `/state`, `/run`, `/root`, `/sys`, `/boot`, the keyring's folders or the installer's. It sees only its own processes. If a `reads` or `writes` folder leads outside Home, the start is refused.
 

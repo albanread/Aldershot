@@ -118,7 +118,7 @@
 
 **Movable.** The trait of a type that can be moved with `^`. See [Movable](library/07-traits.md#movable).
 
-**musl.** The C library that every ROSLIN Mojo program is linked with, statically. See [riscos.clib](riscos/11-generated-modules.md#riscosclib).
+**musl.** The C library that every ROSLIN Mojo program is linked with. The link is static, except for a program that calls Python. See [riscos.clib](riscos/11-generated-modules.md#riscosclib).
 
 ## N
 
@@ -162,7 +162,7 @@
 
 **riscos package.** The Mojo package of RISC OS bindings and the library over them. See [the riscos package](riscos/01-the-riscos-package.md).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs. See [the manual's home page](README.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs. See [the manual's home page](README.md).
 
 ## S
 

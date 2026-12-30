@@ -91,7 +91,7 @@ sequenceDiagram
 
 *A save by memory transfer*
 
-A receiver that can take the data into memory answers Message_DataSave with Message_RAMFetch, recorded, instead of DataSaveAck. The RAMFetch names a buffer and its length. The sender writes up to that many bytes to the buffer and answers with Message_RAMTransmit, giving the number written. If it filled the buffer, more is to come, so the RAMTransmit is recorded and the receiver asks again with another RAMFetch. A RAMTransmit with fewer bytes than the buffer holds is the last.
+A receiver that can take the data into memory answers Message_DataSave with Message_RAMFetch, recorded, instead of DataSaveAck. The RAMFetch names a buffer and its length. The sender writes up to that many bytes to the buffer, in one part or several, and answers with Message_RAMTransmit, giving the number written. If it filled the buffer, more is to come, so the RAMTransmit is recorded and the receiver asks again with another RAMFetch. A RAMTransmit with fewer bytes than the buffer holds is the last.
 
 If the first RAMFetch returns unanswered, the sender cannot transfer by memory, and the receiver falls back to DataSaveAck and the scrap file. If a later one returns, the transfer has failed.
 
@@ -109,6 +109,8 @@ Declaritive runs the RISC OS clipboard protocol for every Declaritive window:
 2. A task that wants to paste broadcasts Message_DataRequest, recorded, naming the window to paste into and the file types it accepts.
 3. The holder answers as for a save: Message_DataSave with the data's type, then Message_DataLoad of the file it wrote.
 4. If the DataRequest returns unanswered, there is nothing to paste.
+
+A task that has taken the clipboard also broadcasts `RO_MSG_CLIPBOARD_OFFER`, which lists the types it can give. !Clipboard, which starts with the desktop, answers by asking for a copy, so that what was copied can still be pasted after the program that copied it has ended. A program that does not use Declaritive has the same protocol from the `ro_clip_` calls of `libriscos/riscos_clip.h`.
 
 ## The messages
 
@@ -253,7 +255,7 @@ The sender's answer to Message_RAMFetch. Recorded if the buffer was filled.
 
 **Use**
 
-Sent, recorded, by the Task Manager before a shutdown (broadcast) or before quitting one task. A task with unsaved data objects by acknowledging the message, and asks what to do with the data. `unsaved_ask()` does both (see the chapter *The Wimp calls*). If it then wants the shutdown to continue, it presses Ctrl-Shift-F12 (&1FC) with `wimp_process_key()`, which the Task Manager takes as a hot key. A task that does not object ignores the message.
+Sent, recorded, by the Task Manager before a shutdown (broadcast) or before quitting one task. A task with unsaved data objects by acknowledging the message, and asks what to do with the data. `unsaved_ask()` does both (see the chapter *The Wimp calls*). If it then wants the shutdown to continue, it calls `wimp_answer_shutdown()`, which broadcasts `MSG_SHUTDOWN_GO_ON`, or `MSG_SHUTDOWN_STOPPED` if the user chose Cancel (see the chapter *Desktop tasks*). `unsaved_ask()` does this too. A program written for RISC OS presses Ctrl-Shift-F12 (&1FC) with Wimp_ProcessKey instead, which the Task Manager takes as a hot key. A task that does not object ignores the message.
 
 **Related messages**
 
@@ -435,6 +437,78 @@ No data.
 
 Specific to ROSLIN. Sent by `wimpd`, from task 0, to the task named "Task Manager" when Ctrl-Alt-Escape is pressed. The Task Manager opens its task display.
 
+### `MSG_LANGUAGE_CHANGED` (&53D45)
+
+**Message block**
+
+No data.
+
+**Use**
+
+Specific to ROSLIN. Broadcast by !Language when the spelling and grammar setting or the user's own words have changed. libriscos gives it to the checker of `libriscos/riscos_lang.h`.
+
+### `RO_MSG_CLIPBOARD_OFFER` (&53D70)
+
+**Message block**
+
+| Offset | Contents |
+|---|---|
+| +20 | Flags: `RO_CLIP_SECRET` (1), `RO_CLIP_TRANSIENT` (2) or `RO_CLIP_RESTORED` (4) |
+| +24 | The number of types, at most 40 |
+| +28 | The types, a word each, then the name of the program that offers them |
+
+**Use**
+
+Specific to ROSLIN. Broadcast after Message_ClaimEntity by a task that has taken the clipboard. A secret offer, such as a password, is not copied or shown by !Clipboard. A transient one is not kept in its history. A restored one is an earlier item, offered again by !Clipboard. `ro_clip_read_offer()` reads the message.
+
+**Related messages**
+
+Message_ClaimEntity, Message_DataRequest
+
+### `RO_MSG_CLIPBOARD_QUERY` (&53D71)
+
+**Message block**
+
+From +20, a string ended by a zero.
+
+**Use**
+
+Specific to ROSLIN. Sent to !Clipboard to ask about its history, or to change it. Items are numbered from 1.
+
+| String | Action |
+|---|---|
+| `state` | Gives the number of items, their size, the holder's name and the state of !Clipboard's windows |
+| `item N` | Describes item N: pinned or not, flags, source, types, time and its line in the window |
+| `restore N` | Puts item N on the clipboard again |
+| `pin N`, `unpin N` | Pins item N, or lets it go |
+| `delete N` | Deletes item N |
+| `clear` | Deletes every item that is not pinned |
+| `clear all` | Deletes every item, and gives up the clipboard if !Clipboard holds it |
+
+**Related messages**
+
+RO_MSG_CLIPBOARD_REPLY
+
+### `RO_MSG_CLIPBOARD_REPLY` (&53D72)
+
+**Message block**
+
+From +20, strings, each ended by a zero.
+
+**Use**
+
+Specific to ROSLIN. !Clipboard's answer to RO_MSG_CLIPBOARD_QUERY. An action done gives `ok`, and a failure a string that starts `error`.
+
+**Related messages**
+
+RO_MSG_CLIPBOARD_QUERY
+
+### `RO_MSG_CLIPBOARD_SHOW` (&53D73)
+
+**Use**
+
+Specific to ROSLIN. Asks !Clipboard to open its history window. `wimpd` sends it for Ctrl-Shift-V.
+
 ### `Message_PrintFile` (&80140)
 
 **Use**
@@ -567,7 +641,7 @@ sequenceDiagram
 The Task Manager shuts the desktop down as RISC OS's does:
 
 1. If the flags have bit 3 set, Message_Shutdown is broadcast first.
-2. Unless the flags have bit 1 set, Message_PreQuit is broadcast as a recorded message. A task that objects acknowledges it, and the shutdown stops there. When that task is ready it presses Ctrl-Shift-F12 with `wimp_process_key()`, and the PreQuit is broadcast again.
+2. Unless the flags have bit 1 set, Message_PreQuit is broadcast as a recorded message. A task that objects acknowledges it, and the shutdown stops there. When that task is ready it broadcasts `MSG_SHUTDOWN_GO_ON`, or presses Ctrl-Shift-F12, and the PreQuit is broadcast again. If the user chose Cancel, it broadcasts `MSG_SHUTDOWN_STOPPED` and the shutdown is given up.
 3. When the PreQuit returns unacknowledged, no task has objected, and Message_Quit is broadcast as a recorded message.
 4. When the Quit returns, every task has received it. The Task Manager tells `wimpd`, which ends with the exit status the flags give (see the chapter *wimpd*).
 

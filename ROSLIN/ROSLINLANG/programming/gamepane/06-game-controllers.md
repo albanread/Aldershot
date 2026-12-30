@@ -104,7 +104,7 @@ Each of these moves a value with the left stick and jumps when the lowest button
 | Lisp | `(gamepad:read-pad)` | [Game controllers](../../lisp/guide/06-the-game-pane.md#game-controllers) |
 | Dylan | `use gamepad;` | [Game controllers](../../dylan/riscos/06-game-pane.md#game-controllers) |
 
-Scheme, Smalltalk and Logo have no module for controllers yet. Their programs receive the keys that a controller types.
+Beef, Logo, Oberon, Pascal, Scheme and Smalltalk have no module for controllers yet. Their programs receive the keys that a controller types.
 
 ```c
 #include "riscos_gamepad.h"

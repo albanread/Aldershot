@@ -1,7 +1,7 @@
 # Running a file
 
 A Lisp file has the type LispText (&D22) where RISC OS gives it one, or a
-name ending `.lisp` or `.lsp`. There are five ways to run one.
+name ending `.lisp` or `.lsp`. There are six ways to run one.
 
 ## At the REPL
 

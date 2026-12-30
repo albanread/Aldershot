@@ -61,7 +61,8 @@ These are some of the entries in ROSLIN's table that Erlang programs meet:
 
 | Extension | Type | Name |
 |---|---|---|
-| `txt`, `md`, `json`, `toml`, `yaml`, `log`, `conf`, `cfg`, `ini`, `c`, `h` | &FFF | Text |
+| `txt`, `json`, `toml`, `yaml`, `log`, `conf`, `cfg`, `ini`, `c`, `h` | &FFF | Text |
+| `md` | &A8C | Markdown |
 | `gleam` | &A69 | Gleam |
 | `ex`, `exs` | &A68 | Elixir |
 | `livemd` | &A6A | LiveMD |

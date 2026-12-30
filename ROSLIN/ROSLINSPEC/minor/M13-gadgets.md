@@ -4,22 +4,24 @@ The desktop gadgets are four small programs whose main presence is an icon on th
 
 ## 1. Purpose
 
-This document specifies the three gadgets and the bar kit. It describes how each program draws its icon, when it wakes, what it reads from the machine, what it keeps in its Choices files and what it offers in its window and menu.
+This document specifies the four gadgets and the bar kit. It describes how each program draws its icon, when it wakes, what it reads from the machine, what it keeps in its Choices files and what it offers in its window and menu.
 
 The sources are:
 
 | Path | Lines | Content |
 |---|---|---|
 | `apps/barkit/barkit.h` | 326 | The bar kit: Choices files, start-up flags, bar colours, pictures, sprites, live help |
-| `apps/barkit/sysfigures.h` | 548 | Processor, memory, load, temperature, swap, pressure, disc, network and GPU figures, in namespace `sysfig` |
+| `apps/barkit/sysfigures.h` | 555 | Processor, memory, load, temperature, swap, pressure, disc, network and GPU figures, in namespace `sysfig` |
 | `apps/barkit/procfigures.h` | 310 | The processes and services, shared with the Task Manager, in namespace `procfig` |
-| `apps/clock/clock.cpp` | 727 | !Clock |
-| `apps/cpumon/cpumon.cpp` | 457 | !CPUMon |
+| `apps/clock/clock.cpp` | 972 | !Clock |
+| `apps/cpumon/cpumon.cpp` | 468 | !CPUMon |
 | `apps/cpumon/perfwin.h` | 903 | !CPUMon's Performance window ([section 3.15](#315-the-performance-window)) |
 | `apps/cpumon/performance/!Run,feb` | | `Apps/!Performance`, which opens it |
-| `apps/battery/battery.cpp` | 573 | !Battery |
+| `apps/battery/battery.cpp` | 587 | !Battery |
 | `apps/battery/!Sprites,ff9` | | !Battery's pre-drawn sprites, checked in |
 | `tools/mkbatterysprites.py` | 107 | The generator of !Battery's sprites |
+| `apps/lights/lights.cpp` | 326 | !Lights |
+| `tools/mklightssprites.py` | 82 | The generator of !Lights' sprites |
 
 The following terms are used throughout.
 
@@ -70,6 +72,7 @@ The Wimp task names differ from the names of the applications and their Choices 
 | `!Clock` | `Clock` | `Clock` | `bar_clock`, made at run time |
 | `!CPUMon` | `CPU Monitor` | `CPUMon` | `bar_cpumon`, made at run time |
 | `!Battery` | `Battery` | none | one of `bat_0b` to `bat_10m`, pre-drawn |
+| `!Lights` | `Lights` | `Lights` | `!lights`, pre-drawn |
 
 ## 3. Behaviour
 
@@ -329,7 +332,7 @@ sequenceDiagram
 | Function | Linux source | Result |
 |---|---|---|
 | `cpu_times()` | `/proc/stat`, or `ROSLIN_PROC_STAT` | Busy and total time for all processors (entry 0) and each processor |
-| `memory()` | `/proc/meminfo`, or `ROSLIN_PROC_MEMINFO` | Total (`MemTotal`), free (`MemAvailable`) and cached (`MemAvailable` less `MemFree`, or 0), in KB |
+| `memory()` | `/proc/meminfo`, or `ROSLIN_PROC_MEMINFO` | Total (`MemTotal`), free (`MemAvailable`) and cached (`Buffers`, `Cached` and `SReclaimable` less `Shmem`, from 0 to the free figure), in KB |
 | `load_average()` | `getloadavg()`, or the first number in `ROSLIN_PROC_LOADAVG` | The one-minute load, or −1 |
 | `temperature()` | The first `cpu DEGREES` line of `/run/rosgd-heat`, or `ROSLIN_HEAT` | Degrees Celsius, or −1 |
 | `kb()` | | A size as text, such as `6.0 GB` |
@@ -391,7 +394,8 @@ The window (id `battery`, title `Battery`, 880 OS units wide) holds the picture 
 
 | State | Lamp | State text |
 |---|---|---|
-| No reading | `off` (grey ring) | `There is no reading of the battery yet.` |
+| No battery: no reading, and no supply of type Battery in `/sys/class/power_supply` | `off` (grey ring) | `This machine has no battery.` |
+| No reading | `off` | `There is no reading of the battery yet.` |
 | D | `off` | `On the battery.` |
 | Low | `fault` (red triangle) | `On the battery, and low: plug in the mains soon.` |
 | C | `busy` (amber diamond) | `Charging, from the mains.` |
@@ -499,16 +503,17 @@ The processors and memory are read at every sample, so the last minute is there 
 
 | Program | Command | Installed as | Window id | Menu entry ids |
 |---|---|---|---|---|
-| !Clock | `clock [--open]` | `Apps/!Clock/!RunImage` | `clock` | `open`, `h24`, `seconds`, `date`, `analogue`, `weeks`, `startup`, `quit` |
+| !Clock | `clock [--open]` | `Apps/!Clock/!RunImage` | `clock` | `open`, `h24`, `seconds`, `sweep`, `date`, `analogue`, `weeks`, `startup`, `quit` |
 | !CPUMon | `cpumon [--open]` | `Apps/!CPUMon/!RunImage` | `cpumon` (never opened), `performance` | `perf`, `tasks`, `style-history`, `style-bars`, `style-text`, `colour-accent`, `colour-green`, `colour-amber`, `colour-red`, `colour-blue`, `rate-50`, `rate-100`, `rate-200`, `rate-500`, `startup`, `quit` |
 | !Battery | `battery [--open]` | `Apps/!Battery/!RunImage` | `battery` | `open`, `louder`, `quieter`, `mute`, `quit` |
 | !Lights | `lights [--open]` | `Apps/!Lights/!RunImage` | `lights`, `info` | `info`, `quit` |
 
 The icon menus read as follows.
 
-- **!Clock:** Calendar..., 24 hour, Seconds, Date, Analogue, Week numbers, Start with desktop, Quit.
+- **!Clock:** Calendar..., 24 hour, Seconds, Sweep, Date, Analogue, Week numbers, Start with desktop, Quit.
 - **!CPUMon:** Performance..., Task display, History, Processors, Percentage, Colour (Theme's, Green, Amber, Red, Blue), Update (Half a second, A second, 2 seconds, 5 seconds), Start with desktop, Quit.
 - **!Battery:** Battery..., Louder, Quieter, Mute, Quit. It has no Start with desktop entry.
+- **!Lights:** Info, Quit.
 
 !Clock's icon help is fixed text in its spec, which Declaritive answers. !Battery's icon help is also fixed. Only !CPUMon answers help live.
 
@@ -593,7 +598,7 @@ The environment variables are:
 | `ROSLIN_LIGHTS_EVERY` | !Lights | 25 | The tick while the window is open, in centiseconds |
 | `TZ` | !Clock | | The zone when there is no `Choices/Time` |
 
-The build lists `apps/clock/clock`, `apps/cpumon/cpumon` and `apps/battery/battery` in the `Makefile`'s `PROGS`, and Battery, Clock and CPUMon in `APPDIRS`. The application directory rule copies each program to `!<Name>/!RunImage` through a `.new` file and a rename, copies the application's `!Sprites,ff9`, and runs `tools/appicons.py`. !Clock, !CPUMon and their tests depend on `barkit.h`, `sysfigures.h` and `tests/bar/bartest.h`. !Battery does not. `tools/mkbatterysprites.py` makes !Battery's sprites, but the `Makefile` does not run it. See [the build](../key/K20-build-test.md).
+The build lists `apps/clock/clock`, `apps/cpumon/cpumon`, `apps/battery/battery` and `apps/lights/lights` in the `Makefile`'s `PROGS`, and Battery, Clock, CPUMon and Lights in `APPDIRS`. The application directory rule copies each program to `!<Name>/!RunImage` through a `.new` file and a rename, copies the application's `!Sprites,ff9`, and runs `tools/appicons.py`. !Clock, !CPUMon and their tests depend on `barkit.h`, `sysfigures.h` and `tests/bar/bartest.h`. !Battery does not. `tools/mkbatterysprites.py` makes !Battery's sprites, but the `Makefile` does not run it. See [the build](../key/K20-build-test.md).
 
 ## 7. Errors and limits
 
@@ -606,7 +611,7 @@ The build lists `apps/clock/clock`, `apps/cpumon/cpumon` and `apps/battery/batte
 | `decl_dispatch()` fails in !CPUMon | The error is printed and the event is skipped |
 | A `/proc` file is missing | `cpu_times()` fails and `sample()` gives nothing new |
 | Memory, load or temperature is not known | The help leaves that sentence out |
-| The battery record is missing or has no good line | The icon is `bat_0b` and the window says that there is no reading yet |
+| The battery record is missing or has no good line | The icon is `bat_0b`. The window says that the machine has no battery when `/sys/class/power_supply` has none, and otherwise that there is no reading yet |
 | No `uevent`, or a current of 10 mA or less | The trend is used. Failing that, the time is not known |
 | soundd cannot be reached | The window says that the sound service is not running |
 | The fake time file is unreadable or does not start with a number | It is ignored |
@@ -641,7 +646,7 @@ The build lists `apps/clock/clock`, `apps/cpumon/cpumon` and `apps/battery/batte
 
 ### 7.3 Concurrency
 
-Each gadget runs on one thread. !Clock's clock-step callback runs inside `wimp_poll()` and only sets the poll word. !CPUMon keeps its own deadline so that help requests do not delay sampling. !Battery's soundd calls block the program: each connection and write is blocking, and each `get` that follows a change waits up to 500 ms for its answer. !Clock and !CPUMon both read and rewrite `Choices/IconBar` without a lock. Each write is a rename, so the file is never half-written, but one program's change can be lost if both write at once.
+Each gadget runs on one thread. !Clock's clock-step callback runs inside `wimp_poll()` and only sets the poll word. !CPUMon keeps its own deadline so that help requests do not delay sampling. !Battery's soundd calls block the program: each connection and write is blocking, and each `get` that follows a change waits up to 500 ms for its answer. Each request of !Lights to roslin-init waits up to 1 s for its answer. !Clock and !CPUMon both read and rewrite `Choices/IconBar` without a lock. Each write is a rename, so the file is never half-written, but one program's change can be lost if both write at once.
 
 ### 7.4 Security
 
@@ -655,6 +660,8 @@ The suites are rows of `tests/suites.tab`. See [a row of the suites table](../ke
 |---|---|---|---|---|
 | `clocktest` | 240 s | 400 s | quick | Formats, the minute's roll-over, month and year ends, ISO weeks, zones and summer time, the clock set forwards and back, the icon's pixels in three themes, the bar laid out again, Choices files, the second hand's angle, its rate and when it must not sweep, wake counts on the real clock, a Linux clock set |
 | `cpumontest` | 120 s | 300 s | quick | History column heights against readings, bars for 4, 8 and 28 processors, the percentage, the live help sentences, Select opening and starting the Task Manager, Choices, themes, its own processor time below 0.2% of one processor |
+| `perfmontest` | 120 s | 300 s | quick | The Performance window: each reader against its made-up file, the texts, wimpd's figures for each task with a slow one among them, the menu's choices kept, `--open`, its own cost, and the figures refused while the screen is locked |
+| `lightstest` | 120 s | 240 s | | !Lights and roslin-init's lights over a made-up `/sys`: `get` and `set`, the panel held to one step, another user turned away, the sliders, the brightness keys, the keyboard lit and out after its delay, the levels kept in Choices, and a machine with no light |
 | `batterytest` | 120 s | not run | | Icon colours by pixel counts, window texts, lamp states, the trend estimate, and the slider, Mute and Louder against soundd's `get` |
 
 `tests/clocktest.cpp` drives !Clock with `ROSLIN_CLOCK_FAKE` for most of its cases, and requires that a clock set shows within 1000 ms. On Linux it also runs !Clock on the real clock. There it requires that !Clock wakes at most twice in 4 seconds of an unchanged minute, counted from the process's voluntary context switches, and that setting the system clock makes !Clock report the change. `tests/cpumontest.cpp` gives made-up `/proc` files. `tests/batterytest.cpp` writes a made-up record and `uevent` and starts its own wimpd and a soundd that plays into a file. Both !Clock's and !CPUMon's suites use the shared harness `tests/bar/bartest.h`, which reads Declaritive nodes through script messages, asks for help with &502, clicks icons and reads back wimpd's screen.

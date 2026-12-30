@@ -38,6 +38,7 @@ Some messages contain more than the text of their throw code.
 | `non-existent file: NAME` | `include` or a similar word cannot find the file; -38 |
 | `interpreting a compile-only word: not compiling` | A control word that does not open a structure, `literal` or another compiling word was used outside a definition; -14 |
 | `interpreting a compile-only word: no definition is open` | `;` was used outside a definition; -14 |
+| `interpreting a compile-only word: does> in a :noname definition` | `does>` was used in a definition that has no name; -14 |
 | `compiler nesting: a definition is already open` | A definition was started inside another; -29 |
 | `FILE:LINE: error: a definition is not ended` | The file ended before the `;` of a definition |
 | `no such SWI: NAME` | `swi"` names a SWI that ROSLIN does not know; -2 |

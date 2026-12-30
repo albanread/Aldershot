@@ -1,6 +1,6 @@
 # M07 The game pane
 
-The game pane is a fixed 640 x 360 picture for games, in which each pixel is a colour number. It has a palette for each scan line, four scrolling tile layers, sprites, 8 x 8 text, a choice of twelve backdrop scenes and two emulated sound chips. ROSLIN provides it in three parts: the `!GamePane` application, which plays [BOX](../glossary.md#b)'s game Galaxigans and runs other programs in its pane. The second part is a child engine that runs those programs. The third is a program-side interface in libriscos, offered as typed C calls and as BOX's `GamePane_*` [SWIs](../glossary.md#s). See [game pane](../glossary.md#g).
+The game pane is a fixed 640 x 360 picture for games, in which each pixel is a colour number. It has a palette for each scan line, four scrolling tile layers, sprites, 8 x 8 text, a choice of twelve backdrop scenes and two emulated sound chips. ROSLIN provides it in three parts. The first is the `!GamePane` application, which runs programs in its pane. `!Galaxigans`, [BOX](../glossary.md#b)'s game, is a second application over the same engines. The second part is a child engine that runs the programs. The third is a program-side interface in libriscos, offered as typed C calls and as BOX's `GamePane_*` [SWIs](../glossary.md#s). See [game pane](../glossary.md#g).
 
 ## 1. Purpose
 
@@ -11,7 +11,7 @@ This document specifies how ROSLIN shows the game pane, how a program draws into
 - `libriscos/gamepane.c`, the typed calls and the SWI handlers.
 - `libriscos/gamepane_sound.c`, `libriscos/gamepane_sound.h` and `libriscos/gamepane_sound_names.h`, the sound chips that run inside a program.
 
-The language bindings over the interface (Lua, Python 3, Tcl, Lisp, Scheme, BCPL and Modula-2) belong to the [language runtimes](M08-languages.md). The reader is assumed to know Linux and C. RISC OS terms are explained where they first appear, or linked to the [glossary](../glossary.md).
+The language bindings over the interface (Lua, Python 3, Tcl, Lisp, Scheme, Smalltalk, BCPL, Modula-2 and Dylan) belong to the [language runtimes](M08-languages.md). The reader is assumed to know Linux and C. RISC OS terms are explained where they first appear, or linked to the [glossary](../glossary.md).
 
 The following terms are used throughout.
 
@@ -75,7 +75,7 @@ The pane relates to the rest of ROSLIN as follows:
 
 ### 3.1 Starting !GamePane bare
 
-When the user runs `!GamePane` without a file, it waits for a program. Galaxigans is played by `!Galaxigans`, an application of its own since 27 November 2026 with the same engines and children; before, `!GamePane` played it. The engine notes the application it was started from in `ROSLIN_GP_APP` (`apps/gamepane/gpapp.h`) before the GPU hop. In `!GamePane` it waits, after its first lines, for the shell's `open` or `new`: `open` runs the child with the program; `new` runs the child with none, which shows a card that says how to give it one, and the inspector says `Waiting`. The steps below are those of `!Galaxigans`, and of `!GamePane` up to the wait.
+When the user runs `!GamePane` without a file, it waits for a program. Galaxigans is played by `!Galaxigans`, an application of its own with the same engines and children. The engine notes the application it was started from in `ROSLIN_GP_APP` (`apps/gamepane/gpapp.h`) before the GPU hop. In `!GamePane` it waits, after its first lines, for the shell's `open` or `new`: `open` runs the child with the program; `new` runs the child with none, which shows a card that says how to give it one, and the inspector says `Waiting`. The steps below are those of `!Galaxigans`, and of `!GamePane` up to the wait.
 
 1. The [Filer](../glossary.md#f) runs `!Run`, an Obey script of commands. It sets the variable `GamePane$Dir` to the application's directory, loads the icons in `!Sprites`, asks for at least 4000 KB of memory with `WimpSlot -min 4000K`, and runs `!RunImage`.
 2. The shell reads `AppConfig`. Its `start new` line makes the shell start `Engine-<cpu>` with a new document.
@@ -115,7 +115,7 @@ stateDiagram-v2
 2. `gpu_hop()` in `window.c` looks for the program `/proc/self/exe` with `-gl` appended, the Mesa root (`$ROSLIN_GL_ROOT`, or `/roslin/gl`) with a `usr/lib` directory, and one of the render nodes `dev/dri/renderD128` to `renderD135` inside the root.
 3. `same_build()` maps the GPU program and looks for `ROSLIN-GP-GL <stamp>` with the engine's own stamp. If the stamp differs, the engine prints `gamepane: ... is not of this build ...: the processor draws` and stays on the processor.
 4. The engine opens the GPU program, itself, `Child-<cpu>`, `Child-<cpu>-gl` when it is executable and has the same stamp, and `/`. It names its own descriptor in `$ROSLIN_GP_CPU_FD`. It names `Child-<cpu>-gl` (or else `Child-<cpu>`) in `$ROSLIN_GP_CHILD_FD`, `Child-<cpu>` in `$ROSLIN_GP_CHILD_CPU_FD` and `/` in `$ROSLIN_GP_ROOT_FD`.
-5. It calls `chroot()` into the root, `chdir("/")` and `fexecve()` on the GPU program. If any of these fails, it unsets `$ROSLIN_GP_CPU_FD` and carries on drawing by the processor. If `chroot()` succeeded, the engine stays inside the Mesa root, and a later `open` runs the child kept in `$ROSLIN_GP_CHILD_CPU_FD`.
+5. It enters the root with `rl_own_chroot()` (`proto/own_chroot.h`), which is `chroot()`, in a user namespace of its own when the engine does not run as root. It then calls `chdir("/")` and `fexecve()` on the GPU program. If any of these fails, it unsets `$ROSLIN_GP_CPU_FD` and carries on drawing by the processor. If it entered the root, the engine stays inside the Mesa root, and a later `open` runs the child kept in `$ROSLIN_GP_CHILD_CPU_FD`.
 6. The GPU engine brings up EGL in `egl_up()` in `apps/gamepane/window_gl.c`. It uses `$ROSLIN_RENDER_NODE`, or else the render node of the DRM card (cards 0 to 7) that has a connected eDP, HDMI, DisplayPort or LVDS connector, or else `renderD128`. It needs GBM, EGL's surfaceless context and DMA-BUF import extensions, a GLES 3 context, and the functions `eglCreateImageKHR` and `glEGLImageTargetTexture2DOES`. It sets `MESA_SHADER_CACHE_DIR` to `/tmp/roslin-mesa-cache` when it is unset. It refuses the software renderers llvmpipe and softpipe.
 7. If EGL cannot be brought up, `to_the_processor()` sets `$ROSLIN_GP_CPU=1` and runs the kept processor engine with `fexecve()`. This happens before the engine has said anything to the shell.
 
@@ -123,9 +123,9 @@ stateDiagram-v2
 
 The GPU engine draws into buffers that the presenter shows directly, as a [GPU layer](../key/K11-presenter-display.md).
 
-1. On `page W H K OFF`, with W and H at most 8192, `buffers_make()` makes three GBM buffers of format ABGR8888 (`0x34324241`). It tries a non-linear layout first and a linear one if the buffer has several planes or `$ROSLIN_GP_LINEAR` is set. All three buffers must share stride, offset and modifier. Each gets an EGL image, a texture and a framebuffer. If any step fails, the engine logs the failure and frees the buffers. A later `page` line of the same size does not make new buffers. Instead the engine drops the layer and asks for it again.
+1. On `page W H K OFF`, with W and H at most 8192, `buffers_make()` makes three buffers of format ABGR8888 (`0x34324241`). They have the page's size, or more on a panel denser than the desktop: the engine says `dense GamePane` at its start, and the library answers `density N`, the panel's pixels to one of the desktop's in thousandths. The engine lowers the density when its frames take too long, as the GPU layer describes. On a Raspberry Pi the buffers come from the heap of memory in one piece, which the display can show. Elsewhere they are GBM buffers. For those it tries a non-linear layout first and a linear one if the buffer has several planes or `$ROSLIN_GP_LINEAR` is set. All three buffers must share stride, offset and modifier. Each gets an EGL image, a texture and a framebuffer. If any step fails, the engine logs the failure and frees the buffers. A later `page` line of the same size does not make new buffers. Instead the engine drops the layer and asks for it again.
 2. The engine says `gpu 3 W H 0x34324241 STRIDE OFFSET MODHI MODLO` and passes the three DMA-BUF descriptors with `SCM_RIGHTS`.
-3. The shell answers `gpu on` with two descriptors: the layer's 4096-byte block, whose magic is "GLPU", and a wake descriptor. The engine accepts the block only if its magic matches. Or the shell answers `gpu off WHY`, and the engine reads each frame back into the page with `glReadPixels()`, says `damage` and waits for `shown`, as the processor engine does.
+3. The shell answers `gpu on` with two descriptors: the layer's 4096-byte block, whose magic is "GLPU", and a wake descriptor. The engine accepts the block only if its magic matches. Or the shell answers `gpu off WHY`, and the engine reads each frame back into the page, says `damage` and waits for `shown`, as the processor engine does. It reads with `glReadPixels()`, or on a Raspberry Pi by copying from the heap, which is quicker (`gfx/gpulayer/gpl_quick.h`). When both answers come, the last one counts.
 4. A call to bind framebuffer 0 binds the current buffer instead.
 5. At each swap the engine calls `glFinish()`. With the layer on, it advances its frame number (masked to `0x0FFFFFFF`, never 0), writes `posted` as `(frame << 4) | buffer`, wakes the futex and writes `f` to the wake descriptor.
 6. It waits up to 100 ms for `shown` to reach the frame. If no frame is shown in that time, the engine marks itself stalled, logs it, reads each frame back into the page as well, and waits only 16 ms.
@@ -160,7 +160,7 @@ sequenceDiagram
 
 1. `window.c` replaces itself with `Child-<cpu>`, from the same directory, with the arguments `-page W H 4 OFF PATH`. Any `|` and what follows it are cut from the path, and the path is kept to 1023 bytes. When `$ROSLIN_GP_CHILD_CPU_FD` is set, it runs that kept descriptor with `fexecve()` instead, because the engine may be inside the Mesa root. The GPU engine instead drops its layer, says `gpu 0` and runs `$ROSLIN_GP_CHILD_FD` with `fexecve()`.
 2. The child engine maps descriptor 4. The GPU child first tries its GPU main loop. A child inside the Mesa root returns to the real root with `fchdir()` on the kept root descriptor and `chroot(".")`, because the program and its language live there.
-3. `make_canvas()` creates the canvas file (section 6.2). The processor child says `hello GamePane 1 (a program of its own)`, `doc 1 18079 13559 18079 13559`, `title GamePane` and `keys`. The `keys` line asks the shell to send `held` lines. The GPU child says `hello GamePane 1 (ROSLIN's GPU)`, its `doc` line and `inspect Playing| | | ` when its window opens, then `title GamePane` and `keys`.
+3. `make_canvas()` creates the canvas file (section 6.2). The processor child says `hello GamePane 1 (a program of its own)`, `doc 1 18079 13559 18079 13559`, `title GamePane`, `focus` and `keys`. The `focus` and `keys` lines ask the shell to send `focus` and `held` lines. The GPU child says `hello GamePane 1 (ROSLIN's GPU)`, its `doc` line and `inspect Playing| | | ` when its window opens, then `title GamePane` and `keys`.
 4. `open_path()` sets the title to the file's leaf name without its `,xxx` type suffix. It ends any program already running with `SIGTERM` and then `finish_child()`.
 5. An executable file of no type, or of type &E1F, &FE6 or &FF8, runs directly. Any other file runs under the runner for its file type, found by `runner_of()` in `apps/langs/runner.h` beside the engine. Otherwise the child says `error NAME is not a program GamePane can run.`.
 6. The child clears the canvas: the language screen is cleared and set to 320 x 240, the key ring is emptied, and `block_on` and `closed` are cleared. The escape-stream parser is reset.
@@ -193,10 +193,11 @@ The child engine passes the shell's input to the program through the canvas.
 | `release X Y M` | The pointer is mapped as above, and `mouse_b` becomes 0. |
 | `key CODE` | A code above 0 goes into `keys[key_w % 64]` and `key_w` is incremented. Codes 1 to 255 are also written to the program's standard input. When that pipe is full, the key is dropped. |
 | `held h0 h1 h2 h3` | The four hexadecimal words become `keys_held`, a bitmap of RISC OS internal key numbers, and `held_known` is set. |
+| `focus 0\|1` | The canvas's `focus` becomes 1 when the window has the caret and 2 when it has not. |
 
 In the program, `gamepane_input()` drains the key ring (or, under GraphTask, standard input without blocking). It folds A to Z to lower case, notes when each code was last seen, and queues up to 64 codes. In `!GamePane` it returns the pointer and buttons from the canvas, with the buttons masked to 3 bits. A pointer at pane pixel (0, 0) with no button held reads as off the pane, -1, -1. Under GraphTask the pointer is always -1, -1 and the buttons are 0.
 
-For an INKEY number from -1 to -128, `held` comes from bit `-inkey - 1` of `keys_held` when the program runs in `!GamePane` and `held_known` is set. Under GraphTask it comes from the same bit of the engine's `struct gt_keys` (`apps/gamepane/gpcanvas.h`) once its `known` is set: GraphTask's engine says `keys`, makes the file `/tmp/graphtask-keys-<pid>` (as the canvas is made, mode 0600), names it in `$ROSLIN_GRAPHTASK_KEYS` for the programs it runs, writes each `held` line into it and removes it when it ends; `gamepane_attach()` maps it read-only and checks its magic. Otherwise `gpd_inkey_code()` in `apps/gamepane/gpdraw.h` maps the INKEY number to a key code, and the key counts as held if it was typed in the last 250 ms. The map covers the arrows (-26, -122, -42, -58), Space (-99), Return (-74), Escape (-113) and the 26 letters at their BBC internal numbers. With an INKEY number of 1, `key` is the next queued key, or 0. `focus` is always 1.
+For an INKEY number from -1 to -128, `held` comes from bit `-inkey - 1` of `keys_held` when the program runs in `!GamePane` and `held_known` is set. Under GraphTask it comes from the same bit of the engine's `struct gt_keys` (`apps/gamepane/gpcanvas.h`) once its `known` is set: GraphTask's engine says `keys`, makes the file `/tmp/graphtask-keys-<pid>` (as the canvas is made, mode 0600), names it in `$ROSLIN_GRAPHTASK_KEYS` for the programs it runs, writes each `held` line into it and removes it when it ends; `gamepane_attach()` maps it read-only and checks its magic. Otherwise `gpd_inkey_code()` in `apps/gamepane/gpdraw.h` maps the INKEY number to a key code, and the key counts as held if it was typed in the last 250 ms. The map covers the arrows (-26, -122, -42, -58), Space (-99), Return (-74), Escape (-113) and the 26 letters at their BBC internal numbers. With an INKEY number of 1, `key` is the next queued key, or 0. Its `focus` is always 1. `gamepane_focus()` gives the window's own answer, from the canvas or from `struct gt_keys`: 1, 0, or -1 when it is not known. [Game controllers](M34-game-controllers.md) use it.
 
 ### 3.6 A program's frame
 
@@ -244,7 +245,7 @@ A language without SWIs sends the calls as text on its standard output. Each cal
 | `Colour` | i bbggrr, then optionally line and last |
 | `Text` | x y bbggrr scale string |
 
-A call is kept in a buffer of 2048 bytes, so anything after its first 2047 bytes is lost. An ESC that is not followed by `_` is dropped, and the character after it passes through as text. A sequence `ESC _ ... ESC \` whose name does not start with `GP`, or names no known call, is consumed and has no effect. `gpd_stream_take()` and `gpd_call()` in `gpdraw.h` apply the calls to the canvas. `gpv_call()` in `apps/gamepane/gpvdu.h` turns them into VDU codes, and [GraphTask](M06-graphtask.md) uses it for the streams of Lisp and Scheme. The child engine applies the parser to every program's output.
+A call is kept in a buffer of 2048 bytes, so anything after its first 2047 bytes is lost. An ESC that is not followed by `_` is dropped, and the character after it passes through as text. A sequence `ESC _ ... ESC \` whose name does not start with `GP`, or names no known call, is consumed and has no effect. `gpd_stream_take()` and `gpd_call()` in `gpdraw.h` apply the calls to the canvas. `gpv_call()` in `apps/gamepane/gpvdu.h` turns them into VDU codes, and [GraphTask](M06-graphtask.md) uses it for the streams of Scheme and Smalltalk. The child engine applies the parser to every program's output.
 
 ### 3.9 The GraphTask target
 
@@ -339,6 +340,7 @@ stateDiagram-v2
 | `gamepane_close()` | Close the pane, so the window closes when the program ends |
 | `gamepane_tune()`, `gamepane_music()`, `gamepane_effect()`, `gamepane_sound_off()` | Give and play tunes, play effects and mute the chips |
 | `gamepane_input()` | Read the pointer, buttons, a held key and the next typed key |
+| `gamepane_focus()` | Return 1 if the program's window has the input focus, 0 if not, or -1 if that is not known |
 
 `gamepane_colour()` takes a line of -1 for the whole pane, or one line of the pane for colours 0 to 15. `gamepane_define_sprite()` takes the row stride of its pixels in bytes and returns the frame number. `gamepane_tune()` returns the tune's number, -1 when the player cannot read the text, or -2 when there are 64 tunes already. `gamepane_music()` returns 0, or -1 when there is no such tune.
 
@@ -410,7 +412,8 @@ The canvas, `struct gp_canvas`, is laid out in plain C for two 64-bit Linux prog
 | `closed` | Set by `gamepane_close()` |
 | `paused` | The futex word set while the window is hidden |
 | `engine` | The engine's process id |
-| `reserved[4]` | Unused words |
+| `focus` | The engine's word: 1 the window has the input focus, 2 it has not, 0 not yet told |
+| `reserved[3]` | Unused words |
 | `px[640 * 480]` | The language screen, one colour number a pixel |
 | `block` | The block, `struct gpb` |
 
@@ -438,8 +441,8 @@ The engines speak the [ROSAPPS line protocol](../key/K14-rosapps.md) on descript
 
 | Direction | Lines |
 |---|---|
-| Engine to shell | `hello GamePane 1 (...)`, `doc 1 W H W H` (in 1/100 mm), `title X`, `inspect State\| \| \|text`, `damage 0 0 W H`, `keys`, `error MSG`, `audio 67108864`, `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` with descriptors, `gpu 0` |
-| Shell to engine | `page W H K OFFSET`, `shown`, `key CODE [MODS]`, `held h0 h1 h2 h3`, `pointer X Y`, `press`, `dclick`, `drag` and `release X Y M`, `hidden`, `visible`, `open PATH`, `new`, `sample`, `quit`, `gpu on` with two descriptors, `gpu off WHY` |
+| Engine to shell | `hello GamePane 1 (...)`, `doc 1 W H W H` (in 1/100 mm), `title X`, `inspect State\| \| \|text`, `damage 0 0 W H`, `keys`, `focus`, `dense GamePane`, `error MSG`, `audio 67108864`, `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` with descriptors, `gpu 0` |
+| Shell to engine | `page W H K OFFSET`, `shown`, `key CODE [MODS]`, `held h0 h1 h2 h3`, `focus 0\|1`, `density N`, `pointer X Y`, `press`, `dclick`, `drag` and `release X Y M`, `hidden`, `visible`, `open PATH`, `new`, `sample`, `quit`, `gpu on` with two descriptors, `gpu off WHY` |
 
 ### 5.6 Provided: header interfaces for other components
 
@@ -474,8 +477,8 @@ The engines speak the [ROSAPPS line protocol](../key/K14-rosapps.md) on descript
 | Key | Value | Effect |
 |---|---|---|
 | `name` | `GamePane` | The application's name |
-| `types` | &E1F, &FE6, &A75, &A76, &A7B, &A73, &A6D, &18C, &A74, &ED1 | The file types it runs |
-| `imports` | &A71 | A further type it accepts |
+| `types` | &E1F, &FE6, &A75, &A76, &A7B, &A73, &A6D, &18C, &A74, &ED1, &D22, &A72, &FFB, &FD1 | The file types it runs |
+| `imports` | &A71, &A88 | Further types it accepts |
 | `start` | `new` | A bare start makes a new document, which waits for a program (`!Galaxigans`'s plays Galaxigans) |
 | `window` | `plain` | A plain window with no tools |
 | `close_hides` | `1` | Closing the window hides it and pauses the program |
@@ -513,7 +516,7 @@ The application directory holds `!Boot`, `!Run`, `!RunImage` (the shell), `Engin
 
 ### 6.4 Build
 
-The Makefile builds `Engine-<cpu>` from BOX's `galaxigans.c` with `cpu.c`, `window.c`, `pump.c`, `cosmos.cpp` and BOX's sound sources, with `-DSOUND_ON_PUMP` and the build stamp. It builds `Child-<cpu>` from `gpchild.c` and `gpcosmos.cpp`. `tools/build-gp-engine.sh` builds the GPU pair for x86_64 against glibc 2.38 in the Mesa root's sysroot, and only when that sysroot has `libgbm.so`. libriscos's archive includes the sound chips, compiled with `-include gamepane_sound_names.h`, which renames BOX's symbols with an `rlgp_` prefix so that a program can also link BOX's own sound sources.
+The Makefile builds `Engine-<cpu>` from BOX's `galaxigans.c` with `cpu.c`, `window.c`, `pump.c`, `cosmos.cpp` and BOX's sound sources, with `-DSOUND_ON_PUMP` and the build stamp. It builds `Child-<cpu>` from `gpchild.c` and `gpcosmos.cpp`. `tools/build-gp-engine.sh` builds the GPU pair, for x86_64 or for aarch64 (`ARCH`), against the Mesa root's sysroot. libriscos's archive includes the sound chips, compiled with `-include gamepane_sound_names.h`, which renames BOX's symbols with an `rlgp_` prefix so that a program can also link BOX's own sound sources.
 
 ## 7. Errors and limits
 
@@ -583,7 +586,7 @@ Other failures are handled as follows:
 | Child engine's poll | 33 ms, or 500 ms while hidden |
 | GPU child's poll | 4 ms while drawing on the GPU, else 16 ms, and 50 ms sleeps while hidden |
 | Program shutdown | `SIGTERM` after 1 s, `SIGKILL` after 2 s |
-| Key held in the Galaxigans engine | 160 ms after a press |
+| Key held in the Galaxigans engine, until the first `held` line | 160 ms after a press |
 | Key guessed held in a program | 250 ms after it was typed |
 | GPU engine's wait for a frame to be shown | 100 ms, or 16 ms while stalled |
 | Seqlock copy | 20 tries, 200 µs apart |
@@ -595,13 +598,13 @@ Other failures are handled as follows:
 The program and the engine share the canvas without locks.
 
 - The block is guarded by its seqlock, with release and acquire fences. The reader `gpb_copy()` tries 20 times and then takes a torn copy.
-- The language screen, `px`, has one writer, the program, and one reader, the child engine, which copies it from its top row down when `seq` has moved. The program bumps `seq` when a frame is done, with a release once the picture is whole, and the child takes `seq` with an acquire as its copy begins, as the two run on different cores: a frame the program finishes during the copy is drawn at the child's next turn. As the copy may begin at any moment, the program's side puts whole pictures there. `FasterBASIC`'s host makes its picture, sprites included, in memory of its own and copies it in whole (`apps/langs/lh_gamepane.c`, `present()`). Until 22 December 2026 it wrote the window into the canvas first and the sprites after, and the child took rows without a sprite.
+- The language screen, `px`, has one writer, the program, and one reader, the child engine, which copies it from its top row down when `seq` has moved. The program bumps `seq` when a frame is done, with a release once the picture is whole, and the child takes `seq` with an acquire as its copy begins, as the two run on different cores: a frame the program finishes during the copy is drawn at the child's next turn. As the copy may begin at any moment, the program's side puts whole pictures there. `FasterBASIC`'s host makes its picture, sprites included, in memory of its own and copies it in whole (`apps/langs/lh_gamepane.c`, `present()`).
 - The key ring has one writer, the engine, and one reader, the program.
 - Pausing uses an atomic store on `paused` and a futex wake of all waiters. A missed wake costs at most 1 s.
 - The engine and the child engine are single-threaded loops around `poll()`. The one other thread is the Galaxigans engine's sound thread in `pump.c`.
 - The program's sound thread uses a mutex and a condition variable. The ring has one writer, and soundd advances the read position.
 
-The canvas is created after any old file is unlinked, with `O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC` and mode 0600, so a planted symbolic link is never followed. The program checks the file's size before mapping it. `gpb_render()` clamps sprite sizes to 0 to 512, positions to ±8192, atlas coordinates to the sheet, and ignores cells above 512. Descriptors received with `SCM_RIGHTS` are made close-on-exec, and any beyond four are closed. The GPU hop needs the privilege to call `chroot()`.
+The canvas is created after any old file is unlinked, with `O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC` and mode 0600, so a planted symbolic link is never followed. The program checks the file's size before mapping it. `gpb_render()` clamps sprite sizes to 0 to 512, positions to ±8192, atlas coordinates to the sheet, and ignores cells above 512. Descriptors received with `SCM_RIGHTS` are made close-on-exec, and any beyond four are closed. The GPU hop needs the privilege to call `chroot()`, or a kernel that gives the engine a user namespace of its own.
 
 ## 8. Verification
 
@@ -618,7 +621,7 @@ The suites are named in `tests/suites.tab` and described in [build and test](../
 
 `tests/gpengine.c` runs the GPU engine by hand on a real machine without wimpd. It passes when the engine says it is on the GPU, more than 10 frames come back and the page is not one colour.
 
-`tests/pane-sprites-check.sh` builds `tests/panespritetest.c` on the Mac and runs it under a time limit and a memory limit. Two threads share one canvas: one calls `FasterBASIC`'s host `present()` again and again, and one copies the canvas as the child engine's `draw()` does, for a picture of 320 by 240 and again after `SCREEN 640, 480`. It passes when no copy read the field at a sprite's point. Given a folder with the host as it was before 22 December 2026, it fails: most copies did (section 7.4).
+`tests/pane-sprites-check.sh` builds `tests/panespritetest.c` on the Mac and runs it under a time limit and a memory limit. Two threads share one canvas: one calls `FasterBASIC`'s host `present()` again and again, and one copies the canvas as the child engine's `draw()` does, for a picture of 320 by 240 and again after `SCREEN 640, 480`. It passes when no copy read the field at a sprite's point.
 
 ## 9. Known limitations
 
@@ -627,9 +630,9 @@ The suites are named in `tests/suites.tab` and described in [build and test](../
 - The escape stream carries only `Attach`, `Begin`, `Present`, `Clear`, `Plot`, `Rect`, `Line`, `Colour` and `Text`. Its text is drawn into the index plane in the nearest palette colour, not as glyphs.
 - `GamePane_Open` and `GamePane_Drawn` have no handler.
 - The error numbers lie in the SWI range rather than in an error block of their own.
-- `focus` is always 1, and the child engine never reports the Menu button.
+- `GamePane_Input` always returns 1 as its focus, and the child engine never reports the Menu button.
 - Without the shell's `held` lines, whether a key is held is a guess from recent presses.
-- The GPU pair is built only for x86_64 with the Mesa sysroot. Other machines draw by the processor.
+- The GPU pair needs a build that has the Mesa sysroot. Without it the processor draws.
 - On the Mac host the pause sleeps 50 ms at a time instead of waiting on a futex, and the engine makes no GPU hop.
 - Galaxigans has sound only when its page buffer holds at least 64 MiB + 64 bytes + 256 KiB.
 - Keys written to a program's standard input are dropped when the program does not read them and the pipe is full.

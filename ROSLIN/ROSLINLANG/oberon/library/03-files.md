@@ -16,6 +16,10 @@ A `File` is the file. A `Rider` is a position in it, at which it is read and wri
 | `Pos(r)`, `Base(r)` | where it is, and in which file |
 | `r.eof` | `TRUE` after a read past the end |
 | `FullName(name, path)` | Linux's full name for a file |
+| `ReadAll(name)` | all of a text file, as a `Strings.Text`, or `NIL` if it cannot be read |
+| `WriteAll(name, text, res)` | makes a file that contains this text. An old one of that name remains until the new one is complete |
+| `Names(directory)` | what is in a directory, one name to a line, with a `/` after the name of a directory. `NIL` if there is no such directory |
+| `MakeDirectory(name, res)` | creates a directory |
 
 Because a new file receives its name only when it is registered, the old file remains until then, and still remains if the program fails. If part of the new file could not be written, as on a full disc, `Register` causes a trap and the old file is unchanged.
 

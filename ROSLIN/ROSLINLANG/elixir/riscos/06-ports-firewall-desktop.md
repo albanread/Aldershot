@@ -42,7 +42,7 @@ Livebook's nodes are on loopback in the same way. The Erlang manual describes di
 
 ## The desktop
 
-Elixir on ROSLIN has no binding to the RISC OS desktop, so it has no windows, menus, icons or Wimp messages. A program with a user interface on ROSLIN:
+Elixir on ROSLIN has no binding to the desktop, so it has no windows, menus, icons or Wimp messages. A program with a user interface on ROSLIN:
 
 - serves HTML on a `machine` port, which the user opens in `!Browser`, as Livebook does;
 - works in a task window, reading lines and writing text; or

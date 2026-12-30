@@ -395,7 +395,7 @@ ready      notify
 listen     tcp 8087 machine
 ```
 
-The program needs none of ROSLIN's libraries. A C++, Mojo or other compiled program is run in the same way, by its name in the service's directory.
+The program needs none of ROSLIN's libraries. A C++, Mojo or other compiled program is run in the same way, by its name in the service's directory. For C++, `!Code`'s project type `cpp-service` creates a web service on Boost.Asio, with its `!Service`, on port 8086.
 
 ## Lua
 
@@ -421,7 +421,7 @@ None of ROSLIN's test suites runs a Lua service yet.
 
 ## Other languages
 
-BBC BASIC, FasterBASIC, BCPL, Modula-2, Forth, Common Lisp, Scheme and Smalltalk have no command in the manager. A program in one of them that is built into a Linux executable runs as the C program does. The others have not been tried as services.
+BBC BASIC, FasterBASIC, BCPL, Beef, Modula-2, Oberon, Pascal, Dylan, Forth, Common Lisp, Logo, Scheme and Smalltalk have no command in the manager. A program in one of them that is built into a Linux executable runs as the C program does. The others have not been tried as services.
 
 ## See also
 

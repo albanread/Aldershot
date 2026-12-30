@@ -123,10 +123,13 @@ The library `gamepad` reads Xbox, PlayStation, Nintendo and other controllers. A
 | `kit-arguments(GAME)` | the program's arguments, or, when it has none (as in the pane), the words of the system variable GAME$Args |
 | `kit-seed(ARGS)` | the seed: `-seed N`, otherwise the system variable `SampleSeed`, otherwise the time. `kit-rand(N)` is then a number from 0 to N - 1, the same in every language |
 | `make(<kit-input>)`, `kit-next-step`, `kit-from-pane(IN, KEYS)`, `kit-held?`, `kit-pressed?` | the keys of a step, by their internal numbers (`$key-space`, `$key-left` ...): held, or pressed in this step |
+| `kit-from-pad(IN, across?: B)` | adds a game controller to those keys: the D-pad and the left stick are the arrows, the south button and the right trigger Space, east, west and the left trigger X, a shoulder button Shift, Start P and Return, and Back Escape. With `across?:` the stick is Left and Right only |
+| `kit-letter-wheel(IN, LETTER)` | a letter chosen with the arrows, for a name in the score table. It returns the letter, where A is 0, and `#"take"`, `#"back"` or `#f` |
 | `kit-read-replay(FILE)`, `kit-replay-apply(R, IN, STEP)` | a replay: the keys of each step, read from a file |
 | `make(<kit-recorder>)`, `kit-record-step`, `kit-write-replay` | a game's keys, written as a replay |
 | `$fnv-start`, `kit-fnv-byte(H, B)`, `kit-fnv-int32(H, N)`, `kit-hex8(H)` | the hash a headless run prints |
 | `kit-read-scores(GAME, FIRSTS)`, `kit-place`, `kit-add-score`, `kit-write-scores(GAME, TABLE)` | the table of ten scores in `Choices:Games.GAME.Scores` |
 | `kit-sound-on?()` | false when the system variable `Games$Sound` is `off`, in which case call `gp-sound-off(#t)` |
+| `kit-music-on?()`, `kit-keep-music(ON?)` | the player's choice of music, one for every game, in `Choices:Games.Music`. A game with a tune that goes round turns it off and on with M (`$key-m`), and still makes its effects |
 
 A game is written as steps. A step changes the game from the keys of that step alone, and drawing only reads it. The same keys therefore give the same game, in the pane or with no pane at all, and a test can play a replay as fast as the machine allows. Spindrift is written in this way.

@@ -106,7 +106,7 @@ Reports whether a controller is connected, so that a game can tell its player.
 
 **Errors**
 
-None. A slot that does not exist has no controller.
+None.
 
 ### `gamepad_info()`
 
@@ -178,7 +178,7 @@ Declares that this program has finished with the controllers for now, so that th
 
 **Errors**
 
-None. A slot that does not exist has no controller.
+None.
 
 ### `gamepad_button_name()`
 
@@ -198,7 +198,7 @@ Returns the label printed on a button of a given kind of controller, such as `A`
 
 **Errors**
 
-None. A slot that does not exist has no controller.
+None.
 
 ### `gamepad_raw()`
 

@@ -81,7 +81,7 @@ A RISC OS name uses `.` to separate directories, has no extension, and may start
 2. A name of the form `X:rest` reads the path variable `X$Path`. Each of its comma-separated prefixes is joined to the rest in turn, and the first that exists is used. With no `Resources$Path`, `Resources:$.rest` is `$ROSLIN_RES/rest`.
 3. An existing Linux path is returned unchanged.
 4. A name of the form `FS::Disc.$...` takes its base from the disc of that name. The discs are those of `ROSLIN_DISCS` (`Name=/path;...`), else `Home` at `$HOME` and, on Linux, the mounts of the ordinary disc file systems, named by their leaves. Shares and sticks are added as they are mounted, with a number after a name already taken (`Home2`). `Host` is the Linux root, and a directory of that root may be given as a disc (`HostFS::home.$.x` is `/home/x`). An unknown disc gives the error `Disc '<name>' not known` (&D4).
-5. `$` alone is `/`. Each `.` becomes `/` where the part before it is a directory.
+5. `$` alone is `/`. Each `.` becomes `/` where the part before it is a directory. A part that is `^` is the parent of what comes before it, as in `<Obey$Dir>.^.!CPUMon`, and the parent of the root is the root.
 6. In the leaf, `/` becomes `.`, so `readme/txt` finds `readme.txt`.
 7. If the result does not exist, each missing part is looked for without regard to case, and the last part without regard to its type suffix.
 
@@ -114,7 +114,7 @@ Running a file follows the Filer and FileSwitch (`ro_run()`, `ro_run_as()`):
 | Obey, &FEB | Obeyed here, line by line (`os_obey()`) |
 | Absolute, &FF8, of 32-bit ARM code | Started under `runarm32` |
 | UNIX Ex, &FE6, and other Absolute files | The program runner, if one is set; otherwise started as a task with Wimp_StartTask |
-| BASIC, &FFB | In a process with a CLI hook and `Alias$BASIC` set, `BASIC -quit <file> <args>` |
+| BASIC, &FFB | In a process with a CLI hook and `Alias$BASIC` set, `BASIC -quit <file> <args>`. A process that is not a task waits for the program to end, so that the next line of an Obey file can use the variables it sets |
 | Any other type | `Alias$@RunType_XXX`, with the file as `%0` and the arguments after it |
 
 A MIDI file with no run action is played by `*PlayMIDI`. With no run action at all the error is `There is no run action for files of type <name>`.
@@ -145,11 +145,13 @@ A program started by the CLI (a &FE6 or &FF8 file) becomes a separate task throu
 
 ### Obey files
 
-An Obey file (&FEB) is a file of `*` commands. `os_obey()` sets `Obey$Dir` to the file's Linux directory, reads the whole file, and obeys it line by line. Each line ends at any control character except a tab, which becomes a space. The parameters `%0` to `%9` and `%*0` are filled in from the arguments. `Obey$Dir` is set again before every line, because a nested Obey file changes it, and is restored when the file ends. The first error stops the file and is the file's error.
+An Obey file (&FEB) is a file of `*` commands. `os_obey()` reads the whole file, and obeys it line by line. Each line ends at any control character except a tab, which becomes a space. The parameters `%0` to `%9` and `%*0` are filled in from the arguments. The first error stops the file and is the file's error.
+
+While the file is obeyed, `Obey$Dir` is the file's Linux directory. A nested Obey file has its own directory, and the outer file's is restored when it ends. Each process that obeys a file reads its own `Obey$Dir`, so two programs that obey files at the same time do not disturb each other. A program that an Obey file starts reads the `Obey$Dir` it was started with.
 
 ### System variables
 
-System variables are held in wimpd, and every task sees the same ones. `*Set` in one task is seen by every other task immediately. The OS layer holds no copy of them. A program reads and writes them with `os_read_var()` and `os_set_var()`, or with OS_ReadVarVal and OS_SetVarVal.
+System variables are held in wimpd, and every task sees the same ones, except `Obey$Dir` (see *Obey files* above). `*Set` in one task is seen by every other task immediately. The OS layer holds no copy of them. A program reads and writes them with `os_read_var()` and `os_set_var()`, or with OS_ReadVarVal and OS_SetVarVal.
 
 A *macro* is a variable set with `*SetMacro`. It is held with a leading byte 1 and translated by GSTrans each time it is read. A *path variable* `X$Path` holds a comma-separated list of prefixes used by names of the form `X:rest`. An *alias* `Alias$Name` is a command defined as text.
 
@@ -1269,6 +1271,32 @@ Sets a system variable in wimpd. Every task sees the new value immediately. The 
 
 `os_read_var()`
 
+### `os_obey_dir()`
+
+**Prototype**
+
+```
+void os_obey_dir(const char *dir);
+const char *os_obey_dir_now(void);
+void os_obey_dir_env(void);
+```
+
+**On entry**
+
+*dir* is the directory this process reads as `Obey$Dir`, or NULL for none.
+
+**On exit**
+
+`os_obey_dir_now()` returns the directory given, or NULL.
+
+**Use**
+
+Gives this process an `Obey$Dir` of its own, as `os_obey()` does. `os_obey_dir_env()` hands the directory on to another program. A process that starts a program itself calls it in the child, between `fork()` and `exec()`. `wimp_start_task()` hands the directory on without this call. The calls are declared in `libriscos/riscos_wimp.h`.
+
+**Related calls**
+
+`os_obey()`, `os_read_var()`
+
 ### `os_enum_vars()`
 
 **Prototype**
@@ -1439,7 +1467,7 @@ The Linux directory of the Obey file being obeyed.
 
 **Use**
 
-Set before each line of an Obey file, and restored (or unset) when the file ends. `!Run` files use it as `<Obey$Dir>`. It needs no double quotes in a command when the directory's path contains a space (see *A directory with a space in its name* in the chapter on commands).
+Set while an Obey file is obeyed, and restored (or unset) when the file ends. Each process that obeys a file has its own, and a program reads the one it was started with. `!Run` files use it as `<Obey$Dir>`. It needs no double quotes in a command when the directory's path contains a space (see *A directory with a space in its name* in the chapter on commands).
 
 ### `File$Type_XXX`
 

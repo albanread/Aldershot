@@ -100,7 +100,7 @@ The component:
 - **K07-R15** Font_FindFont shall fail with error &202 "Too many fonts in use" when all 255 handles are in use.
 - **K07-R16** Font_Paint shall draw text on a printed page as selectable text, and on the screen as anti-aliased glyphs.
 - **K07-R17** Font_Paint with a length in R7 shall read no byte of the string beyond that length, including inside a control sequence.
-- **K07-R18** Font_ListFonts shall list the fonts found under `$ROSLIN_RES/Fonts` in sorted order, at most 256 of them.
+- **K07-R18** Font_ListFonts shall list every font installed, in sorted order: the outline fonts on `Font$Path`, in `Choices/Fonts` and under `$ROSLIN_RES/Fonts`, and the TrueType and OpenType faces of the set and of the user. At most 4096 are listed.
 - **K07-R19** The SWIs of a link set that a program does not link shall be absent from that program, except Font_ListFonts, which every program shall have.
 - **K07-R20** The JPEG decoder's large allocations shall not exceed 1 GB in total in one process.
 - **K07-R21** A JPEG plot shall visit only the output rows and columns that lie inside the clip rectangle.
@@ -156,6 +156,7 @@ The glue is `libriscos/swix_sprite.c`. OS_SpriteOp (&2E) takes and returns all t
 - The area operations (reading, creating, renaming, deleting and the rest) are done by the kernel's own sprite code and by SpriteExtend, both staged from BOX.
 - The plotting reasons are 28, 34, 48, 49, 50, 52, 55 and 56. They are drawn by `libriscos/swix_spriteplot.cpp`.
 - Reasons 60 and 61 switch output to a sprite and to its mask.
+- GetSprite makes a sprite from a rectangle of the sprite that output is switched to. From the screen, or from a mask, it fails with error &1E6, as below.
 - GetSprite from the screen, ScreenSave, ScreenLoad, PaintCharScaled and tiling fail with error &1E6 "OS_SpriteOp: *operation* is not on ROSLIN".
 
 ### 5.5 ColourTrans and the colour SWIs
@@ -164,7 +165,7 @@ The glue is `libriscos/swix_colourtrans.c`. The 36 ColourTrans SWIs are &40740 +
 
 | SWI | Number | Behaviour |
 |---|---|---|
-| OS_SetColour | &61 | R0 bits 0 to 3 are the action, bit 4 selects the background, bit 5 a pattern, bit 6 the text colour and bit 7 a read. R1 is the colour number, &00BBGGRR at 16 million colours. It is a number of the mode that OS_ReadModeVariable gives for where output is going: on the screen always &00BBGGRR, under `!GraphTask` too, where the colour then goes to the VDU stream as the nearest of 256 (`libriscos/swix_setcolour.h`); in a sprite, one of the sprite's. A read returns R0 with bit 7 cleared and R1 = the current graphics colour (&BBGGRR00) shifted right by 8. A call with bit 5 or bit 6 set is ignored and returns success. Otherwise the graphics colour is set through the VDU, with the action taken from bits 0 to 2. |
+| OS_SetColour | &61 | R0 bits 0 to 3 are the action, bit 4 selects the background, bit 5 a pattern, bit 6 the text colour and bit 7 a read. A read or a write with bit 4 is of the background. R1 is the colour number, &00BBGGRR at 16 million colours. It is a number of the mode that OS_ReadModeVariable gives for where output is going: on the screen always &00BBGGRR, under `!GraphTask` too, where the colour then goes to the VDU stream as the nearest of 256 (`libriscos/swix_setcolour.h`); in a sprite, one of the sprite's. A read returns R0 with bit 7 cleared and R1 = the current graphics colour (&BBGGRR00) shifted right by 8. A call with bit 5 or bit 6 set is ignored and returns success. Otherwise the graphics colour is set through the VDU, with the action taken from bits 0 to 2. |
 | OS_ReadPalette | &2F | R0 is a logical colour. R2 and R3 both return &BBGGRR10. Above 8 bits per pixel the result is a grey ramp, *i* × &01010100. Otherwise it is the kernel's default palette for the current depth. |
 
 ### 5.6 The Font Manager
@@ -174,7 +175,7 @@ The Font Manager is `libriscos/swix_fontmgr.cpp`. Its table registers these SWIs
 | SWI | Number | Notes |
 |---|---|---|
 | Font_CacheAddr | &40080 | R0 = 341 (version 3.41), R2 = 512 KB, R3 = 0 |
-| Font_FindFont | &40081 | Makes the font current. The font's files are looked for in each Linux directory of `Font$Path` in turn, and then under `$ROSLIN_RES/Fonts`, as RISC OS's Font Manager looks on its path |
+| Font_FindFont | &40081 | Makes the font current. The font's files are looked for in each Linux directory of `Font$Path` in turn, then under `$ROSLIN_RES/Fonts`, and then among the other fonts that Font_ListFonts lists |
 | Font_LoseFont | &40082 | |
 | Font_ReadDefn | &40083 | |
 | Font_ReadInfo | &40084 | |
@@ -216,7 +217,7 @@ Font_Caret is not in this component. It is in `libriscos/swix_classic.c`, descri
 
 ### 5.7 The Wimp SWIs that draw text
 
-`libriscos/swix_fontmgr.cpp` also registers five Wimp SWIs. A library's registration is searched before the base table, so in a program that links this file these entries replace the base ones (see [the SWI layer](K05-swi-layer.md)).
+`libriscos/swix_fontmgr.cpp` also registers these Wimp SWIs, but for Wimp_SetColour, which reaches it through a hook. A library's registration is searched before the base table, so in a program that links this file these entries replace the base ones (see [the SWI layer](K05-swi-layer.md)).
 
 | SWI | Number | Behaviour |
 |---|---|---|
@@ -224,7 +225,8 @@ Font_Caret is not in this component. It is in `libriscos/swix_classic.c`, descri
 | Wimp_GetRectangle | &400CA | Calls `wb_get_rectangle()`, then records the work-area origin. |
 | Wimp_PlotIcon | &400E2 | Draws an icon block into the redraw. |
 | Wimp_SetFontColours | &400F3 | R1 and R2 are the background and foreground Wimp colours. They become the Font Manager's colours, with offset 14. |
-| Wimp_TextOp | &400F9 | The low byte of R0 is the reason. Reason 0 sets the foreground (R1) and background (R2) as &BBGGRR00. Reason 1 returns in R0 the width in OS units of the string at R1, counting R2 characters, or all of them when R2 is 0 or less. Reason 2 paints the string at R1 with the left end of its baseline at R4, R5. R0 bit 31 right-justifies it to R4, and bit 30 lowers it by 9 OS units to centre it about R5. |
+| Wimp_TextOp | &400F9 | The low byte of R0 is the reason. Reason 0 sets the foreground (R1) and background (R2) as &BBGGRR00. Reason 1 returns in R0 the width in OS units of the string at R1, counting R2 characters, or all of them when R2 is 0 or less. Reason 2 paints the string at R1 with the left end of its baseline at R4, R5. R0 bit 29 takes R4 and R5 from the work area's origin, and bit 31 right-justifies the text to R4. Bit 30 lowers it by half of what the desktop font's top has over 28 OS units, and bit 28 by half of that top. |
+| Wimp_SetColour | &400E6 | Its colour is also Wimp_TextOp's foreground, or with bit 7 of R0 its background. |
 
 The work-area origin is `work_x = b[1] - b[5]` and `work_y = b[4] - b[6]`, where `b` is the block's words.
 
@@ -271,7 +273,7 @@ A program has these SWIs only if it links the object sets that hold them. The [M
 | `out/<target>/drawfile.o` | DrawFile's nine units and `muldiv.c`, fifteen oslcr units and `swix_drawfile.c`, as one object whose defined symbols are all made local |
 | `out/<target>/drawfile-typed.o` | The LP64 build of DrawFile and Draw, exporting only `drawfile_bbox` and `drawfile_paint` |
 
-!Edit, !Draw and !Paint link `drawmod`, `rosc` and `jpeg_objs`. !StrongHlp, !StrongED, !PipeDream and runarm32 link those three and `drawfile.o` as well. No program in the Makefile links `drawfile-typed.o` except the test program `tests/stage4test.cpp`.
+!Edit, !Draw and !Paint link `drawmod`, `rosc` and `jpeg_objs`. !StrongHlp, !StrongED, !PipeDream and runarm32 link those three and `drawfile.o` as well. `!Clipboard` links `drawfile-typed.o`, for its pictures of Draw files, and so does the test program `tests/stage4test.cpp`.
 
 ## 6. Interfaces required
 
@@ -352,7 +354,7 @@ The output state is `out_area`, `out_sprite`, `out_select`, `out_save` (starting
 
 ### 7.7 Font_ListFonts tables
 
-`libriscos/swix_font.c` keeps `names[256][64]`, sorted, and a flag saying whether they are fonts or encodings. For a menu it groups names into families, at most 256. Each menu item is six words: flags (bit 7 last, bit 0 ticked), the submenu or -1, the icon flags &07000121, the text's address, -1 and the text's length plus 1.
+`libriscos/swix_font.c` keeps `names[4096][64]`, sorted, and a flag saying whether they are fonts or encodings. For a menu it groups names into families. Each menu item is six words: flags (bit 7 last, bit 0 ticked), the submenu or -1, the icon flags &07000121, the text's address, -1 and the text's length plus 1.
 
 ### 7.8 Draw path buffers
 
@@ -367,7 +369,7 @@ A Draw path is a sequence of elements in Draw units: 0 end, 2 move, 3 move, 4 an
 3. For a reason of 2 or more, `draw_reason_regs()` rewrites the words into Draw_ProcessPath's registers, as BOX's module does.
 4. `to_page()` is tried, as [section 8.2](#82-printing-a-draw-path) describes. If it sends the path to the page, the SWI returns.
 5. Otherwise `draw_process_path()` runs. Each span of a fill calls `ros_vdu_hline()`, which calls `swix_vdu_hline()` in the graphics foreground colour.
-6. SWIs that the module calls itself go through `ros_swi()`, which calls `swix_regs32()`. The V flag is set from the error and the C flag from `swix_carry_now`.
+6. SWIs that the module calls itself go through `ros_swi()`, which calls `swix_regs32()`. In the 32-bit build it answers OS_ReadVduVariables from `swix_vdu_var()` when the list has at most 64 variables, all of them known there, so that the spans are plotted in the picture's own terms. The V flag is set from the error and the C flag from `swix_carry_now`.
 7. R0 is set and the SWI returns. An error is returned as the module's `os_error`.
 
 ```mermaid
@@ -462,7 +464,7 @@ sequenceDiagram
 
 1. If there is no canvas, the plot succeeds and draws nothing.
 2. The plot action is R5 for reasons 28, 34, 49, 50, 52, 55 and 56, and R3 for reason 48. A translation table is taken from R7 for reasons 52 and 56 only. Action bit 5 means the table is wide.
-3. `decode()` checks that the sprite's size word is from 44 bytes to 64 MB. It puts a 12-byte area header in front and reads the sprite with `rosprite::read_bytes()`. For a sprite of 8 bits per pixel or less, without a palette, with a table that is neither 0 nor -1, each pixel is looked up in the table. A wide entry is a &BBGGRR word. A narrow entry is a GCOL, converted by `swix_gcol_colour()`. A failure gives error &700 "Bad sprite".
+3. `decode()` checks that the sprite's size word is from 44 bytes to 64 MB. It puts a 12-byte area header in front and reads the sprite with `rosprite::read_bytes()`. For a sprite of 8 bits per pixel or less, without a palette, with a table that is neither 0 nor -1, each pixel is looked up in the table. A sprite of 16 million colours with no mask and no alpha is read straight from its image for reasons 28, 34 and 52, and only where it falls inside the clip. A wide entry is a &BBGGRR word. A narrow entry is a GCOL, converted by `swix_gcol_colour()`. A failure gives error &700 "Bad sprite".
 4. Unless the plot is a mask plot or action bit 3 is set, every pixel is made opaque. A mask plot (48, 49, 50 and 55) paints the mask's shape, or a solid rectangle if there is no mask, in the graphics background colour.
 5. Reasons 28 and 48 plot at the graphics cursor. Reasons 34 and 49 plot at R3, R4. Reasons 50 and 52 plot at R3, R4, scaled by the block at R6, {xmul, ymul, xdiv, ydiv}. An R6 of 0 means 1:1, and a factor of 0 in the block means that nothing is drawn. These plots take the nearest source pixel, draw at least one pixel in each direction, and blend each pixel by its alpha.
 6. Reasons 55 and 56 are transformed plots. R3 bit 1 selects a source rectangle in R4. R3 bit 0 means R6 holds four destination corners in 1/256 OS unit. Otherwise R6 is a Draw matrix. A source rectangle of zero area gives error &714 "SpriteExtend: Source rectangle area zero". The plot is drawn with Skia, mapping three corners, with nearest-pixel sampling, clipped to the graphics window.
@@ -482,17 +484,20 @@ stateDiagram-v2
 
 1. The old state is noted: the select value (&23C when output is on the screen, otherwise the current select value), the area and the sprite. The sprite that output is leaving is written back.
 2. `out_select` becomes &200 plus the reason (&23C or &23D), and the sprite and its area are recorded. A sprite of 0 means the screen, and the area is then recorded as 0. They are copied into the VDU state. `swix_modes_output()` is given the sprite's mode, or 0 for the screen.
-3. `swix_shim_output()` increases the output context id that `ros_vdu_context_id()` returns, so that ColourTrans can tell that output has changed. It then sends service &72, with R2 the select value, R3 the area and R4 the sprite, to each recorded staged module until one claims it.
+3. `swix_shim_output()` increases the output context id that `ros_vdu_context_id()` returns, so that ColourTrans can tell that output has changed. It then sends service &72, with R2 the select value, R3 the area and R4 the sprite, or all three 0 for the screen, to each recorded staged module until one claims it. A GetSprite that moves the sprite output goes to sends the service too.
 4. The SWI returns R0 = the old select value, R1 = the old area, R2 = the old sprite and R3 = the previous save area. The save area's contents are not used.
-5. For a sprite, the sprite is decoded and `writable()` checks it: its rows and pixels lie inside the sprite, the sprite lies inside the area's used size, it is not a type-8 (24 bits packed) sprite, and a mask exists when reason 61 asks for one. A sprite that fails the check is not drawn into.
-6. The palette is built: {0, &FFFFFF00} for a mask, or the sprite's palette, read by `swix_sprite_palette()`, for 8 bits per pixel or less. The pixels are decoded again with that palette so that unchanged pixels compare equal, and a copy is kept in `out_before`.
+5. For a sprite, the sprite is decoded and `writable()` checks it: its rows and pixels lie inside the sprite, the sprite lies inside the area's used size if it is in the area at all (one named by its address may be elsewhere), it is not a type-8 (24 bits packed) sprite, and a mask exists when reason 61 asks for one. A sprite that fails the check is not drawn into.
+6. The palette is built: {0, &FFFFFF00} for a mask of one bit a pixel, a grey for each value for a mask of 2 to 8 bits a pixel, or the sprite's palette, read by `swix_sprite_palette()`, for 8 bits per pixel or less. The pixels are decoded again with that palette so that unchanged pixels compare equal, and a copy is kept in `out_before`.
 7. `swix_vdu_target_begin()` makes the picture the drawing target, and `swix_vdu_target_format()` gives the VDU the sprite's colour count and flags.
+
+While output is switched to a sprite's image whose rows have no left-hand wastage, OS_ReadVduVariables 148, 149, 6 and 7 give the image's address, row length and rows. While runarm32 runs an ARM program, the pixels changed so far are stored in the sprite after each SWI, and what the program has written there is taken into the picture before the next drawing.
 
 At write-back, only pixels that differ from `out_before` are stored. Each is converted into the sprite's format:
 
 | Target | Conversion |
 |---|---|
-| Mask | Any non-zero value is solid (all ones). |
+| Mask, 1 bit per pixel | Any non-zero value is solid (all ones). |
+| Mask, 2 to 8 bits per pixel | Black is 0, a grey between is its own value, and white or any colour is solid. |
 | Palette, 8 bits per pixel or less | The nearest entry by 2·dr² + 4·dg² + db². The last answer is cached. |
 | 16 bits per pixel | 4:4:4 when NColour is 4095, 5:6:5 when it is 65535 with the full-palette flag, otherwise 1:5:5:5. The RGB flag swaps the channels. |
 | 32 bits per pixel | BGR, or RGB with the RGB flag. The alpha byte is set when the alpha flag is set. |
@@ -504,10 +509,10 @@ At write-back, only pixels that differ from `out_before` are stored. Each is con
 ### 8.9 Finding and losing fonts
 
 1. `font_id()` reads `\F<name>\E...` or a bare name, up to a space or backslash.
-2. `font_named()` loads the font once with `rofont::load()` from `$ROSLIN_RES/Fonts` and keeps it.
-3. If a handle with the same font, sizes and resolutions exists, its use count is increased and it is returned. A resolution of 0 or less is taken as 90, and a height of 0 or less as the width. Otherwise the first free slot from 1 to 255 is taken. R0 returns the handle, and R4 and R5 the resolutions used.
+2. `font_named()` loads the font once and keeps it. It tries `rofont::load()` with each Linux directory of `Font$Path`, then with `$ROSLIN_RES/Fonts`, and last `rofont::load_installed()` with the font of that name in the list of installed fonts.
+3. If a handle with the same font, sizes and resolutions exists, its use count is increased and it is returned. A resolution of 0 or less is taken as 90, and a height of 0 or less as the width. Otherwise the first slot from 1 to 255 that was never used is taken, or failing that the first with no uses. R0 returns the handle, and R4 and R5 the resolutions used.
 4. Font_FindFont makes the font current.
-5. Font_LoseFont decreases the use count. A slot whose count is 0 or less is free.
+5. Font_LoseFont decreases the use count. A handle whose count is 0 stays defined, so drawing with it and finding the same font again still work, until a new font takes its slot.
 
 An unknown font gives error &207 "Font '*name*' not found". An unknown handle gives &20D "Undefined font handle".
 
@@ -526,7 +531,7 @@ The flags in R2 are read first.
 
 | Bit | Meaning |
 |---|---|
-| 1 | Fill the rub-out box. This needs the coordinate block. |
+| 1 | Fill the rub-out box |
 | 4 | Coordinates in OS units, multiplied by 400 to give millipoints |
 | 5 | Coordinate block at R5: the space and letter extras in words 0 to 3 and the rub-out box in words 4 to 7 |
 | 6 | Matrix at R6 |
@@ -535,7 +540,7 @@ The flags in R2 are read first.
 | 9 | Kerning |
 
 1. The destination is chosen. It is the buffer when Font_SwitchOutputToBuffer is active. Otherwise it is the printed page's canvas, from `swix_pdriver_text_canvas()`, when a page is being printed and output is not redirected. Otherwise it is a Skia canvas over the redraw's canvas, clipped to the graphics window, mapping millipoints with y upwards to pixels.
-2. The matrix is applied, with its translation in the units of R3 and R4, and the rub-out box is painted in the background colour.
+2. The matrix is applied, with its translation in the units of R3 and R4, and the rub-out box is painted in the background colour. Without a coordinate block that box is the one between the graphics cursor's last two points.
 3. `walk()` goes through the string. A printable character advances by its IntMetrics width × xsize / 16 millipoints, plus any kern pair and the letter and space extras.
 4. Glyphs are gathered into runs of one font and one colour. On the screen they are drawn anti-aliased, with subpixel positions and no hinting. On a printed page each run is an SkTextBlob with Latin-1 converted to UTF-8, so that the PDF's text can be selected. In a buffer each run becomes one Draw path object: the outlines are converted to Draw units (× 0.64, y flipped) and quadratic curves are raised to cubics. The R6 matrix is not applied to buffer output.
 5. Underlines are drawn on the screen and on a printed page, under every character including spaces, in the foreground colour. They are not written to a buffer.
@@ -575,7 +580,7 @@ stateDiagram-v2
 
 ### 8.12 Font_ListFonts menus and Font_DecodeMenu
 
-1. The list is read once and kept until the other kind (fonts or encodings) is asked for. A font is a directory under `$ROSLIN_RES/Fonts` that holds a file whose name starts with `IntMetric`. Its name is its path below `Fonts` with `.` between levels. `Encodings` and names starting with a dot are skipped. An encoding is a file in `Fonts/Encodings`, named up to its first comma. At most 256 names of up to 63 characters are kept, sorted.
+1. The fonts are read again whenever a list starts (a counter of 0, or a menu), so a font installed since is in it. The encodings are read once. The fonts are those of `rofont::installed_fonts()` (`docs/FONT-LISTS.md`). An outline font is a directory that holds a file whose name starts with `IntMetric`, and its name is its path below the fonts' directory with `.` between levels. `Encodings`, `TrueType` and names starting with a dot are skipped there. A TrueType or OpenType face has its RISC OS name, such as `DejaVu.Sans.Mono.Bold`. An encoding is a file in `Fonts/Encodings`, named up to its first comma. At most 4096 names of up to 63 characters are kept, sorted.
 2. With bit 19, names are grouped into families by the part before the first dot.
 3. The sizes are computed. The menu block is 28 + 24 × items bytes, plus 28 + 24 × *n* for each family with a submenu. The data size is the text's length. If R1 or R4 is 0, the sizes are returned in R3 and R5. A buffer that is too small gives error &1E4 "Buffer overflow".
 4. The menu header is written, with the title "Font" or "Encoding", colours 7, 2, 7, 0, width 200 and height 44. The items follow, then the submenus. A style is the part of the name after the family, or "(Regular)".
@@ -599,8 +604,8 @@ libjpeg's memory comes from `malloc()`. Large blocks are counted in an atomic to
 1. A canvas in OS units is made over the redraw's picture. With no picture, nothing is drawn.
 2. The icon's box is offset by the work-area origin.
 3. A filled icon (flag &20) is filled in its background colour, or its foreground colour if flag &200000 is set. A bordered icon (flag 4) gets a 2-unit line in the foreground colour. The colours are Wimp colours from flag bits 24 to 27 and 28 to 31.
-4. A sprite is drawn for a sprite-only icon, or for a text and sprite icon whose indirected validation string has an `S` command. A sprite named by an `S` command comes from the window's sprite area (`swix_window_area()`), or from the Wimp pool if the window has none. An indirected sprite-only icon names its sprite and area in its data. A sprite-only icon that is not indirected names a sprite in the Wimp pool. Its size is read with SpriteOp 40 and its eigen factors with OS_ReadModeVariable. It is centred by flags 8 and &10 and plotted with SpriteOp 52 and R5 = 8, which uses its mask.
-5. Text is drawn in Homerton.Medium at 12 point, which is 30 OS units. It is centred (flag 8), right-justified (flag &200) to x1 − 4, or placed at x0 + 4. Its baseline is the middle minus 9 when the icon is vertically centred (flag &10) or has no sprite (flag 2 clear). Otherwise it is y0 + 6, at the foot of the icon. The text is in the foreground colour, or in the background colour when the icon is filled and flag &200000 is set.
+4. A sprite is drawn for a sprite-only icon, or for a text and sprite icon whose indirected validation string has an `S` command. A sprite named by an `S` command comes from the window's sprite area (`swix_window_area()`), or from the Wimp pool if the window has none. An indirected sprite-only icon names its sprite and area in its data. A sprite-only icon that is not indirected names a sprite in the Wimp pool. Its size is read with SpriteOp 40 and its eigen factors with OS_ReadModeVariable. It is placed at the left, right or middle and at the bottom, top or middle that RISC OS 5.30's Wimp gives for the text, sprite, H (8), V (&10) and R (&200) flags, and plotted with SpriteOp 52 and R5 = 8, which uses its mask.
+5. Text is drawn in Homerton.Medium at 12 point, which is 30 OS units. The same table places it: from x0 + 4, up to x1 − 4, centred, or 6 past the width of a sprite at x0, on a baseline 9 below the middle, at y0 + 6 or at y1 − 28. The text is in the foreground colour, or in the background colour when the icon is filled and flag &200000 is set.
 
 ### 8.15 Start-up
 
@@ -656,6 +661,7 @@ A staged module whose start fails prints `swix: <title> did not start: <message>
 |---|---|
 | `ROSLIN_RES` | The resource root, `res` when the variable is not set. Fonts are read from `$ROSLIN_RES/Fonts` and encodings from `$ROSLIN_RES/Fonts/Encodings`. DrawFile's messages are read from `$ROSLIN_RES/Resources/DrawFile`. |
 | `ROSLIN_SWI_TRACE` | When set, the first 6 Draw spans are printed with the graphics window and origin, and sprite decoding failures, table lookups and font load failures are printed. |
+| `ROSLIN_SPRITE_DUMP` | A directory. Each sprite plotted is also written there as a sprite file, for debugging. |
 | Makefile variables | `DRAW_SRC`, `MOD_SRC`, `RISCOS_SRC`, `ROSGD`, `IMAGELIBS_aarch64` and `IMAGELIBS_x86_64` name the sources and libraries, and each has a default. `DF_GEN` is set to `out/gen/drawfile`. |
 
 The main configuration is what a program links. A program that does not link a set does not have its SWIs, and a call gives the dispatcher's "SWI &*X* not known" error. Font_ListFonts is the exception: it is in the base libriscos.
@@ -700,10 +706,10 @@ Pointers from the program are trusted as RISC OS trusts them: in the 32-bit shim
 | JPEG large allocations | 1 GB in all |
 | JPEG output size | 0x7FFFFFFF pixels in each direction |
 | Font handles | 1 to 255 |
-| Font_ListFonts | 256 names of up to 63 characters |
+| Font_ListFonts | 4096 names of up to 63 characters |
 | Menu header, menu item | 28 bytes, 24 bytes |
 | Shim vector claims | 16 |
-| Shim modules | 8 |
+| Shim modules | 8 that get service calls. A ninth is started but gets none |
 | Dispatcher | 32 registered lists, 8 service handlers |
 | Typed build regions | 16 regions of 256 MB |
 | `ros_vdu_scratch()` block | 64 words (256 bytes) |
@@ -732,7 +738,7 @@ The suites are named in `tests/suites.tab` ([HLD-R28](../01-high-level-design.md
 
 ## 15. Known limitations
 
-- OS_SpriteOp has no system sprite area. GetSprite from the screen, ScreenSave, ScreenLoad, PaintCharScaled and tiling give errors.
+- OS_SpriteOp has no system sprite area. GetSprite from the screen or a mask, ScreenSave, ScreenLoad, PaintCharScaled and tiling give errors.
 - Sprite plots ignore the GCOL action and always store. Dithering (action bit 6) is not done. Scaling takes the nearest pixel.
 - The save area of SpriteOp 60 and 61 is not used, so the VDU state in a sprite starts afresh at each switch. A type-8 (24 bits packed) sprite cannot be an output target.
 - OS_SetColour ignores patterns and the text colour.
@@ -741,10 +747,9 @@ The suites are named in `tests/suites.tab` ([HLD-R28](../01-high-level-design.md
 - The Font Manager has no Font_MakeBitmap, gives no kern pairs from Font_ReadFontMetrics, uses only each font's own encoding and has no right-to-left text.
 - Font_FutureFont and Font_FutureRGB give the font and colours where the last measuring call (Font_StringWidth, Font_ScanString, Font_StringBBox) ended. Setting the current font sets the future one. After Font_FindCaret they are the current ones. The threshold SWIs, Font_SetScaleFactor and Font_SetFontMax do nothing.
 - Font_FindCaret ignores y, and Font_FindCaretJ ignores the justification offsets.
-- Font_SetPalette ignores R6, and Font_SetColourTable ignores the table at R1.
+- Font_SetPalette makes the logical colours stand for the RGB colours only with R6 = "True", and Font_SetColourTable ignores the table at R1.
 - The R6 matrix is not applied to paths output to a buffer, and underlines are not written to a buffer.
 - Font_ListFonts does not test bit 21: any non-zero R6 is treated as a font to tick.
-- Wimp_TextOp stores its background colour but does not use it.
 - JPEG plots support only a 32 bits per pixel decoded picture into the true-colour canvas.
 - Service_DrawObjectRender is not claimed, so objects of type &100 and above are not drawn. In the typed build OS_ServiceCall and PDriver_DeclareFont are ignored, and Draw fills are never printed as paths.
 - The link sets that hold these SWIs are built only for the Linux targets, and DrawFile refuses a program that is not 32-bit clean. Font_ListFonts and the typed calls are the exceptions.

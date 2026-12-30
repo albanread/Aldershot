@@ -48,7 +48,7 @@ print(unicodedata.normalize("NFD", "é") == "é")    # True
 
 | Place | How text appears |
 |---|---|
-| A task window | The terminal model takes one column for each byte. A character that UTF-8 encodes in several bytes, such as `é` (2 bytes) or `€` (3 bytes), takes several columns, and is shown as separate characters. Plain ASCII is shown exactly. |
+| The Task window | The terminal reads UTF-8, so every character is shown as itself. A wide character, such as a Chinese one, takes two columns. |
 | GraphTask | Each byte is drawn as one character of the RISC OS system font, which follows Latin-1 for codes 160 to 255. Write Latin-1 bytes to draw those characters. |
 | The game pane | `Pane.text()` encodes its text as Latin-1, and draws any character outside Latin-1 as `?`. |
 
@@ -94,7 +94,7 @@ with open("/home/Documents/Out,fff", "w", encoding="latin-1", errors="replace") 
 | 8 | Backspace | `\b` | Cursor left | Cursor left |
 | 9 | Tab | `\t` | Next multiple of 8 | Cursor right one place |
 | 10 | Line feed | `\n` | Start of the next line | Next line, same column |
-| 12 | Form feed | `\f` | Clears the text | Clears the text window |
+| 12 | Form feed | `\f` | Next line, same column | Clears the text window |
 | 13 | Carriage return | `\r` | Start of the line | Start of the line |
 | 27 | Escape | `\x1b` | Starts a terminal code | Not a VDU code; avoid |
 | 127 | Delete | `\x7f` | Ignored | Deletes the last character |

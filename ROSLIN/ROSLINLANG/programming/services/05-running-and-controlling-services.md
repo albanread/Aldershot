@@ -67,9 +67,9 @@ When the machine shuts down, the manager stops every service, and kills those th
 
 ### !Services
 
-`!Services` is the desktop's window on the manager and the firewall. Its Services pane shows a table of the services, with each one's state, how long it has run, its ports and who may reach them, and what it last said in a `STATUS=` line. Its buttons Start, Stop, Restart and Run now act on the selected service, and below them are the last 60 lines of its log. Its Firewall pane shows whether the firewall is on, its open ports, the packets refused recently, and a port opened or closed by hand.
+`!Services` is the desktop's window on the manager and the firewall. Its Services pane shows a table of the services, with each one's state, how long it has run, its ports and who may reach them, and what it last said in a `STATUS=` line. Its buttons Start, Stop, Restart and Run now act on the selected service, and below them are the last 60 lines of its log. Its Firewall pane shows whether the firewall is on, its open ports, the packets refused recently, and a port opened or closed by hand. Its Remote shell pane shows whether somebody with the right key can log in to the machine from the local network, and turns that on, after a question, or off. On a public copy of ROSLIN it is off to begin with.
 
-A service directory dropped on `!Services`' icon or window opens the window Add a service, which copies it into `Home.Services`.
+A service directory dropped on `!Services`' icon or window opens the window Add a service, which copies it into `Home.Services` and allows it to [start by its own rule](02-the-description.md#a-service-in-home).
 
 ### The commands
 
@@ -85,7 +85,7 @@ A service directory dropped on `!Services`' icon or window opens the window Add 
 
 A command that the manager refuses returns a RISC OS error with the manager's reason. When the manager is not running, each command returns the error `The service manager is not running`.
 
-The program `roslin-services` accepts the same requests as words: `roslin-services list`, `start NAME`, `stop NAME`, `restart NAME`, `log NAME [LINES]`, `ask NAME WORD`, `reload`, `usage` and `firewall`. It exits with 0, with 1 when the manager answers with an error, and with 2 when the manager is not running.
+The program `roslin-services` accepts the same requests as words: `roslin-services list`, `start NAME`, `stop NAME`, `restart NAME`, `log NAME [LINES]`, `ask NAME WORD`, `reload`, `usage` and `firewall`. It also has `allow NAME`, which allows a service in Home to start by its own rule, and `boot NAME on` or `off`, which makes a service whose rule is `asked` start with the machine, or stops it from doing so. It exits with 0, with 1 when the manager answers with an error, and with 2 when the manager is not running.
 
 ### The Task Manager
 

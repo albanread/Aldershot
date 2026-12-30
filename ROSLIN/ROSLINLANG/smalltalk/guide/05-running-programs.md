@@ -72,7 +72,7 @@ A program runs in one of three places:
 | A `!GraphTask` window | The GraphTask window, in which it draws with `GamePane` | The window's text |
 | A `!GamePane` window | The game pane, in which it draws with `GamePane` | The pane's text |
 
-The file states the place in a comment near its top, as `Run in: GamePane` or `Run in: GraphTask`. The words are found anywhere in the first 2000 characters, in upper or lower case. A file that does not say is a Wimp application. `*Smalltalk -in wimp`, `-in graphtask` and `-in gamepane` choose the place, whatever the file says, as do the Workspace's three Run items. A file dragged to `!GraphTask`'s or `!GamePane`'s icon runs there.
+The file states the place in a comment near its top, as `Run in: GamePane` or `Run in: GraphTask`. The words are found anywhere in the first 2000 characters, in upper or lower case. A file that does not say is a Wimp application. `*Smalltalk -in wimp`, `-in graphtask` and `-in gamepane` choose the place, whatever the file says, as do the three Run items on the menus of a Workspace and an App editor. A file dragged to `!GraphTask`'s or `!GamePane`'s icon runs there.
 
 All three use your changes, whereas `-base` runs over the world as shipped. [GamePane and GraphTask](../riscos/03-gamepane-and-graphtask.md) describes programs in panes.
 
@@ -88,6 +88,24 @@ All three use your changes, whereas `-base` runs over the world as shipped. [Gam
 | `Speed` | Three timed benchmarks: Fibonacci of 30, a sieve below 2,000,000 and 200,000 string keys |
 | `Rosette` | Lines in a GraphTask window |
 | `Bounce` | A ball and a bat in a game pane, moved with Z and X |
+
+### The demonstrations
+
+`!Smalltalk.Demos` holds short programs, and each starts a demonstration that the world contains. Run one from Demos on the icon bar menu, or double-click it. Escape ends one that runs in a game pane.
+
+| Demonstration | Shows |
+|---|---|
+| `Attractor`, `Julia`, `Plasma` | Pictures calculated in Smalltalk and written straight to the pane's memory |
+| `MandelZoom` | A dive into the Mandelbrot set, each frame sent with `blit:` |
+| `Copper` | Colours that change from one line of the pane to the next |
+| `TextPages` | Pages of text from the text plane |
+| `Life` | Conway's Game of Life, changed with the pointer |
+| `Breakout`, `Galaxigans`, `FreeCell` | Three games |
+| `Controls` | AppSpec's controls in one window |
+| `Clock` | The time and date in an AppSpec window |
+| `PaneDemo`, `SpriteEditor`, `SoundEditor` | AppSpec windows with a pane: a grid, a sprite's frames and a sound's envelope |
+
+The last four draw in their panes with `AppPixels`, which is not connected to panes in `!Smalltalk`, so their controls work but the panes stay empty (see [panes](../riscos/02-windows.md#panes)).
 
 ## Arguments and the program's file
 

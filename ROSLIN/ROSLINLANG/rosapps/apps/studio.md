@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Studio`. A new session opens with four empty tracks and the playhead at the start.
+1. Double-click `Apps.Media.!Studio`. A new session opens with four empty tracks and the playhead at the start.
 2. Drag a sound (a WAV, AIFF or FLAC file) from a Filer window onto Track 1. It becomes a clip on the track.
 3. Drag another onto Track 2. The two play together.
 4. Press Space, or click the palette's play button, to play from the playhead. Space again, or the stop button, stops it.

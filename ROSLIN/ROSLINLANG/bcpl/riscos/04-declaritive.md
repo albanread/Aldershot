@@ -1,6 +1,6 @@
 # Declaritive windows
 
-Declaritive is ROSLIN's widget library. A program describes a window as JSON text: its title, its gadgets and how they are laid out. Declaritive creates the window, draws it in the desktop's style and reports what the user does as events. The `declaritive` library module makes this available to BCPL programs through the Declaritive SWIs, &C0380 to &C038A. A program that uses it becomes a Wimp task, a desktop program with its own windows.
+Declaritive is ROSLIN's widget library. A program describes a window as JSON text: its title, its gadgets and how they are laid out. Declaritive creates the window, draws it in the desktop's style and reports what the user does as events. The `declaritive` library module makes this available to BCPL programs through the Declaritive SWIs, &C0380 to &C0392. A program that uses it becomes a Wimp task, a desktop program with its own windows.
 
 ## How a Declaritive program runs
 
@@ -88,7 +88,7 @@ The description is JSON. Declaritive also accepts single quotes around names and
 | `button` | `id`, `text` | A button |
 | `spacer` | None | Space that pushes the following gadgets to the far side of a row |
 
-Declaritive has many more gadgets and properties, which its own documentation in ROSLIN describes.
+Declaritive has many more gadgets and properties, which [its own book](../../declaritive/README.md) describes.
 
 ## Events
 
@@ -103,7 +103,7 @@ Declaritive has many more gadgets and properties, which its own documentation in
 | 5 | Close | 13 | Resize |
 | 6 | Icon bar | 14 | Save |
 | 7 | Quit | 15 | Paste |
-| 8 | Drop | | |
+| 8 | Drop | 16 | Model |
 
 | Word | Contents |
 |---|---|
@@ -159,7 +159,7 @@ declaritive_model_set(w, name, value)
 value := declaritive_model_get(w, name)
 ```
 
-Set and read a model of window `w` by its name. The value of every item bound to the model is set to the model's new value.
+Set and read a [model](../../declaritive/README.md) of window `w` by its name. A model is a named value, and the value of every item bound to it is set to its new value. The program also receives an event of kind 16.
 
 #### declaritive_open
 

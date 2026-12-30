@@ -84,7 +84,7 @@ This glossary explains the terms of BBC BASIC, RISC OS and ROSLIN that this manu
 
 **HIMEM.** The top of the memory BASIC uses. See [memory and indirection](language/10-memory-and-indirection.md#himem).
 
-**HostFS.** The filing system through which the BASIC engine reaches Linux files, with one disc for each top-level Linux directory. See [files and RISC OS names](riscos/03-files-and-names.md#how-the-engine-maps-names-to-linux).
+**HostFS.** The filing system through which the BASIC engine reaches Linux files, with the discs that the filer shows and one for each other top-level Linux directory that is needed. See [files and RISC OS names](riscos/03-files-and-names.md#how-the-engine-maps-names-to-linux).
 
 ## I
 
@@ -156,7 +156,7 @@ This glossary explains the terms of BBC BASIC, RISC OS and ROSLIN that this manu
 
 **ROSBAS.** The compiler that turns a BBC BASIC program into a native ROSLIN program. See [compiling with ROSBAS](guide/05-compiling-with-rosbas.md).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs. See [the manual's introduction](README.md).
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs. See [the manual's introduction](README.md).
 
 ## S
 

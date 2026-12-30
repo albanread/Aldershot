@@ -9,7 +9,7 @@ A game pane program must be run by `!GamePane` or `!GraphTask`:
 1. In the IDE, press F7 until the status shows `F5 runs it in: GamePane`, and press F5.
 2. Or drag the program's file onto the `!GamePane` icon or window.
 
-If the program is run in any other way, `GamePane.Attach` prints `GamePane: this program is not in a game pane: drag it onto !GamePane or !GraphTask` and returns 0.
+The Task window also shows a pane, in the program's block. If the program is run in any other way, `GamePane.Attach` prints `GamePane: this program is not in a game pane: drag it onto !GamePane or !GraphTask` and returns 0.
 
 ## Coordinates and colours
 
@@ -199,9 +199,49 @@ PROCEDURE Pointer (p: Pane; VAR x, y, buttons: INTEGER);
 
 Returns the pointer's position on the pane, or -1 for a coordinate off the pane, and the buttons held: 4 SELECT, 2 MENU, 1 ADJUST.
 
+### GamePane.Close
+
+```
+PROCEDURE Close (p: Pane);
+```
+
+Closes the pane's window. The program continues without it.
+
+### GamePane.Tune
+
+```
+PROCEDURE Tune (abc: ARRAY OF CHAR): INTEGER;
+```
+
+Gives a tune in ABC notation a number, and returns it. The same text always has the same number. The result is -1 if the player cannot read the text. The text is limited to 1023 characters.
+
+### GamePane.Music
+
+```
+PROCEDURE Music (tune: INTEGER; loop: BOOLEAN);
+```
+
+Plays the tune with that number, once, or repeatedly if `loop` is `TRUE`. A negative number stops the music.
+
+### GamePane.Effect
+
+```
+PROCEDURE Effect (effect, param: INTEGER);
+```
+
+Plays a sound effect: `Shot`, `Explosion`, `Dive`, `PickUp` or `Lost`, which are the constants 0 to 4. An effect does not interrupt the music.
+
+### GamePane.Mute
+
+```
+PROCEDURE Mute (off: BOOLEAN);
+```
+
+`TRUE` silences the music and the effects, which continue unheard. `FALSE` makes them heard again.
+
 ## Sound
 
-The game pane has two emulated sound chips and plays music written in ABC notation. The module `GamePane` does not wrap these SWIs, but a program can call them with the `SWI` module:
+The game pane has two emulated sound chips and plays music written in ABC notation. `Tune`, `Music`, `Effect` and `Mute` call these SWIs, which a program can also call with the `SWI` module:
 
 | SWI | Number | Registers |
 |---|---|---|

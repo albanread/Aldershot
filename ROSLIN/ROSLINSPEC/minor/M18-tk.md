@@ -78,7 +78,6 @@ The port turns Wimp events into X events for Tk:
 
 - Pointer movement, Enter and Leave, between and inside toplevels and their child windows, with the modifiers.
 - Select, Menu and Adjust as buttons 1, 3 and 2. A press starts a point drag (`wimp_drag_box` type 7), so that the release and the pointer outside the window reach Tk, as Tk's implicit grab.
-- The wheel as `<MouseWheel>` with a delta of 120 a notch to the widget under the pointer, `<Shift-MouseWheel>` for a sideways wheel, and a touchpad's lines as `<TouchpadScroll>`.
 - Keys as keysyms carried in the keycode, so that Tk's bindings by keysym work.
 - Focus, visibility, mapping and destruction. A child window's structure is dropped at its DestroyNotify.
 - Message_ModeChange updates the screen's size. Message_WimpThemeChanged reloads the look, works out every scroll bar again, applies ttk's theme again, sends every window `<<ThemeChanged>>` and exposes every toplevel.

@@ -34,7 +34,7 @@ ROSLIN's `!Scheme` uses BOX's engine and Scheme tree, with its own front end. Th
 - Game panes: ROSLIN adds the `gamepane` module, which draws through `!GamePane` and `!GraphTask`. A game pane inside the `!Scheme` window itself is not offered, and an `ask gp` question from the engine is answered `no game pane: not on ROSLIN yet`.
 - The Run in menu, which runs the saved buffer in a task window, `!GraphTask` or `!GamePane`, is ROSLIN's.
 - The engine's banner says `on ROSLIN`. The text of `scheme-box-version` and of the terminal REPL's banner still says `on the BOX`.
-- The Examples menu of BOX's front end is not present. The demonstrations are in the Scheme tree's `demos` directory.
+- The Samples menu, with three programs, takes the place of the Examples menu of BOX's front end. The demonstrations are in the Scheme tree's `demos` directory.
 
 ## R6RS versions under `r6rs:` names
 

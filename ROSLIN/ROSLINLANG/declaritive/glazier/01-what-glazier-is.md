@@ -18,7 +18,7 @@ A program loads its layout when it starts. The window can be changed, or transla
 
 `!Glazier` also creates the files of a program from a layout. One file loads the window and calls a procedure for each event. The other is yours, and has an empty procedure for each event for you to complete. `!Glazier` never changes what you have written there.
 
-It creates them in seven languages: BBC BASIC, C++, Lisp (with functions or with classes), Logo, Modula-2, Oberon and Python. See [The program's files](06-the-programs-files.md). In the other languages you write the program yourself and load the layout with one call, which [The calls in each language](../reference/01-the-calls-in-each-language.md) names.
+It creates them in nine languages: BBC BASIC, Beef, C++, Lisp (with functions or with classes), Logo, Modula-2, Oberon, Python and WimpBASIC. WimpBASIC needs only the second file, because its compiler reads the layout. See [The program's files](06-the-programs-files.md). In the other languages you write the program yourself and load the layout with one call, which [The calls in each language](../reference/01-the-calls-in-each-language.md) names.
 
 ## Its windows
 

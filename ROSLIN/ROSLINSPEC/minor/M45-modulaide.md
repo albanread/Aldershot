@@ -42,6 +42,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 3. When a window is saved, the made module is written again. An event that has no procedure in the user's module has an empty one added there.
 4. Debug builds the program with debug information, without optimisation, beside the project's code. The program made is taken away when debugging ends.
 5. A sample is copied into `Home.projects.modula2` before it is opened. A name that is there already is given a number.
+6. While a project has changes that are not saved, a copy of it is written to `Choices/ModulaIDE.Recovery` once nothing has changed for five seconds, and at least each minute. If the application is stopped by a fault, its next start offers the copy, to open, to leave for later or to delete. One copy has all the files and windows of the project with changes. A save, Discard and a quit that has asked remove it. The user's own file is written only by a save (`docs/UNSAVED.md`).
 
 ## 4. Requirements
 
@@ -57,12 +58,14 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 | M45-R08 | A program built with `-g` shall have debug information for its own modules: a line for each statement, and each procedure, parameter and variable with its type. | |
 | M45-R09 | A program built without `-g` shall have none. | |
 | M45-R10 | Every sample shall run, and shall build into a program that runs without the compiler. | |
+| M45-R11 | While !ModulaIDE has a change that is not saved, it shall keep a copy of it in Choices, and shall offer the copy after it has stopped without a proper end. | |
 
 ## 5. Tests
 
 | Suite | What |
 |---|---|
 | `modulaidetest` | R01, R03 to R08, by keys and clicks |
+| `recover-modulaide` | R11: killed with two files changed, and started again |
 | `samples-modula2`, `samples-modula2x` | R10 |
 | `src/MacModula2/tests/lsp/run.py` | R01 to R03, R06 |
 | `src/MacModula2/tests/debug/run.py` | R08 and R09, read back with LLVM |

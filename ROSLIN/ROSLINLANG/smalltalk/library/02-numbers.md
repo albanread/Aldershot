@@ -429,7 +429,7 @@ Instance side of `LargeNegativeInteger`:
 ### Double
 
 - Superclass: `Number`.
-- Defined in: `08_double.mst`, `19_printing.mst`, `51_number_ext.mst`, `61a_accelerate.mst`, `80_numeric_completion.mst`.
+- Defined in: `08_double.mst`, `19_printing.mst`, `51_number_ext.mst`, `80_numeric_completion.mst`.
 
 A `Double` is a 64-bit IEEE 754 binary floating-point number. A literal with a decimal point, such as `3.14`, or with a `d` exponent, such as `1d3`, is a `Double`. Operations with an integer or fraction convert it first. `printString` answers the shortest decimal that reads back as the same value.
 

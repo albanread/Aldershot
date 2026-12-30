@@ -1,6 +1,6 @@
 # K21 Services, the firewall and the BEAM runtimes
 
-This component lets a program run in the background as a service, and decides which of the machine's ports other machines may reach. Its centre is the service manager, `roslin-services`, which [roslin-init](K12-init.md) starts as root once Home is mounted. The manager reads each service's description, runs the service as a user of its own in a [cell](../glossary.md#c), binds the ports it asks for and hands them over, starts it again when it ends, and keeps its log. Beside it is the inbound firewall, `roslin-fw`, which roslin-init loads before the network comes up. The firewall refuses every inbound connection that no rule lets in, and the manager opens a service's ports in it while the service runs. The component also provides `!Services`, the `*Service` and `*Firewall` commands and the services view of the Task Manager. It packages Erlang/OTP, Gleam and Elixir as static programs, because the services shipped with ROSLIN are written for the BEAM, Erlang's virtual machine, and it ships those services: `!Hello`, `!Feeds`, `!DropBox`, `!Backup`, `!Viewdata`, `!HelpView` and `!Livebook`.
+This component lets a program run in the background as a service, and decides which of the machine's ports other machines may reach. Its centre is the service manager, `roslin-services`, which [roslin-init](K12-init.md) starts as root once Home is mounted. The manager reads each service's description, runs the service as a user of its own in a [cell](../glossary.md#c), binds the ports it asks for and hands them over, starts it again when it ends, and keeps its log. Beside it is the inbound firewall, `roslin-fw`, which roslin-init loads before the network comes up. The firewall refuses every inbound connection that no rule lets in, and the manager opens a service's ports in it while the service runs. The component also provides `!Services`, the `*Service` and `*Firewall` commands and the services view of the Task Manager. It packages Erlang/OTP, Gleam and Elixir as static programs, because the services shipped with ROSLIN are written for the BEAM, Erlang's virtual machine, and it ships those services: `!Hello`, `!Feeds`, `!DropBox`, `!Backup`, `!Viewdata`, `!HelpView`, `!Chat` and `!Livebook`. `!Postbag`'s mail engine is shipped as a service too.
 
 ## 1. Purpose
 
@@ -22,15 +22,17 @@ The component covers these files:
 | `netd/fw.c` | `roslin-fw`: the firewall's ruleset, written in nftables' language and loaded by `nft` |
 | `init/priv.c` | `roslin_services_start()` and `roslin_firewall_start()`: how roslin-init starts the manager and loads the firewall |
 | `netd/netd.cpp` | The part of `roslin-netd` that keeps the firewall's local-network sets current |
-| `init/ros` | `ros firewall` in the control shell |
+| `init/ros` | `ros firewall` in the [control shell](../glossary.md#c) |
 | `libriscos/os.cpp`, `libriscos/commands.cpp` | `oscmd_service()` and the table entries of `*Services`, `*ServiceStart`, `*ServiceStop`, `*ServiceRestart`, `*ServiceLog`, `*Firewall`, `*FirewallOpen` and `*FirewallClose` |
-| `apps/services/services.cpp` | `!Services`, the desktop's window on the manager and the firewall |
+| `apps/services/services.cpp` | `!Services`, the desktop's window on the manager, the firewall and the remote shell |
 | `apps/taskmanager/taskmanager.cpp` | The services tree of the Task Manager (the part that this document specifies) |
 | `apps/erlang/` | `!Erlang`: `erl.c` (which is also `erl-shipment` and `erl-service-shell`), `riscos_file_nif.c`, `!Boot`, `!Run`, `erlang.mk` |
 | `apps/gleam/` | `!Gleam`: `gleam.c`, `!Boot`, `!Run`, `gleam.mk` |
 | `apps/elixir/` | `!Elixir`: `elixir.c` (which is also `iex`, `mix` and `elixirc`), `!Boot`, `!Run`, `elixir.mk` |
 | `apps/hello/`, `apps/feeds/`, `apps/dropbox/`, `apps/backup/`, `apps/viewdata/`, `apps/helpview/` | The six Gleam services: each a `gleam.toml`, `src/` and `!Service`, with a settings file for `!Feeds`, `!DropBox`, `!Backup` and `!Viewdata` |
 | `apps/viewdata-app/`, `tools/mkttxfont.py` | `!Viewdata`, the desktop application that reads a Viewdata board (a Tcl and Tk script), and the tool that makes `TTXFont`, the kernel's teletext font as text, for it and the service |
+| `apps/chat/` | The Gleam service `!Chat`, which [Chat, Maps and ViewHelp](../minor/M26-chat-maps-viewhelp.md) specifies |
+| `apps/postbag/service/` | `!Postbag`'s service: the `!Service` that runs its mail engine |
 | `apps/livebook/` | The Livebook service (`service/!Service`, `livebook-server.c`, `roslin_livebook/`) and the `!Livebook` application |
 | `tools/build-erlang.sh`, `tools/build-gleam.sh`, `tools/build-elixir.sh`, `tools/build-nft.sh` | The builds of OTP, the Gleam compiler, Elixir and `nft` from pinned sources |
 | `tools/build-gleam-service.sh`, `tools/build-livebook.sh` | The builds of the shipped services into `out/services` |
@@ -72,7 +74,7 @@ The component has these responsibilities:
 8. `roslin-fw` loads a ruleset that refuses inbound traffic except loopback, replies, the network's own protocols, the control shell and the ports opened. It fails open, and says so.
 9. `roslin-fw` changes only set elements after boot: a port opened or closed, the local network made again.
 10. `roslin-netd` keeps the firewall's local-network sets in step with the machine's addresses.
-11. `!Services`, the commands and the Task Manager show the services and the firewall to the user and let the user start, stop and restart a service and open a port by hand.
+11. `!Services`, the commands and the Task Manager show the services and the firewall to the user and let the user start, stop and restart a service and open a port by hand. `!Services` also turns the remote shell on and off.
 12. `!Erlang`, `!Gleam` and `!Elixir` provide OTP 29.1.2, Gleam 1.19.2 and Elixir 1.20.5 as static programs, with small C programs in place of OTP's and Elixir's shell scripts.
 13. The shipped services do useful work in the background and serve as worked examples of the service format.
 
@@ -84,10 +86,10 @@ The requirements trace to the high-level requirements in [the high-level design]
 
 - **K21-R01** roslin-init shall start the manager as root with only `CAP_CHOWN`, `CAP_DAC_OVERRIDE`, `CAP_FOWNER`, `CAP_KILL`, `CAP_SETGID`, `CAP_SETUID`, `CAP_SETPCAP`, `CAP_NET_BIND_SERVICE`, `CAP_NET_ADMIN`, `CAP_SYS_CHROOT`, `CAP_SYS_ADMIN` and `CAP_SYS_RESOURCE`, with `no_new_privs` set (HLD-R22).
 - **K21-R02** The manager shall refuse a description that holds a setting it does not know, a value outside a setting's range or no `run` line, shall record the line and the reason, and shall not run that service.
-- **K21-R03** A service shall run as a user of its own, numbered from 20000 to 29999 and the same at every start, unless it is a system service whose description says `user desktop`, which runs as user 1000 (HLD-R32).
-- **K21-R04** Each service shall run in a cell that has the system read-only and in which `/home`, `/state`, `/run`, `/root`, `/sys`, `/boot`, `/roslin/ssh`, `/roslin/install`, the manager's state and the folder of the control socket are hidden (HLD-R23, HLD-R32).
+- **K21-R03** A service shall run as a user of its own, numbered from 20000 to 29999 and the same at every start, unless it is a system service whose description says `user desktop`, which runs as the desktop's user (HLD-R32).
+- **K21-R04** Each service shall run in a cell that has the system read-only and in which `/home`, `/state`, `/run`, `/root`, `/sys`, `/boot`, `/esp`, `/roslin/ssh`, `/roslin/install`, the manager's state and the folder of the control socket are hidden (HLD-R23, HLD-R32).
 - **K21-R05** Only a service in `System.Services` shall use `user desktop` or `listen ... kernel`, and only a service that uses `user desktop` shall use `writes Disc.NAME` or `writes Share.NAME`.
-- **K21-R06** The manager shall refuse to start a service whose `reads` or `writes` folder resolves to a place outside Home.
+- **K21-R06** The manager shall refuse to start a service whose `reads` or `writes` folder resolves to a place outside Home, is one of the system's own at Home's top (`.ssh`, `.roslin` or a name that starts `.roslin-`), or, for `writes`, belongs to root where the desktop is a user of its own.
 - **K21-R07** The manager shall bind each `listen` port that is not marked `kernel` or `own` itself: a `machine` port on 127.0.0.1 alone, and a `network` or `anywhere` port on every IPv4 and IPv6 address.
 - **K21-R08** The manager shall keep a service's listening sockets open from the service's start until it is stopped, so that a connection made while it is started again waits in the queue.
 - **K21-R09** The manager shall open a `network` or `anywhere` port in the firewall while it holds the port's socket, and close it when it closes the socket.
@@ -96,7 +98,7 @@ The requirements trace to the high-level requirements in [the high-level design]
 - **K21-R12** To stop a service the manager shall send its stop signal to the service's process group, and `SIGKILL` to the group when the group has not ended within `stopwait`.
 - **K21-R13** A service whose description says `ready notify` and that has not written `READY` within `startwait` shall be killed.
 - **K21-R14** The manager shall not start a service until each service its `needs` lines name is running or listening, and a system service shall need only system services.
-- **K21-R15** The manager's control socket shall have mode 0660 and group 113, in a folder of mode 0750, and the manager shall answer only a client of user 0, user 1000 or its own user.
+- **K21-R15** The manager's control socket shall have mode 0660 and group 113, in a folder of mode 0750, and the manager shall answer only a client of user 0, the desktop's user or its own user.
 - **K21-R16** A service's `LOGIN=` secret and the value of any `token=` shall never be written to the log.
 - **K21-R17** A service that writes a disc or a share shall be started only while one of them is mounted, and shall be stopped when a disc it was given goes or is replaced.
 - **K21-R18** After `release Disc.NAME`, the manager shall not start a service on that disc again until it has seen the disc gone.
@@ -104,6 +106,8 @@ The requirements trace to the high-level requirements in [the high-level design]
 - **K21-R20** When a service in `System.Services` and one in `Home.Services` have the same name, the manager shall use the system's.
 - **K21-R45** A service that says `listen unix desktop` shall be given a Unix socket that only root and group 113 can reach, and that no other service sees.
 - **K21-R46** A service shall reach the keyring only by `keyring` in a description in `System.Services`, and then only the items of the kind that it names.
+- **K21-R47** The manager shall not start a service in `Home.Services` by its own start rule until the user has started or allowed it with the description it has now.
+- **K21-R48** A service shall run in a network of its own that holds only loopback, unless its description says `network on` or needs the machine's network as [section 5.2](#52-the-description) gives it.
 - **K21-R21** When the manager is asked to end, it shall stop every service and shall kill those that remain after 12 s.
 
 ### 4.2 The firewall
@@ -169,7 +173,8 @@ listen     tcp 8080 network
 | `files` | 16 to 65536; 1024 by default | `RLIMIT_NOFILE` |
 | `reads`, `writes` | `Home` or `Home.A.B` | A folder of Home shown read-only, or read-write and owned as Home's owner. One line a folder |
 | `writes` | `Disc.NAME`, `Share.NAME` | A removable disc or a share, which needs `user desktop` |
-| `user` | `desktop` | Runs as the desktop's user, user 1000. System services only |
+| `user` | `desktop` | Runs as the desktop's user, which is `$ROSLIN_DESKTOP_UID`, or 1000 when that is not set. System services only |
+| `network` | `on`, `off` | Whether it runs on the machine's network. Without the line it does when a port of its is `network` or `anywhere`, when a port is `own`, with `distribution loopback`, or with `user desktop`. Any other service has a network of its own with only loopback. The ports that the manager binds for it work all the same |
 | `needs` | a service's name without its `!` | Started only once that service is up. One line a service; a service may not need itself |
 | `distribution` | `off` (default), `loopback` | An Erlang node of its own on 127.0.0.1 |
 | `environment` | `NAME=value`, one word | Added to its environment. One line a variable |
@@ -182,6 +187,7 @@ The commands that `run` may name, found under `$ROSLIN_APPS` (`/roslin/Apps`):
 | `tclsh` | `!Tcl/bin/tclsh` |
 | `erl`, `erl-shipment`, `escript` | `!Erlang/bin/erl`, `!Erlang/bin/erl-shipment`, `!Erlang/bin/escript` |
 | `livebook-server` | `!Elixir/bin/livebook-server` |
+| `postbag-engine` | `!Postbag/postbag-engine` |
 
 ### 5.3 What a running service is given
 
@@ -218,6 +224,8 @@ The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/ro
 | `list` | A line for each service: `NAME STATE pid PID starts N quick N ports PORTS system\|home`, then `boot` when the user has it start with the machine, `up SECONDS` while it runs, `refused: WHY` when its description was refused, and `status: TEXT` when it has said something. `PORTS` is `-` or `proto:port:scope` items, with `:own` for a port the program binds, separated by commas |
 | `usage` | For each service, a line `NAME STATE memory KB limit KB cpu PERCENT processes N quick N`, then a line for each of its processes, `  PID KB PERCENT NAME`, begun with two spaces (section 8.12) |
 | `reload` | `ok`, after every description has been read again |
+| `remote` | How the control shell is: the text of `/run/roslin/remote` ([roslin-init](K12-init.md#53-the-control-shell)), or an error where roslin-init has written none |
+| `remote on`, `remote off` | `ok`, after the word has been put in `/run/roslin/remote.ask` for roslin-init |
 | `reopen` | `ok N of M port(s) opened again`: each port open while its service is wanted, and each port opened by hand, opened in the firewall again. `ros firewall on`, `try` and `enable` send it after `roslin-fw boot`, whose port sets are empty |
 | `firewall` | `firewall on` or `firewall off`, `why TEXT` when off, a line `open PROTO PORT SCOPE WHO` for each open port, where `WHO` is a service's name or `-` for a port opened by hand, and a line `refused SRC PROTO PORT` for each of the last 50 refused packets in the kernel's log |
 | `open tcp\|udp PORT network\|anywhere` | `ok`, or `ok not done: no firewall is loaded`. The port is kept as opened by hand |
@@ -225,20 +233,21 @@ The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/ro
 | `release Disc.NAME` or `release Share.NAME` | `ok stopping NAME...` or `ok nothing writes it`. The services that write it are stopped and not started on it again until it has gone |
 | `log NAME [LINES]` | The last LINES lines of its log, 20 by default |
 | `start NAME`, `stop NAME`, `restart NAME` | `ok`. Start and restart also set its count of quick ends to 0 |
+| `allow NAME` | `ok`. The user's yes to a service in Home without a start: its present description is kept, and its own start rule holds from now on (section 8.3) |
 | `boot NAME on\|off` | `ok`. Whether a service that is `start asked` starts with the machine: the file `boot` in its state folder. An error for a service with another rule |
 | `ask NAME WORD` | `ok`. WORD, 1 to 32 small letters, is appended as a line to `data/Asked` in its state folder |
 | `login NAME` | `ok SECRET` while it runs and has given a `LOGIN=` |
 | `shell NAME` | `ok PORT NAME@127.0.0.1 COOKIE` for a running service with `distribution loopback` |
 
-Every request but `list`, `usage`, `reload`, `reopen`, `firewall`, `open`, `close`, `release` and `log` is refused with the reason when the service's description was refused.
+Every request but `list`, `usage`, `reload`, `reopen`, `remote`, `firewall`, `open`, `close`, `release` and `log` is refused with the reason when the service's description was refused.
 
 ### 5.5 The roslin-services command line
 
 | Command | Effect |
 |---|---|
 | `roslin-services serve` | Runs the manager |
-| `roslin-services list`, `usage`, `reload`, `reopen`, `firewall` | Sends that request and prints the answer |
-| `roslin-services start\|stop\|restart\|release\|shell\|login NAME`, `log NAME [LINES]`, `ask NAME WORD`, `open tcp\|udp PORT SCOPE`, `close tcp\|udp PORT` | The same |
+| `roslin-services list`, `usage`, `reload`, `reopen`, `firewall`, `remote [on\|off]` | Sends that request and prints the answer |
+| `roslin-services start\|stop\|restart\|release\|allow\|shell\|login NAME`, `boot NAME on\|off`, `log NAME [LINES]`, `ask NAME WORD`, `open tcp\|udp PORT SCOPE`, `close tcp\|udp PORT` | The same |
 
 The client prints the answer without its final `.` line. It exits with 0, with 1 when the answer is an error, and with 2 when the manager is not running or the command is not one of these.
 
@@ -284,16 +293,17 @@ The `*` commands of the group Services are in libriscos's command table. Each se
 | `*FirewallClose tcp\|udp <port>` | `close` |
 | `*ServiceShell <name>` | An alias that `!Erlang`'s `!Boot` sets, which runs `erl-service-shell` (section 8.13) |
 
-In the control shell, `ros firewall` prints `roslin-fw status` and the sets. `ros firewall off` and `ros firewall on` take the firewall off and load it again until the next start. `ros firewall try [MIN]` loads it as a trial of MIN minutes, 5 by default, and `ros firewall keep` keeps it. `ros firewall disable` makes the mark `/home/.roslin/firewall-off` and takes the firewall off; `ros firewall enable` removes the mark and loads it. After each load, `on`, `try` and `enable` run `roslin-services reopen`, so that the services running keep their ports.
+In the control shell, `ros firewall` prints `roslin-fw status` and the sets. `ros firewall off` and `ros firewall on` take the firewall off and load it again until the next start. `ros firewall try [MIN]` loads it as a trial of MIN minutes, 5 by default, and `ros firewall keep` keeps it. `ros firewall disable` makes the mark `/home/.roslin/firewall-off` and takes the firewall off; `ros firewall enable` removes the mark and loads it. After each load, `on`, `try` and `enable` run `roslin-services reopen`, so that the services running keep their ports. Each load has the control shell's rule unless the shell is off.
 
 ### 5.9 !Services
 
-`!Services` is a Declaritive window with two panes, which it fills from the control socket once a second while the window is open.
+`!Services` is a Declaritive window with three panes, which it fills from the control socket once a second while the window is open.
 
 - **Services**: a summary line; a table of the services with the columns Service, State, Running for, Ports and who may reach them, and Last said (the service's `STATUS=`); the buttons Start, Stop, Restart and Run now, which send `start`, `stop`, `restart` and `ask NAME run` for the service chosen; and the last 60 lines of the chosen service's log, scrolled to the end.
 - **Firewall**: whether the firewall is on, and why not when it is off; a table of the open ports with their protocol, their scope and the service that has each or "opened by hand"; a port, a protocol and a scope typed in and opened by hand, and a port chosen and closed; and the table of packets refused lately.
+- **Remote shell**: whether the remote shell, which is the control shell, is on; a table of the keys that may log in, or that are offered on the disc's EFI partition while there are none, with each key's name and fingerprint; and the buttons Turn on... and Turn off, which send `remote on` and `remote off`. Turn on... asks first in a window whose default is Cancel, and does nothing when there is no key. When roslin-init could not do what was asked, the pane says why.
 
-Its icon bar menu has Info, Services, Firewall and Quit. A directory with a `!Service` in it, dropped on the icon or the window, opens the window Add a service, which offers to copy it into `Home.Services`, over one of the same name if there is one. `!Services` never runs `roslin-fw` itself. A table is set again only when its rows change, so that the user's choice and scroll are kept.
+Its icon bar menu has Info, Services..., Firewall..., Remote shell... and Quit. A directory with a `!Service` in it, dropped on the icon or the window, opens the window Add a service, which offers to copy it into `Home.Services`, over one of the same name if there is one. After the copy it sends `reload` and `allow`, because the drop is the user's own act. `!Services` never runs `roslin-fw` itself. A table is set again only when its rows change, so that the user's choice and scroll are kept.
 
 ### 5.10 The Task Manager's services
 
@@ -329,11 +339,12 @@ The format of a Gleam service is the erlang-shipment, which `erl-shipment DIR [A
 | Service | Description's ports and folders | What it does |
 |---|---|---|
 | `!Hello` | `listen tcp 8080 network` | A Gleam web page that says which machine it is on and how long it has been up. Each connection is answered by an Erlang process of its own, on the socket handed over (`gen_tcp` with `{fd, 3}`) |
-| `!Feeds` | `listen tcp 8090 machine`, `writes Home.Feeds` | Fetches the RSS and Atom feeds listed in its file `Feeds`, every 60 minutes by default, with an actor for each feed under a supervisor, and fetches each podcast's newest three episodes into a folder of `Home.Feeds`. A feed that fails waits twice as long after each failure in a row, up to a day. Its page lists the feeds and their newest items |
+| `!Feeds` | `listen tcp 8090 machine`, `writes Home.Feeds`, `network on` | Fetches the RSS and Atom feeds listed in its file `Feeds`, every 60 minutes by default, with an actor for each feed under a supervisor, and fetches each podcast's newest three episodes into a folder of `Home.Feeds`. A feed that fails waits twice as long after each failure in a row, up to a day. Its page lists the feeds and their newest items |
 | `!DropBox` | `listen tcp 8081 network`, `writes Home.Inbox` | A page on the local network through which a phone or another computer sends files into `Home.Inbox`. Its file `DropBox` sets the largest file (`most`, 2048 MB), the most the Inbox may hold (`inbox`, 8192 MB) and an optional `code` that the page asks for |
 | `!Viewdata` | `listen tcp 8023 network`, `listen tcp 8024 network` | A Prestel-style teletext board: telnet on 8023 with Viewdata's keys and bytes, a web page on 8024 that draws frames with the kernel's teletext font. Message areas take posts from both; the web page edits frames. Frames are 960-byte files in `Pages` of its state; `Starter` fills it at the first start. Its file `Viewdata` sets its name, its `area` pages, `messages` (25), `frames` (2000), `people` (32) and an optional `code` for editing. It says `STATUS=` with the number connected and the messages posted |
 | `!HelpView` | `listen tcp 8084 network`, `ready notify`, `reads Home.Documents.ROSLINLANG`, `reads Home.Documents.ROSLINSPEC` | ROSLIN's HTML manuals and the specification's site (`ROSLINSPEC.site` when it holds an `index.html`, else `ROSLINSPEC` itself, as on a machine) served as they are, with one search across all of them at `/search?q=`: words matched whole or by their start, in any case, every word needed, ranked, each result with its book, an excerpt with the words marked and a link to the heading before them. Its index is in ETS, made by an actor at its start and made again when a page's size or time changes, looked at every 60 s; it writes `READY` once its page answers and `STATUS=` with the pages and words indexed |
 | `!Backup` | `reads Home`, `user desktop`, `writes Disc.Backup`, `writes Share.Backup` | Timed, versioned copies of Home to the disc or share named Backup (section 8.16). Its settings are `Home.Choices.Backup`, or else its file `Backup` |
+| `!Chat` | `listen tcp 8087 machine`, `listen tcp 8088 machine`, `ready notify`, `memory 4G`, `files 16384` | The shell of a chat room's service. [Chat, Maps and ViewHelp](../minor/M26-chat-maps-viewhelp.md) says what it does |
 | `!Livebook` | `listen tcp 8091 machine own`, `listen tcp 8092 machine own`, `ready notify`, `memory 2048M`, `files 4096`, `writes Home.Notebooks` | Livebook 0.19.10, Elixir's notebooks, as a release run by `livebook-server`. It writes `READY` and `LOGIN=` with its token, which `!Livebook` asks for with `login Livebook` and hands to the browser. It is in `out/services` only after `make livebook` |
 | `!Postbag` | `listen unix desktop`, `keyring mail:`, `network on`, `ready notify`, `writes Home.Choices.Postbag`, `writes Home./cache.postbag` | `!Postbag`'s mail engine, `Apps.!Postbag.postbag-engine`, run with the application closed. `!Postbag`'s Choices turns it on and off with `boot`, `start` and `stop` (`docs/MAIL.md` 4.2) |
 
@@ -347,6 +358,8 @@ The format of a Gleam service is the erlang-shipment, which `erl-shipment DIR [A
 | `STATE`, which is `$ROSLIN_SERVICES_STATE` | The manager's state. roslin-init gives `/home/.roslin/services`. The default is `/state/services` |
 | `STATE/NAME/uid` | The service's user number |
 | `STATE/NAME/log`, `STATE/NAME/log.1` | Its log and the older log, root's, mode 0640 |
+| `STATE/NAME/allowed` | For a service in Home: the description that the user started or allowed it with |
+| `STATE/NAME/boot` | There when the user has a `start asked` service start with the machine |
 | `STATE/NAME/data` | Its state folder and `HOME`, its user's, mode 0700, holding `.erlang.cookie` and `Asked` when used |
 | `STATE/hand-ports` | The ports opened by hand, `PROTO PORT SCOPE` a line |
 | `/run/roslin/services/sock` | The control socket |
@@ -371,7 +384,7 @@ The format of a Gleam service is the erlang-shipment, which `erl-shipment DIR [A
 
 ### 7.1 A description
 
-`struct Desc` holds a description as read: `run`; `start`, `restart`, `stop`, `ready` and `distribution` as words; `listen`, a list of `struct Listen`; `env`; `reads` and `writes`, as RISC OS paths; `discs`, the `Disc.` and `Share.` names; `needs`; `desktop`; `memory` in bytes; `files`; `stopwait` and `startwait` in seconds.
+`struct Desc` holds a description as read: `run`; `start`, `restart`, `stop`, `ready` and `distribution` as words; `listen`, a list of `struct Listen`; `env`; `reads` and `writes`, as RISC OS paths; `discs`, the `Disc.` and `Share.` names; `needs`; `network` and `keyring` as words; `desktop`; `memory` in bytes; `files`; `stopwait` and `startwait` in seconds.
 
 `struct Listen` holds `proto`, `port`, `scope`, the flags `kernel` and `own`, and `fd`, the bound socket or -1.
 
@@ -424,7 +437,11 @@ The manager has one thread. A client is served to the end before the next event 
 
 ### 8.3 Reading the descriptions
 
-`reload()` reads each `!` directory of each folder in turn. A name already seen in the system's folder is skipped in Home's. A new service is `stopped`, or `listening` for `start connection` once its ports are bound, and is wanted when its start is `boot` or `desktop`. A description that is refused makes the service `refused` and stops it if it runs. A description that has changed stops the service and starts it again with the new one if it was wanted. A service whose directory has gone is stopped and forgotten. inotify watches each folder for directories made, removed and moved, and each service's directory for files written, made, removed and moved in.
+`reload()` reads each `!` directory of each folder in turn. A name already seen in the system's folder is skipped in Home's. A new service is `stopped`, or `listening` for `start connection` once its ports are bound, and is wanted when its start is `boot` or `desktop`, or when it is `start asked` and the user has said `boot NAME on`. A description that is refused makes the service `refused` and stops it if it runs. A description that has changed stops the service and starts it again with the new one if it was wanted.
+
+Any program can put a folder in `Home.Services`, so a service there does not follow its start rule until the user has said yes to it. `start`, `boot NAME on` and `allow` are that yes. Each writes the text of the `!Service` file to `STATE/NAME/allowed`. While the two differ, the service is neither started by its rule nor started again after a change, and its log says so. A service in `System.Services` needs no yes.
+
+A service whose directory has gone is stopped and forgotten. inotify watches each folder for directories made, removed and moved, and each service's directory for files written, made, removed and moved in.
 
 ### 8.4 Starting a service
 
@@ -432,14 +449,14 @@ The manager has one thread. A client is served to the end before the next event 
 
 1. If a service it needs is not up, it notes once what it waits for, sets `waiting` and looks again in 0.5 s (section 8.8).
 2. If it writes discs and none is mounted, it notes once which it waits for, sets `waiting` and looks again in 1 s (section 8.9).
-3. It prepares the state folder and the user (section 8.5), binds the ports (section 8.7) and opens them in the firewall.
+3. It prepares the state folder and the user (section 8.5), binds the ports (section 8.7) and opens them in the firewall. For a service with `keyring` it then asks the keeper for a connection, and waits up to 30 s for a keeper that is not running. After that it starts the service without one and logs why.
 4. It finds the program (section 5.2) and makes the log pipe and the notify pipe.
 5. It builds the environment of section 5.3, and for `distribution loopback` picks a free loopback port and makes or reads the cookie.
 6. It builds the cell's binds: an empty folder over each hidden place of K21-R04; `data` read-write; the service's directory read-only; the application that holds the program (the first `!` folder in its path) read-only when it exists; the name servers' folder; each `reads` folder read-only and each `writes` folder read-write and owned; and each disc it was given read-write.
-7. It calls `riscos_cell_spawn()` with the network, a process group of its own, the cell bound to the manager's life, the root `/`, a 64 MB `/tmp`, the service's user and group, and its `memory` and `files` limits.
+7. It calls `riscos_cell_spawn()` with the machine's network where section 5.2 gives it, a process group of its own, the cell bound to the manager's life, the root `/`, a 64 MB `/tmp`, the service's user and group, and its `memory` and `files` limits.
 8. It sets `running`, or `starting` for `ready notify`, and logs `started, process PID, user UID`.
 
-A `writes` folder that does not exist is made, a folder at a time, as Home's owner. A `reads` folder that does not exist is left out with a log line. A folder that resolves outside Home, or that is not a folder, refuses the start.
+A `writes` folder that does not exist is made, a folder at a time, as Home's owner. A `reads` folder that does not exist is left out with a log line. A folder that resolves outside Home, that is not a folder, that is the system's own, or that is to be written and belongs to root, refuses the start. Home's programs may change it at any moment, so the manager opens the folder without following a link (`openat2` with `RESOLVE_BENEATH` and `RESOLVE_NO_SYMLINKS`), makes and gives away a new one through its descriptor, and passes the cell that descriptor with the name (`RISCOS_BIND_SAME`). The cell binds the folder only if the name still leads to the same one; otherwise it is not made. The service's directory and its program's application are opened and bound in the same way, and refused if they really are one of the hidden places.
 
 ```mermaid
 sequenceDiagram
@@ -574,7 +591,7 @@ sequenceDiagram
     I->>I: control shell, then the DHCP client
 ```
 
-`roslin_firewall_start()` is called after Home is mounted and before the control shell, unless `roslin.nonet` is given. It passes `--ssh` unless `roslin.nossh` is given. It writes `off: WHY` and a line in capitals, `roslin-init: firewall: OFF, THE MACHINE IS OPEN TO THE NETWORK: WHY`, and goes on, when `roslin.nofw` is given, when the mark `/home/.roslin/firewall-off` exists, or when there is no `/roslin/bin/roslin-fw`. Otherwise it runs `roslin-fw boot` with its output on a pipe, gives each line to the console with `roslin-init: firewall: ` before it, and waits up to 30 s. At 30 s it kills it, runs `roslin-fw off` for up to 15 s, and writes the reason. A non-zero status from `roslin-fw boot` leaves its own status line. Success prints `roslin-init: firewall: on (docs/SERVICES.md 5.2)`, with `; the control shell is let in from the local network` when `--ssh` was given.
+`roslin_firewall_start()` is called after Home is mounted and before the control shell, unless `roslin.nonet` is given. It passes `--ssh` when the control shell is to run: a key has been let in and `roslin.nossh` is not given ([roslin-init](K12-init.md#53-the-control-shell)). When the user turns the shell on or off in `!Services`, roslin-init loads the firewall again with or without it and runs `roslin-services reopen`. A load made while the desktop runs may have its exit status taken by process 1's main loop; the status file, if it is newer, then says how it went. When the mark is found at a later load (a protected Home is opened after the first), the table loaded before is taken off. Once a start, whether or not the shell is let in, a thread puts the first address in `local4`. It writes `off: WHY` and a line in capitals, `roslin-init: firewall: OFF, THE MACHINE IS OPEN TO THE NETWORK: WHY`, and goes on, when `roslin.nofw` is given, when the mark `/home/.roslin/firewall-off` exists, or when there is no `/roslin/bin/roslin-fw`. Otherwise it runs `roslin-fw boot` with its output on a pipe, gives each line to the console with `roslin-init: firewall: ` before it, and waits up to 30 s. At 30 s it kills it, runs `roslin-fw off` for up to 15 s, and writes the reason. A non-zero status from `roslin-fw boot` leaves its own status line. Success prints `roslin-init: firewall: on (docs/SERVICES.md 5.2)`, with `; the control shell is let in from the local network` when `--ssh` was given.
 
 `roslin-fw boot` writes the ruleset with the local sets taken from the interfaces as they are, and loads it with `nft -f -`. The text first makes the table and deletes it, so that a reload replaces an old table whole. It then lists the input chain, and checks that the comments `roslin: loopback`, `roslin: replies`, `roslin: dhcp`, `roslin: icmp` and `roslin: mdns` are there, `roslin: control shell` too with `--ssh`, and `policy drop`. Any failure takes the table off (K21-R25). Each run of `nft` has `$ROSLIN_FW_TIMEOUT` seconds, 10 by default, and is killed after them. `wait_for()` waits on a pidfd, so that a large timer slack inherited from the caller cannot stretch the wait.
 
@@ -659,15 +676,16 @@ The component is the first part of ROSLIN that is meant to take connections from
 
 **The manager.** The manager is root because it makes cells and starts services as their users, but it keeps only the capabilities it uses and sets `no_new_privs`. It reads descriptions, which the user writes, in a process of its own, so that a fault while reading one cannot end [process 1](../glossary.md#p). It binds ports and hands them over without reading from them, so it takes no input from the network.
 
-**A service.** A service runs as its own user, so it cannot signal, trace or read another service or the desktop. Its cell hides Home, the machine's state, `/run`, `/sys`, the control shell's keys and the installer, and shows the system read-only. Its state folder and its `writes` folders are writable and never executable. A `writes` folder is an idmapped mount, so the service sees it as its own and what it makes there belongs to Home's owner. It has no capabilities: a port below 1024 is bound by the manager. It sees only its own processes. Only a system service may run as the desktop's user, and then still in its cell with only its `reads`, `writes` and discs.
+**A service.** A service runs as its own user, so it cannot signal, trace or read another service or the desktop. Its cell hides Home, the machine's state, `/run`, `/sys`, the control shell's keys and the installer, and shows the system read-only. Its state folder and its `writes` folders are writable and never executable. A `writes` folder is an idmapped mount, so the service sees it as its own and what it makes there belongs to Home's owner. It has no capabilities: a port below 1024 is bound by the manager. It sees only its own processes, and reaches the machine's network only where section 5.2 gives it. Only a system service may run as the desktop's user, and then still in its cell with only its `reads`, `writes` and discs.
 
-**The control socket.** The socket is root's group 113 with mode 0660, and the manager answers only users 0 and 1000. The cookie of a service's node and the login of Livebook are given only on this socket. Livebook's login and any `token=` are hidden in every log line.
+**The control socket.** The socket is root's group 113 with mode 0660, and the manager answers only user 0, the desktop's user and its own user. The cookie of a service's node and the login of Livebook are given only on this socket. Livebook's login and any `token=` are hidden in every log line.
 
 **The firewall.** The input policy is drop. A service's port is open only while the manager holds its socket, and only from the scope its description gives; a `machine` port is never opened. A program that binds a port of its own is listened to, but nothing reaches it from another machine unless the user opens the port by hand. The control shell is reached only from the local network. The firewall is loaded before any address, so `local4` starts empty; roslin-init runs `roslin-fw local` as soon as an interface has an IPv4 address, without waiting for roslin-netd. The firewall fails open, so the price of a fault is a machine left open, which the console, `ros firewall`, `*Firewall` and `!Services` all show.
 
 **Erlang distribution.** No service has a node unless its description asks for one, and then only on loopback, without epmd, with a random cookie readable by its user alone. `*ServiceShell`'s node listens on nothing, and its cookie never appears on a command line. `elixir` keeps every cookie off the command line in the same way.
 
 **!Viewdata.** Its board and its web page are on the local network to anyone, and anyone may post. Without a `code` in its settings anyone may also change its pages. It writes only in its own state. A frame's file name is made from numbers; a name from the network is parsed as at most six digits and a letter. Names, messages, request bodies, frames, messages kept in an area and telnet connections all have limits.
+
 **!HelpView.** It is on the local network to anyone, read-only. It answers only GET and HEAD, writes nothing, and serves nothing outside its two folders: a name in the path that starts with a dot and a link on the way are refused (K21-R42).
 
 **!DropBox.** It is on the local network to anyone, unless its settings set a code. It writes only into `Home.Inbox`, strips any folders from a sent name, turns RISC OS's reserved characters into `_`, never writes over a file, and refuses a file over its largest size or one that would take the Inbox over its limit.
@@ -723,7 +741,7 @@ The suites are named in `tests/suites.tab`, as [build and test](K20-build-test.m
 | `fw-rules` | The ruleset in a table of the test's own, reached from the host through QEMU's forwarded ports: DHCP, mDNS and the control shell in the rules; the control shell reached and 445 refused and logged; broadcast and multicast dropped unlogged after the opened ports and before the log; loopback; replies to UDP and TCP; a port opened for the network and anywhere, then closed; the local network emptied and made again by `roslin-fw local`, the control shell refused while it is empty and reached again after; `off`; a trial ending by itself, and one kept | K21-R24, R27, R28, R31, R33, R44 |
 | `fw-local` | `roslin-netd --firewall` over a table of the test's own: the local network made at its start; an IPv6 address of the test's own added, its lifetimes renewed 8 times a second apart (each heard on a route socket), and taken off: the sets made again when it comes and goes and never for a renewal; then a manager with a service's `network` port and one opened by hand, the table loaded again (both gone) and `reopen` (both back), and the same after `off` and on | K21-R29, R43 |
 | `fw-boot` | `roslin-fw boot` with no `nft`, an `nft` that refuses, one that hangs, and rules read back wrong: each says so in capitals, its status says why, no table is left, and the control shell and every port are reached, in time; then a boot that works | K21-R25 |
-| `svc-core` | Python services in a `Home.Services` of the test's own: a socket bound by the manager and handed over; a user of its own; no root's file; its own state; killed and started again with a connection made meanwhile answered; stop and start; `start connection`; a crash backed off and failed at the tenth; a bad description refused with why; a new service seen; the manager's end ending them; `needs` | K21-R02, R03, R07, R08, R11, R12, R14, R21 |
+| `svc-core` | Python services in a `Home.Services` of the test's own: a socket bound by the manager and handed over; a user of its own; no root's file; its own state; killed and started again with a connection made meanwhile answered; stop and start; `start connection`; a crash backed off and failed at the tenth; a bad description refused with why; a new service seen; the manager's end ending them; `needs`; a service put in Home left alone until the user starts it; the machine's network for a service with a `network` port, and a network of its own for one with none | K21-R02, R03, R07, R08, R11, R12, R14, R21, R47, R48 |
 | `svc-cell` | A service's cell: its own user; `Home.Documents` read and not written; `Home.Inbox` made and written, its files the desktop user's; the rest of Home, the other services' state and the manager's socket not seen; its directory read-only and its state written; its own processes only; no `/sys`; a link out of Home and a bad name refused; a missing `reads` noted; a stop the program's own | K21-R04, R06 |
 | `svc-desktop` | `!Services` driven by clicks, keys and a drop: its icon opens it; a row's log; Stop, Start, Restart and Run now; the Firewall pane; a port opened by hand, listed, kept, agreed by `*Firewall`, and closed; a service's port not closable by hand; a dropped service copied into `Home.Services` and run | K21-R30 |
 | `svc-taskmgr` (`tests/rosappstest_svcmon.inc`) | The Task Manager over a manager of the test's own, with `!Hello`, a Python service with a child, one stopped and one failing: each a row with its state, limit, memory equal to the sum of its processes' rows as `usage` gives it, and processor time; one stopped and started again from the tree's menu; the manager ended and the tree saying so | section 5.10 |
@@ -756,7 +774,7 @@ K21-R01, K21-R09, K21-R15, K21-R20, K21-R23, K21-R26 and K21-R35 rest on the cod
 - A `writes` folder needs a filing system that takes idmapped mounts (ext4, tmpfs, btrfs). On any other, the start is refused with why.
 - A cell's mounts are private, so a disc mounted after a service starts is not seen until the service is started again, which the manager does for discs a description names and for no other.
 - The firewall does not filter outbound traffic or traffic between programs on the machine, and it does not stop a program from binding a port.
-- IPv6 is in the rules, but no box or rig used to test the firewall has an IPv6 route. On the MacBook Pro and the mini (25 November) a `network` port was reached and a closed one refused over IPv6 from another machine, by hand.
+- IPv6 is in the rules, but no box or rig used to test the firewall has an IPv6 route. On two Macs a `network` port was reached and a closed one refused over IPv6 from another machine, by hand.
 - A port opened by `roslin-fw open` directly, not through the manager, is lost when the table is loaded again.
 - The packets refused lately come from the kernel's log buffer, so they are lost when the buffer wraps.
 - The firewall needs a kernel with netfilter. On any other kernel it is off, and says so.

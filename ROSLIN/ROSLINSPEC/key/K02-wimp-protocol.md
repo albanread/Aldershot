@@ -10,14 +10,16 @@ A reader who implements either side of the wire, or who changes one of the share
 
 ## 2. Scope and context
 
-The component consists of four files:
+The component consists of these files:
 
 | File | What it holds |
 |---|---|
 | `proto/wimpd_proto.h` | The packet header, the request types, the error and reason codes, every payload structure, and the layouts of the mirror, the event ring and a surface |
 | `proto/wire.h` | The transport interface, in the C++ namespace `wire` |
 | `proto/wire.cpp` | The transport, for Linux and macOS |
-| `proto/wimpd_layers.h` | The layer list that wimpd's compose thread publishes for a presenter, and a GPU layer's block |
+| `proto/wimpd_layers.h` | The layer list that wimpd's compose thread publishes for a presenter, a GPU layer's block, and the memory of pictures and recordings |
+| `proto/wimpd_lens.h` | The magnifier's sums and flags (`WLENS_`), which wimpd and the presenter share |
+| `proto/wimpd_depth.h`, `proto/wimpd_night.h` | The colour depth (`WDEPTH_`) and the night light (`WNIGHT_`), which are filters on the way to the panel |
 
 `proto/wire.cpp` is part of `lib.a`, which wimpd and every task link. Every program depends on `proto/*.h` in the `Makefile`, so a change to a layout rebuilds both sides.
 
@@ -80,7 +82,7 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K02-R01 | Every packet shall begin with a `wd_hdr` whose `len` counts the whole packet, header included, and a receiver shall treat a `len` below 16 or above 65536 bytes as impossible. | — |
 | K02-R02 | wimpd shall answer each request with exactly one reply that carries the request's `seq` and the request's type ORed with `WD_REPLY`, unless the request has `WD_NOREPLY` set in its `err` or is a well-formed `WD_POLLED`. | — |
 | K02-R03 | A request sent with `WD_NOREPLY` that fails shall produce no packet, and shall be recorded as a late error in the task's ring when the task has a ring. | — |
-| K02-R04 | `WD_KICK` shall be the only packet that wimpd sends without a request, and wimpd shall send it only when it exchanges the ring's `sleeping` word from 1 to 0. | HLD-R05 |
+| K02-R04 | `WD_KICK` shall be the only packet that wimpd sends without a request, and wimpd shall send it only when it exchanges the ring's `sleeping` word from a non-zero value to 0. | HLD-R05 |
 | K02-R05 | wimpd shall deliver every event other than a redraw to a task only through that task's event ring. | HLD-R06 |
 | K02-R06 | wimpd shall use its own copies of a ring's head and size, and shall treat a tail that makes the used space exceed the size as a full ring. | HLD-R03, HLD-R05 |
 | K02-R07 | wimpd shall change the mirror only between two increments of its `seq`, so that `seq` is odd while the mirror is being written. | HLD-R03 |
@@ -96,9 +98,9 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K02-R17 | wimpd shall hold at most 4 received descriptors for a task connection at once, shall receive them close-on-exec, and shall close any that no request claims. | HLD-R02 |
 | K02-R18 | wimpd shall accept a shared-memory descriptor for a sprite area only if `wire::shm_is()` reports it as memory. | HLD-R05 |
 | K02-R19 | wimpd shall refuse `WD_INITIALISE` with `WE_BAD_REQUEST` when its version differs from `WD_VERSION` or the connection is already a task. | — |
-| K02-R20 | wimpd shall refuse every request other than `WD_INITIALISE`, `WD_READ_VAR`, `WD_SET_VAR`, `WD_ENUM_VARS`, `WD_ICONSPRITES`, `WD_ENUM_TASKS` and the control requests with `WE_NO_TASK` until the connection has initialised. | HLD-R13 |
+| K02-R20 | wimpd shall refuse every request other than `WD_INITIALISE`, `WD_READ_VAR`, `WD_SET_VAR`, `WD_ENUM_VARS`, `WD_ICONSPRITES`, `WD_ENUM_TASKS`, `WD_STATS`, `WD_CAPTURE_START`, `WD_KEYBOARD`, `WD_MODE` and the control requests with `WE_NO_TASK` until the connection has initialised. | HLD-R13 |
 | K02-R21 | wimpd shall refuse every control request with `WE_NO_CONTROL` unless it was started with `--control`, except `WD_CTL_LAYERS` on the presenter socket. | HLD-R12 |
-| K02-R22 | The presenter socket shall have mode 0600, shall accept only peers whose user id is wimpd's effective user id, and shall answer only `WD_CTL_LAYERS`. | HLD-R12 |
+| K02-R22 | The presenter socket shall have mode 0600, shall accept only peers whose user id is wimpd's effective user id or root's, and shall answer only `WD_CTL_LAYERS`. | HLD-R12 |
 | K02-R23 | wimpd shall refuse a non-zero `my_ref` whose bits 20 and up differ from the low 12 bits of the sending task's id. | HLD-R04 |
 | K02-R24 | wimpd shall give the next typed key only after the previous key's task has entered Wimp_Poll with its ring's `entry_tail` past that key, or 1 s has passed. | HLD-R06, HLD-R09 |
 | K02-R25 | A redraw shall be signalled by an increment of the ring's `redraw_seq`, and its rectangles shall be fetched with `WD_POLL`. | HLD-R09 |
@@ -119,7 +121,7 @@ Each connection is either one task or one control connection. A task is a connec
 
 ### 5.2 The presenter socket
 
-wimpd opens a second socket when it is started with `--presenter PATH`. roslin-init passes `/run/roslin/present.sock`. wimpd creates the socket under umask 0177, sets its mode to 0600 and listens with a backlog of 4. It refuses a peer whose user id is not its own effective user id. It answers only `WD_CTL_LAYERS`, and it closes every descriptor a presenter sends. Four of wimpd's 256 connections are kept for this socket.
+wimpd opens a second socket when it is started with `--presenter PATH`. roslin-init passes `/run/roslin/wimp/present.sock`. wimpd creates the socket under umask 0177, sets its mode to 0600 and listens with a backlog of 4. It refuses a peer whose user id is neither its own effective user id nor root's. It answers only `WD_CTL_LAYERS`, and it closes every descriptor a presenter sends. Four of wimpd's 256 connections are kept for this socket.
 
 ### 5.3 The packet header
 
@@ -159,7 +161,7 @@ The table lists every request that a task sends. "fd" means a descriptor passed 
 | 10 | `WD_SET_EXTENT` | `wd_extent` | — |
 | 11 | `WD_SEND_MESSAGE` | `wd_send` | `wd_send_reply` (the `my_ref`) |
 | 12 | `WD_SET_CARET` | `wd_caret` | — |
-| 13 | `WD_START_TASK` | text: the command | `wd_handle`: the child, or 0; sent at the child's first poll |
+| 13 | `WD_START_TASK` | text: the command, then the `Obey$Dir` the child has, if any | `wd_handle`: the child, or 0; sent at the child's first poll |
 | 14 | `WD_SET_TITLE` | `wd_title` | — |
 | 15 | `WD_OPEN_RING` | — | fd: the event ring |
 | 16 | `WD_POLLED` | `wd_polled` | none, even without `WD_NOREPLY` |
@@ -190,7 +192,7 @@ The table lists every request that a task sends. "fd" means a descriptor passed 
 | 54 | `WD_GPU_LAYER` | `wd_gpu_layer`, fd: `nbufs` DMA-BUFs | fd: the layer's block |
 | 55 | `WD_GPU_WAKE` | `wd_handle` | fd: the write end of the layer's wake pipe |
 | 56 | `WD_AUTOSCROLL` | `wd_autoscroll` | `wd_autoscroll` |
-| 57 | `WD_MODE` | `wd_mode_request` | `wd_modes` |
+| 57 | `WD_MODE` | `wd_mode_request` | `wd_modes`; for the night light, `wd_handle`: its strength |
 | 58 | `WD_ICONBAR_SET` | `wd_iconbar_set` | — |
 | 59 | `WD_ICONSPRITE_FILES` | — or text: the last path received | text: paths, each NUL-ended, at most a packet of them |
 | 60 | `WD_MOVE_POINTER` | `wd_ctl_pointer`; buttons unused | — |
@@ -199,7 +201,9 @@ The table lists every request that a task sends. "fd" means a descriptor passed 
 | 63 | `WD_AREA_SPRITES` | `wd_area_sprites`, fd: shared memory | — |
 | 64 | `WD_ENUM_VARS` | text: pattern, NUL, name to start after, NUL | text: name, NUL, value, NUL, repeated |
 | 65 | `WD_SET_BLANK` | `wd_handle`: the delay in minutes, 0 for never | — |
+| 66 | `WD_SET_MOVING` | `wd_handle`: what moves over the backdrop (`WMOV_`), 0 for nothing | — |
 | 67 | `WD_KEYBOARD` | `wd_keyboard_request`: an operation (`WKB_`), two numbers, a text | `wd_keyboard`: the layout, the locks, a waiting accent, the choices |
+| 68 | `WD_STATS` | — | `wd_stats`, then a `wd_task_stats` for each task; `WE_LOCKED` while the screen is locked |
 | 78 | `WD_CAPTURE_START` | — | — |
 | 79 | `WD_PRIVATE` | `wd_private`: the window, and 1 or 0 | — |
 | 80 | `WD_CAP_PICK` | `wd_handle`: 1 a window, 2 an area | `wd_cap_picked`, when the user has chosen |
@@ -235,9 +239,14 @@ Control requests drive the desktop for tests and tools. They need no `WD_INITIAL
 | 110 | `WD_CTL_MENU` | — | text: the open menus |
 | 111 | `WD_CTL_TITLES` | — | text: the open windows' titles |
 | 112 | `WD_CTL_WINDOWS` | — | text: a line per open window, front first |
-| 113 | `WD_CTL_WINDOW` | `wd_ctl_window`: op 1 to the front, 2 close, 3 its frames | op 3: text `frames N at US` |
+| 113 | `WD_CTL_WINDOW` | `wd_ctl_window`: op 1 to the front, 2 close, 3 its frames | op 3: text `frames N at US forced US fetched US` |
+| 114 | `WD_CTL_LOCK` | `wd_ctl_key`: 1 locks the screen, 0 only asks; fd: a test's stand-in for the lock helper | text: the lock's state |
+| 115 | `WD_CTL_ICONBAR` | — | text: a line per icon bar icon, left to right |
+| 116 | `WD_CTL_RAWKEY` | `wd_ctl_rawkey`: Linux's key code, and 1 pressed, 0 let go or 2 repeated | — |
 
-Each line of `WD_CTL_WINDOWS` has the form `window H task T box X0 Y0 X1 Y1 scroll SX SY flags F parent P caret C name N title ...`. `N` is the task's name with each space made `_`.
+Each line of `WD_CTL_WINDOWS` has the form `window H task T box X0 Y0 X1 Y1 scroll SX SY flags F parent P caret C name N title ...`. `N` is the task's name with each space made `_`. Each line of `WD_CTL_ICONBAR` has the form `icon H task T box X0 Y0 X1 Y1 name N`.
+
+While the screen is locked, `WD_CTL_MENU`, `WD_CTL_TITLES`, `WD_CTL_WINDOWS`, `WD_CTL_ICONBAR`, `WD_CTL_WINDOW` and `WD_CTL_THEME` get `WE_NO_CONTROL`.
 
 ### 5.6 Error numbers
 
@@ -253,7 +262,7 @@ Each line of `WD_CTL_WINDOWS` has the form `window H task T box X0 Y0 X1 Y1 scro
 | 7 | `WE_BAD_PARENT` | A bad parent window for a nested open |
 | 8 | `WE_BAD_TASK` | A task handle that was never a task's |
 | 9 | `WE_NO_CONTROL` | A control request that wimpd does not obey |
-| 10 | `WE_NO_GPU` | A GPU layer without a layers display |
+| 10 | `WE_NO_GPU` | A GPU layer with nothing to show it ([descriptors from a task](#810-descriptors-from-a-task)) |
 | 11 | `WE_NO_CAPTURE` | A picture of the screen, asked for by a program that is not the recorder, or with no recorder to start |
 | 12 | `WE_LOCKED` | The screen is locked |
 | 13 | `WE_PRIVATE` | A private window is open; the reply has its task's name |
@@ -312,10 +321,14 @@ ROSLIN also adds fields and bits to RISC OS's events:
 | `MSG_TASK_CLOSEDOWN` | `0x400C3` | A task ended |
 | `MSG_MENUS_DELETED` | `0x400C9` | The menus closed |
 | `MSG_TASKMANAGER_OPEN` | `0x53D41` | ROSLIN's own. Ctrl-Alt-Escape was pressed. Sent from task 0 to the task called "Task Manager" |
+| `MSG_KEYBOARD_CHANGED` | `0x53D42` | ROSLIN's own, broadcast by wimpd. The keyboard's layout or the choices about it changed; `WD_KEYBOARD` says how it is. No data |
 | `MSG_LANGUAGE_CHANGED` | `0x53D45` | ROSLIN's own (`RO_MSG_LANGUAGE_CHANGED` in `riscos_lang.h`). `Choices.Language` or the user's words changed: broadcast by `ro_lang_set()` and by !Language. No data. libriscos's poll passes it to roslin-lang at once, before the program sees it; a program then asks `ro_lang_changed()` whether to check its text again (docs/LANGUAGE.md) |
-| `MSG_CLIPBOARD_OFFER` | `0x53D70` | ROSLIN's own, broadcast by a task just after its ClaimEntity for the clipboard. Data: flags (bit 0 secret, bit 1 not for the history, bit 2 !Clipboard's restored item), the number of types n (at most 40), n clip types best first, then the program's name ended by a zero. A clip type is a file type, or from `0x10000` one of ROSLIN's own formats (`docs/CLIPBOARD.md` 3) |
-| `MSG_CLIPBOARD_QUERY` | `0x53D71` | ROSLIN's own, to !Clipboard: texts each ended by a zero (tests and the history viewer, `docs/CLIPBOARD.md` 5). The first text is the query: `state`, `item N`, `restore N`, `pin N`, `unpin N`, `delete N`, `clear` or `clear all`; N counts from 1, the newest |
-| `MSG_CLIPBOARD_REPLY` | `0x53D72` | !Clipboard's answer, the same shape |
+| `MSG_NIGHT_LIGHT` | `0x53D46` | ROSLIN's own, broadcast by wimpd when the night light's strength has changed. Data: the strength, 0 for off (`docs/NIGHT.md`) |
+| `MSG_NIGHT_WANTED` | `0x53D47` | ROSLIN's own, from a program to the task "Display Manager": the user has asked in that program for this strength over the whole screen. Data: the strength, 0 for off |
+| `MSG_LAUNCH` | `0x53D60` | ROSLIN's own, from wimpd to the task named Launch, or to the Filer if there is none: Ctrl-Alt-A was pressed (`docs/APPS.md` 4). No data |
+| `RO_MSG_CLIPBOARD_OFFER` | `0x53D70` | ROSLIN's own, broadcast by a task just after its ClaimEntity for the clipboard. Data: flags (bit 0 secret, bit 1 not for the history, bit 2 !Clipboard's restored item), the number of types n (at most 40), n clip types best first, then the program's name ended by a zero. A clip type is a file type, or from `0x10000` one of ROSLIN's own formats (`docs/CLIPBOARD.md` 3) |
+| `RO_MSG_CLIPBOARD_QUERY` | `0x53D71` | ROSLIN's own, to !Clipboard: texts each ended by a zero (tests and the history viewer, `docs/CLIPBOARD.md` 5). The first text is the query: `state`, `item N`, `restore N`, `pin N`, `unpin N`, `delete N`, `clear` or `clear all`; N counts from 1, the newest |
+| `RO_MSG_CLIPBOARD_REPLY` | `0x53D72` | !Clipboard's answer, the same shape |
 | Dragging, DragClaim | `17`, `18` | RISC OS's own, between tasks. At the end of a tile's drag !Clipboard sends Dragging, recorded; a task that wants the data answers DragClaim, and the DataSave that follows has its `your_ref` (`docs/CLIPBOARD.md` 6) |
 | `MSG_CLIPBOARD_SHOW` | `0x53D73` | ROSLIN's own, from wimpd to the task named Clipboard: open the history window. Sent as the Wimp's default action for Ctrl-Shift-V that no task took (`docs/CLIPBOARD.md` 5). No data |
 | `MSG_CLOSEUP` | `0x53D61` | ROSLIN's own, from wimpd to the task named CloseUp, or for the key to the Filer if there is none. The first word is `WLM_KEY` (0, Ctrl-Alt-Z), `WLM_HOLD` (1), `WLM_ZOOM` (2), `WLM_PICKED` (3, an area) or `WLM_PIXEL` (4, a place and its colour). `WLM_SHOW` (5) is from a second copy of the program to the first |
@@ -392,7 +405,7 @@ struct wd_init_reply { int32_t task; int32_t screen_w, screen_h; uint32_t mirror
 
 - `start_token` is `$ROSLIN_START_TOKEN`, or 0. It links a child of Wimp_StartTask to its waiting parent.
 - `task` is the task's handle. It is wimpd's connection id from `new_task_id()`, whose low 12 bits are non-zero and differ from those of every other open connection.
-- `mirror_size` is `sizeof(wd_mirror)` as wimpd has it.
+- `mirror_size` is the size of the whole mapping as wimpd has it, `sizeof(wd_mirror_all)`: the mirror, the pointer's trail and the panel's size.
 - `surface_w` and `surface_h` are the largest mode's size in OS units. Every surface is made for this size, so that a surface never has to be made again when the screen grows.
 
 ### 7.2 Windows and events
@@ -455,14 +468,16 @@ A RAMFetch names its buffer by a number that its task makes up, because tasks ar
 | `wd_area_sprites` | `slot` (0 to 7), `len` (12 bytes to 16 MB) |
 | `wd_drag_box` | `type` (5 a box, 6 a rubber box, 7 a point, 0 cancels), `box`, `parent` |
 | `wd_drag_sprite` | `flags` (`DS_HCENTRE` 1, `DS_RIGHT` 2, `DS_VCENTRE` 4, `DS_TOP` 8, `DS_BOUND_WINDOW` `0x10`, `DS_BOUND_BOX` `0x20`, `DS_BOUND_POINTER` `0x40`, `DS_SHADOW` `0x80`, `DS_SOLID` `0x100`), `box`, `bbox`, `name[32]`, `area_len` |
-| `wd_gpu_layer` | `handle`, `box`, `flags` (`WG_PINNED` 1), `nbufs`, `w`, `h`, `format` (a DRM fourcc), `stride`, `offset`, `modifier_hi`, `modifier_lo` |
+| `wd_gpu_layer` | `handle`, `box`, `flags` (`WG_PINNED` 1, `WG_HOST` 2), `nbufs`, `w`, `h`, `format` (a DRM fourcc), `stride`, `offset`, `modifier_hi`, `modifier_lo` |
 | `wd_autoscroll` | `flags` (bit 0 horizontal, 1 vertical, 2 send Scroll_Request, 3 icon, 7 read; bits 8 to 19 the state in the reply), `handle`, `pz[4]`, `pause`, `rout` |
-| `wd_mode_request` | `op` (`WM_READ` 0, `WM_SET` 1) and a `wd_mode` `{w, h, scale, flags}` |
-| `wd_modes` | `n`, `current`, `panel_w`, `panel_h`, `mode[48]`; flags `WMF_CURRENT` 1, `WMF_NATIVE` 2 |
+| `wd_mode_request` | `op` (`WM_READ` 0, `WM_SET` 1, `WM_DEPTH` 2, `WM_NIGHT` 3) and a `wd_mode` `{w, h, scale, flags}`. For `WM_DEPTH` and `WM_NIGHT` only `flags` is read: the colour depth, or the night light's strength (`WM_NIGHT_ASK` only asks) |
+| `wd_modes` | `n`, `current`, `panel_w`, `panel_h`, `mode[48]`, `depth` (`WDEPTH_`); flags `WMF_CURRENT` 1, `WMF_NATIVE` 2 |
 | `wd_hourglass` | `op` (`WH_ON` 0, `WH_OFF` 1, `WH_SMASH` 2, `WH_START` 3, `WH_PERCENT` 4), `value` (the start delay in cs, or a percentage 0 to 99, -1 for none) |
 | `wd_backdrop_set` | a `wd_backdrop` `{colour, tile[256]}`, then `layout` (`WB_TILE` 0, `WB_CENTRE` 1, `WB_SCALE` 2) if the packet is long enough |
 | `wd_task_info` | `task`, `pid`, `name[64]`, `state` |
 | `wd_shutdown` | `flags`, TaskManager_Shutdown's |
+| `wd_stats`, `wd_task_stats` | The desktop's counters, and one task's: polls, requests, events, messages, redraws and times in microseconds. A reply within a second of the last is the same one (`docs/PERFMON.md` 5.3) |
+| `wd_lens` | `handle`, `mode` (`WLENS_OFF` 0, `WLENS_FOLLOW` 1, `WLENS_HOLD` 2, `WLENS_GLASS` 3), `zoom` (100 to 3200), `flags` (`WLENS_SMOOTH` 1, `WLENS_MARKER` 2), `x`, `y`, `w`, `h` in desktop pixels |
 
 ### 7.5 The mirror
 
@@ -491,9 +506,13 @@ The mirror (`wd_mirror`) is shared memory that wimpd writes and every task maps 
 
 A `wd_mwin` holds `handle`, `task` (0 for a free slot), `vis`, `scx`, `scy`, `extent`, `flags` (bit 16 `WF_OPEN` while open, bit 18 at full size), `stack` (0 for the front window and -1 when closed, with a child taking its top-level parent's value), `outline` and `parent` (0 if none).
 
+#### The panel's size as it is shown
+
+After the trail, `wd_mirror_all` holds `shown`: the size the panel is run at now, width × 65536 + height in its own pixels, as the presenter last said, or 0 when nobody has. It may differ from `panel_w` and `panel_h` of `WD_MODE`'s reply, the size the display prefers: a 4K monitor that takes that at 30 Hz only is run at 1920 × 1080. It may change at any time and is read without `seq`. A program that draws for the panel's pixels goes by it when it is not 0.
+
 #### The pointer's trail
 
-The mirror's memory is a `wd_mirror_all`: the `wd_mirror`, then a `wd_trail`. The trail is outside `wd_mirror` because that struct's size is part of the shared library's recorded interface. A task finds it from the mapping's size, so a task given a shorter mirror has no trail.
+The mirror's memory is a `wd_mirror_all`: the `wd_mirror`, then a `wd_trail`, then `shown`. The trail is outside `wd_mirror` because that struct's size is part of the shared library's recorded interface. A task finds it from the mapping's size, so a task given a shorter mirror has no trail.
 
 | Field | Meaning |
 |---|---|
@@ -560,16 +579,23 @@ The layer list (`wd_layers`, in `proto/wimpd_layers.h`) is shared memory that wi
 | `nlayers`, `layer[256]` | wimpd | The layers, as `wl_layer` |
 | `nrects`, `rect[4096]` | wimpd | The rectangles that the layers cover |
 | `pointer` | wimpd | A `wl_pointer`, with its own `seq` and a 64 x 64 image |
-| `blank`, `blanked` | wimpd, presenter | Screen blanking. These two fields stay last |
+| `blank`, `blanked` | wimpd, presenter | Screen blanking |
+| `depth`, `night` | wimpd | The colour depth and the night light's strength to show the frame with |
+| `take_at`, `take_flags` | presenter | When it means to take its next list (the low 32 bits of the clock in microseconds, 0 if it does not say), and `WL_TAKE_POINTER` |
+| `lens_at` | wimpd | The desktop pixel at the magnifier's middle |
+| `panel` | presenter | The panel's size, width << 16 \| height, or 0 when it has not said |
+| `remote` | wimpd | 0, or in developer mode an odd number that changes when a remote request comes |
 
-A layer's `kind` is `WL_COMPOSED` (1), `WL_WINDOW` (2) or `WL_GPU` (3). A window whose visible part needs more than `WL_LAYER_RECTS` (16) rectangles is composed rather than shown from its surface. A `wl_rect` is in pixels, y down, with `x1` and `y1` outside.
+A presenter reads `blank` and each field after it only if the table's memory is long enough to hold it.
 
-Layer 0 is always the composed layer, as big as the screen. The window and GPU layers follow in the stack's order. Each layer (`wl_layer`) holds these fields:
+A layer's `kind` is `WL_COMPOSED` (1), `WL_WINDOW` (2), `WL_GPU` (3), `WL_BACKDROP` (4, what moves over the backdrop), `WL_LENS` (5, the magnifier's picture) or `WL_HOST` (6, a page that the Mac draws in our QEMU). A window whose visible part needs more than `WL_LAYER_RECTS` (16) rectangles is composed rather than shown from its surface. A `wl_rect` is in pixels, y down, with `x1` and `y1` outside.
+
+Layer 0 is always the composed layer, as big as the screen. A `WL_BACKDROP` layer comes directly after it. The window, GPU and host layers follow in the stack's order, and a `WL_LENS` layer is the last. Each layer (`wl_layer`) holds these fields:
 
 | Field | Used by | Meaning |
 |---|---|---|
 | `kind`, `format` | every layer | The kind, and the `WL_FORMAT_` value of its pixels. For a GPU layer `format` is a DRM fourcc |
-| `id` | window and GPU layers | The window's handle |
+| `id` | every layer but the composed one | The window's handle. For a backdrop layer, what moves (`WMOV_`) |
 | `box` | every layer | Where the layer's pixel (0, 0) lies on the screen |
 | `rects`, `nrects` | every layer | The first entry in `rect[]` and the number of entries that make the layer's part of the screen |
 | `buf`, `w`, `h`, `stride` | window layers | The surface buffer to read and the frame's size and row length. For a GPU layer `w`, `h` and `stride` are each buffer's |
@@ -588,6 +614,7 @@ The pointer (`wl_pointer`) has its own `seq`, which is odd while wimpd writes it
 | `WL_FD_WAKE` (2) | The read end of the pipe that wimpd writes a byte to after each list, each move of the pointer and each change of `blank` |
 | `WL_FD_CAPTURE` (16), `WL_FD_CAPTURE_PIX` (17), `WL_FD_CAPTURE_DONE` (18) | What is to be captured (`struct wl_capture`), the pixels to write, and the pipe that says they are written |
 | `WL_FD_STREAM` (19) | The memory of the recording being made |
+| `WL_FD_HOST` (20) | The memory shared with our QEMU, for the places of `WL_HOST` layers |
 | a window handle | That window's surface |
 | `WL_FD_GPU(id, k)` = `0x40000000 \| (k << 24) \| id` | For GPU layer `id`, a window handle below 2^24: k 0 the block, 1 the wake pipe's read end, 2 + n buffer n |
 
@@ -696,7 +723,7 @@ sequenceDiagram
 1. `post()` in `wimpd/wimpd.cpp` writes the event straight into the ring when the task has no overflow and the ring has room.
 2. `ring_write()` uses wimpd's own copy of `head` and the constant `WD_RING_SIZE`. It loads `tail` with acquire ordering and computes the used space as `head - tail`. If that exceeds the size, or the free space is less than 264 bytes, the ring is full. Otherwise it copies the record byte by byte modulo the size and stores the new `head` with release ordering.
 3. For a recorded message, it notes that the message is in the ring and where its record ends.
-4. It calls `kick()`. That exchanges `sleeping` with 0 and sends `WD_KICK`, with `seq` 0 and no payload, only if the old value was 1.
+4. It calls `kick()`. That exchanges `sleeping` with 0 and sends `WD_KICK`, with `seq` 0 and no payload, only if the old value was not 0.
 5. If the ring is full, the event goes to the task's overflow queue. An event that only supersedes the last one waiting replaces it: an Open_Window_Request for the same window and the same `behind`, or a `WR_MENU_TEXT` for the same tree, node and item. Past 4096 events the task is closed.
 6. On each turn of its main loop, wimpd moves overflow into rings that have room again. While a task has overflow, the loop's timeout is 1 ms, or 50 ms if that task is stalled.
 
@@ -817,7 +844,9 @@ RISC OS gives a typed key to wherever the caret is when the key is taken. wimpd 
 2. wimpd calls `request()` with no descriptor. `WD_GPU_LAYER` takes `nbufs` descriptors from the front of the reader's list, and `WD_AREA_SPRITES` takes one.
 3. After a read pass, if no part packet remains, wimpd closes the descriptors left over.
 4. `WD_AREA_SPRITES` accepts only memory that `shm_is()` recognises, a slot of 0 to 7, a length of 12 bytes to 16 MB, and a file at least that long. On Linux wimpd reads it with `pread`, without mapping it, so that the task cannot truncate it under a mapping. On macOS it maps the memory read-only and copies it.
-5. `WD_GPU_LAYER` checks the format (`XR24` `0x34325258`, `AR24` `0x34325241`, `XB24` `0x34324258` or `AB24` `0x34324241`), that `flags` holds only `WG_PINNED`, that `w` and `h` are 1 to 8192, that `stride` is from `w * 4` to 65536, that `offset` is at most 1 MB, and that the box is not empty and lies within plus or minus 2^28. The window must be the task's own and its handle below 2^24. Each descriptor must not be a directory, socket, FIFO or device, and must be at least `offset + stride * h` bytes long. wimpd needs a layers display, or it replies `WE_NO_GPU`. It makes the block with its magic and a wake pipe whose two ends are non-blocking and close-on-exec, and replies with the block. It replies `WE_NO_ROOM` if it cannot make them. `nbufs` 0 removes the layer.
+5. `WD_GPU_LAYER` checks the format (`XR24` `0x34325258`, `AR24` `0x34325241`, `XB24` `0x34324258` or `AB24` `0x34324241`), that `flags` holds only `WG_PINNED`, that `w` and `h` are 1 to 8192, that `stride` is from `w * 4` to 65536, that `offset` is at most 1 MB, and that the box is not empty and lies within plus or minus 2^28. The window must be the task's own and its handle below 2^24. Each descriptor must not be a directory, socket, FIFO or device, and must be at least `offset + stride * h` bytes long. wimpd needs something to show the layer, or it replies `WE_NO_GPU`: a layers display, or the display's own layers on a Raspberry Pi (`docs/SCREEN-LAYERS.md`). It makes the block with its magic and a wake pipe whose two ends are non-blocking and close-on-exec, and replies with the block. It replies `WE_NO_ROOM` if it cannot make them. `nbufs` 0 removes the layer.
+6. The display's own layers also take a film's picture in the format `WG_YU12` (`0x32315559`): rows of Y, then of Cb and Cr at half the width and height, with `w`, `h` and `stride` even and `stride` at least `w`. Any other display replies `WE_NO_GPU` to it.
+7. `WG_HOST` with `nbufs` 0 places a page that the Mac draws in our QEMU. `modifier_lo` is the page's number and is not 0. Where no host draws pages the reply is `WE_NO_GPU`.
 
 ### 8.11 Sending without waiting
 
@@ -893,7 +922,7 @@ wimpd's `request()` refuses a request with an error in its reply, or as a late e
 - `WD_SHUTDOWN` from a task not called "Task Manager" gets `WE_NOT_OWNER`. So does a `WD_MODE` that sets a mode from a task not called "Display Manager", unless wimpd has `--control`.
 - A nested open with a bad parent gets `WE_BAD_PARENT`.
 - A `WD_TRANSFER_BLOCK` with no grant to the sending task, or outside the granted length, gets `WE_TRANSFER_RANGE`. One that would pass the limits on bytes held gets `WE_NO_ROOM`.
-- A GPU layer without a layers display gets `WE_NO_GPU`.
+- A GPU layer with nothing to show it gets `WE_NO_GPU`.
 - A message whose `my_ref` belongs to another task, or whose reason is not 17, 18 or 19, gets `WE_BAD_REQUEST`. An unknown window gets `WE_BAD_HANDLE`, and a task that never existed gets `WE_BAD_TASK`.
 
 The client reports a late error through the handler set by `wimp_set_error_handler()`. Without one, it prints `libriscos: NAME: TEXT (request T, handle &H), sent without waiting`.
@@ -932,7 +961,7 @@ Every other task carries on (HLD-R07).
 | `ROSLIN_RES` | environment, both sides | The resource directory for Themes, Wimp and Fonts. libriscos defaults to the build's `ROSLIN_DEFAULT_RES`, which is `res` unless set. wimpd's `--res` takes precedence over it |
 | `--control` | wimpd's command line | Obey control requests. roslin-init passes it only with `roslin.control` on the kernel command line, or in developer mode on a disc boot |
 | `--presenter PATH` | wimpd's command line | Open the presenter socket at PATH |
-| `--display layers` | wimpd's command line | Publish the layer list; required for `WD_GPU_LAYER` |
+| `--display layers` | wimpd's command line | Publish the layer list. `WD_GPU_LAYER` needs it, but where the display's own layers show programs' pictures |
 | `Wimp$NullPace` | system variable | Null-event pacing in ms or `<n>Hz`; 0 off; default 5 ms |
 | `ROSLIN_KEY_TRACE` | environment | Traces key delivery in wimpd, and in libriscos unless its value is `wimpd` |
 | `ROSLIN_SWI_TRACE` | environment, client | Traces SWI calls in libriscos, including variable requests made before the task has initialised |
@@ -1061,7 +1090,7 @@ K02-R11, K02-R18 and K02-R28 are met by construction in `proto/wire.cpp` and che
 - On macOS shared memory cannot be sealed, the mirror is protected only by its read-only descriptor, and `pin_desktop_cpu()` does nothing.
 - `WD_AUTOSCROLL`'s icon bit (bit 3) is not implemented.
 - A packet is at most 64 KB, so large data is split (Wimp_TransferBlock) or passed as shared memory (sprite areas).
-- The wire version must match exactly. Fields at the end of a shared structure are read only where the structure's size covers them: libriscos reads `look[]` only if `mirror_size` covers it, and a presenter reads `blank` only if the table is long enough.
+- The wire version must match exactly. Fields at the end of a shared structure are read only where the structure's size covers them: libriscos reads `look[]` only if `mirror_size` covers it, and a presenter reads `blank` and the fields after it only if the table is long enough.
 - `wd_poll {mask, idle_ms}` is defined, but the client sends `WD_POLL` with no payload and wimpd ignores any payload. The mask and the idle wait are applied inside the task.
 
 ## 16. Related documents

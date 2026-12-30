@@ -10,7 +10,7 @@ This document specifies the six libraries and the interfaces they give other com
 - Workers: `libriscos/riscos_workers.h`, `libriscos/workers.cpp` and the SWI veneer `libriscos/swix_workers.c`.
 - Archives: `libriscos/riscos_archive.h`, the dispatch in `libriscos/os.cpp`, the program's side `libriscos/arccell.c`, the archive reader `roslin-archive` (`libriscos/arcengine.c`, `libriscos/sparkbox.c`), what they say to each other `libriscos/arcwire.h`, the headers in `rlib/sparkbox/`, and the archive paths in `libriscos/swix_fs.c`.
 - Spelling: `libriscos/riscos_spell.h` and `libriscos/swix_spell.c`.
-- Automation: `libriscos/riscos_automate.h`, with its server in `apps/rosapp/automate.inc` and its client in `apps/tcl/roshost.cpp`.
+- Automation: `libriscos/riscos_automate.h`, with its server in `libriscos/riscos_automate.hpp`, the shell's use of it in `apps/rosapp/automate.inc` and its client in `apps/tcl/roshost.cpp`. !Draft (`apps/draft/draft.cpp`) uses the same server.
 - The fault identifier: `libriscos/faultid.h`.
 
 The reader is assumed to know Linux and C well. RISC OS terms are explained where they first appear, or linked to the [glossary](../glossary.md).
@@ -80,13 +80,13 @@ sequenceDiagram
 The steps are as follows.
 
 1. The starter makes an error pipe with `O_CLOEXEC`. It records its effective user, its effective group and its own process ID. It is "as root" when its effective user is 0.
-2. The starter forks process A. With `RISCOS_CELL_BOUND`, A sets `PR_SET_PDEATHSIG` to `SIGKILL`, and exits with 127 if its parent has already changed. Without `RISCOS_CELL_INSIDE`, A opens the program with `O_PATH`, so that it can later run the program by descriptor from outside the cell's root.
-3. A calls `unshare()` with `CLONE_NEWNS`, `CLONE_NEWPID`, `CLONE_NEWIPC` and `CLONE_NEWUTS`. It adds `CLONE_NEWNET` unless the cell has `RISCOS_CELL_NET`, and `CLONE_NEWUSER` unless the starter is root. As an ordinary user it writes `deny` to `/proc/self/setgroups`, and maps its user and its group to themselves, one ID each.
+2. The starter forks process A. With `RISCOS_CELL_BOUND`, A sets `PR_SET_PDEATHSIG` to `SIGKILL`, and exits with 127 if its parent has already changed. Without `RISCOS_CELL_INSIDE`, A opens the program with `O_PATH`, so that it can later run the program by descriptor from outside the cell's root. With `RISCOS_CELL_GROUP`, A makes a process group of its own and ignores `SIGHUP`, `SIGINT`, `SIGQUIT` and `SIGTERM`. When the cell's `files` is above the hard limit that A inherits, A raises that limit first.
+3. A calls `unshare()` with `CLONE_NEWNS`, `CLONE_NEWPID`, `CLONE_NEWIPC` and `CLONE_NEWUTS`. It adds `CLONE_NEWNET` unless the cell has `RISCOS_CELL_NET`, and `CLONE_NEWUSER` unless the starter is root. As an ordinary user it writes `deny` to `/proc/self/setgroups`, and maps its user and its group to themselves, one ID each. A cell without `RISCOS_CELL_NET` has a network of its own that holds only the loopback interface. A brings that up, so that 127.0.0.1 in the cell is the cell itself.
 4. A makes a status pipe and forks B. B sets `PR_SET_PDEATHSIG` to `SIGKILL`.
 5. B builds the root, as [the next section](#312-the-root-of-a-cell) describes.
 6. B drops its privileges. It drops every bounding capability from 0 to 63. As root it also sets its groups, its group and its user to the cell user, 200. It clears the ambient capabilities, sets every capability set to zero with `capset()`, and sets `PR_SET_NO_NEW_PRIVS`. It sets `PR_SET_PDEATHSIG` again, because a change of user clears it.
 7. B sets `PR_SET_DUMPABLE` to 0. B still holds the starter's descriptors at this point, and a program of the same user could otherwise open `/proc/1/fd`. B then installs the seccomp filter.
-8. B forks C. C changes to the cell's working directory, arranges its descriptors, resets signals 1 to 31 to `SIG_DFL` and unblocks every signal. It then calls `execve()` on the program's path in the cell (with `RISCOS_CELL_INSIDE`), or `execveat()` with `AT_EMPTY_PATH` on the descriptor A opened. On failure it writes a fault record to the error pipe.
+8. B forks C. C changes to the cell's working directory, arranges its descriptors, resets signals 1 to 31 to `SIG_DFL` and unblocks every signal. It sets `RLIMIT_AS` and `RLIMIT_NOFILE` when the cell's `memory` and `files` are given. It then calls `execve()` on the program's path in the cell (with `RISCOS_CELL_INSIDE`), or `execveat()` with `AT_EMPTY_PATH` on the descriptor A opened. On failure it writes a fault record to the error pipe.
 9. B closes every descriptor but the status pipe, and opens `/dev/null` on 0, 1 and 2. It reaps children until C ends, writes C's raw wait status to the pipe, and exits with C's exit code, or with 128 plus the signal number.
 10. A drops its privileges in the same way, keeps only the status pipe and waits for B. It reads C's status and ends the same way: it re-raises the same signal with `SIG_DFL` and every signal unblocked, or it exits with the same code.
 11. The starter reads the error pipe. End of file means that the exec closed the pipe, and the call returns A's process ID. A full fault record means that a step failed. The starter then reaps A, sets the text that `riscos_cell_why()` returns, and returns -1 with `errno` set.
@@ -98,16 +98,16 @@ The starter waits for and signals A like any child. A's exit status and terminat
 B builds the cell's root in these steps.
 
 1. It makes `/` recursively private (`MS_REC|MS_PRIVATE`).
-2. It opens the source of every bind that is not a link with `O_PATH`. A missing source fails the cell unless the bind is optional. It opens `/dev/null`, `/dev/zero`, `/dev/full`, `/dev/random` and `/dev/urandom` with `O_PATH`, and it opens the cell's root directory if one is given.
+2. It opens the source of every bind with `O_PATH`, but for a link and an empty folder, which have none. A missing source fails the cell unless the bind is optional. For a bind with `RISCOS_BIND_SAME` it opens the path again and requires the same device and inode as the starter's descriptor, or else the cell fails with `ESTALE`. It opens `/dev/null`, `/dev/zero`, `/dev/full`, `/dev/random` and `/dev/urandom` with `O_PATH`, and it opens the cell's root directory if one is given.
 3. It mounts a staging tmpfs of 4 MB, mode 0755, `nosuid` and `nodev`, on the first of `/tmp`, `/run`, `/mnt`, `/var`, `/opt` and `/media` that accepts it, and changes into it.
 4. It binds each entry of the given root directory read-only, `nosuid` and `nodev`. It skips `.`, `..`, `dev`, `proc` and `tmp`. It copies symbolic links as symbolic links.
 5. It mounts a 64 KB tmpfs as `dev`, `nosuid` and `noexec`, and binds the five device nodes into it, `nosuid` and `noexec`. It makes `dev/shm` a tmpfs of the cell's `tmp_mb` megabytes, mode 1777, `nosuid`, `nodev` and `noexec`. It makes `dev/fd`, `dev/stdin`, `dev/stdout` and `dev/stderr` links into `/proc/self/fd`.
 6. It mounts `tmp` as a tmpfs of `tmp_mb` megabytes, mode 1777, `nosuid` and `nodev`. With `RISCOS_CELL_GRANTS` it mounts `granted` as a 64 KB tmpfs, `nosuid`, `nodev` and `noexec`.
-7. It applies each of the caller's binds. The place in the cell must be non-empty and must not contain `..`. A link bind becomes a symbolic link to its source. Every other bind is `nosuid`. It is read-only unless it is writable, and a writable bind is `noexec`. It is `nodev` unless it is a device bind, and a device bind is `noexec`.
-8. It mounts a fresh `proc`, `nosuid`, `nodev` and `noexec`. It then makes `dev` and the root read-only.
+7. It applies each of the caller's binds. The place in the cell must be non-empty and must not contain `..`. A link bind becomes a symbolic link to its source. An empty folder is a tmpfs of 64 KB, mode 0755, `nosuid`, `nodev` and `noexec`. In a cell made by root, a bind that is both a device and owned becomes a new node for the same character device, mode 0600, which belongs to the cell's user. A writable owned bind is an idmapped mount. Every other bind is `nosuid`. It is read-only unless it is writable, and a writable bind is `noexec`. It is `nodev` unless it is a device bind, and a device bind is `noexec`.
+8. It mounts a fresh `proc`, `nosuid`, `nodev` and `noexec`. It then makes the empty folders, `dev` and the root read-only.
 9. It calls `pivot_root(".", ".")` and detaches the old root with `umount2()` and `MNT_DETACH`. When `pivot_root()` fails, as it does on an initramfs root, it moves the tree onto `/` with `MS_MOVE` and calls `chroot()`. It then changes to `/` and sets the host name to `riscos`.
 
-Mount attributes are set with `mount_setattr()` where the kernel has it. A bind gets its attributes recursively, with `AT_RECURSIVE`. The final read-only change to `dev` and to the root applies to that one mount only. On `ENOSYS` the code remounts with `MS_BIND|MS_REMOUNT`. If the kernel refuses that, it adds `nosuid`, `nodev` and `noexec`, which are the flags that a user namespace cannot clear.
+Mount attributes are set with `mount_setattr()` where the kernel has it. A bind gets its attributes recursively, with `AT_RECURSIVE`. The final read-only change to an empty folder, to `dev` and to the root applies to that one mount only. On `ENOSYS` the code remounts with `MS_BIND|MS_REMOUNT`. If the kernel refuses that, it adds `nosuid`, `nodev` and `noexec`, which are the flags that a user namespace cannot clear.
 
 #### 3.1.3 Descriptors in the program
 
@@ -170,8 +170,9 @@ On a system other than Linux there are no cells. `riscos_cell_kind()` returns 0,
 
 #### 3.1.8 Other cells
 
-- **ROSAPPS engines.** When an application's `AppConfig` sets `cell`, the shell (`apps/rosapp/rosapp.cpp`) binds the application's directory at `/app` and the system's font set read-only at `/res/Fonts`, adds the name-lookup binds if `cell_net` is set, and gives the environment `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`. The flags are `RISCOS_CELL_GRANTS`, with `RISCOS_CELL_NET` when the network is asked for. The cell's `/tmp` is 256 MB. `rosapps_open_cell()` hands the engine's socket on 3, its page buffer on 4, descriptor 1 on 1 and a stderr pipe on 2. When the user opens a file beside a document, `rosapps_grant()` grants its folder as `/granted/N`, where N counts from 1 and is reused for the same folder. [ROSAPPS](../key/K14-rosapps.md#810-files-for-a-celled-engine) specifies this use.
-- **The media helper.** `apps/rosapp/roslin-media.cpp` starts the media helper of !Movies in a `RISCOS_CELL_BOUND` cell whose root is the Mesa root (`$ROSLIN_GL_ROOT` or `/roslin/gl`). It needs cells, the helper, the Mesa root and a render node from `/dev/dri/renderD128` to `renderD135`. As root it makes a private copy of the node, owned by 200:200, in a folder under `/run`. As an ordinary user it uses the node, or `$ROSLIN_MEDIA_NODE` if that has the same device number. It binds the node as a device, an empty folder over `/run`, `/home` and `/root`, and `/host` optionally. It hands over descriptors 0 and 2, and gives an environment of its own in which `HOME`, `TMPDIR`, the caches and GStreamer's registry all lie in `/tmp`. The cell has no network, and its `/tmp` is 64 MB.
+- **ROSAPPS engines.** When an application's `AppConfig` sets `cell`, the shell (`apps/rosapp/rosapp.cpp`) binds the application's directory at `/app` and the system's font set read-only at `/res/Fonts`, adds the name-lookup binds if `cell_net` is set, and gives the environment `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`. The flags are `RISCOS_CELL_GRANTS`, with `RISCOS_CELL_NET` when the network is asked for. The cell's `/tmp` is 256 MB. `rosapps_open_cell()` hands the engine's socket on 3, its page buffer on 4, descriptor 1 on 1 and a stderr pipe on 2. When the user opens a file beside a document, `rosapps_grant()` grants its folder as `/granted/N`, where N counts from 1 and is reused for the same folder. An engine whose program makes its own cell (`cell_own`) is started plainly, and the shell grants to its one child process, the cell. [ROSAPPS](../key/K14-rosapps.md#810-files-for-a-celled-engine) specifies this use.
+- **The media helper.** `apps/rosapp/roslin-media.cpp` starts the media helper of !Movies in a `RISCOS_CELL_BOUND` cell whose root is the Mesa root (`$ROSLIN_GL_ROOT` or `/roslin/gl`). It needs cells, the helper, the Mesa root and a render node from `/dev/dri/renderD128` to `renderD135`. As root it makes a private copy of the node, owned by 200:200, in a folder under `/run`. As an ordinary user it uses the node, or `$ROSLIN_MEDIA_NODE` if that has the same device number. It binds the node as a device, an empty folder over `/run`, `/home` and `/root`, and `/host` optionally. It hands over descriptors 0 and 2, and gives an environment of its own in which `HOME`, `TMPDIR`, the caches and GStreamer's registry all lie in `/tmp`. The cell has no network, and its `/tmp` is 64 MB. With the word `mac` in place of a helper, in our QEMU on a Mac, it makes no cell. It hands its socket to roslin-init's service `roslin-media serve`, which uses the Mac's video hardware (`apps/rosapp/mac_media.h`).
+- **Programs that start cells themselves.** !Browser's `hop` runs the web engine in one ([web and documents](M11-web-documents.md)), and !Postbag runs its mail engine in one. The archive reader, !Trammel's picture reader, the reader of 3D models (`declaritive/decl_3d_model.c`) and the finder of network printers (`libriscos/mdnscell.c`) each read a stranger's bytes in a cell. The service manager runs services in cells ([services](../key/K21-services.md)).
 
 #### 3.1.9 The life of a cell
 
@@ -320,7 +321,7 @@ Up to 8 readers run at once; the one longest unused makes way. A reader is stopp
 The program's side takes the reader to be the stranger's:
 
 - An answer's kind, count and length must be what the question may have.
-- A name in a list must be one leaf in RISC OS form that stays in the directory it is copied to. `//` (Linux's `..`), `/`, `^`, `$`, a name with a `.` in it (Linux's `/`) or a control character, and an empty name are left out of the list.
+- A name in a list must be one leaf in RISC OS form that stays in the directory it is copied to. `//` (Linux's `..`), `/`, `^`, `$`, `@`, `%`, `&` and `\` alone, a name with a `.` in it (Linux's `/`) or a control character, and an empty name are left out of the list.
 - A file may not be longer than its entry said, as programs make room by the entry.
 - A long job must say once a second that it goes on. A reader silent for 30 s, or working for 600 s, is stopped.
 - A reader that dies or lies gives an error on that question. One that had ended since its last answer is started again, once, for a question that changes nothing.
@@ -387,7 +388,6 @@ SparkFS makes RISC OS SWIs. No other file, directory or program can be reached b
 | OS_FSControl 35 | Records the image type in R1, up to 64 types. This is how `ro_archive_type()` knows an archive type |
 | OS_FSControl 37 | Copies the name back unchanged |
 | OS_Args 7 | The RISC OS name of an open image's file, or 0xDE `Channel` |
-| OS_File, and OS_Find opens, on an image's RISC OS name | Rewritten to the Linux path, then passed to `swix_regs32()` |
 | OS_ReadVarVal | 0x124, `System variable not found` |
 | OS_Byte 161 | Returns 0 |
 | OS_ReadMemMapInfo | Page size 4096, and the dynamic area's maximum divided by 4096 |
@@ -425,7 +425,7 @@ R0 holds the object type, 1 for a file and 2 for a directory. R2 to R5 hold the 
 
 ### 3.4 Spelling
 
-The spelling library answers the SWIs of ImpressionSpell, the RISC OS spelling module, which StrongED calls. It checks words and gives suggestions with roslin-lang, the checker that every ROSLIN program uses ([K04](../key/K04-libriscos-os.md) 8.15). SymSpell, the engine used before rr17, is no longer built.
+The spelling library answers the SWIs of ImpressionSpell, the RISC OS spelling module, which StrongED calls. It checks words and gives suggestions with roslin-lang, the checker that every ROSLIN program uses ([K04](../key/K04-libriscos-os.md) 8.15).
 
 #### 3.4.1 The word list
 
@@ -482,7 +482,7 @@ Spell_GetDictionaryName returns the address of the dictionary's name cut to 32 b
 
 ### 3.5 Automation
 
-Automation lets a script reach a document that someone has open in a ROSAPPS shell. A ROSAPPS shell is the generic application that hosts an engine process, as [ROSAPPS](../key/K14-rosapps.md#57-the-automation-socket) describes. `libriscos/riscos_automate.h` fixes the names and the line protocol. Each shell runs the server in `apps/rosapp/automate.inc`. Tcl's `rosapps` package is the client, in `apps/tcl/roshost.cpp`.
+Automation lets a script reach a document that someone has open in a ROSAPPS shell. A ROSAPPS shell is the generic application that hosts an engine process, as [ROSAPPS](../key/K14-rosapps.md#57-the-automation-socket) describes. `libriscos/riscos_automate.h` fixes the names and the line protocol. `libriscos/riscos_automate.hpp` is the server. Each shell runs it through `apps/rosapp/automate.inc`, and !Draft, which is not a ROSAPPS shell, runs it too. Tcl's `rosapps` package is the client, in `apps/tcl/roshost.cpp`.
 
 #### 3.5.1 Names
 
@@ -504,6 +504,8 @@ Each line ends with a newline. A tap or rec line may arrive between a request an
 
 A document that does not exist, or that has no engine session, gives `error no such document`, or `none` for `last`. Any other request word, for a document that exists, gives `error not a request`.
 
+While the screen is locked, every request is answered `error the screen is locked`, and no tap or rec line is sent. The server reads the lock's state from the file that `ROSLIN_LOCK_STATE` names, at most four times a second. Without that file the screen counts as open.
+
 #### 3.5.3 The server in a shell
 
 ```mermaid
@@ -524,7 +526,7 @@ sequenceDiagram
     S-->>T: ok
 ```
 
-1. Once the shell is a Wimp task, `auto_start()` makes the directory with `automate_dir()`. It removes any old socket of its name, binds a new one, sets its mode to 0600 and listens with a backlog of 4. The socket is non-blocking and close-on-exec. The shell registers `auto_sent()` with `rosapps_on_send()`, so that it sees each line the program sends an engine. It registers its listening descriptor with `wimp_poll_word()`, so that a connection wakes Wimp_Poll. If the directory is refused or any of these steps fails, the shell runs without automation.
+1. Once the shell is a Wimp task, `auto_start()` makes the directory with `automate_dir()`. It removes any old socket of its name, binds a new one, sets its mode to 0600 and listens with a backlog of 4. The socket is non-blocking and close-on-exec. The shell registers `line_sent()` (`apps/rosapp/keep.inc`) with `rosapps_on_send()`, so that it sees each line the program sends an engine. `line_sent()` passes each line to `auto_sent()`, but for the lines that keep a copy of unsaved work. It registers its listening descriptor with `wimp_poll_word()`, so that a connection wakes Wimp_Poll. If the directory is refused or any of these steps fails, the shell runs without automation.
 2. On `WR_POLLWORD` or `WR_NULL` the shell runs `auto_service()`. It accepts every pending connection. It refuses a peer whose user, by `SO_PEERCRED` (`getpeereid()` on the Mac), is not its own, and refuses more than 8 clients. It makes each accepted socket non-blocking and close-on-exec, and registers it with `wimp_poll_word()`, so that a request also wakes Wimp_Poll.
 3. It reads lines from each client, removes a trailing CR and handles each request. A client that sends more than 1 MB without a newline is dropped, and so is a client that closes its end.
 4. Each line the shell takes from an engine goes to the clients tapping that document. Each line the program sends an engine goes to the clients recording it.
@@ -549,7 +551,7 @@ A build ID is the GNU ELF note that names a build, added at link time (see [buil
 Every function is `static` and lives in the header, so that `lowmem.c`, `runarm32.c` and the tests need no library. The functions used on the signal path use no stdio and no heap. `faultid_line()` and the working `faultid_install()` exist only on Linux, in a file built with `_GNU_SOURCE` or as C++. On the Mac `faultid_install()` installs nothing, and `faultid_where()` and `faultid_of_file()` write nothing.
 
 1. `faultid_install(name)` keeps up to 47 characters of the name, and installs `faultid_line()` with `SA_SIGINFO` for `SIGSEGV`, `SIGBUS`, `SIGILL`, `SIGFPE` and `SIGABRT`. It does so only where the current handler is `SIG_DFL` without `SA_SIGINFO`, so that lowmem's handler and a sanitizer's handler stay in place. `wimp_initialise()` calls it with the task's name, and wimpd calls it with `wimpd`.
-2. On a fault, `faultid_line()` takes the program counter from the signal context: `pc`, with `x30` as the caller, on aarch64, and `RIP` on x86_64. It writes `<name>: signal NN at pc &PC, address &ADDR:`, where NN is the signal number in two digits and the addresses are in lower-case hexadecimal, then the output of `faultid_where()` to descriptor 2. It then restores `SIG_DFL` and raises the signal again, so that the program ends as it would have.
+2. On a fault, `faultid_line()` takes the program counter from the signal context: `pc`, with `x30` as the caller, on aarch64, and `RIP` on x86_64. It writes `<name>: signal NN at pc &PC, address &ADDR:`, where NN is the signal number in two digits and the addresses are in lower-case hexadecimal, then the output of `faultid_where()` to descriptor 2. When the program has a debug channel (`libriscos/riscos_debug.h`), it writes the same line there after the word `signal` and the number. It then restores `SIG_DFL` and raises the signal again, so that the program ends as it would have.
 3. `faultid_image()` walks the program headers from `getauxval(AT_PHDR)`, taking the load bias from `PT_PHDR`. The image spans the `PT_LOAD` segments, with its start rounded down to 4 KB. The build ID is the first `NT_GNU_BUILD_ID` note (type 3, name `GNU`) in a `PT_NOTE` segment.
 4. `faultid_where()` writes ` build <hex>`, or ` build none`, then ` offsets`. It writes each non-zero address as ` &<offset>` when it lies inside the image, and as ` (&<address>)` otherwise.
 
@@ -601,7 +603,7 @@ An example of the identifier's part of a line is `build 40f76ce046708973ea394374
 - **M16-R51** The program's side shall believe nothing the reader says beyond [the checks](#332-the-archive-reader): it shall leave out of a list any name that is not one leaf that stays in its directory, and shall refuse a file longer than its entry.
 - **M16-R52** A reader that dies, lies or is silent shall cost the program an error, never a fault or an endless wait.
 - **M16-R32** After an archive write, directory creation or deletion returns, the archive file on disc shall hold the change.
-- **M16-R33** A reader shall be started again, and its image opened again, when its file's modification time, inode or size has changed.
+- **M16-R33** A reader shall be started again, and its image opened again, when its file's modification time, inode, device or size has changed.
 - **M16-R34** OS_Find on an archive member shall open it for reading only.
 - **M16-R35** An OS_File reason not listed in [the archive reasons](#335-archives-from-risc-os-programs) shall fail with error 0x1E6 on a name inside an archive.
 
@@ -622,6 +624,7 @@ An example of the identifier's part of a line is `build 40f76ce046708973ea394374
 - **M16-R45** A shell shall drop a client that does not read within about 0.2 s, and shall not wait longer for it.
 - **M16-R46** Lines sent with `command` shall not be sent to recording clients.
 - **M16-R47** A shell shall remove its automation socket when it stops.
+- **M16-R53** While the screen is locked, a shell shall refuse every automation request and shall send no tap or rec line.
 
 ### 4.6 The fault identifier
 
@@ -677,9 +680,10 @@ The `struct riscos_cell` fields are:
 | `RISCOS_BIND_DEVICE` | 4 | The source is a device node |
 | `RISCOS_BIND_LINK` | 8 | Nothing is bound: the place becomes a symbolic link to the source |
 | `RISCOS_BIND_EMPTY` | 16 | Nothing is bound: an empty folder hides what the root has at the place. Later binds may go inside it |
-| `RISCOS_BIND_OWNED` | 32 | With `RISCOS_BIND_RW`, for a cell made by root: an idmapped mount through which the folder's owner is shown to the cell as its own user, and what the cell makes there is the owner's |
+| `RISCOS_BIND_OWNED` | 32 | With `RISCOS_BIND_RW`, for a cell made by root: an idmapped mount through which the folder's owner is shown to the cell as its own user, and what the cell makes there is the owner's. With `RISCOS_BIND_DEVICE`, for a cell made by root: a node of the cell's own for the same device, which its user may open. A cell made by an ordinary user gets a plain bind of the device |
+| `RISCOS_BIND_SAME` | 64 | The source is written `N:PATH`, where N is a descriptor of the starter's, open on what it found at PATH. It is bound only if PATH still leads to that file or folder. Otherwise the cell is not made |
 
-The fields `uid`, `gid`, `memory` and `files`, and the flags `RISCOS_CELL_GROUP`, `RISCOS_BIND_EMPTY` and `RISCOS_BIND_OWNED`, are used by the service manager ([services, the firewall and the BEAM runtimes](../key/K21-services.md)).
+The fields `uid`, `gid`, `memory` and `files`, and the flags `RISCOS_CELL_GROUP`, `RISCOS_BIND_EMPTY`, `RISCOS_BIND_OWNED` and `RISCOS_BIND_SAME`, are used by the service manager ([services, the firewall and the BEAM runtimes](../key/K21-services.md)). !Browser also uses `RISCOS_BIND_EMPTY` and `RISCOS_BIND_OWNED`, and !Postbag uses `RISCOS_BIND_OWNED`.
 
 #### 5.1.2 Workers
 
@@ -752,7 +756,7 @@ The calls return 0, or -1 with the error text in the caller's buffer. An `ro_arc
 |---|---|
 | Linux | `unshare()`, user, mount, PID, IPC, UTS and network namespaces, `pivot_root()`, `chroot()`, `mount_setattr()`, `open_tree()`, `move_mount()`, `setns()`, `close_range()`, `execveat()`, `prctl()`, `capset()`, seccomp BPF, and user namespaces open to ordinary users |
 | Linux | `mmap()` with `MAP_FIXED_NOREPLACE`, POSIX threads, pipes, `sysconf(_SC_NPROCESSORS_ONLN)`, `SO_PEERCRED`, `getauxval()` and ELF notes |
-| [The SWI layer](../key/K05-swi-layer.md) | `swix_register()`, `swix_fail()`, `swix_regs32()` and `swix_name()`. The 32-bit-clean process of `libriscos/lowmem.c`, whose fault handler calls `worker_fault()` and `faultid_where()` |
+| [The SWI layer](../key/K05-swi-layer.md) | `swix_register()`, `swix_fail()` and `swix_name()`. The 32-bit-clean process of `libriscos/lowmem.c`, whose fault handler calls `worker_fault()` and `faultid_where()` |
 | [The Wimp client](../key/K03-libriscos-wimp.md#54-the-poll) | `wimp_poll_word()`, which lets Wimp_Poll wake on a descriptor and deliver `WR_POLLWORD`. `wimp_initialise()` calls `faultid_install()` |
 | [The OS layer](../key/K04-libriscos-os.md) | `ro_file_type()`, `ro_type_of_leaf()`, `ro_host_path()`, `ro_file_path()`, `ro_canonical_name()` and `os_read_var()` |
 | [System SWIs](../key/K08-swi-system.md) | FileSwitch in `libriscos/swix_fs.c`, which routes archive names. URL_GetURL and AcornSSL, which start the helpers |
@@ -773,6 +777,7 @@ The calls return 0, or -1 with the error text in the caller's buffer. An `ro_arc
 | `ROSLIN_ARCHIVE` | The archive reader's path. Without it: beside the program, then `/roslin/bin/roslin-archive`; never along PATH |
 | `ROSLIN_RES` | The resource root that holds roslin-lang's word lists, `Language/en`. Its built-in default is `ROSLIN_DEFAULT_RES`, `res` |
 | `ROSLIN_WIMPD` | The wimpd socket's path. The automation directory is this path with `.auto` added |
+| `ROSLIN_LOCK_STATE` | The file in which wimpd writes the screen lock's state. The automation server refuses requests while it says `locked` |
 | `ROSLIN_DEBUG` | How the build keeps debugging data. The default is `split` |
 | `ROSLIN_DEBUG_OUT`, `ROSLIN_DEBUG_STORE`, `ROSLIN_DEBUG_PATH` | Where `tools/symbolise.sh` looks for debugging data: the build's `out` directory (default `out`), a store (default BOX's `caches/roslin-debug`), and a colon-separated list of further directories, each holding `.build-id` |
 | Worker_Info R0 = 1, `worker_set_limit()` | The most Worker jobs that run at once |
@@ -792,7 +797,7 @@ Files used:
 
 - **Cells.** Every failure while a cell is made is sent as an error number and a step down the close-on-exec pipe. The starter turns it into the text `cell NAME: STEP: strerror`. Steps include `private mounts`, `open PATH`, `a tmpfs for the root`, `namespaces`, `write /proc/self/uid_map`, `drop privileges`, `not dumpable`, `the filter`, `descriptors`, `chdir`, `exec PROG` and `move the root`. A grant reports `grant: a bad name`, `grant: open_tree`, a failure to make the tree read-only or to enter the cell's mounts, `move_mount`, or `grant: it did not finish`. Inside a cell a forbidden call raises `SIGSYS`, or gives `EPERM` with `RISCOS_CELL_QUIET`. A setup failure in A or B exits with 127.
 - **Workers.** Calls return `WORKER_ERRBASE` plus a code. The SWI veneer turns a non-zero code into `swix_fail(code, worker_error_message(code))`. A fault in a kernel gives `Worker job failed: abort on data transfer`. A code outside the range gives `Worker error`.
-- **Archives.** Calls return -1 with a text such as `Archive '%s' not found`, `'%s' not found in the archive`, `There is not enough memory for '%s'`, `The archive reader could not be started`, `The archive could not be read`, `The archive is damaged`, `The archive is write-protected`, `This program has no archive library` or, on the Mac, `Archives are not read on the Mac: the archive library needs memory below 2 GB`. SparkFS's own error text is copied out, because SparkFS reuses its error blocks. `libriscos/swix_fs.c` turns these into RISC OS errors.
+- **Archives.** Calls return -1 with a text such as `Archive '%s' not found`, `'%s' not found in the archive`, `There is not enough memory for '%s'`, `The archive reader could not be started`, `The archive could not be read: it may be damaged`, `The archive could not be written: it may be damaged`, `The archive is too large: 4 GB is the most`, `The archive is damaged`, `The archive is write-protected`, `This program has no archive library` or, on the Mac, `Archives are not read on the Mac: the archive library needs memory below 2 GB`. SparkFS's own error text is copied out, because SparkFS reuses its error blocks. `libriscos/swix_fs.c` turns these into RISC OS errors.
 
 | Number | Meaning |
 |---|---|
@@ -864,6 +869,7 @@ The suites are run by the test system that [build and test](../key/K20-build-tes
 | arccelltest | `tests/arccelltest.c` | The program's side against a reader that lies: names that climb out, counts and lengths that are too great, a file that grows, silence, death. In a box also the true reader: what its cell can reach, and how long opening an archive takes |
 | arcfuzz | `tests/arcfuzz` | On the Mac: the reader built for WebAssembly under the address sanitizer, given every packing method and then damaged archives |
 | tcl-shell, tcl-workflow | `tests/rosappstest_tclshell.inc` | The shell's socket exists while it runs and is gone when it ends, and scripts drive !Workflows through Enumerate, Command, Tap and Record |
+| svc-cell | `tests/rosappstest_fw.inc`, `try_svccell()` | Services in cells: the owned and the read-only binds of folders in Home, and a folder that is swapped for a link while the service starts |
 | debugtest | `tests/debugtest.cpp`, `tests/debug-check.sh` | Build IDs in every debug mode, debugging data stored by ID, and `tools/symbolise.sh` resolving an ID and offset, a fault line from a log, and an address outside the image |
 
 The requirements are covered as follows.
@@ -878,12 +884,12 @@ The requirements are covered as follows.
 | M16-R41 to M16-R47 | tcl-shell, tcl-workflow |
 | M16-R48 to M16-R50 | debugtest |
 
-No suite checks M16-R20 to M16-R24, M16-R26 to M16-R28 or M16-R31 directly. These rest on review of the code.
+No suite checks M16-R20 to M16-R24, M16-R26 to M16-R28, M16-R31 or M16-R53 directly. These rest on review of the code.
 
 ## 9. Known limitations
 
 - There are no cells on the Mac. Programs that would run in a cell start without a sandbox, with the same descriptors and environment.
-- `riscos_cell_grant()` needs a root starter. A cell made through user namespaces must be handed single files instead.
+- `riscos_cell_grant()` works only for root and for the user that made the cell, and a grant lasts until the cell ends.
 - `libriscos/cell.c` builds only for aarch64 and x86_64.
 - Workers are per process. There is no pool shared between processes as on BOX.
 - Worker_LoadKernel does not load application kernels. Worker_ShareMemory returns the start address itself as the window, because the pool's threads already share the program's memory.

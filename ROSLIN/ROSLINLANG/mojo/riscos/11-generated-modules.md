@@ -25,7 +25,7 @@ These rules follow:
 
 To use a SWI whose binding ROSLIN does not answer, or to catch its error, call it through [riscos.swi](02-swi.md) instead, which raises an error the program can catch.
 
-Of the 438 bindings, ROSLIN answers 181.
+Of the 438 bindings, ROSLIN answers 200.
 
 | Module | Bindings | Answered on ROSLIN |
 |---|---|---|
@@ -59,9 +59,9 @@ Of the 438 bindings, ROSLIN answers 181.
 | [`riscos.message_trans`](#riscosmessage_trans) | 5 | 3 |
 | [`riscos.net_fs`](#riscosnet_fs) | 15 | 0 |
 | [`riscos.net_print`](#riscosnet_print) | 8 | 0 |
-| [`riscos.os`](#riscosos) | 77 | 35 |
+| [`riscos.os`](#riscosos) | 77 | 38 |
 | [`riscos.parallel`](#riscosparallel) | 1 | 0 |
-| [`riscos.pdriver`](#riscospdriver) | 21 | 1 |
+| [`riscos.pdriver`](#riscospdriver) | 21 | 16 |
 | [`riscos.pdumper`](#riscospdumper) | 6 | 0 |
 | [`riscos.podule`](#riscospodule) | 14 | 0 |
 | [`riscos.portable`](#riscosportable) | 4 | 0 |
@@ -72,7 +72,7 @@ Of the 438 bindings, ROSLIN answers 181.
 | [`riscos.shell`](#riscosshell) | 1 | 0 |
 | [`riscos.sound`](#riscossound) | 23 | 0 |
 | [`riscos.task_manager`](#riscostask_manager) | 3 | 3 |
-| [`riscos.territory`](#riscosterritory) | 32 | 15 |
+| [`riscos.territory`](#riscosterritory) | 32 | 16 |
 | [`riscos.wimp`](#riscoswimp) | 49 | 48 |
 
 ## The modules
@@ -571,7 +571,7 @@ See also: [riscos.net_fs](#riscosnet_fs), [riscos.os](#riscosos).
 
 ### riscos.os
 
-The kernel: output, input, files, variables, the time, vectors, memory and more. ROSLIN answers 35 of these 77 SWIs.
+The kernel: output, input, files, variables, the time, vectors, memory and more. ROSLIN answers 38 of these 77 SWIs.
 
 The module also has two hand-written functions, `write0` and `write_s`, described in [the os module's own functions](09-the-wimp-module.md#the-os-modules-own-functions).
 
@@ -592,7 +592,7 @@ The module also has two hand-written functions, `write0` and `write_s`, describe
 | `change_environment` | `handle: Int32, handle2: Ptr, handle3: Int32, buffer: Ptr` | `Int32` | OS_ChangeEnvironment &40 | 1-322 | yes |
 | `change_redirection` | `arg0: Int32, string: Int32` | `Int32` | OS_ChangeRedirection &5E | 1-966 | no |
 | `changed_box` | `arg0: Int32, out_block: WordPtr` | `Int32` | OS_ChangedBox &5A | 1-754 | yes |
-| `check_mode_valid` | `mode: Int32` | `Int32` | OS_CheckModeValid &3F | 1-744 | no |
+| `check_mode_valid` | `mode: Int32` | `Int32` | OS_CheckModeValid &3F | 1-744 | yes |
 | `claim` | `vector: Int32, address: Ptr, value: Int32` | `None` | OS_Claim &1F | 1-66 | no |
 | `claim_screen_memory` | `arg0: Int32, length: Int32, out_address: WordPtr` | `Int32` | OS_ClaimScreenMemory &41 | 1-390 | no |
 | `cli` | `string: Ptr` | `None` | OS_CLI &5 | 1-963 | yes |
@@ -600,11 +600,11 @@ The module also has two hand-written functions, `write0` and `write_s`, describe
 | `control` | `handle: Ptr, buffer: Ptr, handle2: Ptr, handle3: Ptr` | `None` | OS_Control &F | 1-301 | no |
 | `convert_date_and_time` | `block: Ptr, string: Ptr, size: Ptr, string2: Ptr` | `None` | OS_ConvertDateAndTime &C1 | 1-451 | yes |
 | `convert_file_size` | `size: Int32, buffer: Ptr, length: Ptr` | `Int32` | OS_ConvertFileSize &EC | 1-494 | yes |
-| `convert_fixed_file_size` | `size: Int32, buffer: Ptr, length: Ptr` | `Int32` | OS_ConvertFixedFileSize &EB | 1-492 | no |
+| `convert_fixed_file_size` | `size: Int32, buffer: Ptr, length: Ptr` | `Int32` | OS_ConvertFixedFileSize &EB | 1-492 | yes |
 | `convert_fixed_net_station` | `block: Ptr, string: Ptr, size: Ptr` | `None` | OS_ConvertFixedNetStation &E9 | 1-488 | no |
 | `convert_net_station` | `block: Ptr, string: Ptr, size: Ptr` | `None` | OS_ConvertNetStation &EA | 1-490 | no |
 | `convert_standard_date_and_time` | `block: Ptr, string: Ptr, size: Ptr` | `None` | OS_ConvertStandardDateAndTime &C0 | 1-449 | yes |
-| `crc` | `value: Int32, block: Ptr, block2: Ptr, increment: Int32` | `Int32` | OS_CRC &5B | 1-977 | no |
+| `crc` | `value: Int32, block: Ptr, block2: Ptr, increment: Int32` | `Int32` | OS_CRC &5B | 1-977 | yes |
 | `delink_application` | `buffer: Ptr, size: Ptr` | `None` | OS_DelinkApplication &4D | 1-74 | no |
 | `enter_os` | `arg0: Int32, event: Int32` | `Int32` | OS_EnterOS &16 | 1-141 | no |
 | `evaluate_expression` | `string: Ptr, buffer: Ptr, length: Ptr` | `None` | OS_EvaluateExpression &2D | 1-472 | no |
@@ -669,30 +669,30 @@ See also: [riscos.os](#riscosos), [riscos.pdriver](#riscospdriver).
 
 ### riscos.pdriver
 
-The printer driver. ROSLIN answers 1 of these 21 SWIs.
+The printer driver. ROSLIN answers 16 of these 21 SWIs.
 
 | Function | Arguments | Returns | SWI | PRM | ROSLIN |
 |---|---|---|---|---|---|
-| `abort_job` | `file: Int32` | `None` | PDriver_AbortJob &80149 | 3-628 | no |
-| `cancel_job` | `file: Int32` | `None` | PDriver_CancelJob &8014E | 3-638 | no |
-| `cancel_job_with_error` | `file: Int32, block: Ptr` | `None` | PDriver_CancelJobWithError &80152 | 3-642 | no |
-| `check_features` | `mask: Int32, value: Int32` | `None` | PDriver_CheckFeatures &80142 | 3-617 | no |
-| `current_job` |  | `Int32` | PDriver_CurrentJob &80146 | 3-624 | no |
-| `declare_font` | `handle: Int32, name: Ptr, flags: Int32` | `None` | PDriver_DeclareFont &80155 | 3-648 | no |
-| `draw_page` | `count: Int32, block: Ptr, page: Int32, string: Ptr, out_identification: WordPtr` | `Int32` | PDriver_DrawPage &8014C | 3-635 | no |
-| `end_job` | `file: Int32` | `None` | PDriver_EndJob &80148 | 3-626 | no |
+| `abort_job` | `file: Int32` | `None` | PDriver_AbortJob &80149 | 3-628 | yes |
+| `cancel_job` | `file: Int32` | `None` | PDriver_CancelJob &8014E | 3-638 | yes |
+| `cancel_job_with_error` | `file: Int32, block: Ptr` | `None` | PDriver_CancelJobWithError &80152 | 3-642 | yes |
+| `check_features` | `mask: Int32, value: Int32` | `None` | PDriver_CheckFeatures &80142 | 3-617 | yes |
+| `current_job` |  | `Int32` | PDriver_CurrentJob &80146 | 3-624 | yes |
+| `declare_font` | `handle: Int32, name: Ptr, flags: Int32` | `None` | PDriver_DeclareFont &80155 | 3-648 | yes |
+| `draw_page` | `count: Int32, block: Ptr, page: Int32, string: Ptr, out_identification: WordPtr` | `Int32` | PDriver_DrawPage &8014C | 3-635 | yes |
+| `end_job` | `file: Int32` | `None` | PDriver_EndJob &80148 | 3-626 | yes |
 | `enumerate_drivers` | `handle: Int32, out_printer: WordPtr` | `Int32` | PDriver_EnumerateDrivers &80159 | 3-655 | no |
-| `enumerate_jobs` | `handle: Int32` | `Int32` | PDriver_EnumerateJobs &80150 | 3-640 | no |
+| `enumerate_jobs` | `handle: Int32` | `Int32` | PDriver_EnumerateJobs &80150 | 3-640 | yes |
 | `font_swi` |  | `None` | PDriver_FontSWI &80147 | 3-625 | no |
-| `get_rectangle` | `block: Ptr, out_identification: WordPtr` | `Int32` | PDriver_GetRectangle &8014D | 3-637 | no |
-| `info` | `out_value: WordPtr, out_value2: WordPtr, out_features: WordPtr, out_ptr: WordPtr, out_value3: WordPtr, out_value4: WordPtr, out_printer: WordPtr` | `Int32` | PDriver_Info &80140 | 3-611 | no |
-| `page_size` | `out_size: WordPtr, out_left: WordPtr, out_bottom: WordPtr, out_right: WordPtr, out_top: WordPtr` | `Int32` | PDriver_PageSize &80143 | 3-618 | no |
+| `get_rectangle` | `block: Ptr, out_identification: WordPtr` | `Int32` | PDriver_GetRectangle &8014D | 3-637 | yes |
+| `info` | `out_value: WordPtr, out_value2: WordPtr, out_features: WordPtr, out_ptr: WordPtr, out_value3: WordPtr, out_value4: WordPtr, out_printer: WordPtr` | `Int32` | PDriver_Info &80140 | 3-611 | yes |
+| `page_size` | `out_size: WordPtr, out_left: WordPtr, out_bottom: WordPtr, out_right: WordPtr, out_top: WordPtr` | `Int32` | PDriver_PageSize &80143 | 3-618 | yes |
 | `remove_driver` | `printer: Int32` | `None` | PDriver_RemoveDriver &80157 | 3-652 | no |
-| `reset` |  | `None` | PDriver_Reset &8014A | 3-630 | no |
+| `reset` |  | `None` | PDriver_Reset &8014A | 3-630 | yes |
 | `screen_dump` | `file: Int32` | `None` | PDriver_ScreenDump &8014F | 3-639 | no |
 | `select_driver` | `printer: Int32` | `Int32` | PDriver_SelectDriver &80158 | 3-653 | yes |
-| `select_illustration` | `file: Int32, string: Ptr` | `Int32` | PDriver_SelectIllustration &80153 | 3-644 | no |
-| `select_job` | `file: Int32, string: Ptr` | `Int32` | PDriver_SelectJob &80145 | 3-622 | no |
+| `select_illustration` | `file: Int32, string: Ptr` | `Int32` | PDriver_SelectIllustration &80153 | 3-644 | yes |
+| `select_job` | `file: Int32, string: Ptr` | `Int32` | PDriver_SelectJob &80145 | 3-622 | yes |
 | `set_printer` |  | `None` | PDriver_SetPrinter &80151 | 3-641 | no |
 
 See also: [riscos.parallel](#riscosparallel), [riscos.pdumper](#riscospdumper).
@@ -849,7 +849,7 @@ See also: [riscos.sound](#riscossound), [riscos.territory](#riscosterritory).
 
 ### riscos.territory
 
-The Territory Manager: dates, times, alphabets, number formats. ROSLIN answers 15 of these 32 SWIs.
+The Territory Manager: dates, times, alphabets, number formats. ROSLIN answers 16 of these 32 SWIs.
 
 ```mojo
 from riscos import territory
@@ -867,7 +867,7 @@ See also: [date_text](04-system.md#date_text), [riscos.text](10-workers-text-and
 | `alphabet_identifier` | `territory: Int32` | `Int32` | Territory_AlphabetIdentifier &43053 | 3-830 | no |
 | `alphabet_number_to_name` | `alphabet: Int32, buffer: Ptr, length: Ptr` | `None` | Territory_AlphabetNumberToName &43045 | 3-806 | no |
 | `character_property_table` | `territory: Int32, code: Ptr` | `Int32` | Territory_CharacterPropertyTable &43056 | 3-834 | yes |
-| `collate` | `territory: Int32, string: Ptr, string2: Ptr, flags: Int32` | `Int32` | Territory_Collate &4305D | 3-842 | no |
+| `collate` | `territory: Int32, string: Ptr, string2: Ptr, flags: Int32` | `Int32` | Territory_Collate &4305D | 3-842 | yes |
 | `control_table` | `territory: Int32` | `Int32` | Territory_ControlTable &43059 | 3-838 | no |
 | `convert_ordinals_to_time` | `territory: Int32, block: Ptr, block2: Ptr` | `None` | Territory_ConvertOrdinalsToTime &43051 | 3-827 | yes |
 | `convert_standard_date` | `territory: Int32, ptr: Ptr, string: Ptr, size: Ptr` | `Int32` | Territory_ConvertStandardDate &4304D | 3-819 | yes |

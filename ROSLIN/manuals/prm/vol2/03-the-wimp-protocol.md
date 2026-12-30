@@ -77,7 +77,7 @@ A request sent without waiting that fails in `wimpd` is reported in the task's r
 | 20 | `WE_TRANSFER_RANGE` | Wimp transfer out of range |
 | 21 | `WE_AMBIGUOUS` | Unknown Wimp error |
 
-`WE_NO_GPU` means that the display is not a presenter's. `WE_AMBIGUOUS` is TaskManager_Shutdown's "Ambiguous flags for shutdown".
+`WE_NO_GPU` means that nothing on this machine can show a program's GPU layer. `WE_AMBIGUOUS` is TaskManager_Shutdown's "Ambiguous flags for shutdown".
 
 ### Connecting
 
@@ -157,6 +157,13 @@ The mirror, `struct wd_mirror`, is shared memory that `wimpd` writes and every t
 | `ptr_shape`, `ptr_ax`, `ptr_ay` | The pointer's sprite and active point |
 | `keys_held[4]` | The keys held, by RISC OS's internal key number: key k is bit `k & 31` of word `k >> 5` |
 | `look[480]` | The colours, icon set and desktop font chosen over the theme's |
+
+Two more parts follow the mirror in the same memory, as `struct wd_mirror_all`. A task that uses them first checks that the mirror's size in `wd_init_reply` holds them:
+
+| Part | Meaning |
+|---|---|
+| `trail` | The pointer's last 512 places (`WD_TRAIL_POINTS`), each with its time and buttons, for a program that draws as the pointer moves |
+| `shown` | The size at which the panel is run now, `width << 16 \| height` in its own pixels, or 0 if it is not known |
 
 Each window in the mirror is a `wd_mwin`:
 
@@ -432,7 +439,7 @@ Moves the caret, and with it the input focus. The window may be any task's, or -
 
 **Request**
 
-Text: the command.
+Text: the command, NUL, then the `Obey$Dir` the child is to have, if any, NUL.
 
 **Reply**
 
@@ -844,11 +851,11 @@ Tells `wimpd` where the icons of one of the task's windows with a `P` validation
 
 **Reply**
 
-Empty, with a descriptor for the layer's block (`WL_GPU_BLOCK`, 4096 bytes). `WE_NO_GPU` if the display is not a presenter's.
+Empty, with a descriptor for the layer's block (`WL_GPU_BLOCK`, 4096 bytes). `WE_NO_GPU` if there is no presenter and the display hardware has no layers of its own for it.
 
 **Use**
 
-Gives one of the task's windows a layer the program draws with the GPU, over part of its work area. `nbufs` 0 removes it.
+Gives one of the task's windows a layer the program draws with the GPU, over part of its work area. `nbufs` 0 removes it. The buffers have 32 bits a pixel. Where the display hardware shows the layers itself, on a Raspberry Pi, a film's picture may also be given as `WG_YU12`: the rows of Y, then Cb and Cr at half the size, top row first.
 
 ### `WD_GPU_WAKE` (55)
 

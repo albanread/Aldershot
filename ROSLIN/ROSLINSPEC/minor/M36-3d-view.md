@@ -23,7 +23,7 @@ Any program with a Declaritive window, in any of our languages, can show 3D pict
 | `apps/diorama` | `!Diorama`, in which scenes are made by hand: `docs/DIORAMA.md` |
 | `apps/python3/scene3d.py`, `decl_python_3d.c` | The scene, for Python |
 | `gfx/gl3d/gl3d_wire.h` | What the two sides say to each other |
-| `gfx/gl3d/gl3d_engine.c`, `gl3d_pace.h`, `gl3d_layer.h` | The engine, `roslin-3d`: its loop, its times, its buffers' way to the presenter |
+| `gfx/gl3d/gl3d_engine.c`, `gl3d_pace.h`, `gl3d_layer.h`, `gl3d_less.h` | The engine, `roslin-3d`: its loop, its times, its buffers' way to the presenter, and when it draws less (section 4.6) |
 | `gfx/gl3d/gl3d_exec.c` | The engine's reader of commands, with every check |
 | `gfx/gl3d/plat_linux.c`, `plat_mac.c` | The driver's part: EGL and GBM; and the Mac's OpenGL, for the suites |
 | `tools/gen-gl3d.py` | Makes both sides of most commands from one table |
@@ -96,7 +96,7 @@ flowchart LR
 | `width`, `height` | Its size at first, in OS units |
 | `grow` | 1: it takes the room that is left as the window is resized |
 | `scene` | A scene file to show, with no code in the program. It may be set and read while the window is open |
-| `samples` | Samples a pixel in the back picture, 0 to 8. 4 if it is not given; the engine uses the most that the driver can do up to that |
+| `samples` | Samples a pixel in the back picture, 0 to 8. 4 if it is not given; the engine uses the most that the driver can do up to that, and one when the main processor draws |
 
 `decl_get` gives its `type`, which is `view3d`, and its `samples`. The pointer, the wheel and the keys come as a surface's events do.
 
@@ -190,6 +190,15 @@ As a frame is about to be drawn, the control works out from the Wimp's mirror wh
 
 A window seen through a see-through window counts as hidden, unless it is seen past its edges.
 
+### 4.6 On a slow graphics processor
+
+If ten frames take more than 45 ms each on average, the engine draws less, a step at a time until they do not: one sample a pixel, then three quarters of the pixels each way, then a half. The program is told the new size, as after any change of size. When frames have taken less than 15 ms for a while, the engine goes back up a step.
+
+- This is only for a picture that moves. 0.3 seconds after the last frame the picture is drawn once more, whole.
+- A picture that is made over many frames, as a traced one is, is always whole.
+- With a GPU layer only the samples go.
+- Nothing is changed when the main processor draws, or where the density is fixed (section 5.2).
+
 ## 5. The link
 
 `gfx/gl3d/gl3d_wire.h` is its specification, and this is version 1. The engine is a ROSAPPS engine: descriptor 3 is a socket of text lines, and 4 is the session's shared memory.
@@ -212,7 +221,8 @@ A view whose picture would not fit in the page is shown by buffers only.
 |---|---|
 | `hello VERSION SAMPLES` | The first line. An engine of another version answers `nogpu` |
 | `page W H PPMM OFFSET` | The view's size, when it is first known and whenever it changes |
-| `go SEG LEN SEQ FLAGS` | Do the commands in a segment now. `SEQ` is one more than the last. Flag 1: they end a frame |
+| `density N [fixed]` | The panel has N/1000 pixels to one of the page's, each way, and the program can draw a picture that much larger than its page. `fixed`: whatever a frame costs. Without this line N is 1000 |
+| `go SEG LEN SEQ FLAGS` | Do the commands in a segment now. `SEQ` is one more than the last. Flag 1: they end a frame. Flag 2 with it: the frame was given as much work as there was time for, as a traced picture's is |
 | `want` | The program would draw another frame |
 | `skip` | The frame asked for will not be drawn |
 | `hidden`, `visible` | Whether any of the view can be seen |
@@ -224,7 +234,7 @@ A view whose picture would not fit in the page is shown by buffers only.
 |---|---|
 | `ready KIND NAME` | `gpu` or `software`, and the driver's name for it |
 | `nogpu WHY` | It cannot draw, and ends |
-| `size W H` | The pictures have been made at this size |
+| `size W H PW PH` | The pictures have been made: the page is W by H, and the program's framebuffer 0 is PW by PH |
 | `frame N US PERIOD` | Draw frame N now. It will be seen at `US`, in microseconds of the monotonic clock, and frames are `PERIOD` apart |
 | `look` | See whether the view can be seen |
 | `gpu ...`, `damage ...` | The engine link's own (K14) |
@@ -263,7 +273,7 @@ The engine runs in a cell of M16's kind, which has:
 |---|---|
 | **Files** | The graphics root, read only, with `/run`, `/host`, `/home` and `/root` covered by empty folders |
 | **To write in** | 256 MB of `/tmp` of its own, gone when it ends. And `/run/shaders`, which is Home's `.cache/roslin-3d`: the shaders that the driver has made, kept for the next start, 64 MB at the most. It is not given when the processor draws |
-| **Devices** | One: the render node of the GPU that has the connected screen, or no device if the processor draws |
+| **Devices** | The render node of the GPU that has the connected screen, and on a Raspberry Pi `/dev/dma_heap/linux,cma`, for memory that the processor can read quickly. No device if the processor draws |
 | **To talk to** | The program, by its two descriptors. No network, and no other process is seen |
 
 **Which GPU.** On a machine with two, a frame drawn on one and shown by the other would have to be copied. The control looks for the card with a connected screen and gives the engine that one's render node.
@@ -282,7 +292,7 @@ The program gains nothing that it had not. It opens no device, and what it can m
 - **Light** is one sun, which casts shadows, four lamps, which do not, the sky and the horizon, which also show in what shines, and mist.
 - **Under the pointer.** `decl_scene_at` works out the nearest thing at a point of the picture, in the program, with no question to the engine.
 
-A frame is drawn as follows. The sun's shadows are drawn into a map of 2048 elements a side, or 1024 with no softening when the main processor draws. Then come solid things, and then clear ones, the farthest first. A thing more than three tenths clear casts no shadow.
+A frame is drawn as follows. The sun's shadows are drawn into a map of 2048 elements a side, or 1024 on a Raspberry Pi's graphics processor, or 1024 with no softening when the main processor draws. Then come solid things, and then clear ones, the farthest first. A thing more than three tenths clear casts no shadow.
 
 The scene keeps the shapes and pictures itself. If the engine is lost it makes everything again, and a program that uses only the scene never knows.
 
@@ -351,6 +361,7 @@ Errors have numbers from `0xC03A0`: no id, not a `view3d`, open already, no room
 | `ROSLIN_3D_ENGINE` | Another engine in place of `/roslin/lib/roslin-3d` |
 | `ROSLIN_GL_ROOT`, `/tmp/roslin-gl-soft.3D` | Another graphics root |
 | `ROSLIN_RENDER_NODE` | Another render node |
+| `ROSLIN_GL_QUICK=0` | A Raspberry Pi's pictures are read back in the ordinary way, without its `linux,cma` memory |
 
 ## 10. Requirements
 
@@ -364,7 +375,7 @@ Errors have numbers from `0xC03A0`: no id, not a `view3d`, open already, no room
 | M36-R06 | A view that cannot be seen shall be asked for no frames. | HLD-R06 | `view3dtest`, hidden |
 | M36-R07 | A view with nothing to show shall say why in the user's words, never be blank. | HLD-R04 | `view3dtest`, lost and none |
 | M36-R08 | The end of an engine shall not end its program. | HLD-R04 | `view3dtest`, lost |
-| M36-R09 | The picture shall have an element for each of the screen's pixels at every size. | HLD-R08 | `view3dtest`, pixels and sizes |
+| M36-R09 | The picture shall have an element for each of the screen's pixels at every size, but while it moves on a graphics processor that is too slow for that (section 4.6). | HLD-R08 | `view3dtest`, pixels and sizes |
 | M36-R10 | The same program shall run with a graphics processor and without one, where the graphics root can draw in software. | HLD-R27 | The Mac has one and the boxes have none |
 | M36-R11 | A traced picture shall never hold a frame of the desktop for longer than its share: 8 ms where a graphics processor draws. | HLD-R10 | The design (section 8.2), and `ROSLIN_3D_STATS` on a machine |
 | M36-R12 | A model or a picture from a file shall be read only in a cell with no files and no network, and nothing in the answer be used unchecked. | HLD-R23 | `scene3dtest`, models |
@@ -377,6 +388,7 @@ Errors have numbers from `0xC03A0`: no id, not a `view3d`, open already, no room
 | Suite | Where | What it does |
 |---|---|---|
 | `view3dtest` | The Mac and the boxes | Reads the screen's pixels: what was drawn against what is seen, resizing, hiding, loss, no engine, events, the scene, three views at once, and the rules of `gl3d_pace.h` against a made-up presenter |
+| `gl3dlesstest` | The Mac and the boxes | When the engine draws less (section 4.6), against made-up graphics processors |
 | `scene3dtest` | The Mac and the boxes | Rays, traced pictures, photographs, models with damaged ones, what is shown over a scene, scene files, movement, and the scene in words |
 | `view3d-python` | The boxes | `tests/view3dpython.py`, then the samples Knots and Cradle |
 | `demos3d` | The boxes, and eight of them on the Mac | The ten demonstrations of Apps' folder Examples (`apps/demos3d`, built from the samples), double-clicked in the Filer: icon, a picture that moves, quit |
@@ -396,7 +408,6 @@ Errors have numbers from `0xC03A0`: no id, not a `view3d`, open already, no room
 ## 12. Not in this version
 
 - Movement that a model file has in it, and files packed with Draco or meshopt.
-- Shaders kept between runs.
 - Controls drawn on top of the picture; 3D in !GraphTask and !GamePane.
 - Compute shaders and Vulkan.
 - RISC OS 5, which has no such engine.

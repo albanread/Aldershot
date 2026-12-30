@@ -61,7 +61,7 @@ This appendix lists the sizes of the types and the limits of the implementation.
 |---|---|
 | `SWI.Regs` | Ten 64-bit registers |
 | `Declaritive` description in hand | 65535 characters |
-| `Declaritive.Set` and `Get` arguments | 1023 characters each |
+| `Declaritive.Set` and `Get` arguments | 1023 characters each, and 65535 for the value |
 | `Declaritive.Text` | 256 characters |
 | `GamePane.Text` string | 1023 characters |
 | Game pane | 640 by 360 pixels, 256 colours, 60 frames a second |

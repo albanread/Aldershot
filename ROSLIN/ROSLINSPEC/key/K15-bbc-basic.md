@@ -23,7 +23,8 @@ The component covers these files:
 | File | Contents |
 |---|---|
 | `apps/basic/basengine.c` | The engine: the main loop, the engine protocol, drawing, keys, the mouse, the supervisor-prompt sequence, the alone mode, temporary directories, fault reports and printing |
-| `apps/basic/swi_bridge.c`, `apps/basic/swi_bridge.h` | The native runtime modules that carry the Wimp, Hourglass, Declaritive, Synth, GamePane, Gamepad and Joystick SWIs and ROSLIN's `*` commands, the register bridge, HostFS disc mounting, the Choices directory and the redraw-to-sprite hooks |
+| `apps/basic/swi_bridge.c`, `apps/basic/swi_bridge.h` | The native runtime modules that carry the Wimp, Hourglass, Declaritive, Synth, GamePane, Gamepad, Joystick, DragASprite, TaskManager, Squash, DDEUtils, TaskWindow and PDriver SWIs and ROSLIN's `*` commands, the register bridge, HostFS disc mounting, the Choices directory and the redraw-to-sprite hooks |
+| `apps/basic/print_bridge.c` | Printing by a BASIC program: the `printer:` filing system, the job handles and the picture that a rectangle is drawn in |
 | `apps/basic/audio_ring.c`, `apps/basic/audio_ring.h` | The runtime's audio sink, which writes an [ASND ring](../glossary.md#a) |
 | `apps/basic/mouse_read.c` | The wrapper around the runtime's OS_Mouse that tells the engine which buttons the program read |
 | `apps/basic/cfsi_add.c`, `apps/basic/cfsi_jmem.c` | The addition of the CFSI, ZLib and CompressPNG modules for ChangeFSI, and libjpeg-turbo's memory manager for CFSI, in the box engines only |
@@ -35,7 +36,7 @@ The component covers these files:
 Several terms recur in this document:
 
 - **Tier 3** is [BOX](../glossary.md#b)'s hand translation of RISC OS 5's BASICVFP ROM into C. The **[twin](../glossary.md#t)** is the generated file `rom_basicvfp_t3.c` with the hand-written units appended. Its output is compared byte for byte with the output of RISC OS 5.30 on the [farm](../glossary.md#f).
-- **The runtime** is BOX's hosted runtime for RISC OS code: the kernel's SWIs, the VDU drivers and the modules below the Wimp (FileSwitch, SpriteExtend, ColourTrans, Draw, FontManager, the sound modules and others). It comes from the BBCBASICVforMac checkout.
+- **The runtime** is BOX's hosted runtime for RISC OS code: the kernel's SWIs, the VDU drivers and the modules below the Wimp (FileSwitch, SpriteExtend, ColourTrans, Draw, FontManager, the sound modules and others). It comes from `src/BBCBASICVforMac` in the same tree.
 - **The arena** is the runtime's BASIC memory. It is addressed by 32-bit addresses. The runtime's `ros_ptr()` turns an arena address into a host pointer, and `ros_addr()` turns a pointer back.
 - **The runtime's RMA** is the runtime's own module heap (`ros_rma_alloc()`), inside the arena. It is private to the engine and is unrelated to ROSLIN's lack of a shared [RMA](../glossary.md#r).
 - **The supervisor's prompt** is the runtime's `*` command line. The engine starts BASIC and programs from it.
@@ -87,7 +88,7 @@ The component:
 - converts file names in Wimp file-transfer messages in both directions;
 - captures a Wimp program's VDU drawing during a redraw into a sprite and hands its pixels to libriscos;
 - provides the `*Filer_*`, music and ROSLIN `*` commands to BASIC;
-- feeds the runtime's sound output into an ASND ring for [soundd](K16-sound.md);
+- feeds the runtime's sound output into an ASND ring for [soundd](K16-sound.md), in the shell's buffer or, alone, in one of its own;
 - prints BASIC's screen as a sprite;
 - carries ChangeFSI's C module on the box builds;
 - removes its temporary directories when it ends, and reports a fatal fault on standard error;
@@ -115,7 +116,7 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K15-R13 | In alone mode the engine shall run one program without descriptors 3 and 4, and shall exit with status 0 if the program ends without an error and 1 otherwise. | |
 | K15-R14 | In alone mode with `ROSLIN_TASKWINDOW` set, the engine shall pass its terminal's input to the program with LF turned into CR, and shall restore the terminal's settings when it ends. | |
 | K15-R15 | Every `SYS` call to the Wimp, Hourglass, Declaritive and Synth chunks shall be answered through libriscos's typed SWI table, and the bridge shall hold no window state. | HLD-R14 |
-| K15-R16 | A SWI in those chunks that the typed table does not hold shall fail with error &1E6 and shall be recorded in the missing-SWI log. | HLD-R14 |
+| K15-R16 | A SWI that neither the typed table nor a module of the runtime holds shall fail with error &1E6 and shall be recorded in the missing-SWI log, and so shall a SWI asked for by a name that neither knows. | HLD-R14 |
 | K15-R17 | Wimp_ReadSysInfo shall fail with error &1E6. | |
 | K15-R18 | A pointer register with the value 0 or &FFFFFFFF shall pass through the bridge unchanged. | HLD-R14 |
 | K15-R19 | The file name in a DataSaveAck, DataLoad, DataLoadAck or DataOpen message shall be a Linux path when the program sends it and a name on one of the engine's discs when the program receives it. | HLD-R26 |
@@ -174,6 +175,9 @@ Each requirement traces to a [high-level requirement](../01-high-level-design.md
 | K15-R72 | `POLL` shall deal with the events that are waiting and return, with the event of the procedure that called it as it was. A `POLL` inside a procedure that a `POLL` called shall do nothing. | HLD-R14 |
 | K15-R73 | When `GRAPHTASK` runs outside a GraphTask window, the runtime shall start `!GraphTask` with the program as its file and end the program; inside one, it shall give the window the title. `FRAME` shall show the bank drawn in, wait for the next fiftieth of a second, and draw in the other. | HLD-R14 |
 | K15-R74 | Every `SYS` call to the Gamepad and Joystick chunks shall be answered through libriscos's typed SWI table, and `ADVAL` 0 to 4 (`OS_Byte` 128) from the game controllers ([M34](../minor/M34-game-controllers.md)). | HLD-R14 |
+| K15-R75 | Every `SYS` call to the DragASprite, TaskManager, Squash, DDEUtils, TaskWindow and PDriver chunks shall be answered through libriscos's typed SWI table, and every address returned shall be one in BASIC's memory. | HLD-R14 |
+| K15-R76 | What a program draws between PDriver_DrawPage and PDriver_EndJob shall be on the printed page and not on the screen, over the rectangle's background. | HLD-R14 |
+| K15-R77 | In alone mode the engine shall give the runtime, before the program starts, each of the desktop's system variables that the runtime has not, and shall give the desktop, when the program has ended, each variable that the program set, changed or removed. File names shall be in the receiver's form. The variables that each side keeps to itself are `Alias$*`, `File$*`, `Sys$*`, `Key$*`, `CLI$*`, `Run$*`, `Font$*`, `Choices$*`, `FileSwitch$*` and `Obey$Failed*`. | HLD-R14 |
 
 ## 5. Interfaces provided
 
@@ -195,6 +199,8 @@ The shell writes lines ending in LF on descriptor 3. The engine reads them into 
 | `shown` | The last damage is on the screen. |
 | `printstart` | The start of a print job. |
 | `printpage PG DPI PATH` | Write page PG to the file at PATH. |
+| `args TEXT` | The arguments of the next program opened (K15-R44). |
+| `menu 3 0`, `menu 3 1` | The window's Program menu: start the editor ([section 8.16](#816-the-editors-lines)). |
 | `quit` | Print the sound meter on standard error and exit with status 0. |
 
 End of file on descriptor 3 also ends the engine with status 0.
@@ -228,11 +234,12 @@ In alone mode:
 - when the last argument starts with `-`, a trailing space is added to the command line, because ChangeFSI tells from `-wimp ` with its space that it was given no file;
 - standard output is a duplicate of standard error;
 - the application space for the program is `WimpSlot -next 640K`, or the value of `$BASENGINE_SLOT`;
-- the program runs as `BASICVFP -quit NAME ARGS`.
+- the program runs as `BASICVFP -quit NAME ARGS`;
+- the program's sound goes into a ring that the engine makes, and passes to soundd itself with `sound_stream()` when the program first makes a sound.
 
 ### 5.5 The `!BASIC` application
 
-The application directory holds `!RunImage` (the shell), `Engine-macos`, `Engine-aarch64` or `Engine-x86_64` (the engine), `AppConfig`, `!Boot`, `!Run`, `!Sprites`, `!SpritesV`, `Types` and `Examples`. `Examples` holds Declaritive's BASIC examples and ROSLIN's `declaritive/examples/*,fd1`.
+The application directory holds `!RunImage` (the shell), `Engine-macos`, `Engine-aarch64` or `Engine-x86_64` (the engine), `AppConfig`, `!Boot`, `!Run`, `!Sprites`, `!SpritesV`, `Types`, `Editor` (the BASIC editor) and `Examples`. `Examples` holds Declaritive's BASIC examples and ROSLIN's `declaritive/examples/*,fd1`.
 
 `!Boot` sets these [aliases](../glossary.md#a):
 
@@ -240,8 +247,9 @@ The application directory holds `!RunImage` (the shell), `Engine-macos`, `Engine
 |---|---|---|
 | `Alias$@RunType_FFB` | `Run <BASIC$Dir>.!Run %*0` | A double-clicked BASIC program opens in `!BASIC`. |
 | `Alias$@RunType_FD1` | `Run <BASIC$Dir>.!Run %*0` | The same for BASIC kept as text (&FD1). |
-| `Alias$BASIC` | `Run <BASIC$Dir>.!RunImage -run %1` | `*BASIC -quit FILE` runs FILE alone. |
-| `Alias$BASIC64` | `Run <BASIC$Dir>.!RunImage -run %1` | The same, by RISC OS's other name. |
+| `Alias$@EditType_FFB`, `Alias$@EditType_FD1` | `Run <BASIC$Dir>.Editor %*0` | Shift and a double-click opens the program in the editor. |
+| `Alias$BASIC` | `Run <BASIC$Dir>.!RunImage -run %*1` | `*BASIC -quit FILE ARGS` runs FILE alone, with its arguments. |
+| `Alias$BASIC64` | `Run <BASIC$Dir>.!RunImage -run %*1` | The same, by RISC OS's other name. |
 
 `!Run` sets `BASIC$Dir`, loads the icons, runs `WimpSlot -min 4000K` and runs `!RunImage` with its arguments. The `AppConfig` keys that matter here are:
 
@@ -256,25 +264,33 @@ The application directory holds `!RunImage` (the shell), `Engine-macos`, `Engine
 
 ### 5.6 SWIs and commands added to the runtime
 
-`bas_swi_bridge()` adds nine native modules to the runtime. On the box builds `bas_cfsi_add()` adds three more.
+`bas_swi_bridge()` adds fifteen native modules of ROSLIN's to the runtime, and BOX's Territory Manager with the UK's territory. On the box builds `bas_cfsi_add()` adds three more.
 
 | Module | SWI chunk | SWIs | Commands | Name and version in the help string |
 |---|---|---|---|---|
 | WindowManager | &400C0, prefix `Wimp` | 64 | none | `WindowManager 5.00 (11-Nov-26)` |
 | Hourglass | &406C0, prefix `Hourglass` | 8 | none | `Hourglass 2.00 (11-Nov-26)` |
-| Declaritive | &C0380, prefix `Declaritive` | 16 | none | `Declaritive 0.11 (11-Nov-26)` |
+| Declaritive | &C0380, prefix `Declaritive` | 24, of which 5 are reserved | none | `Declaritive 0.11 (11-Nov-26)` |
 | ROSLINFiler | none | none | `*Filer_Run`, `*Filer_OpenDir`, `*Filer_CloseDir`, `*Filer_Boot` | `ROSLINFiler 2.00 (13-Nov-26)` |
 | Synth | &C03C0, prefix `Synth` | 16 | `*PlayABC`, `*PlayMIDI`, `*MusicStop`, `*MusicStatus`, `*MusicEngine`, `*SoundFont`, `*MusicRender` | `Synth 1.00 (14-Nov-26)` |
 | GamePane | &C0280, prefix `GamePane` | 24 | none | `GamePane 1.00 (26-Nov-26)` |
 | Gamepad | &C04C0, prefix `Gamepad` | 6 | none | `Gamepad 1.00 (22-Dec-26)` |
 | Joystick | &43F40, prefix `Joystick` | 3 | none | `Joystick 1.00 (22-Dec-26)` |
+| DragASprite | &42400, prefix `DragASprite` | 2 | none | `DragASprite 0.21 (28-Dec-26)` |
+| TaskManager | &42680, prefix `TaskManager` | 4 | none | `TaskManager 1.54 (28-Dec-26)` |
+| Squash | &42700, prefix `Squash` | 2, of which libriscos answers `Decompress` | none | `Squash 0.31 (28-Dec-26)` |
+| DDEUtils | &42580, prefix `DDEUtils` | 10, of which libriscos answers the five `Throwback` SWIs | none | `DDEUtils 0.01 (28-Dec-26)` |
+| TaskWindow | &43380, prefix `TaskWindow` | 1 | none | `TaskWindow 0.85 (28-Dec-26)` |
+| PDriver | &80140, prefix `PDriver` | 30 ([section 8.13](#813-printing)) | none | `PDriver 3.41 (28-Dec-26)` |
 | ROSLINCommands | none | none | `*TaskWindow`, `*WimpTask`, `*IconSprites`, `*WimpTheme`, `*MachineInfo`, `*Printers`, `*PrintTo`, `*RosBas`, `*RosBasRun`, `*Mojo` | `ROSLINCommands 1.00 (16-Nov-26)` |
 | CFSI (boxes only) | &C0140 | `CFSI_Readers`, `CFSI_Devious`, `CFSI_Generate` | none | BOX's |
 | ZLib, CompressPNG (boxes only) | BOX's, CompressPNG at &59E00 | BOX's | none | BOX's |
 
-The WindowManager module carries all 64 of RISC OS's Wimp SWI names, from `Wimp_Initialise` to `Wimp_AutoScroll` and two reserved names, so that `SYS` by any Wimp name is found. The Hourglass names are `On`, `Off`, `Smash`, `Start`, `Percentage`, `LEDs`, `Colours` and `Reserved7`. The Declaritive names are `Initialise`, `CloseDown`, `Create`, `Delete`, `Open`, `Close`, `Dispatch`, `Set`, `Get`, `Update`, `Patch`, `Validate`, `Handles`, `Press`, `Find` and `Enumerate`. The Synth names are `Load`, `Play`, `Stop`, `Pause`, `Seek`, `Status`, `Free`, `Note`, `MIDI`, `Chip`, `SoundFont`, `Render`, `Volume`, `Engine` and two reserved names. No name in these tables is empty, because the runtime's lookup stops at the first empty name.
+The WindowManager module carries all 64 of RISC OS's Wimp SWI names, from `Wimp_Initialise` to `Wimp_AutoScroll` and two reserved names, so that `SYS` by any Wimp name is found. The Hourglass names are `On`, `Off`, `Smash`, `Start`, `Percentage`, `LEDs`, `Colours` and `Reserved7`. The Declaritive names are `Initialise`, `CloseDown`, `Create`, `Delete`, `Open`, `Close`, `Dispatch`, `Set`, `Get`, `Update`, `Patch`, `Validate`, `Handles`, `Press`, `Find`, `Enumerate`, `ModelSet`, `ModelGet`, `Load` and five reserved names. The Synth names are `Load`, `Play`, `Stop`, `Pause`, `Seek`, `Status`, `Free`, `Note`, `MIDI`, `Chip`, `SoundFont`, `Render`, `Volume`, `Engine` and two reserved names. No name in these tables is empty, because the runtime's lookup stops at the first empty name.
 
 The ROSLINCommands module takes each command's syntax and help from libriscos's command table through `os_command_get()`. A command that the table does not hold is left out of the module. The CFSI SWIs return addresses in BASIC's memory that the program `CALL`s. They have no typed interface in libriscos.
+
+A SWI of libriscos whose chunk is not in the table is not passed on: `SYS` says that it is not known, and the runtime's hook `ros_swi_unknown` writes it to the SWI log. A number inside a chunk that libriscos lacks is refused, and is written to the SWI log. `Wimp_PlotIcon` is one of these.
 
 ### 5.7 C interface of the bridge
 
@@ -282,10 +298,12 @@ The ROSLINCommands module takes each command's syntax and help from libriscos's 
 
 | Function | Effect | Result |
 |---|---|---|
-| `int bas_swi_bridge(void)` | Installs the nine modules, the pointer hook, the low area, the redraw hooks and the colour hook | 0, or -1 if any part failed |
+| `int bas_swi_bridge(void)` | Installs the fifteen modules and the territory modules, the pointer hook, the low area, the redraw hooks and the colour hook | 0, or -1 if any part failed |
 | `int bas_mount_top(const char *name)` | Mounts `/name` as the HostFS disc `name` | 0 or -1 |
 | `int bas_mount_as(const char *name, const char *root)` | Mounts the Linux directory `root` as the HostFS disc `name`, and remembers it | 0 or -1 |
 | `int bas_choices_dir(char *ro, size_t n)` | Gives the user's Choices directory in the runtime's form | 1, or 0 if there is none |
+| `void bas_bridge(struct ros_cpu *s, uint32_t no)` | Passes a SWI to libriscos | in `s` |
+| `void bas_print_swi(struct ros_cpu *s, uint32_t no)` | Answers a PDriver SWI (`print_bridge.c`) | in `s` |
 | `int bas_cfsi_add(void)` | Installs CFSI, ZLib and CompressPNG | 0 or -1 |
 
 ### 5.8 bastxt
@@ -309,7 +327,7 @@ void bastxt_tokenise(char **output_buffer, char **input_buffer, int *line_number
 
 | From | What is used |
 |---|---|
-| BBCBASICVforMac (sibling checkout) | The twin, the runtime, the modules, the assemblers, the editor units, and the embedding interface in `render/bbc_app.h`: `bbc_app_start()`, `bbc_app_cli_start()`, `bbc_app_cli_reading()`, `bbc_app_obey()`, `bbc_app_busy()`, `bbc_app_error()`, `bbc_app_key()`, `bbc_app_keys()`, `bbc_app_escape()`, `bbc_app_screen()`, `bbc_app_decode()`, `bbc_app_vdu()`, `bbc_app_display_refresh()`, `bbc_app_workdir()` |
+| BBCBASICVforMac (`src/BBCBASICVforMac`) | The twin, the runtime, the modules, the assemblers, the editor units, and the embedding interface in `render/bbc_app.h`: `bbc_app_start()`, `bbc_app_cli_start()`, `bbc_app_cli_reading()`, `bbc_app_obey()`, `bbc_app_busy()`, `bbc_app_error()`, `bbc_app_key()`, `bbc_app_keys()`, `bbc_app_escape()`, `bbc_app_screen()`, `bbc_app_decode()`, `bbc_app_vdu()`, `bbc_app_display_refresh()`, `bbc_app_workdir()` |
 | [ROSAPPS](K14-rosapps.md) | The shell as `!RunImage`: the engine protocol, the page buffer, the `audio` and `keys` lines, `tell_held()`, the AppConfig flags, printing a sprite, and the `-run` exec |
 | [Sound](K16-sound.md) | soundd plays the ring that the shell passes to `sound_stream()`. The Synth SWIs and commands reach the music service through libriscos. |
 | [The SWI layer](K05-swi-layer.md) | `swix_signature()`, `swix_regs()`, `swix_set_ptr()`, `swix_set_low()`, `swix_set_redraw()`, `swix_set_colour_hook()`, `swix_monotonic_cs()`, `swix_log_missing()`, `_kernel_swi()` and `_kernel_swi_c()` for ROSBAS, and `lowmem.c` for ROSBAS and `bastxt` |
@@ -378,11 +396,11 @@ Each start writes `Go,feb` in the session directory, which the runtime sees as `
 
 ### 7.6 The HostFS discs
 
-`tops[48]` in `swi_bridge.c` records the discs the bridge made: each entry has a disc name of up to 64 bytes and a Linux root of up to 300 bytes. `linux_name()` reads it to turn a runtime name back into a Linux path. A disc mounted beyond the forty-eighth is mounted but not recorded. (Sixteen until rr17, when the Filer's discs were added, K15-R43.)
+`tops[48]` in `swi_bridge.c` records the discs the bridge made: each entry has a disc name of up to 64 bytes and a Linux root of up to 300 bytes. `linux_name()` reads it to turn a runtime name back into a Linux path. A disc mounted beyond the forty-eighth is mounted but not recorded.
 
 ### 7.7 The runtime modules
 
-Each module is a `struct ros_module` with a title, a help string, a SWI chunk, a SWI count, a table of thunks, a table of names, a prefix and a command table. Each thunk `t_<chunk>_<n>` calls `bridge()` with the chunk's base plus `n`. `os_command_info` in `swi_bridge.c` is a local copy of libriscos's command record (name, section, syntax, help, origin, flags, arguments). It must match `libriscos/riscos_os.h`.
+Each module is a `struct ros_module` with a title, a help string, a SWI chunk, a SWI count, a table of thunks, a table of names, a prefix and a command table. Each thunk `t_<chunk>_<n>` calls `bas_bridge()`, or `bas_print_swi()` for PDriver, with the chunk's base plus `n`. `os_command_info` in `swi_bridge.c` is a local copy of libriscos's command record (name, section, syntax, help, origin, flags, arguments). It must match `libriscos/riscos_os.h`.
 
 ### 7.8 The print sprite file
 
@@ -545,9 +563,11 @@ sequenceDiagram
     E->>E: keep fd 0 if ROSLIN_TASKWINDOW
     E->>R: bbc_app_start
     E->>R: Set Choices, App Dir and Path
+    E->>R: the desktop's other variables
     E->>R: WimpSlot -next 640K
     E->>R: BASICVFP -quit NAME ARGS
     R-->>E: not busy
+    E->>E: variables changed go to wimpd
     E->>E: restore terminal, remove files
     E-->>C: exit 0 or 1
 ```
@@ -559,7 +579,8 @@ sequenceDiagram
 5. If `BASENGINE_DUMP` is set, a thread writes the screen as a PPM file at the interval it gives.
 6. `obey_wait()` runs each command with `bbc_app_obey()`, retrying every 10 ms until it is accepted, then polls `bbc_app_busy()` every 10 ms until the command has ended. It does not wait on the runtime's lock, which the running program holds.
 7. The commands are the Choices settings, the application's `$Dir` and `$Path` if the program is directly inside an application directory, the `WimpSlot -next` command and `BASICVFP -quit`.
-8. The engine restores the terminal, removes its temporary directories and calls `_exit()` with 0, or with 1 after printing `basengine: P ended with an error (-1): the engine exits 1`. The number in that line is always -1, the result of `obey_wait()`. An error from one of the earlier commands is printed but does not stop the run. `_exit()` does not wait for the connection to wimpd that the Hourglass may have opened.
+8. Before `WimpSlot`, `bas_vars_in()` (`swi_bridge.c`) gives the runtime the desktop's variables that it has not, and notes every variable. After the program, `bas_vars_out()` gives the desktop what differs from the note (K15-R77). A file name in a value, or in a list with commas between, is turned: `/home/App` is `HostFS::home.$.App` in the runtime. A number stays a number and a macro a macro. A program that goes on running, as a Wimp task does, gives its variables only when it ends.
+9. The engine restores the terminal, removes its temporary directories and calls `_exit()` with 0, or with 1 after printing `basengine: P ended with an error (-1): the engine exits 1`. The number in that line is always -1, the result of `obey_wait()`. An error from one of the earlier commands is printed but does not stop the run. `_exit()` does not wait for the connection to wimpd that the Hourglass may have opened.
 
 The alone engine is used by:
 
@@ -602,7 +623,7 @@ sequenceDiagram
     Br-->>B: registers, or error with V set
 ```
 
-1. The runtime dispatches a SWI in one of the four chunks to its thunk, which calls `bridge()` with the SWI number.
+1. The runtime dispatches a SWI in one of the bridged chunks ([section 5.6](#56-swis-and-commands-added-to-the-runtime)) to its thunk, which calls `bridge()` with the SWI number.
 2. Three Wimp SWIs are handled first:
    - Wimp_SlotSize (&400EC), on Linux only, resizes the runtime's application space with `ros_task_resize_space()`, as [Wimp_SlotSize](#89-wimp_slotsize-and-wimp_readpixtrans) describes.
    - Wimp_ReadSysInfo (&400F2) fails with error &1E6. The runtime's `*WimpSlot` asks this SWI whether the desktop is running. If the answer were yes, the runtime would pass the command to a WindowManager module that the engine does not have, and a `!Run` file's `*WimpSlot` would fail. With the SWI unknown, the runtime sizes the slot itself.
@@ -686,13 +707,24 @@ flowchart LR
 3. It writes the frames into the ring and then advances the write count.
 4. If more than 8820 frames (200 ms) are queued, it moves the read count up to leave 2205 frames (50 ms). The ring is never lapped, whether soundd is reading or not.
 5. If the present time's whole seconds are more than 1 ahead of the schedule's, for example because the process was stopped, the pump restarts the schedule from the present time rather than catching up.
-6. The engine sends `audio 67108864` after the first `page` line. The shell passes the ring to soundd, which plays it until the document closes.
+6. The engine sends `audio 67108864` after the first `page` line. The shell passes the ring to soundd, which plays it until the document closes. In alone mode the ring is in shared memory that the engine makes, and the engine passes it to soundd at the program's first sound, until the engine ends.
 
 The runtime's sound queue counts its beats from the frames filled, so the monotonic clock paces BASIC's music. The sink lists no outputs, refuses output selection and refuses capture, because soundd chooses the device.
 
 ### 8.13 Printing
 
-The engine has no vector printing. It answers `printstart` with `error the screen is printed as a picture`, which makes the shell ask for each page as a sprite. For `printpage PG DPI PATH` it decodes the screen and writes the sprite file described in [the print sprite file](#78-the-print-sprite-file). It replies `printpage PG 1`, or `error the screen could not be printed` if the screen cannot be read or the file cannot be written in full. The [printing specification](K19-printing.md) describes the rest of the path.
+There are two kinds of printing: the program's own, and the shell's of the screen.
+
+**A program prints** as it does on RISC OS: it opens `printer:`, selects the job, gives its rectangles, and draws each one that PDriver_DrawPage and PDriver_GetRectangle return. The jobs and pages are libriscos's ([printing](K19-printing.md)). `print_bridge.c` does four things.
+
+1. `ros_printerfs`, in place of BOX's `printerfs.c`, opens a libriscos job for each file on `printer:`. Up to 8 may be open. Bytes written to a file go to its job, which prints them as text if no page was drawn.
+2. The program's file handle is the runtime's, and libriscos's is another. `job_of_handle()` asks FileSwitch for the file's extent and notes which job was asked, so that no part of FileSwitch is changed. A handle that is not a print job's is refused with `That print job is not open`.
+3. The runtime's VDU, fonts and Draw module do not reach libriscos's page. So for each rectangle, output goes to a sprite with one pixel to an OS unit, 180 to the inch. At the next GetRectangle, or at EndJob or a close, the pixels drawn on are put in the page's recording by `swix_pdriver_image()`. Pixels not drawn on are left out, so the rectangle's background shows. The background is libriscos's to paint.
+4. A rectangle of more than 12 million pixels, or one with no memory for it, is drawn at 90 and then at 45 pixels to the inch. A3 needs 6.2 million.
+
+Characters go only to the page while a rectangle is drawn, and not to standard output. The system font is 16 by 32 OS units. When a job is deselected in the middle of a rectangle, its sprite and its VDU state are kept until it is selected again.
+
+**The shell prints the screen.** The engine has no vector printing. It answers `printstart` with `error the screen is printed as a picture`, which makes the shell ask for each page as a sprite. For `printpage PG DPI PATH` it decodes the screen and writes the sprite file described in [the print sprite file](#78-the-print-sprite-file). It replies `printpage PG 1`, or `error the screen could not be printed` if the screen cannot be read or the file cannot be written in full. The [printing specification](K19-printing.md) describes the rest of the path.
 
 ### 8.14 A compiled ROSBAS program
 
@@ -824,6 +856,7 @@ A ROSBAS program runs on its own thread with its low stack. The main thread only
 - `basengine: P: no such program`, alone. The engine exits with status 1.
 - `basengine: TEXT`, for a runtime error from a command in alone mode.
 - `basengine: P ended with an error (-1): the engine exits 1`.
+- `basengine: soundd cannot be reached: the program's sound is not heard`, once, in alone mode.
 - `basengine: sound: N frames, N loud, peak N`, on `quit`.
 - `basengine: *Filer_X NAME (PATH)`, for each Filer command.
 
@@ -864,6 +897,7 @@ When the ROM region cannot be mapped, both calls raise error &1E7 `BASIC mode is
 | `ROSLIN_SWILOG` | The directory for libriscos's missing-SWI log. `off` or `0` turns the log off. Without it the log is in `SWILogs` in `$ROSLIN_HOME`, or else in `$HOME`. The log is `<program>,fff`, and the engine logs as `BASIC`. |
 | `BASENGINE_DUMP=FILE,MS` | In alone mode, writes the screen as a PPM file every MS milliseconds. For tests. |
 | `BASENGINE_SLOT=SIZE` | In alone mode, the `WimpSlot -next` size in place of 640K. For tests. |
+| `BASENGINE_SOUND_STATE=FILE` | Writes the sound system's counts to FILE five times a second. For tests. |
 | `BASENGINE_HURRY` | Runs `at_prompt()` twice a tick. For tests of the start sequence. |
 
 ### 11.2 System variables
@@ -872,16 +906,16 @@ When the ROM region cannot be mapped, both calls raise error &1E7 `BASIC mode is
 |---|---|---|
 | `Choices$Write` | wimpd | The source of the runtime's own `Choices$Write` and `Choices$Path` |
 | `BASIC$Dir` | `!Boot`, `!Run` | The application directory |
-| `Alias$BASIC`, `Alias$BASIC64`, `Alias$@RunType_FFB`, `Alias$@RunType_FD1` | `!Boot` | See [the `!BASIC` application](#55-the-basic-application) |
+| `Alias$BASIC`, `Alias$BASIC64`, `Alias$@RunType_FFB`, `Alias$@RunType_FD1`, `Alias$@EditType_FFB`, `Alias$@EditType_FD1` | `!Boot` | See [the `!BASIC` application](#55-the-basic-application) |
 | `Wimp$ScrapDir` | The session | Where `*RosBasRun` puts its scrap image |
 
 ### 11.3 Build settings
 
-- `tools/build-basic.sh TARGET OUT` builds `OUT/libbbc.a`. TARGET is `host` (clang) or `aarch64` or `x86_64` (`zig cc -target T-linux-musl`). The source is `$BBCBASIC`, by default `../BBCBASICVforMac`.
+- `tools/build-basic.sh TARGET OUT` builds `OUT/libbbc.a`. TARGET is `host` (clang) or `aarch64` or `x86_64` (`zig cc -target T-linux-musl`). The source is `$BBCBASIC`, by default `src/BBCBASICVforMac`.
 - The script joins `vendor/rosgd/gen/rom_basicvfp_t3.c` and `vendor/units/*.c` into one translation unit, and fails unless both `basicvfp_register` and `basicvfp_hand_DISPAT` are present in it.
-- The flags are `-std=c11 -O2 -g0 -w -D_GNU_SOURCE -DROS_ARENA_HOSTED -DROS_HOSTED_OWN_AUDIO -DBASICASM_HAVE_X64=1 -DBASICASM_HAVE_A64=1 -ffp-contract=off`. `vendor/rosgd/gen/api_gen.c` is also given `-Dros_thunk_OS_Mouse=bas_thunk_OS_Mouse`.
+- The flags are `-std=c11 -O2 -g0 -w -D_GNU_SOURCE -DROS_ARENA_HOSTED -DROS_HOSTED_OWN_AUDIO -DBASICASM_HAVE_X64=1 -DBASICASM_HAVE_A64=1 -ffp-contract=off`, with `-DROS_CAPP_A64_JIT=1` or `-DROS_CAPP_X64_JIT=1` for the processor, so that code from BASIC's assembler can run. `vendor/rosgd/gen/api_gen.c` is also given `-Dros_thunk_OS_Mouse=bas_thunk_OS_Mouse`.
 - The library also holds the editor units of BBCBASICVforMac, the BASIC assemblers for x86-64 and AArch64, `apps/basic/audio_ring.c` and `apps/basic/mouse_read.c`.
-- The modules built are buffers, resourcefs, messagetrans, fileswitch, vfpsupport, input, drmvideo, systemdevs, spriteextend (without `jpeg.c`), colourtrans, draw, spriteutils, supersample, fontmanager, sharedsnd, soundsched and sound, with `pdriver/printerfs.c`. `apps/basic/audio_ring.c` replaces the Mac's CoreAudio, and `tools/bas_png_none.c` replaces its PNG writer.
+- The modules built are buffers, resourcefs, messagetrans, fileswitch, vfpsupport, input, drmvideo, systemdevs, spriteextend (without `jpeg.c`), colourtrans, draw, spriteutils, supersample, fontmanager, sharedsnd, soundsched and sound. `printer:` is the engine's own (`apps/basic/print_bridge.c`). `apps/basic/audio_ring.c` replaces the Mac's CoreAudio, and `tools/bas_png_none.c` replaces its PNG writer.
 - The compiler and flags are saved in `OUT/flags`. A change rebuilds every object. Otherwise an object is rebuilt when it is older than its source.
 - The box engines are compiled with `-DROSLIN_CFSI` and linked statically with the CFSI objects, libjpeg, libpng16 and libz. The Mac engine has no CFSI.
 - `apps/rosbas/rosbas.mk` builds the compiler with `cargo --locked --offline --release` for `T-unknown-linux-musl` with `rust-lld`, and `librb.a` with `-std=gnu11 -O2 -fno-PIE -funsigned-char -ffp-contract=off -fno-strict-aliasing -DRB_OS_STACK_CHECK`.
@@ -912,7 +946,7 @@ When the ROM region cannot be mapped, both calls raise error &1E7 `BASIC mode is
 | Wait before the VDU output is turned back on | 250 ticks (5 s) |
 | Copies of opened programs recorded | 32 |
 | Files recorded in the session directory | 40 |
-| HostFS discs recorded | 16 |
+| HostFS discs recorded | 48 |
 | SWI string copies kept | 8 |
 | Declaritive low area | 64 KiB |
 | Redraw sprite | 4096 × 4096 pixels |
@@ -935,16 +969,17 @@ The suites are named in `tests/suites.tab` (HLD-R28). Most run in `rosappstest` 
 | `rosapps-basic`, part `basic` | `!BASIC` starts and reaches `Ready` with exactly two text lines in the window and no engine command shown. A dropped program in MODE 27 draws a red rectangle and a green circle, checked by pixel, makes sound that soundd plays, and reports its title and `Running`. Keys end it, the status becomes `Finished`, the screen stays, and a further key brings BASIC back. `SYS "Synth_Note"` plays. | K15-R01 to K15-R07, K15-R09, K15-R10, K15-R23, K15-R24 |
 | `rosapps-basic`, part `basic`, desktop programs | Declaritive's `Hello` and `Tree` examples. `tests/WimpTest,fd1`: a window from a block, a writable icon, a menu, a submenu by MenuWarning, Wimp_DecodeMenu, a user message. `tests/WimpDraw,fd1`: redraw pixels in red, blue and white. A template loaded with Wimp_LoadTemplate. RISC OS's own `!Chars`, unchanged. Message_Quit ends `!BASIC` and leaves no engine. | K15-R08, K15-R15, K15-R18, K15-R21 |
 | `rosapps-basic`, part `basic`, alone mode | `!RunImage -run Alone,fd1` with standard input from `/dev/null` prints its line and exits with status 0. No session directory of a dead engine remains. | K15-R13, K15-R25 |
+| `rosapps-basic`, part `basicvars` | An application's `!Run` runs a BASIC program with an argument, as a !Run runs ResFind. The program opens a file by a variable that the `!Run` set, and sets, changes and removes variables. The next line of the `!Run` uses one of them, so it has waited for the program (`tests/rosappstest_basicvars.inc`). | K15-R77, K04-R41 |
 | `basiceditor` | `!BASIC`'s editor worked by keys: a program opened without its numbers and saved unchanged; arguments kept and given; an error at its line; a line typed at the prompt in the editor and undone; saved as text; the views; Escape; the debugger's breakpoint, step, variables, going on and Escape while stopped. | K15-R44, K15-R45, K15-R46, K15-R47 |
 | `basprog` | Every BASIC program in the build opened, saved unchanged and edited by the editor's own reader and writer. | |
 | `filestest-basic`, the disc cases | A name on a disc of the Filer's list, whatever its case, is found by a BASIC program. | K15-R43 |
-| `rosapps-basic`, part `basic`, a folder with a space | `!Hello` in `My Things`, run as the filer runs it: its `!Run` runs `Main` by its type in `!BASIC`'s window, and `Main` reads `<Hello$Dir>.Data` and writes `<Hello$Dir>.Out`. `My letter` in `My Things` run by its type: `!Reader`'s `!Run` runs `Main` alone, and `Main` reads the document named in its command line. Both failed before K15-R42. `My note` run by its type: `!Writer`'s `!Run` runs `Main` by its type in `!BASIC`'s window, and `Main` reads the document named last in its command line; before K15-R44 it had none. | K15-R08, K15-R13, K15-R42, K15-R44 |
+| `rosapps-basic`, part `basic`, a folder with a space | `!Hello` in `My Things`, run as the filer runs it: its `!Run` runs `Main` by its type in `!BASIC`'s window, and `Main` reads `<Hello$Dir>.Data` and writes `<Hello$Dir>.Out`. `My letter` in `My Things` run by its type: `!Reader`'s `!Run` runs `Main` alone, and `Main` reads the document named in its command line. `My note` run by its type: `!Writer`'s `!Run` runs `Main` by its type in `!BASIC`'s window, and `Main` reads the document named last in its command line. | K15-R08, K15-R13, K15-R42, K15-R44 |
 | `rosapps-basic`, part `rqbasic` | With `run_quits`, `!BASIC` started for a program ends when its window closes, and started bare it stays. | K15-R01 |
 | `classic-menus-basic` | Every menu item, submenu and dialogue box of `!BASIC`, on a new document and on each sample. | K15-R01, K15-R06 |
 | `ports-games` | A probe reads `INKEY(-n)` for held and released keys and `MOUSE` with SELECT. Each of BOX's BASIC games is double-clicked from the filer, and held keys, clicks and scores are checked. | K15-R11, K15-R12 |
 | `ports-changefsi` | ChangeFSI starts as the filer starts it, as a task with no `!BASIC` window, in an alone engine with CFSI. JPEG and PNG images dropped on it are converted, checked within an error of 24, and saved from its save box. | K15-R13, K15-R19, K15-R22, K15-R34 |
 | `taskwindow` | `BASIC -quit` on a program that reads a line, in a task window. | K15-R13, K15-R14 |
-| `samples-basic` | The BBC BASIC samples, each started from `!Code` as a double-click starts it (`samples/basic`). Meteors, a Wimp task run alone: Z held turns the ship ("Z held: the ship turns"), which it reads with `INKEY(-98)`; without K15-R39 nothing is held and the check fails. Meteors run alone with its standard output kept: its score, redrawn as VDU 5 text, is not there ("the score it draws in its redraws is not on its standard output"). Mines, Reversi and Doodle, Wimp tasks of `SYS` calls; Doodle's save box, opened by F3 as a menu ("F3 opens the save box"); Calc in a task window. | K15-R13, K15-R39, K15-R40, K15-R41 |
+| `samples-basic` | The BBC BASIC samples, each started from `!Code` as a double-click starts it (`samples/basic`). Meteors, a Wimp task run alone: Z held turns the ship ("Z held: the ship turns"), which it reads with `INKEY(-98)`. Meteors run alone with its standard output kept: its score, redrawn as VDU 5 text, is not there ("the score it draws in its redraws is not on its standard output"). Mines, Reversi and Doodle, Wimp tasks of `SYS` calls; Doodle's save box, opened by F3 as a menu ("F3 opens the save box"); Calc in a task window. | K15-R13, K15-R39, K15-R40, K15-R41 |
 | `rosapps-gpbasic` | Worm and Copper (BOX's) given to `!GamePane`: titled by the program, drawn frame after frame, run by `!BASIC`'s engine below the pane's child, and ended by Q held, read through `GamePane_Input`. | K15-R35, K15-R36, K15-R37, K15-R38 |
 | `cli` | ROSLIN's own commands run from BASIC's `OSCLI`. | K15-R15 |
 | `gamepads`, part `languages`, and `tests/gamepadlangs.sh` | A program reads a made-up controller by `SYS` and `ADVAL`. | K15-R74 |
@@ -952,6 +987,7 @@ The suites are named in `tests/suites.tab` (HLD-R28). Most run in `rosappstest` 
 | ROSBAS's `tests/wimp/run.py`, on the Mac | The desktop dialect against a stand-in for the Wimp: specs (read by Declaritive's own reader), clicks, closing, quitting, errors, refusals, and plain BASIC's names and phrases. Every file of layouts in ROSLIN compiles, and its events are those that `!Glazier` finds. | K15-R53 to K15-R73 |
 | ROSBAS's `tests/wimp/desktop.py`, on the Mac | Programs in the desktop dialect on ROSLIN's own Declaritive and `wimpd`, in a desktop in memory: every control worked with the pointer, the keys and `decl_press`, a text of 3000 characters, a close and a quit refused and agreed to, a menu opened, and a text saved by dragging the save box's icon back to the program's window, a canvas drawn, clicked and dragged on, a timer, and keys; and a program with `GRAPHTASK` in `!GraphTask`'s own engine. | K15-R55, K15-R58 to K15-R60, K15-R62 to K15-R65, K15-R67, K15-R69 to K15-R71, K15-R73 |
 | `ports-manuals` | F1 in StrongED's BASIC mode opens a keyword's page. | |
+| `printtest`, the BASIC program (`tests/basicswis.inc`) | `!BASIC`'s engine runs a program that lists the tasks, decompresses, asks for its task window, sends throwback to itself, drags a sprite, and prints a page and a text. The page's PDF is read back: its colours, what was not drawn on, and the background under them. | K15-R75, K15-R76 |
 | `rosapps-edittools`, Edit's BASIC mode | `bastxt` detokenises and tokenises six programs, with and without line numbers, and an edited text. The bytes are compared with RISC OS 5.30's output from the farm (`tests/editbasic/`, `tests/rosappstest_editbasic.inc`). | K15-R31, K15-R32 |
 | `wimpcmp-basic` | wimpd's Wimp compared with RISC OS 5.30's, driven by a BASIC player through the register layer. | K15-R15, K15-R16 |
 
@@ -960,7 +996,8 @@ The build of each target checks K15-R33. No suite forces a fault in the engine, 
 ## 15. Known limitations
 
 - The screen is scaled by nearest neighbour into the page, and every change reports the whole page as damaged.
-- The screen is printed only as a bitmap sprite, never as vectors.
+- The screen is printed only as a bitmap sprite, never as vectors. A page that a program prints is a picture too: its text cannot be searched or copied in the PDF.
+- Wimp_PlotIcon is refused (it is in libriscos only for the programs written for RISC OS), on the screen and on a page.
 - `CALL` and `USR` run code that BASIC's assembler made for the machine's own processor, x86-64 or AArch64. ARM code does not run.
 - On every target the library's PNG writer is a stub, so `bbc_app_dump_png()` fails. The shell saves the screen instead.
 - On the Mac, Wimp_SlotSize does not resize the slot, the CFSI module is absent, and ChangeFSI does not run.
@@ -968,13 +1005,12 @@ The build of each target checks K15-R33. No suite forces a fault in the engine, 
 - Wimp_ReadPixTrans gives an identity colour table and scale factors from eigen factors only.
 - Redraw output is captured only up to 4096 × 4096 pixels.
 - Only the last 8 strings that bridged SWIs return stay valid in the runtime's RMA.
-- File names in Wimp messages are rewritten only for DataSaveAck, DataLoad, DataLoadAck and DataOpen, and only names on discs that this engine mounted are turned into Linux paths.
+- File names in Wimp messages are rewritten only for DataSaveAck, DataLoad, DataLoadAck and DataOpen, and in throwback's messages as they arrive, and only names on discs that this engine mounted are turned into Linux paths.
 - A top-level Linux directory called `host` appears as a disc whose name is the directory's name followed by `Top`, such as `hostTop`.
 - A program whose name ends in `,fd1` or `,fff` outside an application directory runs from a copy. A program that saves beside its own file writes beside the copy.
 - If the engine is killed by a signal, files that a program wrote in the session's `$` stay in `/tmp`.
 - Escape typed while a start line is being obeyed is dropped.
 - In alone mode the engine reads the keyboard only when `ROSLIN_TASKWINDOW` is set and, for a terminal, when the engine is in the foreground. Otherwise `INPUT` waits for ever.
-- `*BASIC -quit FILE` passes only FILE to the program, because `Alias$BASIC` uses only its second parameter. (A program run by its type in `!BASIC`'s window has its arguments since rr17, K15-R44.)
 - `!BASIC`'s FileSwitch keeps a disc that has gone (a stick taken out) until the engine ends, and a disc's name in it has no spaces (K15-R43).
 - A ROSBAS program refuses `CALL` and `USR`, and takes its keys from standard input rather than from the Wimp.
 - `bastxt` needs the ROM's address range to be free. When it is not, Edit's BASIC mode is not available.

@@ -22,7 +22,7 @@ The parts in angle brackets stand for the date of the build and the version of t
 
 ## The plain prompt
 
-CPython has two prompts: a full-screen one with colours and its own line editor, and the plain prompt that reads one line at a time. A task window sets the environment variable `PYTHON_BASIC_REPL` to `1`, so on ROSLIN Python always uses the plain prompt. This suits a task window, which is a line-based terminal.
+CPython has two prompts: a full-screen one with colours and its own line editor, and the plain prompt that reads one line at a time. A task window sets the environment variable `PYTHON_BASIC_REPL` to `1`, so on ROSLIN Python uses the plain prompt. This suits a task window, which keeps the prompt's text among the output of the other commands.
 
 ## Entering statements
 
@@ -69,24 +69,24 @@ At the prompt, the name `_` holds the value of the last expression that printed 
 
 The plain prompt does not have its own line editor. The editing that you can do depends on how the task window was opened.
 
-In a task window that has its own window, such as the one `!Python3` opens, the terminal edits the line before Python sees it:
+In the Task window, which `!Python3` opens, the terminal edits the line before Python sees it:
 
 | Key | Effect |
 |---|---|
-| Delete or Backspace | Removes the character before the cursor |
+| Backspace | Removes the character before the cursor |
 | Ctrl-U | Removes the whole line |
 | Ctrl-W | Removes the word before the cursor |
 | Return | Sends the line to Python |
 | Escape | Interrupts. See [Interrupting](#interrupting) |
 | Ctrl-D at the start of a line | Ends the input. See [Leaving the prompt](#leaving-the-prompt) |
 
-The cursor keys do not move within the line, and there is no history of earlier lines. The Tab key sends nothing, so indent with spaces. A cursor key sends a terminal code that becomes part of the line, so the line usually fails with a `SyntaxError`. Press Ctrl-U to clear such a line.
+The cursor keys do not move within the line, and Python's prompt has no history of earlier lines. A cursor key or the Delete key sends a terminal code that becomes part of the line, so the line usually fails with a `SyntaxError`. Press Ctrl-U to clear such a line. The window's own line editing and history, which it provides at its `*` prompt, do not apply while Python runs.
 
 In a task window shown by an editor such as StrongED or Edit, the editor holds the line while you type it and sends it when you press Return. You edit the line with the editor's own keys.
 
 ## Interrupting
 
-Press Escape to interrupt. In a task window, Escape sends the terminal's interrupt character, which raises the exception `KeyboardInterrupt` in Python.
+Press Escape to interrupt. In the Task window, Escape sends the terminal's interrupt character, which raises the exception `KeyboardInterrupt` in Python.
 
 - At the prompt, the line typed so far is discarded, `KeyboardInterrupt` is printed, and a new `>>> ` prompt appears.
 - While a statement runs, the statement stops, its traceback ends with `KeyboardInterrupt`, and the prompt returns.

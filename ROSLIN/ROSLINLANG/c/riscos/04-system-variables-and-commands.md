@@ -98,7 +98,7 @@ int main(void)
 
 ## No shell
 
-A ROSLIN machine's root has no Unix shell. Therefore the C library's `system()` and `popen()`, which run their command through `/bin/sh`, fail on a machine without one. A program runs another program with `posix_spawn()` or `fork()` and `execv()` (see [Linux calls](../library/05-linux-calls.md#running-other-programs)), or obeys a `*` command with `os_cli()`. `riscos_spawn.h` starts a program with its output captured.
+The C library's `system()` and `popen()` run a Linux command through `/bin/sh`, not a `*` command. An installed machine has `/bin/sh`, which is busybox's and has no `*` commands, but a program should not depend on it. A program runs another program with `posix_spawn()` or `fork()` and `execv()` (see [Linux calls](../library/05-linux-calls.md#running-other-programs)), or obeys a `*` command with `os_cli()`. `riscos_spawn.h` starts a program with its output captured.
 
 ## Arguments
 

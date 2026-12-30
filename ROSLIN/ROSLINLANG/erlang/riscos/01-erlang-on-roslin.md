@@ -36,7 +36,7 @@ An Erlang program on ROSLIN is a Linux program, `beam.smp`, started by `!Erlang`
 | `!Erlang`'s `!Run` | The window's terminal | Unspecified | The task window's |
 | `*Erl` outside a task window | None | Unspecified | The desktop's |
 | The service manager | Its log, a pipe | The service's directory | The manager's, described in [Writing a service](04-writing-a-service.md#its-environment) |
-| `!Code`'s Run, for Gleam and Elixir | `!Code`'s Output pane | The project's | `!Code`'s |
+| `!Code`'s Run | `!Code`'s Output pane | The project's | `!Code`'s |
 
 ## Where to put things
 

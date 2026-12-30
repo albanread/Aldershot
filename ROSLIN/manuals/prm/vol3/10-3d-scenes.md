@@ -4,7 +4,7 @@
 
 A window made by Declaritive can have a `view3d`, a part that shows things with depth. A *scene* is what is in it: shapes, light and a camera. The library draws a scene whenever it changes, with the graphics processor where there is one, and can also make a slower and finer picture of it by following light.
 
-C programs use `declaritive/decl_3d_scene.h`. Every other language can use the `View3D_*` SWIs, which are a veneer over the same functions. Most programs need two of them: `View3D_Open` and `View3D_Do`.
+C programs use `declaritive/decl_3d_scene.h`, and Python programs the module `scene3d`. Programs in the other languages that call SWIs (Lua, Tcl, Lisp, BCPL, Modula-2, Forth, Beef, Mojo and FasterBASIC) use the `View3D_*` SWIs, which are a veneer over the same functions. Most programs need two of them: `View3D_Open` and `View3D_Do`. BBC BASIC's `SYS` does not reach these SWIs. A window that names a scene file shows it in any language, BBC BASIC included.
 
 A program that draws with OpenGL ES itself uses `declaritive/decl_3d.h`, for which there are no SWIs. Both headers describe their calls, and the Declaritive book teaches them in its chapter *3D views*.
 

@@ -110,7 +110,7 @@ Build for packages a program that `!Code` builds itself. Shift-F6 builds for the
 
 ### Debugging
 
-F5 starts the debugger. For C, C++ and Mojo the engine is a client of the Debug Adapter Protocol, driving `lldb-dap`, which uses `lldb-server`. The program is built with `-O0` and linked with a *wait object*, a constructor that holds the program before `main()` until the debugger traces it. A Makefile project is rebuilt with `make -B` under `ROSLIN_DEBUG_BUILD=1`. A desktop program is packaged as an application and started by `Filer_Run`, and the debugger attaches to it.
+F5 starts the debugger. The engine is a client of the Debug Adapter Protocol. For C, C++, Mojo, Modula-2 and Beef it drives `lldb-dap`, which uses `lldb-server`, and for Python and Lua `roslin-dap`, which runs the file with the language's own means of stopping it. A C, C++ or Mojo program is built with `-O0` and linked with a *wait object*, a constructor that holds the program before `main()` until the debugger traces it. A Makefile project is rebuilt with `make -B` under `ROSLIN_DEBUG_BUILD=1`. A desktop program is packaged as an application and started by `Filer_Run`, and the debugger attaches to it.
 
 ### Throwback
 
@@ -118,7 +118,7 @@ The engine sends `throwback on`, so the shell relays the DDEUtils throwback mess
 
 ### Other languages
 
-`!Code` also edits, builds and runs files of languages that have no language server. Most commands are `*` commands run in a task window.
+`!Code` also edits, builds and runs files of the languages below. For Modula-2, Oberon, Dylan, Beef and Gleam the compiler is also a language server, which marks the mistakes in a file as `clangd` does for C. Most commands are `*` commands run in a task window.
 
 | Language | Build | Run |
 |---|---|---|
@@ -316,7 +316,7 @@ makes `Home.projects.c.hello` with `main.c`, a Makefile and `!Hello`. Open the f
 | `ROSLIN_SDK` | Names the SDK |
 | `CODE_CC`, `CODE_MOJO` | The C and Mojo compilers `!Code` uses |
 | `CODE_CLANGD`, `CODE_MOJO_LSP` | The language servers |
-| `CODE_GIT`, `CODE_LLDB_DAP` | boxgit and `lldb-dap` |
+| `CODE_GIT`, `CODE_LLDB_DAP`, `CODE_ROSLIN_DAP` | boxgit, `lldb-dap` and `roslin-dap` |
 | `CODE_MAKE_LOCAL` | Runs `make` as `!Code`'s own task even without an SDK |
 | `ROSLIN_DEBUG_BUILD` | The compilers append `-g -O0` |
 | `ROSLIN_CODE_ENGINE`, `Code$Dir` | Where `*Mojo` finds the engine |

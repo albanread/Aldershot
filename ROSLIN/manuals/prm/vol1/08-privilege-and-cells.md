@@ -24,12 +24,15 @@ The code is `init/drop.c` (starting a program as another user), `init/desktop.c`
 | The DHCP client (`roslin-init --dhcp`) | user 103 | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_NET_BIND_SERVICE` |
 | The SNTP client (`roslin-init --sntp`) | user 104 | `CAP_SYS_TIME` |
 | roslin-netd | user 103 | `CAP_NET_ADMIN`, `CAP_NET_RAW`, `CAP_SYS_CHROOT` |
+| roslin-btd | user 107 | `CAP_NET_ADMIN`, `CAP_NET_BIND_SERVICE` |
 | roslin-present | chrooted in the Mesa root `/roslin/gl` | `no_new_privs` |
 | The keyring's keeper | root | its memory locked, and not dumpable |
 | The service manager, `roslin-services` | root | an exact capability set and `no_new_privs` |
 | A service | its own user, 20000 to 29999, in a cell | no capabilities, only the parts of Home its description names |
 | The mount service, `roslin-shares serve` | root | `CAP_SYS_ADMIN` and `CAP_DAC_READ_SEARCH` only, and `no_new_privs` |
 | soundd | user 102 | no capabilities, and `no_new_privs` |
+| beatdropd, an Apple Silicon Mac's speakers | user 106 | `CAP_SYS_RAWIO`, `CAP_SYS_NICE`, `CAP_IPC_LOCK` |
+| `roslin-media serve`, films by the Mac's video hardware in ROSLIN's own QEMU | user 108 | no capabilities, and the film ports |
 | wimpd, the desktop's tasks, applications, engines | the desktop's user, 1000 | no capabilities, and `no_new_privs` |
 | A cell (`roslin-fetch`, `roslin-tls`, confined engines and helpers) | its own namespaces; uid 200 when made by root | no capabilities, a system call filter, only the descriptors handed to it |
 
@@ -65,7 +68,7 @@ One application is not protected from another, because each can read and change 
 
 - The filer runs an application's `!Boot` only when the application lies under a trusted root: the system's `Apps`, the home, or the roots that `Choices/Boot` lists. Elsewhere it loads only the application's `!Sprites`. Chapter *Booting* describes trusted roots.
 - Nothing that runs code is run, booted or obeyed from inside the home's `Downloads` folder, archives included. `ro_download_refused()` (chapter *The program environment*) tests a file.
-- wimpd obeys its control requests (moving the pointer, typing keys, taking pictures of the screen) only when it was started with `--control`, which roslin-init passes only with `roslin.control` on the kernel command line or in developer mode. Chapter *Building and testing* describes the control connection.
+- wimpd obeys its control requests (moving the pointer, typing keys, taking pictures of the screen) only when it was started with `--control`, which roslin-init passes only with `roslin.control` on the kernel command line or in developer mode. In developer mode the GPU presenter draws a red glow at the edges of the screen. Chapter *Building and testing* describes the control connection.
 - wimpd's socket has mode 0600 from the moment it is made, and wimpd accepts a connection only from its own user or root (`SO_PEERCRED`), so a program of another user, such as the DHCP client, cannot be a task.
 - wimpd accepts requests on its presenter socket only from its own user, and only the layer list request.
 - The keyring's keeper names each client by its executable's full path, gives a manager's rights only to the connection that roslin-init hands to !Keyring, and refuses interpreters.
@@ -205,6 +208,7 @@ The flags of a bind are these:
 | `RISCOS_BIND_LINK` | 8 | Nothing is bound: `to` is made a symbolic link in the cell, pointing at `from` |
 | `RISCOS_BIND_EMPTY` | 16 | Nothing is bound: an empty folder is created at `to`, hiding what the root has there. Later binds may be placed inside it |
 | `RISCOS_BIND_OWNED` | 32 | With `RISCOS_BIND_RW`, for a cell made by root: the folder's owner is shown to the cell as its own user, and what the cell makes there is the owner's |
+| `RISCOS_BIND_SAME` | 64 | `from` is `N:PATH`, where N is a descriptor the starter has open on what it found at PATH. It is bound only if PATH still leads to the same file or folder. Otherwise the cell is not made (`ESTALE`) |
 
 **Use**
 

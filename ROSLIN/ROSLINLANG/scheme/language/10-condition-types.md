@@ -239,10 +239,11 @@ See also: [`syntax-violation`](06-macros.md#syntax-violation).
 &undefined
 ```
 
-`&undefined` is the condition type raised when an unbound variable is referred to.
+`&undefined` is the condition type raised when the expander finds an identifier with no binding in a library, or in an environment made by [`environment`](11-evaluation-and-environments.md#environment). At the top level, a reference to an unbound variable raises an `&assertion` instead, with the message `variable x is not bound`.
 
 ```scheme
-(guard (c [(undefined-violation? c) 'unbound]) (eval 'no-such-variable))   ; => unbound
+(guard (c [(undefined-violation? c) 'unbound])
+  (eval 'no-such-variable (environment '(rnrs))))   ; => unbound
 ```
 
 Errors: A form that does not match the syntax shown is a syntax violation, reported when the form is expanded.
@@ -698,7 +699,8 @@ See also: [`&undefined`](#undefined).
 Returns `#t` or `#f`.
 
 ```scheme
-(guard (c [#t (undefined-violation? c)]) (eval 'zzz-unbound))   ; => #t
+(guard (c [#t (undefined-violation? c)])
+  (eval 'zzz-unbound (environment '(rnrs))))        ; => #t
 ```
 
 See also: [`&undefined`](#undefined).

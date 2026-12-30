@@ -160,13 +160,13 @@ Instance side of `BoxPane`: `event:value:number:x:y:`, `height`, `id`, `page:hei
 
 - Superclass: `Object`.
 - Instance variables: `handle`, `id`, `owner`.
-- Defined in: `00_shells.mst`, `04_tools.mst`.
+- Defined in: `00_shells.mst`, `04_tools.mst`, `06_roslin.mst`.
 
 A Declaritive Save box that writes its owner's text.
 
 Class side of `BoxSaveBox`: `id:name:for:`.
 
-Instance side of `BoxSaveBox`: `handle:`, `id`, `setId:name:owner:`.
+Instance side of `BoxSaveBox`: `handle`, `handle:`, `id`, `setId:name:owner:`.
 
 ### BoxJson
 

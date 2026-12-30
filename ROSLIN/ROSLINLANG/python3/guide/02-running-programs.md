@@ -187,7 +187,7 @@ The interpreter reads these environment variables, unless `-E` or `-I` is given.
 | `PYTHONVERBOSE` | As `-v` |
 | `PYTHONWARNINGS` | As `-W` |
 | `PYTHONNOUSERSITE` | As `-s` |
-| `PYTHONUSERBASE` | The base of your own site directory, in place of `~/.local` |
+| `PYTHONUSERBASE` | The base of your own site directory, in place of `.roslin/Python` in Home |
 | `PYTHONIOENCODING` | The encoding, and optionally `:errors`, of the three standard streams |
 | `PYTHONUTF8` | As `-X utf8` |
 | `PYTHONHASHSEED` | `random`, or a number from 0 to 4294967295 that fixes the hash of strings |

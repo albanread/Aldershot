@@ -116,7 +116,7 @@ This glossary explains the terms that this manual uses, for Lua and for RISC OS 
 
 **RMA.** The relocatable module area, RISC OS's shared block of memory. `OS_Module` 6 claims memory from it. See [SWI calls](riscos/02-swi-calls.md#os_module).
 
-**ROSLIN.** The RISC OS desktop rebuilt as ordinary Linux programs, on which this Lua runs.
+**ROSLIN.** A desktop inspired by RISC OS, made of ordinary Linux programs, on which this Lua runs.
 
 ## S
 

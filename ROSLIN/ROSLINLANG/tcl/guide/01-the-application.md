@@ -11,7 +11,7 @@ Tcl on ROSLIN is the application `!Tcl`, in the system's `Apps` directory. An ap
 | `!Sprites` | The application's icons, which are those of the Tcl and TkScript file types |
 | `bin/tclsh` | ROSLIN's `tclsh`: Tcl 9.1, as a static 64-bit Linux program, with libriscos and the riscos package built in |
 | `bin/wish` | ROSLIN's `wish`: the same Tcl with Tk 9.1 linked in. See [wish, the windowing shell](05-wish.md). |
-| `lib/tcl9.1` | Tcl's script library, time zones, encodings and messages, together with ROSLIN's packages `roshell`, `wimp`, `declaritive`, `gamepane`, `rosapps` and `workflow` |
+| `lib/tcl9.1` | Tcl's script library, time zones, encodings and messages, together with ROSLIN's packages `roshell`, `wimp`, `declaritive`, `scene3d`, `gamepane`, `gamepad`, `rosapps` and `workflow` |
 | `lib/tcl9` | Tcl's own modules: `msgcat`, `tcltest`, `http` and `platform` |
 | `lib/tk9.1` | The scripts of Tk and ttk, the port's `roslin.tcl`, and Tk's widget demo in `demos` |
 
@@ -25,7 +25,7 @@ The names are given as Linux paths inside `!Tcl`. In RISC OS's form, `bin/tclsh`
 |---|---|
 | Get Tcl's prompt | Double-click `!Tcl`, or type `*Tcl` at any `*` prompt |
 | Run a script | Double-click a Tcl file, or type `*Tcl` and the file's name |
-| Type Tk commands in a console | Open `!Wish`, in `Apps`, and click its icon on the icon bar |
+| Type Tk commands in a console | Open `!Wish`, in the Languages folder of `Apps`, and click its icon on the icon bar |
 | Run a Tk script | Double-click a TkScript file, or type `*Wish` and the file's name |
 | Run a workflow | Type `*Workflow run` and the file's name, or open it in `!Workflows` |
 | Draw in a pane | Drag a Tcl file onto `!GamePane` or `!GraphTask` |

@@ -4,11 +4,11 @@ BBC BASIC is a structured BASIC with procedures, functions, local variables, blo
 
 ## Where this BASIC comes from
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Its BBC BASIC is RISC OS 5's own interpreter, `BASICVFP` version 1.87, translated from ARM code into C so that it runs natively on AArch64 and x86-64. The translation reproduces RISC OS 5.30's interpreter exactly: its output is compared byte for byte with that of a RISC OS 5.30 computer. The interpreter runs inside the BASIC engine, `basengine`, together with RISC OS's own text and graphics drivers and its sprite, colour, drawing, font and sound modules, also translated into C. A bridge inside the engine connects the window manager's SWIs to ROSLIN's window server, so a BBC BASIC desktop program is a real ROSLIN task. The interpreter and those modules are RISC OS Open Ltd's, under the Apache License 2.0, and our translation keeps that licence.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Its BBC BASIC is RISC OS 5's own interpreter, `BASICVFP` version 1.87, translated from ARM code into C so that it runs natively on AArch64 and x86-64. The translation reproduces RISC OS 5.30's interpreter exactly: its output is compared byte for byte with that of a RISC OS 5.30 computer. The interpreter runs inside the BASIC engine, `basengine`, together with RISC OS's own text and graphics drivers and its sprite, colour, drawing, font and sound modules, also translated into C. A bridge inside the engine connects the window manager's SWIs to ROSLIN's window server, so a BBC BASIC desktop program is a real ROSLIN task. The interpreter and those modules are RISC OS Open Ltd's, under the Apache License 2.0, and our translation keeps that licence.
 
 This BASIC is BBC BASIC VI, which holds real numbers as 64-bit IEEE doubles and uses VFP floating-point arithmetic. In every other respect its language is RISC OS's BBC BASIC V.
 
-You use it through the `!BASIC` application, which shows BASIC's screen in a desktop window, or through the `*BASIC` command, which runs a program without a window, for example in a task window. A finished program can also be compiled into a native ROSLIN program with ROSBAS.
+You use it through the `!BASIC` application, which shows BASIC's screen in a desktop window, or through the `*BASIC` command, which runs a program without a window, for example from an Obey file or an editor. A finished program can also be compiled into a native ROSLIN program with ROSBAS.
 
 ## How this manual is arranged
 

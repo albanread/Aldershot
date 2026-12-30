@@ -36,8 +36,8 @@ These are the fixed limits of the language, the virtual machine and `!Smalltalk`
 |---|---|
 | A `String` element | one byte, 0 to 255 |
 | Shared `Character` objects | codes 0 to 255 |
-| `Socket>>receiveUpTo:` | at most 3072 bytes |
-| `NativeBuffer` | 4096 bytes |
+| `Socket>>receiveUpTo:`, on macOS | at most 3072 bytes |
+| `NativeBuffer`, on macOS | 4096 bytes |
 
 ## !Smalltalk
 
@@ -67,8 +67,10 @@ These are the fixed limits of the language, the virtual machine and `!Smalltalk`
 | Limit | Value |
 |---|---|
 | Size of a game pane or GraphTask window | 640 by 360 pixels |
+| Size that `resizeTo:by:` gives a game pane | 8 by 8 to 640 by 480 pixels |
+| Sprites in a game pane | 256, each at most 256 by 256 pixels and 1024 frames |
 | Palette | 256 colours, 0 to 255 |
 | Named colours of `GamePane new` | slots 16 to 31 |
-| Frame period | 16667 microseconds, a sixtieth of a second |
+| Frame period | 16667 microseconds, a sixtieth of a second, unless `frameRate:` sets 1 to 120 frames a second |
 | A frame later than this is not caught up | 100000 microseconds |
 | How long a typed key counts as held | 250000 microseconds |

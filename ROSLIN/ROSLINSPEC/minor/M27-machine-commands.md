@@ -11,7 +11,7 @@ The sources are:
 | Path | Lines | Content |
 |---|---|---|
 | `libriscos/netcmds.cpp` | 582 | `*WiFi...`, `*NetConfig`, and the LanManFS commands `*LanMan` and `*LM...` |
-| `libriscos/syscmds.cpp` | 254 | `*Battery`, `*BatteryInfo`, `*LinuxStats`, `*BrowserOpen`, `*MimeMap`, `*ReadMimeMap` |
+| `libriscos/syscmds.cpp` | 261 | `*Battery`, `*BatteryInfo`, `*LinuxStats`, `*BrowserOpen`, `*MimeMap`, `*ReadMimeMap` |
 | `libriscos/deskcmds.cpp` | 247 | `*Pin`, `*Pinboard`, the sound's commands, `*PrintQueue`, `*PrintInfo`, `*StartDesktopTask`, `*ShellCLI`, `*BlankTime`, `*Filters`, `*SList`, `*SInfo` |
 | `libriscos/inetres/` | about 6,800 | InetRes: `*Ping`, `*TraceRoute`, `*ARP`, `*IfConfig`, `*Route`, `*InetStat`, `*SysCtl`, `*Tftp`, `*IPVars`, `*GetHost`, `*IfRConfig`, `*ShowStat`, the digests, and the Internet, Resolver, DHCP, URL and NetTime modules' commands |
 | `libriscos/inetres/inetres.h`, `inetres_shim.c` | 396 | ROSLIN's own: what the tools need from the system |
@@ -147,7 +147,7 @@ A key or a password is never a word on the command line, so it is never kept in 
 
 | Command | What it does |
 |---|---|
-| `*BatteryInfo` | Three lines: the charge, the time left or to full, and the wear, from the battery's `uevent` in `/sys/class/power_supply`. "This machine has no battery" where there is none |
+| `*BatteryInfo` | Three lines: the charge, the time left or to full, and the wear, from the battery's `uevent` in `/sys/class/power_supply`. "This machine has no battery" where there is none. The battery of a mouse or of a game controller is passed over |
 | `*Battery` | Runs !Battery from `Battery$Dir` ([desktop gadgets](M13-gadgets.md)) |
 | `*LinuxStats` | Each processor's time over one second, and the memory in use, from `/proc` |
 | `*BrowserOpen [<file or address>]` | An address goes to the application that has set `Alias$URLOpen_<scheme>`. A file is run. With no such application, the command says so |

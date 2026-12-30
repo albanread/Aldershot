@@ -1,10 +1,10 @@
 # Smalltalk
 
-Smalltalk is a language in which everything is an object and everything happens by sending messages. For example, `3 + 4` sends the message `+` to the object 3. Classes, blocks of code, `true` and `false`, and the classes' own definitions are objects too, and the whole system can be read and changed while it runs. ROSLIN's Smalltalk is `!Smalltalk`, a desktop application with a Workspace for trying code, a class Browser for reading and changing it, an Inspector and a Transcript, and the `*Smalltalk` command for running programs as Wimp applications, in `!GraphTask` windows or in `!GamePane` windows.
+Smalltalk is a language in which everything is an object and everything happens by sending messages. For example, `3 + 4` sends the message `+` to the object 3. Classes, blocks of code, `true` and `false`, and the classes' own definitions are objects too, and the whole system can be read and changed while it runs. ROSLIN's Smalltalk is `!Smalltalk`, a desktop application with a Workspace for trying code, a class Browser for reading and changing it, an App editor for small applications, an Inspector and a Transcript, and the `*Smalltalk` command for running programs as Wimp applications, in `!GraphTask` windows or in `!GamePane` windows.
 
 ## Where it comes from
 
-The virtual machine is a Smalltalk virtual machine in the line of Self and Strongtalk, written in Rust. It interprets bytecode and compiles the most frequently run methods into native code for the processor, on both the 64-bit Arm and the x86-64 machines that ROSLIN runs on. Its library, the world, is about 27,500 lines of Smalltalk source in 110 files, which the engine compiles each time it starts. A layer links it to the RISC OS desktop, and ROSLIN adds the panes and the run commands. [Differences](appendix/03-differences.md) describes how it differs from other Smalltalks.
+The virtual machine is a Smalltalk virtual machine in the line of Self and Strongtalk, written in Rust. It interprets bytecode and compiles the most frequently run methods into native code for the processor, on both the 64-bit Arm and the x86-64 machines that ROSLIN runs on. Its library, the world, is about 23,000 lines of Smalltalk source in 94 files, which the engine compiles each time it starts. A layer links it to the desktop, and ROSLIN adds the panes and the run commands. [Differences](appendix/03-differences.md) describes how it differs from other Smalltalks.
 
 ## A first program
 
@@ -29,12 +29,12 @@ Object subclass: Hello [
 
 ## How this manual is arranged
 
-The manual has five parts. Using Smalltalk describes the application and how to work with it. The language reference describes the language itself. The library reference describes every class the world provides. RISC OS and ROSLIN describes how Smalltalk reaches the desktop. The appendices gather messages, limits and tables. The [glossary](glossary.md) explains the terms.
+The manual has five parts. Using Smalltalk describes the application and how to work with it. The language reference describes the language itself. The library reference describes the classes of MACVM's world, and says which of them MACVM has only on macOS. RISC OS and ROSLIN describes how Smalltalk reaches the desktop. The appendices gather messages, limits and tables. The [glossary](glossary.md) explains the terms.
 
 ### Using Smalltalk
 
 - [The !Smalltalk application](guide/01-the-application.md): starting it, the icon bar menu, `*Smalltalk` and file types.
-- [The Workspace, the Transcript and the Inspector](guide/02-the-workspace.md): running code and seeing results.
+- [The Workspace, the Transcript and the Inspector](guide/02-the-workspace.md): running code, seeing results, and the App editor.
 - [The Browser](guide/03-the-browser.md): reading and changing classes, versions, and your changes.
 - [Your world](guide/04-your-world.md): what is kept, where, and how to go back to the world as shipped.
 - [Running programs](guide/05-running-programs.md): `*Smalltalk`, the main class, arguments, and where a program runs.
@@ -59,7 +59,7 @@ The manual has five parts. Using Smalltalk describes the application and how to 
 - [Exception classes](library/07-exceptions.md).
 - [Tests and reflection](library/08-sunit-and-reflection.md): SUnit and `ClassMirror`.
 - [AppSpec](library/09-appspec.md): windows described as data.
-- [POSIX, files and sockets](library/10-posix-files-and-sockets.md).
+- [POSIX, files and sockets](library/10-posix-files-and-sockets.md): MACVM's classes on macOS.
 - [Vectors and numeric arrays](library/11-vectors-and-numeric-arrays.md).
 - [Workers](library/12-workers.md).
 - [Game classes](library/13-game-classes.md): frames, sprites, text pages and sound.

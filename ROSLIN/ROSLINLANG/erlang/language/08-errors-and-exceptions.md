@@ -77,7 +77,7 @@ with_file(Path, Fun) ->
 | `exit(R)` | `{'EXIT', R}` |
 | `error(R)` | `{'EXIT', {R, Stack}}` |
 
-`catch` is older than `try`, and cannot distinguish a thrown `{'EXIT', ...}` from a real exit. Use `try` in new code.
+`catch` is older than `try`, and cannot distinguish a thrown `{'EXIT', ...}` from a real exit. It is deprecated, and the compiler of OTP 29 warns about each use unless the module contains `-compile(nowarn_deprecated_catch).` Use `try` in new code.
 
 ## The emulator's errors
 

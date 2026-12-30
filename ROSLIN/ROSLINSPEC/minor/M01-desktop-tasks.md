@@ -58,7 +58,7 @@ The Task Manager registers with wimpd under the task name `Task Manager`. The na
 4. If the first argument is `--restart-box`, it runs only the restart box (section 3.6) and returns.
 5. It registers the Declaritive painter `memory`, which draws a 30 x 26 pixel memory chip in green, black and dark grey.
 6. It loads its choices from `$ROSLIN_HOME/Choices/TaskManager` (section 6).
-7. It creates the window `taskmanager`, titled `Task manager`, 940 x 900 OS units, resizable, with no scroll bar and a tick of 100 cs. A tick is a Declaritive event sent to the program at that interval. The window starts closed. The same description puts the cog on the [icon bar](../glossary.md#i) with a menu of seven entries: Task display, New task window, Lock the screen, Shutdown, Shut down and power off, Shut down and restart, and Quit.
+7. It creates the window `taskmanager`, titled `Task manager`, 1200 x 1060 OS units, resizable, with no scroll bar and a tick of 100 cs. A tick is a Declaritive event sent to the program at that interval. The window starts closed. The same description puts the cog on the [icon bar](../glossary.md#i) with a menu of seven entries: Task display, New task window, Lock the screen, Shutdown, Shut down and power off, Shut down and restart, and Quit.
 8. It makes the hot-key window (section 3.5).
 9. With `--open` as the first argument, it opens the task display at once.
 10. It enters its main loop.
@@ -77,9 +77,9 @@ The task display is a Declaritive tree with three groups.
 |---|---|---|
 | Applications | `g-apps` | Every task that is not a desktop task |
 | Desktop | `g-desk` | The tasks named Filer, Filer Action Window, Pinboard, Task Manager, Display Manager, Battery and Free |
-| Services | `g-serv` | The non-Wimp processes the desktop runs on |
+| System | `g-serv` | The non-Wimp processes the desktop runs on |
 
-The tree has the columns Task, Memory (150 units wide, sortable), CPU (110 units wide, sortable) and a memory bar (260 units wide). It shows 6 rows before it grows. Below it a row named `system` holds the memory-chip picture `memory-icon` (60 x 52), a parts bar `memory` and a text `free`.
+The tree has the columns Task, Memory (150 units wide, sortable), CPU (110 units wide, sortable) and a memory bar (260 units wide). It shows 6 rows before it grows. Below it is the services' tree (section 3.10). Below that a row named `system` holds the memory-chip picture `memory-icon` (60 x 52), a parts bar `memory` and a text `free`.
 
 The display opens when the user clicks SELECT on the icon bar icon, chooses Task display, presses Ctrl-Alt-Escape, or starts the program with `--open`. On opening, the cog turns a quarter turn in 500 ms. The Task Manager plays 16 frames through `wimp_iconbar_animate()`. The first 15 frames are named `!taskmanager@N`, where N is the frame number times 90 divided by 16, so N rises from 5 to 84 degrees. The last frame is `!taskmanager` itself. wimpd rotates the one sprite to make each frame.
 
@@ -90,10 +90,10 @@ A refresh reads the tasks and the processes and then updates the tree.
 3. It finds wimpd as the process at the other end of its own connection (`wimp_server_pid()`). It may not be an ancestor: on a machine roslin-init starts both.
 4. It puts each task in the Desktop or Applications group. A task's row id is `t` followed by its handle. When the program's path, from `/proc/PID/exe` on Linux or `proc_pidpath()` on the Mac, ends in `runarm32`, the name gets the suffix ` (ARM)` (see [runarm32](M14-runarm32.md)). The icon is `sm!app` or `!app` from the program's application directory, whose `!Sprites,ff9` and `!SpritesV,a6f` the Task Manager merges into its own sprites once per directory.
 5. Under each task it lists the task's helpers. A helper is a non-Wimp process that descends from the task's process, such as an engine or a task window's program. The search starts at the task's children and goes down at most 9 generations. A process that is itself a task, or is wimpd, is not a helper, and the search does not go below it. Every helper's row lies directly under its task's row, whatever its generation. A helper's row id is `p` followed by its pid.
-6. It lists the services: wimpd and the other children of wimpd's parent. When the parent is roslin-init, all of these count, and roslin-init is listed too. Otherwise only processes named `soundd`, `netd`, `roslin-keyring`, `presenter` and `heat` count.
+6. It lists the System group's processes: wimpd and the other children of wimpd's parent. When the parent is roslin-init, all of these count, and roslin-init is listed too. Otherwise only processes named `soundd`, `netd`, `roslin-keyring`, `presenter` and `heat` count.
 7. It computes each row's CPU as the change in CPU seconds over the wall seconds since the last sample, times 100. A process seen for the first time shows 0, and so does a process whose CPU time has gone down. The figure is shown as a whole percentage and is blank below 0.5 %.
-8. It shows memory in KB, MB, GB or TB, 1024 to a step, moving to the next unit at 1000. A figure in MB or above has one decimal when it is below 10. A task's memory is the `memory_k` that `taskmanager_enumerate_tasks()` gives. A helper's or a service's memory is its resident set from step 2. The bar is the row's memory over the largest memory of any task, helper or service row, rounded to 1/200, with a scale of at least 1024 KB.
-9. A group row shows its name, two spaces and, in brackets, the count of the rows directly under it: tasks for Applications and Desktop, services for Services. Its memory and CPU are the sums of all its rows, helpers included. Groups are bold.
+8. It shows memory in KB, MB, GB or TB, 1024 to a step, moving to the next unit at 1000. A figure in MB or above has one decimal when it is below 10. A task's memory is the `memory_k` that `taskmanager_enumerate_tasks()` gives. The memory of a helper or a process of the System group is its resident set from step 2. The bar is the row's memory over the largest memory of any row that is not a group's, rounded to 1/200, with a scale of at least 1024 KB.
+9. A group row shows its name, two spaces and, in brackets, the count of the rows directly under it: tasks for Applications and Desktop, processes for System. Its memory and CPU are the sums of all its rows, helpers included. Groups are bold.
 10. It compares the shape of the tree, which is each row's id, parent, name and icon. When the shape has changed, it sends all the rows. Otherwise it sends only the rows whose cells changed.
 11. It reads the system memory. On Linux, the total is `MemTotal` from `/proc/meminfo`, free is `MemAvailable` and cached is `MemAvailable` less `MemFree`. On the Mac, the total is `hw.memsize`, free is the free and inactive pages together, and cached is the inactive pages. The parts bar shows used memory in `#1D4F9C` and cached memory in `#8FA9CF`, and changes only when a value changes in whole megabytes. The text reads, for example, `1.5 GB free`.
 
@@ -109,7 +109,7 @@ When the user opens or closes a group, the Task Manager records the closed group
 
 ### 3.3 Quitting one task or helper
 
-The user presses MENU over a row or over the window's background. The Task Manager builds its own menu, titled `Task manager`, opened 64 units left of the pointer. Its first entry names the row: `Task 'name'` for a task or for the background, `Process 'name'` for a helper or a service, or the group's name. It leads to a submenu titled `Task` or `Process` that holds one entry, Quit. The next three entries are Shutdown, Shut down and power off, and Shut down and restart, as on the icon bar menu. The first entry is shaded unless the row can be quit. Groups and services cannot be quit.
+The user presses MENU over a row or over the window's background. The Task Manager builds its own menu, titled `Task manager`, opened 64 units left of the pointer. Its first entry names the row: `Task 'name'` for a task or for the background, `Process 'name'` for a helper or a process of the System group, or the group's name. It leads to a submenu titled `Task` or `Process` that holds one entry, Quit. The next three entries are Shutdown, Shut down and power off, and Shut down and restart, as on the icon bar menu. The first entry is shaded unless the row can be quit. Groups and the System group's processes cannot be quit. Quit on the Task Manager's own row ends it at once, as Quit on its icon bar menu does.
 
 A task is asked before it is told to quit. This is RISC OS's PreQuit protocol. A recorded message is one that returns to its sender if no task acknowledges it (see [recorded message](../glossary.md#r)).
 
@@ -219,6 +219,8 @@ After exit status 10, roslin-init starts a fresh wimpd whose only task is `!Task
 4. Restart calls `taskmanager_shutdown_complete(TM_SHUTDOWN_RESTART)`. Power off calls `taskmanager_shutdown_complete(TM_SHUTDOWN_POWEROFF)`.
 5. wimpd ends with status 12 or 13, and roslin-init reboots or powers off.
 
+**The box about Home** is made in the same way when the machine starts and the user's Home could not be opened, with `--home-missing` (its partition was not found) or `--home-refused` (it would not mount, nor after a check). It is titled `Your Home could not be opened`, says which, and says that work saved in the empty Home is lost at power-off. Restart is the default and Power off is beside it. Carry on calls `taskmanager_shutdown_complete(TM_SHUTDOWN_EXIT)`: wimpd ends with status 11, and roslin-init starts the desktop with a Home in memory.
+
 ### 3.7 Free
 
 Free shows one row for each disc: the `harddisc` sprite, the disc's name, a bar of the space used and a short figure of the space free.
@@ -243,7 +245,7 @@ The Pinboard owns one backdrop window. A backdrop window has flag bit 11 (`WF_BA
 3. It opens the window behind every other window (behind handle -2), and answers every Open_Window_Request the same way.
 4. It polls with null events masked, so it sleeps until an event arrives.
 
-The work area's x is the screen's x, and its y is the screen's y less the screen height. Each pin has a place, a path, a leaf name and a sprite.
+The work area's x is the screen's x, and its y is the screen's y less the screen height. Each pin has a place, a path, a leaf name and a sprite. No pin lies on the icon bar's strip: the lowest place is 40 units, the height of a name, above the strip's top. A drop on the strip is neither pinned nor acknowledged, and a drag stops above it. A pin found on the strip, in the choices file or after a mode change, is moved up.
 
 | Event | What the Pinboard does |
 |---|---|
@@ -251,15 +253,16 @@ The work area's x is the screen's x, and its y is the screen's y less the screen
 | Message_DataLoad (3) to its window | Pins the file at the drop point, saves, redraws and replies with Message_DataLoadAck (4) |
 | Double click (SELECT or ADJUST) on a pin | Gives the object to the Filer with `*Filer_Run`, as a double click in a viewer: the Filer runs it once it has booted the applications, and opens a directory. With no Filer, or a name with a double quote in it, runs it with `ro_run()`. An error is reported with `wimp_report_error()` |
 | Drag (SELECT or ADJUST) on a pin | Drags the pin's box within the screen, then moves the pin to where the box ends, saves and redraws |
-| MENU | Opens the menu `Pinboard`, with Remove icon and Tidy, 64 units left of and 32 units above the pointer. Remove icon is shaded unless the pointer is over a pin |
+| MENU | Opens the menu `Pinboard`, with Remove icon, Tidy and Clear all, 64 units left of and 32 units above the pointer. Remove icon is shaded unless the pointer is over a pin, and Clear all when there are no pins |
 | Remove icon | Removes the pin under the pointer when the menu opened, saves and redraws |
 | Tidy | Arranges the pins in columns, saves and redraws |
+| Clear all | Removes every pin, saves and redraws. The files are not touched |
 | Message_ModeChange (`0x400C1`) | Reads the new screen size, sets the extent to cover it, reopens at the back and redraws. Pins keep their distance from the top left |
 | Message_Quit (0) | Closes down and exits with status 0 |
 
 The Pinboard ignores a Message_DataLoad whose first data word is not its own window handle. A drop gives the path from byte 24 of the message's data, which is byte 44 of the whole message, to a NUL or the end of the data block. A path that is empty or holds a control character or DEL is ignored, because a newline would split its line in the choices file. The acknowledgement is a copy of the message with action 4 and `your_ref` set to the drop's `my_ref`, sent as an ordinary message to the sender. The pin takes the file's leaf name from `ro_leaf_name()` and the large sprite of its file type from `ro_type_sprite()` (see [the OS layer](../key/K04-libriscos-os.md)). A pin's box is its sprite (68 x 68 by default) widened to its name, plus 4 units each side, from 40 units below its place to the top of the sprite. When pins overlap, the pin added last is found first.
 
-Tidy starts at x 80 and y -100. Each pin goes 68 units below the column's current y, and the next is 160 units lower. When y falls below 260 units above the bottom of the screen, a new column starts 200 units to the right.
+Tidy starts at x 80 and y -100. Each pin goes 68 units below the column's current y, and the next is 160 units lower. When the next pin would come within 20 units of the lowest place, a new column starts 200 units to the right.
 
 ### 3.9 The Hourglass
 
@@ -303,12 +306,12 @@ Below the task display the window has a second tree, `services`, seven rows high
 - Under a service's row are its processes, each with its memory, processor time and bar.
 - A service with no processes is shaded unless it has failed, is failing or was refused, and it has no empty bar.
 - With no manager, the tree's one row says "The service manager is not running." With no services, it says "There are no services."
-- Menu over a service's row opens a menu named after the service with Start, Stop or Restart, which the Task Manager asks of the manager.
+- MENU over a service's row, or over one of its processes, opens the menu `Task manager`. Its first entry, `Service 'name'`, leads to Start, Stop and Restart, which the Task Manager asks of the manager. Each is shaded when it would do nothing. A refusal is shown in an error box. The three shutdown entries follow, as on the task display's menu.
 
 ## 4. Requirements
 
 - **M01-R01** The Task Manager shall register with wimpd under the task name `Task Manager`.
-- **M01-R02** The task display shall list every Wimp task in the Applications group or the Desktop group, and every service in the Services group.
+- **M01-R02** The task display shall list every Wimp task in the Applications group or the Desktop group, and every process the desktop runs on in the System group.
 - **M01-R03** The task display shall place a task named Filer, Filer Action Window, Pinboard, Task Manager, Display Manager, Battery or Free in the Desktop group.
 - **M01-R04** The task display shall show each task's helper processes under it, down to 9 generations below the task's process.
 - **M01-R05** The Task Manager shall refresh the open display once a second, and at once on Message_TaskInitialise or Message_TaskCloseDown unless its last refresh was 250 ms ago or less.
@@ -317,7 +320,7 @@ Below the task display the window has a second tree, `services`, seven rows high
 - **M01-R08** Quit on a task's row shall send that task a recorded Message_PreQuit with flags 1 before it sends Message_Quit.
 - **M01-R09** The Task Manager shall send Message_Quit to a single task only after its PreQuit returns unacknowledged, or after that task presses the key &1FC.
 - **M01-R10** The Task Manager shall send `SIGTERM` to a helper only when its pid is above 1 and, on Linux with a start time recorded for the row, its start time matches that record.
-- **M01-R11** The Task Manager shall offer no way to quit a service or a group.
+- **M01-R11** The Task Manager shall offer no way to quit a group or a process of the System group.
 - **M01-R12** A shutdown shall broadcast Message_Shutdown only when flags bit 3 is set.
 - **M01-R13** A shutdown shall broadcast a recorded Message_PreQuit with flags 0, unless flags bit 1 is set.
 - **M01-R14** A shutdown shall stop when a task acknowledges the PreQuit, and shall send the PreQuit again when the key &1FC arrives.
@@ -423,7 +426,7 @@ The shutdown flags are those of RISC OS's TaskManager_Shutdown.
 
 | Program | Command line |
 |---|---|
-| `!TaskManager/!RunImage` | `taskmanager [--open \| --restart-box]` |
+| `!TaskManager/!RunImage` | `taskmanager [--open \| --restart-box \| --home-missing \| --home-refused]` |
 | `!Free/!RunImage` | `free [name...]`, which shows only the named discs |
 | `!Pinboard/!RunImage` | No arguments |
 
@@ -431,9 +434,10 @@ Tests read the declared windows through Declaritive's script message (see [Decla
 
 | Window | Element ids |
 |---|---|
-| `taskmanager` | `tasks` (the tree, event `task`), `system`, `memory-icon`, `memory`, `free`. Row ids `g-apps`, `g-desk`, `g-serv`, `t<task>` and `p<pid>` |
+| `taskmanager` | `tasks` (the tree, event `task`), `services` (the services' tree, event `service`), `system`, `memory-icon`, `memory`, `free`. Row ids of `tasks`: `g-apps`, `g-desk`, `g-serv`, `t<task>` and `p<pid>`. Row ids of `services`: `sv-<name>`, `sp-<pid>`, and `none` when there is nothing to list |
 | `free` | For disc i: `row-i`, `icon-i`, `name-i`, `bar-i` (a parts bar of maximum 100), `disc-i`. The text `none` when there are no discs |
 | `shutdown` | `message`, `poweroff`, `restart` |
+| `home` | `message`, `advice`, `warning`, `loss`, `carryon`, `poweroff`, `restart` |
 
 ### 5.5 Provided: mirror fields
 
@@ -468,7 +472,7 @@ The [Wimp protocol](../key/K02-wimp-protocol.md#7-data-structures) describes the
 | Item | Meaning |
 |---|---|
 | `$ROSLIN_HOME` | The user's settings directory, `$HOME/.roslin` by default. The choices files live in its `Choices` directory, which is made with mode 0755 |
-| `Choices/TaskManager` | One line, `closed` followed by the ids of the closed groups. When the file is missing, the Services group is closed |
+| `Choices/TaskManager` | One line, `closed` followed by the ids of the closed groups. When the file is missing, the System group is closed |
 | `Choices/Pinboard` | One line per pin, `x y path`, in work-area OS units. x is the middle of the sprite and y is its bottom |
 | `ROSLIN_DISCS` | `Name=path;Name=path`, which replaces disc discovery for Free and the Filer |
 | `ROSLIN_FREE_FAKE` | A file holding `size free` in bytes, which every disc reports. It is for tests |
@@ -511,7 +515,7 @@ The build makes the application directories `!TaskManager`, `!Free` and `!Pinboa
 | Refresh throttle | 250 ms |
 | Task display tick | 100 cs |
 | Cog animation | 16 frames over 500 ms |
-| Task display window | 940 x 900 OS units, 6 visible rows |
+| Task display window | 1200 x 1060 OS units, 6 visible rows of tasks and 7 of services |
 | Bar scale | At least 1024 KB, in steps of 1/200 |
 | Task name | 64 bytes |
 | TaskManager_EnumerateTasks | 32 entries a call, 4 sets of 32 name buffers |
@@ -551,7 +555,7 @@ The [test system](../key/K20-build-test.md) runs these suites.
 - Shutdown flags bits 2, 4 and 7 have no effect. Bit 0 starts the desktop again instead of leaving it for a command line.
 - TaskManager_EnumerateTasks never sets RISC OS's flag bits 0 (module task) and 1 (slot can be dragged). The Task Manager cannot change a task's memory allocation.
 - On the Mac, the start-time check before `SIGTERM` always passes, so a reused pid is not detected.
-- Services are recognised by name unless wimpd's parent is roslin-init. Desktop tasks are recognised by a fixed list of names.
+- The System group's processes are recognised by name unless wimpd's parent is roslin-init. Desktop tasks are recognised by a fixed list of names.
 - The refresh after a helper is stopped, or after a task change inside the 250 ms throttle, comes from the next 1 s tick.
 - Any task that registers as `Task Manager` can end the desktop, because wimpd checks `WD_SHUTDOWN` by name only.
 - The Pinboard accepts only Message_DataLoad, so it takes files from the Filer but not unsaved data from an application. It has no backdrop sprites, no iconised windows, no `*Pin` command and no grid.

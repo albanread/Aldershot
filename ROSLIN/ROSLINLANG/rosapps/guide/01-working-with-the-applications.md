@@ -1,10 +1,12 @@
 # Working with the applications
 
-Every application in this book is a ROSAPPS application. Each one consists of the same shell, which provides its windows, menus, toolbar and dialogue boxes, and its own engine, which holds the document and draws it. The parts described in this chapter are therefore the same in all of them, and the guides that follow describe only what each application adds.
+Most of the applications in this book are ROSAPPS applications. Each one consists of the same shell, which provides its windows, menus, toolbar and dialogue boxes, and its own engine, which holds the document and draws it. The parts described in this chapter are therefore the same in all of them, and their guides describe only what each application adds.
+
+The others are programs of their own, with their own windows, menus and keys: !Draft, !PDF, !PageTurner, !Postbag, !Purlin, !Trammel, !Snazzy, !FlickBook, !Clipboard, !CloseUp, !Cards and the Task window. Their guides describe them in full.
 
 ## Starting an application
 
-Double-click the application in a Filer window, for example `Apps.!Scribe`. Its icon appears on the icon bar, and most applications open a window immediately, showing either a sample document (!Scribe, !Trace, !Present, !Ledger) or a new, empty one.
+Double-click the application in a Filer window, for example `Apps.Office.!Scribe`. `Apps` shows the applications in folders, such as Office, Media and Tools. The application's icon appears on the icon bar, and most applications open a window immediately, showing either a sample document (!Scribe, !Trace, !Present, !Ledger) or a new, empty one.
 
 An application can also be started by double-clicking one of its documents, or by dragging a document to its icon on the icon bar or to one of its windows.
 
@@ -31,7 +33,7 @@ Click Menu on the application's icon:
 
 A document window has these parts. Not every application has all of them, and each guide lists the parts its application has.
 
-- **The toolbar**, along the top: Info, New, Save and Print; Cut, Copy and Paste; Undo and Redo; the rulers, guides and grid; Zoom out, Actual size and Zoom in; and the properties pane's switch. Some applications add their own button at the right (!Present's Show, !Draft's Source, !Movies' Export).
+- **The toolbar**, along the top: Info, New, Save and Print; Cut, Copy and Paste; Undo and Redo; the rulers, guides and grid; Zoom out, Actual size and Zoom in; and the properties pane's switch. Some applications add their own button at the right (!Present's Show, !Movies' Export).
 - **The palette**, down the left: the tools at the top, and below them the action buttons, which act on the document immediately (Bold, Align left, a new slide). Click a tool to choose it. It stays chosen until you choose another.
 - **The rulers**, along the top and the left of the page, in millimetres. View > Rulers shows and hides them.
 - **The page**, in the middle: the document itself. It is scrolled with the window's scroll bars.
@@ -61,19 +63,31 @@ The application's own menus follow. Items that cannot be used at the moment are 
 2. Type a name for the document in place of the one shown (Ctrl-U clears it).
 3. Drag the file's icon from the box to a Filer window. The document is saved there, and its window's title becomes its name.
 
-Instead of dragging, you can type a full name in the box, which is the directory as a Filer window's title shows it, followed by a full stop and the name. Then click OK or press Return.
+Instead of dragging, you can type a full name in the box, which is the directory as a Filer window's title shows it, followed by a full stop and the name. A directory in your Home can be given in short: `Home.Letters.Staff` and `Letters.Staff` both save Staff in the directory Letters. Then click OK or press Return.
 
 Once a document has a name, **Ctrl-S**, File > Save and the toolbar's Save button save it again in the same place, without opening a box. While a document has unsaved changes, its title ends with ` *`.
 
 ## Opening, exporting and printing
 
-- **To open** a document, double-click it in a Filer window, or drag it onto the application's icon or one of its windows. Each guide lists the types its application opens. Some applications also open files of other types as a new document (a picture opened in !Trace, for example). Others insert a dropped file into the front document (a picture dropped on a !Scribe page is inserted at the caret).
+- **To open** a document, double-click it in a Filer window, or drag it onto the application's icon or one of its windows. Each guide lists the types its application opens. Some applications also open files of other types as a new document (a picture opened in !Trace, for example). Others insert a dropped file into the front document (a picture dropped on a !Scribe page goes into the text where you drop it).
 - **To export** a document in another format, choose File > Export, then the format. A Save as box opens for the exported file, which is saved as above. The document itself keeps its own name and type.
 - **To print** a document, press Ctrl-P, choose File > Print, or click the toolbar's Print button. It is sent to the printer chosen in !Printers.
 
 ## Closing a document
 
 Click the window's close icon. If the document has unsaved changes, a box asks whether to save them, discard them or cancel. Return saves and Escape cancels. Quit and shutting down the desktop ask in the same way, and state how many documents there are.
+
+## Work that was not saved
+
+While a document has unsaved changes, the application keeps a copy of it, and makes the copy again at most once a minute while you work. If the application or the computer stops before you save, the window **Work that was not saved** opens when you next start the application. If only the application's engine stops, it opens at once. It lists each document, with the time of its last change.
+
+- **Open** opens the document that is selected, with your changes in it. When there are several, **Open all** opens them all.
+- **Later** closes the window and keeps the copies. They are offered again at the next start.
+- **Delete...** deletes the copy that is selected.
+
+Your own file stays as you last saved it until you save the document again.
+
+!DataExplorer and !Antiquity keep no copies. Commit your changes in the one, and save the game in the other. !Movies keeps copies in a way of its own, which [its guide](../apps/movies.md#tips) describes.
 
 ## Choices
 

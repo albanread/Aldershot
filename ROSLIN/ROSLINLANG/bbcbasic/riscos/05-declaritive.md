@@ -62,13 +62,13 @@ Each item in the body has a `type`, and usually an `id`, by which the program re
 
 | Group | Types |
 |---|---|
-| Containers | `stack`, `row`, `grid`, `form`, `card`, `toolbar`, `tabs`, `properties`, `cards`, `fold` |
+| Containers | `stack`, `row`, `grid`, `form`, `card`, `toolbar`, `tabs`, `properties`, `cards`, `fold`, `split` |
 | Text and decoration | `text`, `heading`, `link`, `badge`, `image`, `divider`, `spacer` |
-| Controls | `button`, `checkbox`, `switch`, `option`, `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `table`, `tool-button`, `colour`, `tile` |
+| Controls | `button`, `checkbox`, `switch`, `option`, `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `rich-text`, `code`, `table`, `tiles`, `tool-button`, `colour`, `tile` |
 | Pictures and lists | `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `lamp`, `icon-button`, `parts-bar`, `sprite-row`, `tree` |
-| Drawn areas | `canvas`, `surface` |
+| Drawn areas | `canvas`, `surface`, `drawing` |
 
-A container holds a list of `children`. A control has the keys its kind needs, such as `text` and `event` for a button, `label` and `value` for an input, and `options` for a select.
+A container holds a list of `children`. A control has the keys its kind needs, such as `text` and `event` for a button, `label` and `value` for an input, and `options` for a select. [Types and properties](../../declaritive/reference/02-types-and-properties.md) lists every type with its keys.
 
 ### Descriptions longer than 255 characters
 
@@ -109,6 +109,7 @@ ENDPROC
 | 11 to 13 | A canvas event, a pointer event, a resize | |
 | 14 | A save from a save box | |
 | 15 | A paste | |
+| 16 | A model has a new value | The model's name and its value |
 
 ## The SWIs
 

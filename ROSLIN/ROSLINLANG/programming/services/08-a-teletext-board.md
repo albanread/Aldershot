@@ -232,7 +232,7 @@ The suite `svc-viewdata` runs it under its own manager. It reads page 0 over tel
 
 ## The desktop application
 
-`!Viewdata` in Apps is a Tcl and Tk program consisting of one script. It calls a board over telnet, this machine's by default, or the host and port typed at its top. It writes the incoming data to a screen of 24 rows of 40, as a Viewdata terminal does, and draws each row by the same rules as `frame.cells`, into a Tk photo image of 640 by 480. Each cell is a picture of 16 by 20, made once from the kernel's font, or for a mosaic from its six bits, and kept. A key pressed in the window is sent to the board, which echoes what should be seen.
+`!Viewdata`, in the Internet folder of Apps, is a Tcl and Tk program consisting of one script. It calls a board over telnet, this machine's by default, or the host and port typed at its top. It writes the incoming data to a screen of 24 rows of 40, as a Viewdata terminal does, and draws each row by the same rules as `frame.cells`, into a Tk photo image of 640 by 480. Each cell is a picture of 16 by 20, made once from the kernel's font, or for a mosaic from its six bits, and kept. A key pressed in the window is sent to the board, which echoes what should be seen.
 
 Tk was the simplest way to draw teletext in a window, because a photo image accepts pixels, Tcl has sockets, and the program is the same for both processors. ROSLIN's own drivers do not draw MODE 7.
 

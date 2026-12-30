@@ -71,6 +71,7 @@ The select has an `event`, so its handler is called by that name. The check box 
 | 14 | save | a save box has a name to save to | the pathname |
 | 15 | paste | the clipboard's text has arrived | the text |
 | 16 | model | a model has a new value | the value |
+| 17 | (none) | a [3D view](../controls/13-3d-views.md) that was opened without functions of the program's has a frame to draw. The name is `start`, `draw`, `stopped` or, for a scene, `step` | the time in seconds, or for `stopped` the reason |
 
 The numbers are for the languages that see them, such as BBC BASIC, where they are R0 of `Declaritive_Dispatch`.
 
@@ -91,9 +92,9 @@ Such an event has `part` set. This matters to a program that handles every chang
 
 | Control | Its part events |
 |---|---|
-| `tree` | `.open`, `.close`, `.lazy`, `.sort`, `.move`, `.drop` |
+| `tree` | `.open`, `.close`, `.lazy`, `.sort`, `.menu`, `.move`, `.drop` |
 | `rich-text`, `code` | `.select`, `.margin`, `.offer` |
-| `document` | `.link` |
+| `document` | `.link`, `.click`, `.select`, and with `edit` `.edit`, `.choose`, `.refused` |
 | `drawing` | `.moved` |
 | `tiles` | `.moved`, `.dropped` |
 | `split` | its own name, when a bar is released |

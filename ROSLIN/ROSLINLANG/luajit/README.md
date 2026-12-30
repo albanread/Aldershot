@@ -2,7 +2,7 @@
 
 Lua is a small, fast scripting language with one data structure, the table, and first-class functions. A Lua program is a text file of statements. It needs no compiling step of its own, because `*LuaJIT` reads the file, compiles it in memory and runs it immediately.
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Its Lua is the application `!LuaJIT`. It runs Lua files of [file type](glossary.md#f) &18C, provides an interactive prompt in a [task window](glossary.md#t), and gives programs a `riscos` library that makes RISC OS system calls. Two further libraries are supplied with it: `declaritive`, which builds desktop windows from tables, and `gamepane`, which draws on the game pane.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Its Lua is the application `!LuaJIT`. It runs Lua files of [file type](glossary.md#f) &18C, provides an interactive prompt in a [task window](glossary.md#t), and gives programs a `riscos` library that makes RISC OS system calls. Further modules are supplied with it: `declaritive` builds desktop windows from tables, `scene3d` puts 3D scenes in them, `tk` makes windows of Tk's widgets, `gamepane` draws on the game pane, and `gamepad` and `gamekit` are for games.
 
 This manual describes the language, every library that `!LuaJIT` provides, and the ways a Lua program reaches RISC OS and ROSLIN.
 

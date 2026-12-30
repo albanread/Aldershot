@@ -46,18 +46,18 @@ The language is RISC OS 5.30's BBC BASIC V. Only what lies beneath it differs.
 | Display size | 640 by 480 unless `ROSGD_HOSTED_DISPLAY` sets another; at most 1920 by 1200 |
 | Memory | The runtime's arena, addressed by 32-bit addresses; its RMA is private to the engine |
 | Application space | 640K alone by default; 16M for a program file run in the window; all of application space for an application's program; at least 4000K for `!BASIC` |
-| Files | Linux files, through HostFS discs that the engine mounts for each top-level directory |
+| Files | Linux files, through HostFS discs that the engine mounts (see *File names*) |
 | The Wimp | wimpd, reached through the SWI bridge |
 | Sound | The runtime's sound modules, played through soundd from a ring in the page buffer |
-| Printing | The screen as a bitmap sprite; never vectors |
+| Printing | A program's pages, through `printer:` and the PDriver SWIs, and the shell's Print, which prints the screen; both as pictures, never vectors |
 | Assembler | The BASIC assemblers for x86-64 and AArch64 are in the library. `CALL` and `USR` run code assembled for the machine's own processor; ARM code does not run |
 | Saving the screen as PNG | The library's PNG writer is a stub; the shell saves the screen instead |
 
 ### File names
 
-BOX's HostFS refuses every name on a disc rooted at `/`. The engine therefore mounts each top-level Linux directory as a separate HostFS disc. A Linux path `/X/a/b.c` is passed to BASIC as `HostFS::X.$.a.b/c`. Each `/` becomes `.`, each `.` becomes `/`, and a trailing `,xxx` type suffix is dropped. A top-level directory called `host` (in any case) becomes the disc `hostTop`, because the runtime already has a disc called `Host`.
+BOX's HostFS refuses every name on a disc rooted at `/`. The engine therefore mounts each disc that the Filer shows under the Filer's name, so that `HostFS::Home.$` is the same directory in `!BASIC` as everywhere else, and any other top-level Linux directory as a disc of its own when a name needs it. A Linux path `/X/a/b.c` is passed to BASIC as `HostFS::X.$.a.b/c`. Each `/` becomes `.`, each `.` becomes `/`, and a trailing `,xxx` type suffix is dropped. A space becomes a hard space (&A0), and a character of Latin-1 becomes its one byte. A top-level directory called `host` (in any case) becomes the disc `hostTop`, because the runtime already has a disc called `Host`.
 
-A name that arrives in a Wimp message from another task is converted to this form. A name that BASIC passes to a bridged SWI that takes a file is converted back to a Linux path: Wimp_OpenTemplate's R1, Synth_Load's R1 when bit 0 of R0 is set, Synth_Render's R1 and Synth_SoundFont's R0.
+A name that arrives in a Wimp message from another task is converted to this form. A name that BASIC passes to a bridged SWI that takes a file is converted back to a Linux path: Wimp_OpenTemplate's R1, Declaritive_Load's R1, GamePane_LoadSprites' R1, DDEUtils_ThrowbackSend's R2, Synth_Load's R1 when bit 0 of R0 is set, Synth_Render's R1 and Synth_SoundFont's R0.
 
 `Choices$Write`, which wimpd sets to a Linux path, is passed to BASIC in the runtime's form.
 
@@ -65,7 +65,7 @@ A program whose leaf ends in `,fd1` or `,fff` and is not directly inside an appl
 
 ### SYS through the bridge
 
-SWIs in seven chunks are carried to libriscos, and every other SWI is the runtime's own.
+SWIs in thirteen chunks are carried to libriscos, and every other SWI is the runtime's own.
 
 | Module | SWI chunk | SWIs | Commands |
 |---|---|---|---|
@@ -76,10 +76,16 @@ SWIs in seven chunks are carried to libriscos, and every other SWI is the runtim
 | Gamepad | &C04C0, prefix `Gamepad` | 8 | none |
 | Joystick | &43F40, prefix `Joystick` | 8 | none |
 | Synth | &C03C0, prefix `Synth` | 16 | `*PlayABC`, `*PlayMIDI`, `*MusicStop`, `*MusicStatus`, `*MusicEngine`, `*SoundFont`, `*MusicRender` |
+| DragASprite | &42400, prefix `DragASprite` | 8 | none |
+| TaskManager | &42680, prefix `TaskManager` | 4 | none |
+| Squash | &42700, prefix `Squash` | 2 | none |
+| DDEUtils | &42580, prefix `DDEUtils` | 16 | none |
+| TaskWindow | &43380, prefix `TaskWindow` | 8 | none |
+| PDriver | &80140, prefix `PDriver` | 32 | none |
 | ROSLINFiler | none | none | `*Filer_Run`, `*Filer_OpenDir`, `*Filer_CloseDir`, `*Filer_Boot` |
 | ROSLINCommands | none | none | `*TaskWindow`, `*WimpTask`, `*IconSprites`, `*WimpTheme`, `*MachineInfo`, `*Printers`, `*PrintTo`, `*RosBas`, `*RosBasRun`, `*Mojo` |
 
-The WindowManager module carries all 64 of RISC OS's Wimp SWI names, from `Wimp_Initialise` to `Wimp_AutoScroll`, so that `SYS` with any Wimp name is found. The Hourglass SWIs are `On`, `Off`, `Smash`, `Start`, `Percentage`, `LEDs` and `Colours`. The Declaritive SWIs are `Initialise`, `CloseDown`, `Create`, `Delete`, `Open`, `Close`, `Dispatch`, `Set`, `Get`, `Update`, `Patch`, `Validate`, `Handles`, `Press`, `Find`, `Enumerate`, `ModelSet`, `ModelGet` and `Load`. The GamePane SWIs are `Open`, `Present`, `Close`, `Drawn`, `Begin`, `Attach`, `Clear`, `Plot`, `Rect`, `Line`, `Colour`, `Scene`, `DefineSprite`, `LoadSprites`, `SpriteColour`, `Sprite`, `Text`, `Input`, `Tune`, `Music`, `Effect`, `Tiles` and `Wait`. The Gamepad SWIs are `Count`, `Read`, `Info`, `Rumble`, `Release` and `Event`, and the Joystick SWIs are `Read`, `CalibrateTopRight` and `CalibrateBottomLeft`. The Synth SWIs are `Load`, `Play`, `Stop`, `Pause`, `Seek`, `Status`, `Free`, `Note`, `MIDI`, `Chip`, `SoundFont`, `Render`, `Volume` and `Engine`.
+The WindowManager module carries all 64 of RISC OS's Wimp SWI names, from `Wimp_Initialise` to `Wimp_AutoScroll`, so that `SYS` with any Wimp name is found. The Hourglass SWIs are `On`, `Off`, `Smash`, `Start`, `Percentage`, `LEDs` and `Colours`. The Declaritive SWIs are `Initialise`, `CloseDown`, `Create`, `Delete`, `Open`, `Close`, `Dispatch`, `Set`, `Get`, `Update`, `Patch`, `Validate`, `Handles`, `Press`, `Find`, `Enumerate`, `ModelSet`, `ModelGet` and `Load`. The GamePane SWIs are `Open`, `Present`, `Close`, `Drawn`, `Begin`, `Attach`, `Clear`, `Plot`, `Rect`, `Line`, `Colour`, `Scene`, `DefineSprite`, `LoadSprites`, `SpriteColour`, `Sprite`, `Text`, `Input`, `Tune`, `Music`, `Effect`, `Tiles` and `Wait`. The Gamepad SWIs are `Count`, `Read`, `Info`, `Rumble`, `Release` and `Event`, and the Joystick SWIs are `Read`, `CalibrateTopRight` and `CalibrateBottomLeft`. The Synth SWIs are `Load`, `Play`, `Stop`, `Pause`, `Seek`, `Status`, `Free`, `Note`, `MIDI`, `Chip`, `SoundFont`, `Render`, `Volume` and `Engine`. The DragASprite SWIs are `Start` and `Stop`, the TaskManager SWIs `TaskNameFromHandle`, `EnumerateTasks`, `Shutdown` and `StartTask`, and the TaskWindow SWI is `TaskInfo`. Of Squash only `Decompress` is answered, and of DDEUtils only `ThrowbackRegister`, `ThrowbackUnRegister`, `ThrowbackStart`, `ThrowbackSend` and `ThrowbackEnd`. The PDriver SWIs are described under *Printing*.
 
 The engines built for the boxes (Linux) also carry CFSI (&C0140: `CFSI_Readers`, `CFSI_Devious`, `CFSI_Generate`), ZLib and CompressPNG, for ChangeFSI.
 
@@ -100,13 +106,19 @@ Some Wimp SWIs are handled in the engine:
 | Wimp_ReadPixTrans (&400ED) | Computed in the engine: scale factors from the eigen factors of the sprite's mode and the screen, and an identity translation table for modes of up to 256 colours |
 | Wimp_SetColour, Wimp_SetFontColours | Reach the runtime as ColourTrans_SetGCOL and ColourTrans_SetFontColours |
 
-A bridged SWI that libriscos's table does not contain fails with error &1E6 `SWI &X not known`. Any other failure returns libriscos's error number and text.
+A bridged SWI that !BASIC has no handler for fails with error &1E6 `SWI &X not known`, and is written to the log of missing SWIs. Wimp_PlotIcon is one, because libriscos has it only for programs that were written for RISC OS. Any other failure returns libriscos's error number and text.
 
 Declaritive_Dispatch builds its block in a 64 KB area of the runtime's RMA, so the addresses in it are BASIC addresses.
 
 ### A Wimp program's redraw loop
 
 A BASIC Wimp program draws its windows with the VDU, as on RISC OS. Between Wimp_RedrawWindow and Wimp_GetRectangle the engine switches VDU output to a sprite, `roslindraw`, of half the visible box in pixels (at most 4096 by 4096), cleared to the work area's colour, with the graphics origin moved so that screen coordinates fall on it and VDU 5 in effect. At Wimp_GetRectangle it switches output back and passes the picture to libriscos, which draws it into the window. If the program polls without calling Wimp_GetRectangle, the redraw is ended at that poll in the same way.
+
+### Printing
+
+A BASIC program prints as on RISC OS. It opens a file on `printer:`, selects the job, gives its rectangles, and draws each one that PDriver_DrawPage and PDriver_GetRectangle return. The jobs and the pages are libriscos's, and up to 8 jobs may be open. Bytes written to the file are printed as text when no page was drawn.
+
+Each rectangle is drawn in a sprite of 180 pixels to the inch, and what was drawn is then placed on the page over the rectangle's background. A rectangle of more than 12 million pixels, or one for which there is no memory, is drawn at 90 or 45 pixels to the inch. The page is therefore a picture, and its text cannot be searched or copied in the PDF.
 
 ### Keys and the mouse
 
@@ -123,6 +135,7 @@ The runtime's sound modules (SharedSound, the scheduler and the sound channels) 
 | Direction | Line | Meaning |
 |---|---|---|
 | To the engine | `new`, `sample` | Ignored, because BASIC's prompt is present from the start |
+| To the engine | `args ARGS` | The arguments of the program that the next `open` names |
 | To the engine | `open PATH` | Run the program at the Linux path |
 | To the engine | `key CODE`, `held A B C D` | Keys typed and held |
 | To the engine | `press X Y M`, `dclick X Y M`, `drag X Y M`, `release X Y M`, `pointer X Y` | The mouse over the screen; `M` bit 3 is ADJUST |
@@ -142,21 +155,23 @@ The engine answers `printstart` with `error the screen is printed as a picture`,
 **Syntax**
 
 ```
-*BASIC -quit FILE
-*BASIC64 -quit FILE
+*BASIC -quit FILE [ARGS]
+*BASIC64 -quit FILE [ARGS]
 ```
 
 **Parameters**
 
-`FILE`: a BASIC program, tokenised (&FFB) or as text (&FD1).
+`FILE`: a BASIC program, tokenised (&FFB) or as text (&FD1). `ARGS`: the program's arguments.
 
 **Use**
 
-Runs `FILE` alone, with no window. `!BASIC`'s `!Boot` sets `Alias$BASIC` and `Alias$BASIC64` to `Run <BASIC$Dir>.!RunImage -run %1`, and the shell's `-run` form replaces itself with the engine, run as `basengine -run PROGRAM`.
+Runs `FILE` alone, with no window. `!BASIC`'s `!Boot` sets `Alias$BASIC` and `Alias$BASIC64` to `Run <BASIC$Dir>.!RunImage -run %*1`, which leaves out the first word (`-quit`), and the shell's `-run` form replaces itself with the engine, run as `basengine -run PROGRAM`.
 
 In alone mode the engine looks for `PROGRAM`, then `PROGRAM,ffb`, then `PROGRAM,fd1`, and fails with status 1 if none exists. Standard output is a duplicate of standard error. The application space is `WimpSlot -next 640K`, or `$BASENGINE_SLOT`. The program runs as `BASICVFP -quit NAME ARGS`. The keyboard is read only when `ROSLIN_TASKWINDOW` is set, as task windows set it; otherwise `INPUT` waits for ever.
 
-Only `FILE` reaches the program, because the alias uses only its second parameter. A program run with `!RunImage -run P ARGS` receives its arguments, and each one that starts with `/` is converted to the runtime's name for it.
+The program finds its arguments after its name in OS_GetEnv, and each one that starts with `/` is converted to the runtime's name for it.
+
+Before the program starts, the engine gives the runtime each of the desktop's system variables that the runtime does not have. When the program has ended, the engine gives the desktop each variable that the program set, changed or removed. File names in the values are converted each way. The variables whose names begin `Alias$`, `File$`, `Sys$`, `Key$`, `CLI$`, `Run$`, `Font$`, `Choices$`, `FileSwitch$` or `Obey$Failed` are not exchanged.
 
 **Example**
 
@@ -285,7 +300,7 @@ A BASIC Wimp program is written as on RISC OS. It calls Wimp_Initialise, creates
 
 | Statement | What it reaches on ROSLIN |
 |---|---|
-| `SYS` | The runtime's own SWIs, or through the bridge the Wimp, Hourglass, Declaritive, GamePane, Gamepad, Joystick and Synth |
+| `SYS` | The runtime's own SWIs, or through the bridge the modules in the table under *SYS through the bridge* |
 | `OSCLI`, `*` | The runtime's command line; the Filer, Synth and ROSLIN commands above are passed to libriscos's `os_cli()` |
 | `OPENIN`, `OPENOUT`, `LOAD`, `SAVE` | The runtime's FileSwitch, over the HostFS discs the engine mounts |
 | `SOUND` | The runtime's sound modules, played through soundd |

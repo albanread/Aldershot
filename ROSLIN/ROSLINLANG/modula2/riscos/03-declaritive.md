@@ -121,6 +121,9 @@ Each node may have an `id`, which events and `Set` and `Get` use to name it. A `
 | `Resize` | 13 | A surface changed size |
 | `Save` | 14 | A save box's file is to be written |
 | `Paste` | 15 | Pasted text arrived. `number` is its length. |
+| `Model` | 16 | A model's value changed. `id` and `name` are the model's name and `value` its new value. |
+
+A model is a named value that controls share. Every node bound to a model by its name follows it, and a link in the description sets one property when another changes. [Declaritive and !Glazier](../../declaritive/README.md) describes both. The program sets and reads a model with [`ModelSet`](#declaritivemodelset) and [`ModelGet`](#declaritivemodelget).
 
 ## The Declaritive module
 
@@ -144,17 +147,20 @@ The type of the text fields of an event.
 
 ```
 TYPE Event = RECORD
-  kind: INTEGER;      (* Click .. Paste, or 0 *)
+  kind: INTEGER;      (* Click .. Model, or 0 *)
   window: Window;
   name: Text;         (* the event's name *)
   id: Text;           (* the node's id *)
   value: Text;        (* a field's text, a choice, a file's name *)
   number: INTEGER;    (* an index, a file type, a key *)
-  x, y: INTEGER       (* a canvas click, a pointer, a new size *)
+  x, y: INTEGER;      (* a canvas click, a pointer, a new size *)
+  flags: CARDINAL     (* Linked, Part *)
 END;
 ```
 
-An event for the program. Each text field holds at most 256 characters. A text of exactly 256 characters has no `0C` after it.
+An event for the program. `value` holds the first 255 characters of the value, and [`Value`](#declaritivevalue) gives all of it. `name` and `id` hold at most 256 characters, and one of exactly 256 characters has no `0C` after it.
+
+`flags` is a sum of two constants. `Linked`, 1, means that a link caused the change and not the user. `Part`, 2, means that the event is about a part of the node, such as a row of a tree that was opened.
 
 ### Declaritive.Init
 
@@ -200,7 +206,7 @@ Sets the property `prop` of the node `id` in window `w` to `value`. The common p
 Declaritive.Set(w, "answer", "text", "42")
 ```
 
-Each of `id`, `prop` and `value` is limited to 1023 characters.
+`id` and `prop` are limited to 1023 characters each, and `value` to 65535.
 
 ### Declaritive.Get
 
@@ -214,6 +220,57 @@ Reads the property `prop` of the node `id` into `value`.
 Declaritive.Get(w, "a", "value", t);
 StrToReal(t, x, res)
 ```
+
+A value of several lines is returned whole, with its line breaks. A value that is longer than the array is cut to fit.
+
+### Declaritive.GetInt
+
+```
+PROCEDURE GetInt (w: Window; id, prop: ARRAY OF CHAR): INTEGER;
+```
+
+Reads a property as a whole number. The result is 0 if the property is not a number.
+
+### Declaritive.SetInt
+
+```
+PROCEDURE SetInt (w: Window; id, prop: ARRAY OF CHAR; n: INTEGER);
+```
+
+Sets a property to a whole number.
+
+### Declaritive.Do
+
+```
+PROCEDURE Do (w: Window; id, what: ARRAY OF CHAR);
+```
+
+Makes a rich text or a drawing perform one of its actions, such as `undo`, `redo`, `cut`, `copy`, `paste` or `all`.
+
+### Declaritive.ModelSet
+
+```
+PROCEDURE ModelSet (w: Window; name, value: ARRAY OF CHAR);
+```
+
+Sets the model `name` of window `w`, through `Declaritive_ModelSet`. Every node bound to it follows, and the program receives a `Model` event. With the constant `TaskModels`, 0, for `w`, the model is one that all the program's windows share, and its name begins with `task.`.
+
+### Declaritive.ModelSetQuiet
+
+```
+PROCEDURE ModelSetQuiet (w: Window; name, value: ARRAY OF CHAR);
+```
+
+Does the same as `ModelSet` without the `Model` event.
+
+### Declaritive.ModelGet
+
+```
+PROCEDURE ModelGet (w: Window; name: ARRAY OF CHAR;
+                    VAR value: ARRAY OF CHAR);
+```
+
+Reads the model `name` of window `w` into `value`, through `Declaritive_ModelGet`.
 
 ### Declaritive.Patch
 
@@ -255,6 +312,14 @@ PROCEDURE Poll (VAR e: Event): BOOLEAN;
 
 Calls `Wimp_Poll`, or `Wimp_PollIdle` when a tick is due, and passes the event to `Declaritive_Dispatch`. Returns `TRUE` with an event for the program in `e`, or `FALSE` with `e.kind` set to 0 when Declaritive handled the event itself.
 
+### Declaritive.Value
+
+```
+PROCEDURE Value (VAR s: ARRAY OF CHAR);
+```
+
+Copies the whole value of the last event into `s`. `e.value` holds only its first 255 characters.
+
 ### Declaritive.Is
 
 ```
@@ -280,10 +345,14 @@ Ends the task, through `Declaritive_CloseDown`. Its windows close.
 ```
 CONST Click = 1; Change = 2; Submit = 3; Menu = 4; Close = 5; Iconbar = 6;
       Quit = 7; Drop = 8; Tick = 9; Key = 10; Canvas = 11; Pointer = 12;
-      Resize = 13; Save = 14; Paste = 15;
+      Resize = 13; Save = 14; Paste = 15; Model = 16;
 ```
 
 The values of `Event.kind`, described in [Events](#events).
+
+## Modules built on Declaritive
+
+`DeclText`, `DeclDraw` and `DeclTree` have the actions of the rich text, the drawing and the tree as procedures. The [Wimp library](../guide/10-applications-and-the-wimp-library.md) has windows, controls and documents as classes, and is the simplest start for a larger application.
 
 ## The SWIs
 
@@ -301,6 +370,9 @@ The module calls these SWIs, which a program can also call directly through the 
 | `Declaritive_Get` | &C0388 |
 | `Declaritive_Update` | &C0389 |
 | `Declaritive_Patch` | &C038A |
+| `Declaritive_ModelSet` | &C0390 |
+| `Declaritive_ModelGet` | &C0391 |
+| `Declaritive_Load` | &C0392 |
 
 ## Running a Declaritive program
 

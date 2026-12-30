@@ -1,10 +1,10 @@
 # ROSLIN Applications
 
-These are the guides to the applications that come with ROSLIN: the word processor, the spreadsheet, the drawing and painting programs, the film and sound editors, the programmer's editor and the games. They are ROSAPPS, ROSLIN's own applications, and every one of them is built in the same way, so what you learn in one applies to the others.
+These are the guides to the applications that come with ROSLIN: the word processor, the spreadsheet, the drawing and painting programs, the film and sound editors, the programmer's editor and the games. Most of them are ROSAPPS, ROSLIN's own applications, which are all built in the same way, so what you learn in one applies to the others.
 
 Each guide explains what the application is for, takes you through its first five minutes, and then describes the common tasks step by step, its windows and menus, the files it loads and saves, and some tips. The menus and windows they describe were checked on ROSLIN, and the pictures were taken on it.
 
-Start with [Working with the applications](guide/01-working-with-the-applications.md). It describes the parts every application shares: the icon bar menu, the document window, saving and opening, the File, Edit and View menus, and the keys. Each guide after it describes only what its application adds.
+Start with [Working with the applications](guide/01-working-with-the-applications.md). It describes the parts the ROSAPPS share: the icon bar menu, the document window, saving and opening, the File, Edit and View menus, and the keys. Each guide after it describes only what its application adds.
 
 ## Where the guides are
 
@@ -20,9 +20,11 @@ Start with [Working with the applications](guide/01-working-with-the-application
 | --- | --- |
 | [!Scribe](apps/scribe.md) | letters, reports and other documents: a word processor that reads and writes Word files |
 | [!Ledger](apps/ledger.md) | budgets, accounts and tables of figures: a spreadsheet that reads and writes Excel files |
+| [The functions of !Ledger](apps/ledger-functions.md) | Every function a formula can have, with an example of each |
 | [!Present](apps/present.md) | slides, shown on the whole screen: presentations that read and write PowerPoint files |
 | [!Publish](apps/publish.md) | page layout: newsletters, flyers, booklets and books, with frames of text and pictures |
 | [!Folio](apps/folio.md) | PDF documents read, marked up, filled in and changed |
+| [!PDF](apps/pdf.md) | PDF documents read, searched and printed: small and quick |
 | [!Draft](apps/draft.md) | documents written in Markdown, with diagrams drawn from their text |
 | [!PageTurner](apps/pageturner.md) | electronic books: read a page at a time, with a shelf |
 | [!Workflows](apps/workflows.md) | the steps a document goes through, written down and run |
@@ -75,7 +77,8 @@ These two are RISC OS programs, not ROSAPPS, so they have their own menus and ke
 | Application | What it is for |
 | --- | --- |
 | [!Code](apps/code.md) | programs in ROSLIN's languages, built, run and debugged |
-| [!Shell](apps/shell.md) | the frame the other applications are built on, with a test page |
+| [The Task window](apps/taskwin.md) | `*` commands entered and programs run, with the output of each |
+| [!Shell](apps/shell.md) | the frame the other applications are built on, with a test page. It is for programmers, and is not installed |
 
 ### Games
 
@@ -83,11 +86,14 @@ These two are RISC OS programs, not ROSAPPS, so they have their own menus and ke
 | --- | --- |
 | [!Cards](apps/cards.md) | card games for one player and for two, and new ones that you add |
 | [!Metropole](apps/metropole.md) | a city to plan and run |
-| [!Tower](apps/tower.md) | a tower block to build and fill with offices, homes and hotels |
 | [!Antiquity](apps/antiquity.md) | games of 0 A.D., the strategy game of the ancient world, played and watched |
 
 ## Where the applications are
 
+They are in the folders of `Apps`: Office, Media, Internet, Games, Editors and Tools. !Install installs them there unless they were left out when ROSLIN was installed. !Clipboard is on the icon bar. The documents the applications open first, and more to try, are in `Documents.Samples` in your Home. `Samples.Data` contains a database and a workbook, `Samples.Plans` two plans, `Samples.Documents` a document, a presentation and a PDF, `Samples.Trace` drawings, and `Samples.Metropole` cities.
+
+## How your work is looked after
+
 **If another program writes a document's file.** Each application checks its documents' files every two seconds. When another program has written one, a box tells you and offers to read it again, but nothing is read until you choose. If you have changed the document too, Save asks before it writes, and offers Keep mine, Take the file's (your version is discarded), Keep both (your version is saved beside the file, with `-mine` after its name) or Cancel.
 
-All of them are in `Apps`, and !Install installs them there unless they were left out when ROSLIN was installed. The documents they open first, and more to try, are in `Documents.Samples` in your Home. `Samples.Data` contains a database and a workbook, `Samples.Plans` two plans, `Samples.Documents` a document, a presentation and a PDF, `Samples.Trace` drawings, and `Samples.Metropole` cities.
+**If an application is stopped by a fault, or the power goes.** While a document has changes that are not saved, the application writes a copy of it about once a minute. After a fault it opens a window called Work that was not saved, at once or when you next start the application. Open brings the work back, and Later keeps the copy for another time. Your own file stays as you last saved it until you save.

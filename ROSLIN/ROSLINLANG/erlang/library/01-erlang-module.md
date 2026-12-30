@@ -146,8 +146,8 @@ io:format("took ~p ms~n", [erlang:monotonic_time(millisecond) - T0]).
 | `port_command/2,3` | yes | Sends data to a port |
 | `port_close/1` | yes | Closes a port |
 | `port_connect/2` | yes | Changes a port's owner |
-| `port_info/1,2` | yes | Information about a port |
-| `ports()` | yes | Every open port |
+| `erlang:port_info/1,2` | no | Information about a port |
+| `erlang:ports()` | no | Every open port |
 
 [The environment and processes](../riscos/03-environment-and-processes.md#running-other-programs) describes how ports run other programs on ROSLIN, where only the `spawn_executable` form works.
 

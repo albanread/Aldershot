@@ -232,7 +232,7 @@ $)
 
 All memory is released when the program ends.
 
-List cells are not yet collected, so a list that the program drops without `FREELIST` keeps its cells until the program ends. A later release will collect them, so that a cell is freed once nothing points at it and a program need not call `FREELIST`. You will still free vectors yourself with `FREEVEC`. Strings that only a list holds will be collected too. Two new builtins, `KEEP xs` and `UNKEEP xs`, will accompany this change. A list whose address you pass to the system, such as a window's user data, must be kept with `KEEP` while the system holds it, because the collector cannot see it there, and released with `UNKEEP`.
+A list cell is kept until the program ends, or until `FREELIST` frees its list. A program that makes many lists should therefore free each one when it has finished with it.
 
 When there is no memory left, `GETVEC` returns 0, as in classic BCPL, so a program that may request a large amount should check the result. Where the program cannot be told, as with a `VEC`, a list cell or a string, it stops with `BCPL: the program stopped: out of memory (...)`.
 

@@ -6,7 +6,7 @@ A service is a program that runs in the background, with no window. ROSLIN's ser
 
 Write a service in **Gleam** first, or in **Elixir**. Both run on the BEAM, the virtual machine of Erlang/OTP, which ships in `!Erlang`. The BEAM provides a service with very light processes, one for each connection or each job; supervision trees, which restart a failed part immediately while the rest carries on; and OTP's behaviours, the tested patterns for servers, state machines and supervisors. All of that runs inside the manager's own restarts, so a fault is mended first by the service's supervisors and only then by the manager. Erlang shares all of this. Gleam and Elixir are placed first because they are the languages to write a service in, Gleam for its checked types and Elixir for its tools. [The BEAM](../beam/01-what-the-beam-is.md) describes these ideas in full.
 
-The services that come with ROSLIN, `!Hello`, `!Feeds`, `!DropBox`, `!Backup`, `!Viewdata` and `!HelpView`, are written in Gleam, and `!Livebook` in Elixir. [A teletext board](08-a-teletext-board.md) describes `!Viewdata`, and [HelpView walked through](09-helpview-walked-through.md) explains `!HelpView` line by line. `!Code` creates a new Gleam service with one menu choice.
+The services that come with ROSLIN, `!Hello`, `!Feeds`, `!DropBox`, `!Backup`, `!Viewdata`, `!HelpView` and `!Chat`, are written in Gleam, and `!Livebook` in Elixir. `!Postbag`, which fetches and sends mail while the application is closed, runs the application's own engine. [A teletext board](08-a-teletext-board.md) describes `!Viewdata`, and [HelpView walked through](09-helpview-walked-through.md) explains `!HelpView` line by line. `!Code` creates a new Gleam service with one menu choice, and has a type of project for a service in C++.
 
 The manager also runs services written in Python, Tcl and C, and in any other language whose program can be named by its path. [A service in each language](06-a-service-in-each-language.md) shows the same small service in each, in that order.
 
@@ -21,7 +21,7 @@ A service is a directory whose name starts with `!`, like an application directo
 
 A service's name is its directory's name without the `!`. When both folders contain a service with the same name, the system's is used.
 
-The directory contains a text file named `!Service`, the service's **description**, and whatever the service needs: its program, its compiled modules, its settings. The Filer neither boots nor runs a service directory. The manager reads every description when it starts, and again whenever anything in either folder changes, so a service copied into `Home.Services` is recognised immediately. A description that the manager cannot read is refused, the line and the reason are reported, and the service is not run.
+The directory contains a text file named `!Service`, the service's **description**, and whatever the service needs: its program, its compiled modules, its settings. The Filer neither boots nor runs a service directory. The manager reads every description when it starts, and again whenever anything in either folder changes, so a service copied into `Home.Services` is recognised immediately. It is not run until the user has [started it once](02-the-description.md#a-service-in-home). A description that the manager cannot read is refused, the line and the reason are reported, and the service is not run.
 
 ```
 | !Hello: a small Gleam web service

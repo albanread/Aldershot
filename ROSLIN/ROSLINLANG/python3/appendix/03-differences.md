@@ -31,7 +31,7 @@ The build omits a few modules that need a C library ROSLIN does not have, and so
 
 ## tkinter
 
-`tkinter`, `turtle`, `idlelib` and `turtledemo` work. They use Tk 9.1 ported to the RISC OS desktop, the same Tk as `!Tcl`'s `wish`. The Tcl and Tk scripts are those of `!Tcl`, so the Filer must have seen `!Tcl`. tkinter differs from tkinter on Linux in these ways:
+`tkinter`, `turtle`, `idlelib` and `turtledemo` work. They use Tk 9.1 ported to ROSLIN's desktop, the same Tk as `!Tcl`'s `wish`. The Tcl and Tk scripts are those of `!Tcl`, so the Filer must have seen `!Tcl`. tkinter differs from tkinter on Linux in these ways:
 
 - Windows are the desktop's, and `ttk` draws in the theme `roslin`, the desktop's controls.
 - A window's menu is on the Menu button, and no menu bar is drawn.
@@ -49,8 +49,8 @@ See [tkinter](../riscos/06-tkinter.md).
 
 ## The prompt
 
-- A task window sets `PYTHON_BASIC_REPL=1`, so the prompt is the plain one, not CPython's full-screen prompt with colours.
-- Without `readline` there is no history of lines, no completion with Tab, and no editing with the cursor keys. The terminal's own Delete, Ctrl-U and Ctrl-W work.
+- A task window sets `PYTHON_BASIC_REPL=1`, so the prompt is the plain one, not CPython's full-screen prompt.
+- Without `readline` there is no history of lines, no completion with Tab, and no editing with the cursor keys. The terminal's own Backspace, Ctrl-U and Ctrl-W work.
 - Escape interrupts, as Ctrl-C does on other systems.
 
 [The prompt](../guide/03-the-prompt.md) describes it.
@@ -78,10 +78,10 @@ The standard library in `!Python3` is compiled ahead of time to `.pyc` files tha
 | Modules | Must be named `NAME.py`, because a `,a73` suffix hides a module from `import` |
 | System calls of RISC OS | No SWI interface. See [Python on ROSLIN](../riscos/01-python-on-roslin.md). |
 | System variables | Not visible in `os.environ` |
-| Graphics | Through the `gamepane` module or VDU codes under GraphTask |
+| Graphics | Through the `gamepane` module, VDU codes, or a 3D scene in a Declaritive window |
 | Interrupting | Escape raises `KeyboardInterrupt` |
-| Closing the window | Sends `SIGHUP`, then `SIGKILL` after 0.5 s |
-| Extra module | `gamepane`, ROSLIN's own |
+| Closing the window | Sends `SIGHUP`. An editor's task window then sends `SIGKILL` after 0.5 s |
+| Extra modules | ROSLIN's own: `gamepane`, `gamepad`, `declaritive` and `scene3d` |
 
 ## Differences from other Pythons for RISC OS
 

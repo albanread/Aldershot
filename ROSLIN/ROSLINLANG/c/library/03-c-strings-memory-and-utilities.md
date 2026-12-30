@@ -163,7 +163,7 @@ void *bsearch(const void *key, const void *base, size_t n, size_t size, int (*cm
 | `void _Exit(int status)` | Ends it immediately, with nothing run or flushed |
 | `void abort(void)` | Ends it with SIGABRT, as a failed `assert` does |
 | `int atexit(void (*f)(void))` | Registers a function to run at `exit` |
-| `int system(const char *cmd)` | Runs a command through `/bin/sh`, which a ROSLIN root does not have |
+| `int system(const char *cmd)` | Runs a Linux command through `/bin/sh`, which is busybox's |
 
 ## See also
 

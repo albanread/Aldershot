@@ -1,6 +1,6 @@
 # Pascal on ROSLIN
 
-`!Pascal` is one of the system's applications. Double-click it to open the editor, which contains a small program that can be run immediately.
+`!Pascal` is one of the system's applications. Double-click it to open the editor. The first time, it contains a small program that can be run immediately, and after that the program you loaded or saved last.
 
 ## What the application holds
 

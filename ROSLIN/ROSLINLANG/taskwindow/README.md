@@ -12,7 +12,7 @@ The Task window, `!TaskWin`, is a window with a `*` prompt where you enter comma
 | [The prompt and its history](guide/04-the-prompt-and-history.md) | Editing a line before you enter it, recalling earlier lines, and pasting |
 | [Menus and keys](guide/05-menus-and-keys.md) | Every menu entry and every key, in tables |
 | [Worked examples](guide/06-worked-examples.md) | Seven exercises to try, step by step, including how to find a command you do not know |
-| [Limits, and editors' task windows](guide/07-limits.md) | What the Task window does not do yet, `*TaskWindow`, and the task windows of Edit and StrongED |
+| [Editors' task windows, and the Obey editor](guide/07-limits.md) | `*TaskWindow`, the Obey editor, and the task windows of Edit and StrongED |
 
 ## In one minute
 

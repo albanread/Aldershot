@@ -17,7 +17,8 @@ ROSLIN decides a file's type in this order: a directory whose name starts with `
 | Extension | Type |
 |---|---|
 | `gleam` | &A69, Gleam |
-| `txt`, `md`, `json`, `toml`, `log` | &FFF, Text |
+| `txt`, `json`, `toml`, `log` | &FFF, Text |
+| `md` | &A8C, Markdown |
 | `html` | &FAF, HTML |
 | `csv` | &DFE, CSV |
 | `ex`, `exs` | &A68, Elixir |

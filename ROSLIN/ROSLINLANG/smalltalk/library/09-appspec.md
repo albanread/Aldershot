@@ -512,6 +512,8 @@ Internal methods, used by the class itself: `fieldsOf:`, `linesOf:`, `splitFindR
 
 ### WinSpec
 
+`WinSpec` and the seven classes after it are in MACVM's world on macOS only. `!Smalltalk` leaves them out, so use `AppSpec`'s own names on ROSLIN.
+
 - Superclass: `AppSpec`.
 - Defined in: `90_appspec_compat.mst`.
 

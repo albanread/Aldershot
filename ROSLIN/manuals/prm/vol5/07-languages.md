@@ -38,7 +38,7 @@ A runnable bundle (see *Bundles*) is type &FE6.
 |---|---|
 | SWIs through libriscos's register layer, with 64-bit registers | Lua, Tcl, Lisp (its `riscos` package), and the compiled languages through their host hooks |
 | `*` commands, system variables, file names and types from the OS layer | All |
-| Declaritive windows, described as JSON | Lua (`lib/declaritive.lua`), Tcl, Lisp, Scheme, Smalltalk; BCPL and Modula-2 through library modules |
+| Declaritive windows, described as JSON | Lua (`lib/declaritive.lua`), Tcl, Python, Forth, Lisp, Scheme, Smalltalk, Logo and Beef; BCPL, Modula-2, Dylan and Oberon through library modules; FasterBASIC with `SYS` |
 | BOX's engines in a separate process, over the ROSAPPS line protocol | Scheme, Smalltalk |
 | Tk | Tcl's `wish`, Python's `tkinter`, Lua's `tk` module |
 
@@ -54,7 +54,7 @@ Each application's `!Boot`:
 4. sets `Alias$@RunType_XXX` for a type with a run action, and for the compiled languages also sets `Alias$@EditType_XXX`, which opens their IDE;
 5. sets `File$Type_XXX` where libriscos does not already name the type.
 
-Double-clicking the application obeys its `!Run`. For most languages it opens a task window with a prompt, using `TaskWindow "<command>" -name <Name> -quit`. `!Forth` starts `bin/forthshell`, a windowed Forth shell. `!FasterBASIC`, `!BCPL`, `!Modula2`, `!Pascal`, `!Oberon` and `!Dylan` start the IDE, `bin/ide -lang <lang>`. `!Lisp`, `!Scheme`, `!Smalltalk` and `!Logo` start their front ends as Wimp tasks.
+Double-clicking the application obeys its `!Run`. For most languages it opens a task window with a prompt, using `TaskWindow "<command>" -name <Name> -quit`. `!Forth` starts `bin/forthshell`, a windowed Forth shell. `!FasterBASIC`, `!BCPL`, `!Modula2`, `!Pascal`, `!Oberon` and `!Dylan` start the IDE, `bin/ide -lang <lang>`. `!ModulaIDE`, `!BeefIDE`, `!LogoIDE`, `!LispIDE` and `!DylanIDE` are separate applications, for making desktop programs in those languages. `!Lisp`, `!Scheme`, `!Smalltalk` and `!Logo` start their front ends as Wimp tasks.
 
 A double-click on a source file runs it. For Python, Tcl, Forth, FasterBASIC, BCPL, Modula-2, Pascal, Oberon, Dylan and Beef it opens a task window named after the language. For Lua it runs `luajit` with the file, without its own task window.
 
@@ -234,7 +234,7 @@ Runs `<Python3$Dir>.bin.python3`.
 
 Runs `bin/f66` on a file, or with `-e` on the Forth text given. A bad option gives a syntax message and exit status 2.
 
-For one release after the application was renamed from !F66, `*F66` is another name for the command, and `F66$Dir` is set as well as `Forth$Dir`.
+`*F66` is another name for the command, and `F66$Dir` is set as well as `Forth$Dir`, for programs that use the application's older name.
 
 ### `*FasterBASIC`
 
@@ -340,7 +340,7 @@ When saved with the language's file type (&18C, &A73, &A6D) and double-clicked, 
 | A command for a task window | Any language |
 | Drawing with VDU codes | `!GraphTask`, from any language with a VDU or escape stream binding |
 | A game with indexed colour, sprites and sound | `!GamePane` |
-| A desktop application with windows | Declaritive from Lua, Tcl, BASIC, Lisp, Scheme or Smalltalk; Tk from Tcl, Python or Lua; or C with libriscos |
+| A desktop application with windows | Declaritive, from most of the languages (see *How a language reaches the system*); Tk from Tcl, Python or Lua; or C with libriscos |
 | A document application | A ROSAPPS engine (see the chapter *ROSAPPS applications*) |
 
 See also: M08 of ROSLINSPEC; the manuals in `ROSLINLANG/`.

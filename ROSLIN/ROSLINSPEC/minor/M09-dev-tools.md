@@ -1,6 +1,6 @@
 # M09 Development tools: Code, the IDE, Make, Git and Mojo
 
-This component is the set of programmer's tools that ROSLIN carries, so that C, C++ and Mojo programs can be written, built, run, debugged and kept under version control on a ROSLIN machine. Its centre is `!Code`, an integrated development environment (IDE) built as a [ROSAPPS](../key/K14-rosapps.md) application. Around it are the SDK's `make`, `!Git` with its `*Git` command, the Mojo runtime and SWI back end, a small IDE for FasterBASIC, Modula-2 and BCPL, and the scripts that help assemble the toolchain.
+This component is the set of programmer's tools that ROSLIN carries, so that programs in C, C++, Mojo and ROSLIN's other languages can be written, built, run, debugged and kept under version control on a ROSLIN machine. Its centre is `!Code`, an integrated development environment (IDE) built as a [ROSAPPS](../key/K14-rosapps.md) application. Around it are the SDK's `make`, `!Git` with its `*Git` command, the Mojo runtime and SWI back end, a small IDE for FasterBASIC, Modula-2, BCPL, Dylan, Pascal and Oberon, and the scripts that help assemble the toolchain.
 
 ## 1. Purpose
 
@@ -11,7 +11,8 @@ This document specifies how ROSLIN's development tools behave and how they fit t
 - `apps/make/make.c`: the SDK's `make`.
 - `apps/git/`: `!Git`, which packages BOX's `boxgit` program.
 - `apps/mojo/`: the Mojo runtime, the SWI back end for Mojo programs and ROSLIN's `riscos.swi` and `riscos.declaritive` Mojo modules.
-- `apps/ide/`: the IDE for FasterBASIC, Modula-2 and BCPL.
+- `apps/ide/`: the IDE for FasterBASIC, Modula-2, BCPL, Dylan, Pascal and Oberon.
+- `apps/dap/`: `roslin-dap`, the debug adapter for the languages that have no DWARF (Python, Lua and compiled BASIC), as far as `!Code` uses it (docs/DEBUGGERS.md).
 - `apps/beefide/`: `!BeefIDE`'s debugger, as far as this document names it (M09-R59; docs/BEEFIDE.md has the rest of `!BeefIDE`).
 - `apps/project/`: `project`, the new-project creator, and its templates in `apps/project/templates/`.
 - `tools/sdk/`: the SDK's tool wrapper, the `llvm-ar` and `lldb` build scripts, a C++ runtime shim, the scripts that generate `apps/make/make.c`, and the SDK examples.
@@ -54,6 +55,8 @@ flowchart LR
     engine -->|"LSP"| clangd["clangd"]
     engine -->|"LSP"| mojolsp["mojo-lsp-server"]
     engine -->|"DAP"| dap["lldb-dap"]
+    engine -->|"DAP"| rdap["roslin-dap"]
+    engine -->|"LSP"| others["gleam, newbf, oberon, modula2, Dylan"]
     dap --> server["lldb-server"]
     engine -->|"child"| tools["clang, mojo, make"]
     engine -->|"child"| git["boxgit"]
@@ -62,7 +65,7 @@ flowchart LR
     engine -->|"Run in"| gt["!GraphTask or !GamePane"]
     cli["*CC, *Make, *Git, *Mojo"] --> tools
     cli -->|"--mojo"| engine
-    ide["ide (FasterBASIC, Modula-2, BCPL)"] -->|"pty"| comp["language compiler"]
+    ide["ide (six languages)"] -->|"pty"| comp["language compiler"]
 ```
 
 The parts and where their work is specified are as follows.
@@ -73,7 +76,7 @@ The parts and where their work is specified are as follows.
 | `make` | SDK `usr/bin/make`, also `/roslin/bin/make` | Static Linux program |
 | `!Git` | `!Git/bin/boxgit`, `!Boot`, `!Run`, `!Sprites` | Application directory around a static program |
 | Mojo runtime | `mojo_rt.o`, `glue.a`, the `riscos` package | Objects and Mojo sources linked into each Mojo program |
-| `ide` | `<App>/bin/ide` in `!FasterBASIC`, `!Modula2` and `!BCPL` | Libriscos Wimp task with Declaritive dialogue boxes |
+| `ide` | `<App>/bin/ide` in `!FasterBASIC`, `!Modula2`, `!BCPL`, `!Dylan`, `!Pascal` and `!Oberon` | Libriscos Wimp task with Declaritive dialogue boxes |
 | SDK tools | `tools/sdk/llvm-name.c`, `build-llvm-ar.sh`, `build-lldb.sh`, `cxa_thread_atexit.c`, `examples/` | Build inputs for `/roslin/sdk` |
 | `get-mojo-host.sh` | `tools/get-mojo-host.sh` | Host script |
 
@@ -120,22 +123,22 @@ stateDiagram-v2
 The shell sends `open LPATH|RPATH|TYPE`, where LPATH is the Linux path, RPATH the RISC OS name and TYPE the [file type](../glossary.md#f) in hexadecimal.
 
 1. If LPATH is a directory, or TYPE is &1000 or &2000 (a directory or an application directory), the engine opens a project with `open_project()`.
-2. Otherwise it opens the file in a tab, then calls `find_project()`, which looks for the nearest directory with a Makefile, up to 4 levels up.
+2. Otherwise it opens the file in a tab, then calls `find_project()`, which looks for the nearest directory with a Makefile or a `gleam.toml`, up to 4 levels up. A file over 4 MB is refused with `That file is too big for !Code: it edits files of up to 4 MB.`
 3. `open_project()` with a Makefile opens the first existing file of `main.mojo`, `main.c`, `c/main`, `mojo/main`, `main.cpp`, `main.cc`, `cpp/main`, `c++/main`, `src/main.c` and `src/main.cpp`. If there is none, it opens the file that `project::detect_main()` finds, and failing that the Makefile itself. It then runs the hidden build step `Flags` with `--compile-db`, which writes `compile_commands.json` (section 3.6).
-4. `open_project()` without a Makefile opens the detected main file and says `<name> is a <lang> program: F9 builds it, Ctrl-F5 runs it`. When it finds no main file, it says `<name> has no Makefile: the Project pane makes a new project in it`.
+4. `open_project()` without a Makefile opens the detected main file and says `<name> is a <lang> program: Ctrl-Shift-B builds it, Ctrl-F5 runs it`. When it finds no main file, it says `<name> has no Makefile: the Project pane makes a new project in it`.
 5. A directory that comes with no RISC OS name is refused with the error `!Code cannot tell where that directory is.`
 
 The Makefile names that the engine looks for are `Makefile`, `Makefile,fe1`, `makefile` and `makefile,fe1`, in that order (`project::makefile_in()`).
 
-When a C, C++ or Mojo document opens, `attach_server()` starts the language's server, once for each language, and sends `didOpen` with the document's version and text (section 3.3). For C and C++, if the project has no compile database, or has one that this engine wrote, the engine also sends `workspace/didChangeConfiguration` with `compilationDatabaseChanges` for the file. The entry holds the compiler flags of section 3.4, the RISC_OSLib flags when they apply, the include directories and the path.
+When a document opens in a language that has a server (section 3.3), `attach_server()` starts the language's server, once for each language, and sends `didOpen` with the document's version and text (section 3.3). For C and C++, if the project has no compile database, or has one that this engine wrote, the engine also sends `workspace/didChangeConfiguration` with `compilationDatabaseChanges` for the file. The entry holds the compiler flags of section 3.4, the RISC_OSLib flags when they apply, the include directories and the path.
 
 ### 3.3 The language server session
 
 `apps/code/engine/src/lsp.rs` is a client of the Language Server Protocol (LSP) 3.17. LSP is the JSON-RPC protocol by which an editor asks a separate server for diagnostics, completion and other language knowledge.
 
-1. `Server::start()` runs the server with standard input and output on pipes and standard error discarded.
+1. `Server::start()` runs the server in a process group of its own, with standard input and output on pipes and standard error discarded. The server ends with the engine, as Linux kills it when its parent dies.
 2. A thread reads messages framed by a `Content-Length:` header and sends each to the main loop as `Event::Lsp`. The end of the pipe sends `Event::LspGone`.
-3. The engine sends `initialize` with its process id, the client name `ROSLIN Code` at version `0.2`, the root URI and workspace folder (the project's root), and its capabilities. These are position encodings UTF-8 and UTF-16, completion without snippets, hover in Markdown or plain text, signature help, definition, references, rename, formatting, hierarchical document symbols, published diagnostics and semantic tokens.
+3. The engine sends `initialize` with its process id, the client name `ROSLIN Code` at version `0.2`, the root URI and workspace folder (the project's root), and its capabilities. These are position encodings UTF-8 and UTF-16, completion with snippets, hover in Markdown or plain text, signature help, definition, references, rename, formatting, hierarchical document symbols, published diagnostics and semantic tokens. clangd is also told that progress can be shown (`workDoneProgress`).
 4. Requests made before the answer to `initialize` are queued. The answer sets whether positions are in UTF-8 (when the server chose `utf-8`), whether changes are incremental (when `textDocumentSync.change` is 2) and the completion trigger characters.
 5. After each event, edits go to the server as `didChange`, incremental or full.
 6. The engine drops a `publishDiagnostics` message whose version differs from the document's, or that arrives while the document has unsent edits. It asks `textDocument/semanticTokens/full` from a server that offers semantic tokens, one request at a time for each document.
@@ -148,8 +151,13 @@ The servers are found in this order.
 |---|---|
 | C, C++ | `$CODE_CLANGD`, the SDK's `clangd`, `/usr/bin/clangd`, `/usr/local/bin/clangd`, then `clangd-<arch>` beside the engine |
 | Mojo | `$CODE_MOJO_LSP`, the SDK's `mojo-lsp-server`, `/usr/lib/mojo/bin/mojo-lsp-server`, `/usr/bin/mojo-lsp-server`, then `mojo-lsp-server-<arch>` beside the engine |
+| Gleam | `gleam lsp`, by the `gleam` of `!Gleam` (section 3.22), or `$CODE_GLEAM` |
+| Beef | `newbf lsp`, by `!Beef`'s program, or `$CODE_NEWBF` |
+| Oberon | `oberon lsp`, by `!Oberon`'s program, or `$CODE_OBERON` |
+| Modula-2 | `modula2 lsp`, by `!Modula2`'s program, or `$CODE_MODULA2` |
+| Dylan | `!Dylan`'s program with `--lsp`, or `$CODE_DYLAN` |
 
-clangd is run with `--log=error --background-index --background-index-priority=low --header-insertion=never -j=2 --pch-storage=memory --fallback-style=LLVM`. Its `initializationOptions` give `fallbackFlags` equal to the compiler flags for the language.
+clangd is run with `--log=error --background-index --background-index-priority=low --use-dirty-headers --header-insertion=iwyu -j=2 --pch-storage=memory --fallback-style=LLVM`. Its `initializationOptions` give `fallbackFlags` equal to the compiler flags for the language.
 
 Semantic token types map to colours as follows. `namespace`, `type`, `class`, `enum`, `interface`, `struct`, `typeParameter` and `concept` are coloured as types. `function` and `method` are coloured as functions. `macro` is coloured as a preprocessor word, and `enumMember` as a constant. Other token types keep the base colour.
 
@@ -174,6 +182,7 @@ The steps are as follows.
 | C | `clang` with the C flags (and the RISC_OSLib flags for a RISC_OSLib program), the include directories, `-g -O1` (`-O0` when debugging), `-fno-color-diagnostics`, `-x c` before an extensionless source and `-x none` after it, the wait object when debugging, `-o prog`, and the RISC_OSLib or desktop link options when they apply |
 | C++ | As for C, with the SDK's `clang++` (or `clang --driver-mode=g++`), `-stdlib=libc++`, and `-lc++abi -lunwind` or the desktop libraries |
 | Mojo | `mojo build --emit object --target-triple <triple>` (with `-O0 --debug-level=full` when debugging, and six `--ignore-deprecated` names for a program that uses the riscos package) `src -o prog.o`, then `clang --target=<triple> --sysroot=<sdk> prog.o` with `mojo_rt.o` or `@<sdk>/roslin/lib/mojo-riscos.rsp`, the wait object when debugging, and `-o prog` |
+| Assembler | `clang -g -x assembler-with-cpp`, with `-nostdlib` for a program that has its own `_start:` |
 
 A Mojo program uses the riscos package when it, or a module beside it that it imports, imports `riscos` or `demos` (`mojo_riscos()`). Such a program is linked with the SDK's `roslin/lib/mojo-riscos.rsp`. Any other Mojo program is linked with `mojo_rt.o`, taken from the SDK's `roslin/lib` or else from `!Code/SDK/<arch>`.
 
@@ -181,7 +190,7 @@ The compiler flags come from `c_flags()` in `roslin.rs`.
 
 - Both languages: `--target=<arch>-unknown-linux-musl`, `--sysroot=<sdk>` when there is an SDK, `-resource-dir=<sdk>/usr/lib/clang/22` (or `/usr/lib/clang/22`) when that directory has an `include` directory, `-isystem <sdk>/roslin/include` and its `riscosc` directory (or `!Code/SDK/include` and its `riscosc`), and `-Wall`.
 - C: `-std=gnu17`.
-- C++: `-nostdinc++ -isystem <sdk>/usr/include/c++/v1` when that directory exists, and `-std=c++20`.
+- C++: `-nostdinc++ -isystem <sdk>/usr/include/c++/v1` when that directory exists, and `-std=c++23`.
 - RISC_OSLib: `-fms-extensions -fno-PIE -funsigned-char -Wno-int-conversion`, the defines `FIELDNUM`, `BIG_WINDOWS`, `SETOPTIONS`, `ALLOW_OLD_PATTERNS`, `SET_MISC_OPTIONS`, `SIGOSERROR=SIGUSR1`, `signal=ro_signal` and `main=ro_main`, the RISC_OSLib include directory, and the forced includes `stddef.h`, `swinames.h` and `rl_names.h`. The link adds `-no-pie <sdk>/roslin/lib/lowmem.o -L<lib> -lrlib`, or `-lrlib_g` when debugging and that library is present.
 - Desktop programs link with `-L<sdk>/roslin/lib -lroslin -lskpdf -lskia -lfreetype2 -lpng -lzlib -lskcms -lc++ -lc++abi -lunwind`.
 
@@ -215,7 +224,7 @@ Each output line goes to `task_line()`, which applies these checks in order.
 3. If a package was asked for, it calls `roslin_package()` (section 3.8) or `dap_make_built()` (section 3.9).
 4. Otherwise, if a run was asked for, it starts the `Run` task, keeping the build's warnings.
 
-`start_task("Run")` first tries `start_run_in_place()` for GraphTask and GamePane (section 3.7). Otherwise it says `task N|Run <prog>` to the shell, which runs the program in a task window and relays its output as `taskout` and `taskend` lines.
+`start_task("Run")` first tries `start_run_in_place()` for GraphTask, GamePane and the desktop (section 3.7). Otherwise it says `task N|Run <prog>` to the shell, which runs the program in a task window and relays its output as `taskout` and `taskend` lines.
 
 ```mermaid
 sequenceDiagram
@@ -262,19 +271,20 @@ When no `.clang-format` or `_clang-format` lies in a directory above a file, and
 
 ### 3.7 Where Run runs
 
-`apps/code/engine/src/runin.rs` chooses where a program runs. There are three places.
+`apps/code/engine/src/runin.rs` chooses where a program runs. There are four places.
 
 | Place | Value in `.box/code-run` | How a compiled program starts |
 |---|---|---|
 | Task window | `task` | `task N\|Run <prog>` to the shell, as in section 3.4 |
 | [GraphTask](M06-graphtask.md) | `graphtask` | `begin_task()`, then `task N\|Run <GraphTask> <prog>` |
 | Game pane | `gamepane` | The engine runs `<!GamePane beside !Code>/!RunImage <prog>` itself |
+| Desktop | `desktop` | `begin_task()`, then `task N\|Filer_Run <prog>`, as a double-click on it in the Filer |
 
 The engine finds `!GamePane` only beside `!Code`. When it is missing, the Output tab says `-- There is no !GamePane beside !Code to run it in`.
 
-The place is kept per project in `<root>/.box/code-run`, and otherwise for the session. In a kept-clean project the choice lasts for the session only. The engine excludes `.box/code-run` from Git. F7 moves to the next place, skipping places that the file cannot run in. The GraphTask path is that of `!GraphTask` beside `!Code`, or else `<GraphTask$Dir>`. For the game pane the engine removes `ROSLIN_START_TOKEN` and `ROSLIN_TASKWINDOW` from the child's environment and gives it null standard input, output and error.
+The place is kept per project in `<root>/.box/code-run`, and otherwise for the session. In a kept-clean project the choice lasts for the session only. The engine excludes `.box/code-run` from Git. F7 moves to the next place, skipping places that the file cannot run in. The GraphTask path is that of `!GraphTask` beside `!Code`, or else `<GraphTask$Dir>`. A program that the engine starts itself (`spawn.rs`) runs in a session of its own, with `ROSLIN_START_TOKEN` and `ROSLIN_TASKWINDOW` removed from its environment and null standard input, output and error. `ROSLIN_DEBUG_SOCK` names the engine's socket, on which `!GraphTask`, `!GamePane` and the program they run say what they do.
 
-`can_run()` refuses Scheme, Lisp and Smalltalk in GraphTask, and FasterBASIC, Modula-2, BCPL, Forth, Scheme, Lisp and Smalltalk in the game pane. A Makefile's `run` target and an Obey file can run in every place. A refused run falls back to the task window with the note `-- Not run in <place>: <reason>. It runs in the task window.` An interpreted program whose place is GraphTask or the game pane runs through `ownedtask N|APP|[-title LEAF ]COMMAND`, where APP is `GraphTask` or `GamePane` and LEAF is at most 24 characters. The shell then runs the command in that application's window, which stands in for a task window.
+`can_run()` refuses Scheme, Smalltalk, Gleam, Elixir, Dylan, Oberon and Beef in GraphTask. The game pane takes only C, C++, Mojo, assembler, BASIC, Lua, Python, Tcl, Lisp and Logo. The desktop refuses Gleam, and a file that is no program. A Makefile's `run` target and an Obey file can run in every place. A refused run falls back to the task window with the note `-- Not run in <place>: <reason>. It runs in the task window.` An interpreted program whose place is GraphTask or the game pane is given to that application as a drop on its icon gives it: the engine starts `!GraphTask`'s or `!GamePane`'s `!RunImage` with the file, and the application runs it with its language. A BASIC program in GraphTask is started with `-cmd BASIC -quit <file>`, and `!BASIC`'s window is its screen. A Logo file on the desktop goes to `!Logo`, whose listener loads it. The Output tab says where the program went, and what the program prints stays in its own window.
 
 A Mojo program run in the task window that draws by VDU gets a note in the Output tab: `Run in GraphTask (F7, or the Project menu) gives it a screen`. A program draws by VDU when it imports the riscos package's `vdu` module but none of `wimp`, `desktop` or `declaritive`.
 
@@ -284,6 +294,7 @@ Build for packages a program that `!Code` builds itself. It is refused for a fil
 
 - Shift-F6 builds for the place where Run runs: a command, GraphTask or the game pane.
 - Ctrl-F6, or Project item 13, builds for the desktop as an application.
+- Deploy to Apps, Project item 19, builds for the desktop and puts the application in Home's `Apps`. An application there that `!Code` did not make is left as it is.
 
 The engine sets `rl.package` and builds as for Run. `task_end()` then calls `roslin_package(target, prog)`.
 
@@ -306,7 +317,7 @@ The `!Run` file differs by target.
 
 `apps/code/engine/src/dap.rs` is a client of the Debug Adapter Protocol (DAP), the JSON protocol by which an editor drives a debugger. The adapter is `lldb-dap`, which uses `lldb-server` to trace the program.
 
-1. F5 runs `debug_go()`. A script debugger is tried first (section 3.10). Then, if `lldb-dap` exists (`$CODE_LLDB_DAP` or the SDK's) and the front file or the project is C, C++, Mojo or Beef, the engine calls `dap_go()`. A Beef program is built by `*Beef -build -debug` (M09-R57).
+1. F5 runs `debug_go()`. `adapter_for()` gives the debug adapter of the front file or the project: `lldb-dap` (`$CODE_LLDB_DAP` or the SDK's) for C, C++, Mojo, Beef and Modula-2, and `roslin-dap` for Python and Lua (section 3.10). When the adapter exists, the engine calls `dap_go()`. A Beef program is built by `*Beef -build -debug` (M09-R57), and a Modula-2 program by `*Modula2 -build -g -O0`.
 2. While the program is stopped, `dap_go()` sends `continue`. While it runs, `dap_go()` says `The program is running`. While another task runs, it says `Something is running: Stop it first`.
 3. When the front file is one of a Makefile project's, the engine sets `ROSLIN_DEBUG_BUILD=1` in its own environment, starts `make -C <root> -B`, and removes the variable again. The SDK's compiler then adds `-g -O0`. The program is the one named in `.box/code-debug`, or else the Makefile's default goal, if it is an ELF executable.
 4. Otherwise the engine builds with `-O0` and links the wait object. It compiles `dbgwait.c` to `dbgwait-<arch>.o` in its own directory.
@@ -346,7 +357,9 @@ Attach to a program lists the processes in `/proc` that have the engine's own us
 
 ### 3.10 Script debuggers
 
-`apps/code/engine/src/scriptdbg.rs` debugs Python and Lua programs in a task window. Python runs under a `bdb` driver, `pydbg.py`, which the engine writes into its own directory. Lua runs under `LuaDebug`, which turns LuaJIT's compiler off itself (`jit.off()`, as `*LuaJIT -joff` does), on ARM and Intel alike. The driver prints lines starting `@@dbg`, which the engine reads from the task's output. The engine sends commands to the driver with `taskin N|TEXT`, which the shell types into the task window.
+`dap.rs` debugs Python and Lua programs too, through `roslin-dap` (`apps/dap`), a debug adapter that needs no DWARF. The engine looks for it as `$CODE_ROSLIN_DAP`, `/roslin/bin/roslin-dap`, in `$ROSLIN_APPS`, beside `!Code` and on `PATH`. It saves the file and sends `launch` with the program, no arguments, its directory and the language `python` or `lua`. With no breakpoint, the program stops at its first line.
+
+`roslin-dap` runs a driver in the program's own process, `drivers/pydbg.py` (Python's `bdb`) or `drivers/LuaDebug.lua` (a line hook, with LuaJIT's compiler turned off), on ARM and Intel alike. The driver and the adapter speak in lines that start `@@dbg`. BASIC compiled with `rosbas compile --debug` is its third runtime, which `!WimpBASIC` uses (M09-R65 to M09-R68). Where there is no `roslin-dap`, F5 runs the program without the debugger and says why.
 
 ### 3.11 Git
 
@@ -476,7 +489,7 @@ Some RISC OS blocks hold 32-bit pointers. `mojo_os.c` copies the strings such po
 
 ### 3.18 The languages' IDE
 
-`apps/ide/ide.cpp` is one IDE for FasterBASIC, Modula-2 and BCPL. Each language's application runs it from its `!Run`, for example `Run <Modula2$Dir>.bin.ide -lang modula2 %*0`. The language ids are `fasterbasic` (file type &A75), `modula2` (&A7B) and `bcpl` (&A76), matched without regard to case.
+`apps/ide/ide.cpp` is one IDE for FasterBASIC, Modula-2, BCPL, Dylan, Pascal and Oberon. Each language's application runs it from its `!Run`, for example `Run <Modula2$Dir>.bin.ide -lang modula2 %*0`. The language ids are `fasterbasic` (file type &A75), `modula2` (&A7B), `bcpl` (&A76), `dylan` (&A88), `pascal` (&A89) and `oberon` (&A8A), matched without regard to case. `!ModulaIDE` is another program, [the Modula-2 IDE](M45-modulaide.md).
 
 1. `ide -lang X [FILE]` finds its own directory from `/proc/self/exe`, calls `decl_initialise()` and makes the Declaritive Save as box (with the language's file type) and Open window.
 2. It uses the font `Corpus.Medium` at 12 point, or the system font if that is missing. The window is up to 100 columns plus 40 units wide and up to 1100 units high.
@@ -484,8 +497,11 @@ Some RISC OS blocks hold 32-bit pointers. `mojo_os.c` copies the strings such po
 4. The IDE opens a pseudo-terminal of 100 by 8 with `forkpty()`. The child removes `ROSLIN_START_TOKEN`, sets `TERM=dumb` and runs `<bindir>/<prog> <path>`. The parent makes the master non-blocking and close-on-exec, and watches it with a [poll word](../glossary.md#p).
 5. Output drops carriage returns and other control characters, makes backspace and delete erase, turns tabs into spaces and keeps 500 lines. The first error line (`file:N: error`, or `line N` in a line containing `rror`) moves the caret and sets the status `Error at line N`.
 6. On null events the IDE calls `waitpid()`. When the child ends it drains the output and says `Finished` or `Finished, exit code N`. Escape sends `SIGTERM`.
-7. F7 moves the run place through the output pane, GraphTask and the game pane. Run in GraphTask or the game pane starts `<bindir>/../../!App/!RunImage <path>` with Wimp_StartTask.
-8. F6 (Build for) writes a bundle for the current run place: `<dir or $HOME/Programs>/<base>-<Target>,fe6`, mode 755 (section 5.7). The targets are `Command`, `GraphTask`, `GamePane` and `Wimp task`, with spaces made underscores in the name.
+7. F9 checks the program: it is compiled and not run, and the output pane has what the compiler says. F8 and Shift-F8 go through the errors.
+8. F7 moves the run place through the output pane, GraphTask, the game pane and a Wimp task. Pascal has only the first two. Run in GraphTask or the game pane starts `<bindir>/../../!App/!RunImage <path>` with Wimp_StartTask.
+9. F6 (Build for) writes a bundle for the current run place: `<dir or $HOME/Programs>/<base>-<Target>,fe6`, mode 755 (section 5.7). The targets are `Command`, `GraphTask`, `GamePane` and `Wimp task`, with spaces made underscores in the name. Pascal's and Oberon's compilers make the program themselves, and Oberon has only `Command`.
+10. Ctrl-F6 builds a Modula-2 program as an application `!Name`, by the compiler's `-app`, and an Oberon program by its `app`.
+11. Oberon has a language server, `oberon lsp` (`lsp.h`): mistakes are marked as they are typed, and F1 asks it.
 
 The IDE accepts its language's file type in a DataLoad and a DataOpen, and also text files (&FFF). Modula-2 also accepts &A7C. A DataLoad of any other type says `Not a <Lang> program`. The IDE leaves a DataOpen unclaimed for a text file, and for any file while its program has unsaved changes, so that the Filer runs the file instead.
 
@@ -493,28 +509,33 @@ Quit, Ctrl-Q, the close icon, Message_PreQuit, New, Open, a recent program, an e
 
 ### 3.19 Other languages in `!Code`
 
-`!Code` also edits, builds and runs files of languages that have no language server. `build_file()` in `apps/code/engine/src/main.rs` and `lang_build_file()` in `apps/code/engine/src/langs.rs` choose the commands. Each language's error parser, F1 help and indenting live in its own file: `basic.rs`, `bcpl.rs`, `fbasic.rs`, `forth.rs`, `lisp.rs`, `m2.rs`, `python.rs`, `scheme.rs`, `smalltalk.rs` and `tcl.rs`. Most commands are `*` commands run in a task window. The [language runtimes](M08-languages.md) document specifies the commands themselves.
+`!Code` also edits, builds and runs files of many other languages. `build_file()` in `apps/code/engine/src/main.rs` and `lang_build_file()` in `apps/code/engine/src/langs.rs` choose what is done, and `plan()` in `src/roslin-build` gives the commands (section 3.24). Each language's F1 help and indenting live in its own file: `basic.rs`, `bcpl.rs`, `beef.rs`, `dylan.rs`, `elixir.rs`, `fbasic.rs`, `forth.rs`, `gleam.rs`, `lisp.rs`, `logo.rs`, `m2.rs`, `oberon.rs`, `python.rs`, `scheme.rs`, `smalltalk.rs` and `tcl.rs`. Most commands are `*` commands run in a task window. The [language runtimes](M08-languages.md) document specifies the commands themselves.
 
 | Language | Build | Run |
 |---|---|---|
 | Lua | `*LuaJIT -p <file>` | `*LuaJIT <file>` |
-| BBC BASIC (&FFB) | `*RosBas <file>`, with `-o <file>_rb` unless the name is `x/bas` or in a `bas` directory | `*BASIC -quit <file>` |
+| BBC BASIC (&FFB) | `*RosBas <file>`, with `-o <file>_rb` unless the name is `x/bas` or in a `bas` directory | `*BASIC -quit <file>`, or `*Filer_Run` of the application when the file is an application's program |
 | Modula-2 | `*Modula2 -c <file>` | `*Modula2 <file>` |
 | BCPL | `*BCPL -c <file>` | `*BCPL <file>` |
 | FasterBASIC | `*FasterBASIC -c <file>` | `*FasterBASIC <file>` |
 | Scheme | As Run, because there is nothing to build | `*Scheme --load <Linux path>` |
 | Tcl | The engine checks the brackets itself | `*Tcl <Linux path>` |
 | Forth | None. The status line says that Forth has no check of its own | `*Forth <file>` |
-| Python | `*Python3 -c` with a `compile()` of the file, which prints `<leaf> compiles` | `*Python3 <file>` |
+| Python | `!Python3`'s `python3 -c` with a `compile()` of the file, which prints `<leaf> compiles`, as a local task | `*Python3 <Linux path>` |
 | Lisp | !Lisp's engine (SBCL) with `--check`, as a local task | !Lisp's engine with `--load`, as a local task |
-| Smalltalk | None | `WimpTask Smalltalk <file>`, a task of its own whose output goes to its Transcript |
+| Smalltalk | None | `*Smalltalk <file>`. `!Smalltalk` runs it, and its Transcript and the Output tab have its output |
+| Logo | The engine checks the brackets and procedures itself | `*Logo <file>`, or `*Filer_Run` of the application when the file is an application's program |
+| Dylan | `*Dylan -c <Linux path>` | `*Dylan <Linux path>` |
+| Oberon | `*Oberon -c <Linux path>` | `*Oberon <Linux path>` |
+| Beef | `*Beef -c <Linux path>` of the file's project, or of the file | `*Beef <Linux path>` of the same |
+| Pascal | `*Pascal -c <Linux path>` | `*Pascal <Linux path>` |
 | Obey (&FEB) | None | `*Obey <file>` |
 | Gleam (&A69) | `gleam build` in the project | `gleam run` in the project, in a process group of its own |
 | Elixir (&A68) | `mix compile` in the project | `mix run main.exs`, else `mix run` |
 
 Lisp's engine is the Linux program `Engine-<arch>` of `!Lisp` (in `$ROSLIN_APPS`, beside !Code, or in `/roslin/Apps/!Lisp`), or BOX's `.engine/Engine-<arch>` inside `/disc/Apps/!Lisp` or `/host/Apps/!Lisp`. When none exists, the status line says that `!Lisp` is not in Apps.
 
-A file of any other language is refused with the message `Build and Run know C, Mojo, Lua, BBC BASIC, Tcl, Modula-2, BCPL, FasterBASIC, Forth, Python, Lisp, Smalltalk, Scheme, Gleam, Elixir and Obey files: set the Language for this one`.
+A file of any other language is refused with the message `Build and Run know C, Mojo, Lua, BBC BASIC, Tcl, Modula-2, BCPL, FasterBASIC, Forth, Python, Lisp, Smalltalk, Scheme, Gleam, Elixir, Logo, Dylan, Oberon, Beef, Pascal, assembler and Obey files: set the Language for this one`.
 
 `lang_problem()` reads errors that are not in the `file:line: error:` form. A FasterBASIC error gives its own line and column. A Python traceback gives one problem for each frame, and the exception line that follows becomes the message of the last one. A BBC BASIC error `TEXT at line N` is placed at the listing line that holds BASIC line number N. A Lisp compiler note without a place is placed at line 1.
 
@@ -532,9 +553,9 @@ A file of any other language is refused with the message `Build and Run know C, 
 
 `Lang::of_path()` chooses the language of a file. It tries these in order.
 
-1. The `,xxx` file type suffix: &FFB and &FD1 are BBC BASIC, &A6E is Mojo, &A6D and &A6C are Tcl, &18C is Lua, &A7B and &A7C are Modula-2, &A76 is BCPL, &ED1 is Scheme, &A75 is FasterBASIC, &A74 is Forth, &A73 is Python and &A71 is Smalltalk.
+1. The `,xxx` file type suffix: &FFB and &FD1 are BBC BASIC, &A6E is Mojo, &A6D and &A6C are Tcl, &18C is Lua, &A7B and &A7C are Modula-2, &A76 is BCPL, &ED1 is Scheme, &A75 is FasterBASIC, &A74 is Forth, &A73 is Python, &A71 is Smalltalk, &A69 is Gleam, &A68 is Elixir, &A72 is Logo, &A88 is Dylan, &A89 is Pascal, &A8A is Oberon, &A8D is Beef and &D22 is Lisp.
 2. A Makefile: type &FE1, the name `makefile` or `gnumakefile` in any case, or a name ending `.mk` or `/mk`.
-3. The extension, for example `.mojo`, `.c`, `.h`, `.cpp`, `.hpp`, `.bas`, `.lua`, `.tcl`, `.mod`, `.def`, `.bcl`, `.scm`, `.fbas`, `.fth`, `.py`, `.lisp` or `.st`. A `.md` file is plain text.
+3. The extension, for example `.mojo`, `.c`, `.h`, `.cpp`, `.hpp`, `.bas`, `.lua`, `.tcl`, `.mod`, `.def`, `.bcl`, `.scm`, `.fbas`, `.fth`, `.py`, `.lisp`, `.st`, `.lg`, `.dylan`, `.pas`, `.bf` or `.s`. `.Mod`, with a capital, is Oberon and `.mod` is Modula-2. A `.md` file is plain text.
 4. The RISC OS layout directory, for example `c`, `h`, `cpp`, `mojo`, `lua`, `py` or `st`.
 5. Otherwise the file is plain text.
 
@@ -580,11 +601,13 @@ Both have colouring of their keywords, strings, comments, attributes, type or mo
 | `project list [-t]` | The types, one line each |
 | `project new <type> <name> [-t]` | Makes the project and says where |
 | `project where <type> <name> [-t]` | Says where the project would be made, or why it would not |
+| `project sample [-t]` | The samples, one line each |
+| `project sample <lang/sample> [<name>] [-t]` | Copies a sample into a project of its own and says where |
 
 With `-t` each answer is one line of tab-separated fields: TYPE, LANGUAGE and SUMMARY for `list`, and PATH, RISC OS NAME and the file to open for `new` and `where`. An error is one line on standard error with status 1, and a wrong command gives status 2. `*Project` runs it from a task window or an Obey file.
 
 1. A name is a letter followed by letters, digits and `_`, at most 32 characters or the template's `maxname`. A name that is there already, in any case, is refused.
-2. The templates are directories in `--templates`, else `$ROSLIN_TEMPLATES`, else `templates` beside the program, else `../share/templates` beside it (`/roslin/share/templates` on a machine).
+2. The templates are directories in `--templates`, else `$ROSLIN_TEMPLATES`, else `templates` beside the program, else `../share/templates` beside it (`/roslin/share/templates` on a machine). The samples are found in the same way: `--samples`, `$ROSLIN_SAMPLES`, `samples` beside the program, else `../share/samples`.
 3. In every file's name and text, `{{name}}` is the name, `{{lname}}` it in lower case and `{{Name}}` it with a capital at each part between underscores. In a sprite file the sprites `!app` and `sm!app` are renamed `!lname` and `sm!lname`.
 4. The project is made in a hidden folder beside its place and renamed into it, so that it is there whole or not at all.
 
@@ -595,14 +618,23 @@ With `-t` each answer is one line of tab-separated fields: TYPE, LANGUAGE and SU
 | `cpp-cli` | `cpp` | `main.cpp`, `tally.h`, `tally.cpp`, a Makefile |
 | `mojo` | `mojo` | `main.mojo`, `greet.mojo`, a Makefile |
 | `basic` | `basic` | `main`, BASIC as text |
-| `python`, `lua`, `tcl`, `modula2`, `bcpl`, `fasterbasic` | the language | The language's first files |
+| `cpp-wimp` | `cpp` | As `c-wimp`, in C++. Names of at most 9 characters |
+| `cpp-glazier` | `cpp` | A desktop application whose window is drawn in `!Glazier`, for `!CppIDE`. Names of at most 9 characters |
+| `cpp-boost-cli` | `cpp` | `main.cpp` on Boost: options and files |
+| `cpp-service` | `cpp` | A web service on Boost.Asio, a page on port 8086, with its `!Service` |
+| `c-graphtask`, `cpp-graphtask`, `mojo-graphtask`, `basic-graphtask` | the language | A program that draws with the VDU, whose place to run is GraphTask |
+| `c-gamepane`, `cpp-gamepane`, `mojo-gamepane`, `basic-gamepane` | the language | A program on the game pane's canvas, whose place to run is the game pane |
+| `wimpbasic`, `wimpbasic-text`, `wimpbasic-draw` | `wimpbasic` | A desktop application in BASIC, for `!WimpBASIC`: its window drawn, made by the program, or a moving drawing. Names of at most 9 characters |
+| `python`, `lua`, `tcl`, `modula2`, `bcpl`, `fasterbasic`, `forth`, `lisp`, `scheme`, `smalltalk`, `dylan`, `beef`, `logo` | the language | The language's first files |
+| `logo-app` | `logo` | A desktop application in Logo, for `!LogoIDE`. Names of at most 9 characters |
+| `erlang` | `erlang` | A module and a Makefile |
 | `oberon` | `oberon` | `Main` and `Shapes`, a module that it imports |
 | `oberon-wimp` | `oberon` | `Name`, an application with documents, on the module `Wimp`. Names of at most 9 characters |
 | `gleam` | `gleam` | `gleam.toml`, `src/NAME.gleam` |
 | `gleam-service` | `gleam` | The Gleam service of section 3.22 |
 | `elixir` | `elixir` | A mix project: `mix.exs`, `lib/NAME.ex`, `main.exs`, `test/` |
 
-Each template's `template.conf` has the lines `language`, `summary`, `open`, `run`, `maxname` and `maxwhy`. Each type has a README among its files.
+Each template's `template.conf` has the lines `language`, `summary`, `open` and `run`, and, where they are wanted, `maxname`, `maxwhy` and `names`. Each type has a README among its files.
 
 In `!Code`, New project... (Project menu item 17, and a button at the head of the Project pane) opens one dialogue: Find, the types as tiles, the name (`hello`, or `hello2` and on when that is taken), a line that says what a name may be or, labelled Problem, why this one will not do, the folder it will be made in, Cancel and Create. The dialogue is the shell's (`newproj_spec` in `apps/rosapp`), and what it shows is the engine's (`newproj.rs`). Every change is checked by `project where`, and Create is shaded while the name will not do. An answer that comes after a later key or click changes nothing the user chose, and the dialogue opens when all of it is known. Create runs `project new`. The project made opens with its first file in front. A project named by its Linux path shows its program's leaf in the Project pane.
 
@@ -636,7 +668,7 @@ Decisions:
 - The library is a crate and not a service. A build is started by the program whose files it reads and whose window shows it, and has that program's rights. A service would need both, for no gain.
 - It was made by moving `!Code`'s own code out, first with no change to what it does, and then by joining the parts of `!Code`'s `impl Engine` that chose commands and read reports into `plan` and `report`.
 - The scripts and applications a plan names are found from the application directory the caller gives, so that `!NZap` finds Lisp's engine or `!Python3` in `Apps` as `!Code` does. No plan needs a file of `!Code`'s own.
-- The IDE for FasterBASIC, Modula-2 and BCPL (`apps/ide`) is C++ and keeps its own table.
+- The languages' IDE (`apps/ide`, section 3.18) is C++ and keeps its own table.
 
 ## 4. Requirements
 
@@ -736,6 +768,7 @@ From the shell to the engine:
 | `taskout N\|TEXT`, `taskend N`, `taskfail N` | A task's output, its end, and a status that is not 0 |
 | `debugreply TEXT` | A reply to BOX's debugger path |
 | `throwback start\|processing F\|file F\|error LINE SEV TEXT\|end` | A relayed throwback message |
+| `keepcopy PATH`, `recover PATH` | Write the tabs that are not saved to a file, and put them back from it (docs/UNSAVED.md) |
 | `snapshot PATH` | Write the current view as a sprite file |
 | `quit` | End the engine |
 
@@ -758,8 +791,8 @@ From the engine to the shell:
 | `menuhelp M.I\|TEXT` | The help text of a menu item |
 | `debug COMMAND` | A command for BOX's debugger path |
 | `task N\|COMMAND` | Run a `*` command in a task window |
-| `ownedtask N\|APP\|COMMAND` | Run a command in an application's own task window |
 | `taskstop N`, `taskin N\|TEXT` | Stop a task, or type into it |
+| `kept`, `notkept WHY`, `recovered N` | The answers to `keepcopy` and `recover` |
 
 The page on descriptor 4 is a sprite area of 32 bpp RGBA pixels, top row first, at the offset that `page` gives. The engine draws only the part of the document that the window shows.
 
@@ -771,12 +804,13 @@ The main keys are as follows. Key codes are RISC OS's.
 |---|---|---|
 | F1 | &181 | Hover information, or evaluate while debugging |
 | F2 | &182 | Rename |
-| F3, Shift-F3 | &183, &193 | Find |
+| F3, Shift-F3, Ctrl-F3 | &183, &193, &1A3 | Find, and search the project |
 | F4, Shift-F4 | &184, &194 | Definition, references |
 | Ctrl-F4 | &1A4 | Switch between source and header |
 | F5, Shift-F5, Ctrl-F5 | &185, &195, &1A5 | Debug go, debug stop, Run |
 | F6, Shift-F6, Ctrl-F6 | &186, &196, &1A6 | Pause, Build for where Run runs, Build for the desktop |
 | F7 | &187 | Next run place |
+| Ctrl-F7, Ctrl-Shift-F7 | &1A7, &1B7 | Next and previous change since the last commit |
 | F8, Shift-F8, Ctrl-F8 | &188, &198, &1A8 | Next and previous problem, quick fix |
 | F9 | &189 | Breakpoint |
 | F10, F11, Shift-F11 | &1CA, &1CB, &1DB | Step over, step in, step out |
@@ -787,11 +821,12 @@ The menus are Code (3), Tabs (4), Project (5), Debug (6) and Git (7).
 
 | Menu | Items |
 |---|---|
-| Project | 0 Build, 1 Run, 2 Build -B, 3 Clean, 4 Stop, 5 next problem, 6 previous problem, 7 Flags, 8 build file, 9 run file, 10 Run in Task, 11 Run in GraphTask, 12 Run in GamePane, 13 Build for the desktop, 14 Build for where Run runs, 15 New Gleam service, 16 Install as a service, 17 New project... |
+| Code | BOX's, and 15 Search project, 16 Fold or unfold, 17 Fold all, 18 Unfold all |
+| Project | 0 Build, 1 Run, 2 Build -B, 3 Clean, 4 Stop, 5 next problem, 6 previous problem, 7 Flags, 8 build file, 9 run file, 10 Run in Task, 11 Run in GraphTask, 12 Run in GamePane, 13 Build for the desktop, 14 Build for where Run runs, 15 New Gleam service, 16 Install as a service, 17 New project..., 18 New from sample..., 19 Deploy to Apps, 20 Run on the desktop |
 | Debug | 0 and 1 go, 2 over, 3 into, 4 out, 5 stop, 6 breakpoint, 7 clear, 8 condition..., 9 watch..., 10 attach... |
-| Git | 0 status, 1 diff, 2 log (`-n 30`), 3 commit, 4 commit all, 5 pull, 6 push, 7 fetch, 8 new branch, 9 switch, 10 clone, 11 init |
+| Git | 0 status, 1 diff, 2 log (`-n 30`), 3 commit, 4 commit all, 5 pull, 6 push, 7 fetch, 8 new branch, 9 switch, 10 clone, 11 init, 12 next change, 13 previous change, 14 revert change, 15 show changes |
 
-Project items 13 to 17 and Debug items 8 to 10 are ROSLIN's own. `tools/rosapp-config.py` adds them through `ROSLIN_MENU_ITEMS`.
+These are the engine's numbers. The window's Project menu shows New and Open recent first, and the engine turns its places into these numbers. Code items 15 to 18, Project items 13 to 20, Debug items 8 to 10 and Git items 12 to 15 are ROSLIN's own. `tools/rosapp-config.py` adds them through `ROSLIN_MENU_ITEMS`, and puts them in order with `ROSLIN_MENU_AFTER` and `ROSLIN_MENU_FIRST`.
 
 The palette actions `rs_build`, `rs_run`, `rs_stop`, `rs_debug`, `rs_continue`, `rs_stepover`, `rs_stepinto`, `rs_stepout`, `rs_debugstop`, `rs_breakpoint` and `rs_nexterror` map to menu entries. `rs_undo`, `rs_redo`, `rs_cut`, `rs_copy` and `rs_paste` are the editing actions.
 
@@ -802,8 +837,8 @@ The palette actions `rs_build`, `rs_run`, `rs_stop`, `rs_debug`, `rs_continue`, 
 | `make` | `make [-f FILE] [-C DIR] [-n] [-k] [-B] [-s] [-j N] [--no-print-directory] [VAR=VAL]... [TARGET]...` | Exit 0 or 2. RISC OS error number &C0128, and 17 for Escape |
 | `Engine-<arch> --mojo` | `--mojo SRC [-o PROG]` | Section 3.13 |
 | `*Git` | `*Git [-C <directory>] <command> [options]` | `!Git` sets `Alias$Git` to `Run <Git$Dir>.bin.boxgit %*0`. `libriscos/boxtools.cpp` also has a `*Git`, which runs `$CODE_GIT`, the SDK's `usr/bin/git`, or the first `boxgit` it finds in `!Git` |
-| `ide` | `ide -lang fasterbasic\|modula2\|bcpl [FILE]` | `IDE$Dump` names a state file |
-| `project`, `*Project` | `project list\|new\|where ...` | Section 3.23 |
+| `ide` | `ide -lang fasterbasic\|modula2\|bcpl\|dylan\|pascal\|oberon [FILE]` | `IDE$Dump` names a state file |
+| `project`, `*Project` | `project list\|new\|where\|sample ...` | Section 3.23 |
 | SDK `clang` and others | As clang | Section 5.6 |
 
 `make`'s built-in variables are `CC` (`cc`), `CXX` (`clang++`), `MOJO` (`mojo`), `AR` (`ar`), `RM` (`rm -f`), the empty `CFLAGS`, `CXXFLAGS`, `CPPFLAGS`, `LDFLAGS` and `LDLIBS`, `MAKE` (this program with the same `-n`, `-k`, `-B` and `-s`), `SDK` (the SDK directory) and `TRIPLE` (the compilers' target, for example `x86_64-unknown-linux-musl`).
@@ -910,8 +945,8 @@ The trailer size is `BUNDLE_TRAILER2` in `apps/langs/bundle.h`.
 
 | From | What |
 |---|---|
-| [ROSAPPS](../key/K14-rosapps.md) | The shell as `!Code`'s `!RunImage`: the engine's start with descriptors 3 and 4, keys, menus, questions, `task` and `ownedtask` in task windows, the throwback relay; the AppConfig from BOX's `!Code/Code.mojo` through `tools/rosapp-config.py`; the `rosapps-engine` and `rosapps-picture` crates |
-| [TaskWindow and Throwback](M05-taskwindow-throwback.md) | Task windows for Run, `*Git` and the script debuggers; the throwback program and the DDEUtils messages |
+| [ROSAPPS](../key/K14-rosapps.md) | The shell as `!Code`'s `!RunImage`: the engine's start with descriptors 3 and 4, keys, menus, questions, `task` in task windows, the throwback relay; the AppConfig from BOX's `!Code/Code.mojo` through `tools/rosapp-config.py`; the `rosapps-engine` and `rosapps-picture` crates |
+| [TaskWindow and Throwback](M05-taskwindow-throwback.md) | Task windows for Run and `*Git`; the throwback program and the DDEUtils messages |
 | [GraphTask](M06-graphtask.md) | Running a program with its standard output as a VDU stream |
 | [The game pane](M07-gamepane.md) | `!GamePane`'s `!RunImage PROG`; `gpcanvas.h` and `gpblock.h` in the SDK |
 | [The Wimp client](../key/K03-libriscos-wimp.md) | The typed Wimp calls used by `ide.cpp`, `mojo_os.c` and `mojo_swis.c` |
@@ -923,7 +958,7 @@ The trailer size is `BUNDLE_TRAILER2` in `apps/langs/bundle.h`.
 | [RISC_OSLib](../key/K09-risc-oslib.md) | The library, headers, `lowmem.o` and `rlib.mk` staged in the SDK |
 | [Declaritive](../key/K13-declaritive.md) | The IDE's Open and Save boxes and clipboard; the back end of `riscos.declaritive` |
 | [Build and test](../key/K20-build-test.md) | `tools/build-sdk.sh`, the image and update scripts, the gate and `tests/suites.tab`, the icon and sprite tools, `tools/elf-rename.py`, the zig 0.15 cross toolchain |
-| [Language runtimes](M08-languages.md) | `*Python3`, `*LuaJIT`, `*Tcl`, `*Scheme`, Lisp, `*Smalltalk`; the FasterBASIC, Modula-2 and BCPL compilers and `bundle.h` |
+| [Language runtimes](M08-languages.md) | `*Python3`, `*LuaJIT`, `*Tcl`, `*Scheme`, Lisp, `*Smalltalk`; the compilers behind the IDE and `bundle.h` |
 | [BBC BASIC](../key/K15-bbc-basic.md) | `*BASIC -quit` for Run and `*RosBas` for Build of &FFB files |
 | BOX | Pinned prebuilt toolchains (clang 22.1.2, clangd, libc++, Mojo, `mojo-lsp-server`, libgit2 1.9.7, OpenSSL, the LLVM sources), `ports/git/boxgit.c`, the `mojo/riscos` package and the `swis_*_x32.c` shims |
 | Linux | `fork`, `exec`, pipes, `forkpty`, `flock`, `prctl(PR_SET_PTRACER)`, `/proc/self/exe`, `/proc/self/status`, `/proc/<pid>/exe`, `ptrace` through `lldb-server`, `mmap` with `MAP_FIXED_NOREPLACE`, `/proc/meminfo` |
@@ -939,7 +974,9 @@ The trailer size is `BUNDLE_TRAILER2` in `apps/langs/bundle.h`.
 | `MODULAR_HOME`, `MODULAR_CACHE_DIR` | Engine, Mojo | Mojo's configuration and cache. The engine sets them when they are unset |
 | `CODE_CC`, `CODE_MOJO` | Engine | The C and Mojo compilers |
 | `CODE_CLANGD`, `CODE_MOJO_LSP` | Engine | The language servers |
-| `CODE_GIT`, `CODE_LLDB_DAP` | Engine | boxgit and `lldb-dap` |
+| `CODE_GLEAM`, `CODE_NEWBF`, `CODE_OBERON`, `CODE_MODULA2`, `CODE_DYLAN`, `CODE_MIX` | Engine | The languages' own programs |
+| `CODE_GIT`, `CODE_LLDB_DAP`, `CODE_ROSLIN_DAP` | Engine | boxgit, `lldb-dap` and `roslin-dap` |
+| `ROSLIN_DEBUG_SOCK` | `!GraphTask`, `!GamePane` | The engine's socket, set for a program run in them (section 3.7) |
 | `CODE_LSP_LOG` | Engine | A file for the LSP log. Each message is cut to 2000 bytes |
 | `CODE_MAKE_LOCAL` | Engine | Runs `make` as a local task even without an SDK |
 | `CODE_THROWBACK_TRACE` | Engine | Traces throwback to standard error |
@@ -955,7 +992,7 @@ The trailer size is `BUNDLE_TRAILER2` in `apps/langs/bundle.h`.
 
 | Path | Written by | Purpose |
 |---|---|---|
-| `/tmp/roslin-code-<pid>/` | Engine | `built/`, `wait`, `waiting`, `waiting.new`, `dbgwait.c`, `dbgwait-<arch>.o`, `pydbg.py` and `session.json` |
+| `/tmp/roslin-code-<pid>/` | Engine | `built/`, `wait`, `waiting`, `waiting.new`, `dbgwait.c`, `dbgwait-<arch>.o` and the socket `chan.sock` |
 | `$TMPDIR/roslin-code-<pid>/modular.cfg` | Engine | Mojo's configuration for an SDK that is not `/roslin/sdk` |
 | `$TMPDIR/roslin-mojo-cache` | Mojo, shared by engines | Mojo's build cache (section 3.14) |
 | `/tmp/boxtools-h/` | Engine, `*CC`, SDK wrapper | Header shadows, shared |
@@ -971,7 +1008,7 @@ The trailer size is `BUNDLE_TRAILER2` in `apps/langs/bundle.h`.
 
 ### 6.3 The state file
 
-The state file is JSON. After every event and every timeout, the engine makes the state again, and when it differs from what was last written, it writes it to `CodeState.json.new` and renames that into place. Its keys are `tabs`, `active`, `popup`, `servers`, `run_in`, `flash`, `build`, `pid`, `task`, `problems`, `output`, `project`, `debug`, `menus`, `asks`, `switches` and `git`.
+The state file is JSON. After every event and every timeout, the engine makes the state again, and when it differs from what was last written, it writes it to `CodeState.json.new` and renames that into place. Its keys are `tabs`, `active`, `popup`, `servers`, `run_in`, `flash`, `build`, `pid`, `task`, `problems`, `output`, `project`, `debug`, `channel`, `menus`, `asks`, `switches`, `newproj`, `pane`, `search`, `marks`, `recent`, `folds`, `filling` and `git`.
 
 - `active` holds `title`, `path`, `lang`, `modified`, `caret` (`line`, `col`), `text` (only when under 65536 bytes), `diags`, `semantic` (`count` and at most 400 `tokens`) and `server`.
 - `output` holds the last 6000 bytes of the Output tab.
@@ -1005,7 +1042,11 @@ For a language that runs one file, `create_simple()` writes a project with no Ma
 | Forth | `main.fth,a74` |
 | Lua | `main.lua,18c` |
 | Tcl | `main.tcl,a6d` |
-| Lisp | `main.lisp` |
+| Lisp | `main.lisp,d22` |
+| Logo | `main.lg,a72`, and `.box/code-run` with `graphtask` |
+| Dylan | `main.dylan,a88` |
+| Beef | `main.bf,a8d` |
+| Oberon | `Main,a8a`, `Shapes,a8a` |
 
 ### 6.5 Build configuration
 
@@ -1148,9 +1189,12 @@ The suites are named in `tests/suites.tab`, as [build and test](../key/K20-build
 | `wimpbasic-fit` | `tests/wimpbasictest.cpp`, 300 s on the Mac, 600 s in a box | !WimpBASIC's program with both its scroll bars is always wholly in its window, on the screen and under no pane: at six screen sizes, after a change of mode, as it opens, resized and dragged (K13-R76 to R78) |
 | `wimpbasic-lower` | `tests/wimpbasictest.cpp`, 600 s in a box | !WimpBASIC's Problems, Output and Debug hidden and shown by the toolbar's button, the menu and Ctrl-F7, as one state: the program takes their room, the status line stays, the choice is kept over a restart, and a check, a run and an error leave them hidden, with a red spot on the button and a note in the status line |
 | `wimplangtest` | `tests/wimplangtest.cpp` | What !WimpBASIC knows of the language, with no desktop: the check's answer read, names renamed in strings, procedures added (M09-R60, M09-R64) |
-| `rosapps-codegleam` | `tests/rosappstest` | A Gleam service from the template: its colours, the server's diagnostic, Build's error and the mended build, Run and Stop, Install, and the manager running what was installed |
-| `rosapps-codenew` | `tests/rosappstest`, 300 s | New project and New from sample, one after the other both ways round: title, list, size, Find, a tile clicked and double-clicked, a project made |
-| `rosapps-codeproj` | `tests/rosappstest`, 2400 s | `project list` and `project new` at the command line and as `*Project`, refusals, every template made, opened and run by Ctrl-F5, and the New project dialogue |
+| `ports-fbide`, `ports-bcplide` | `tests/rosappstest.cpp`, 400 s | The IDE used as a person uses it, with FasterBASIC and with BCPL behind it: errors at their places, F8, F9, find and replace, undo |
+| `rosapps-codeapi`, `rosapps-codedylan`, `rosapps-codeoberon` | `tests/rosappstest.cpp`, 300 s | !Code's F1 and Ctrl-Space from the API database, and its work with Dylan's and Oberon's language servers |
+| `rosapps-codesearch`, `rosapps-codemarks`, `rosapps-codefill`, `rosapps-codefold` | `tests/rosappstest.cpp`, 300 s | !Code's search of a project, its marks for what has changed since the last commit, completion that fills in, and folding |
+| `rosapps-codegleam` | `tests/rosappstest_codegleam.inc`, 600 s | A Gleam service from the template: its colours, the server's diagnostic, Build's error and the mended build, Run and Stop, Install, and the manager running what was installed |
+| `rosapps-codenew` | `tests/rosappstest_codenew.inc`, 300 s | New project and New from sample, one after the other both ways round: title, list, size, Find, a tile clicked and double-clicked, a project made |
+| `rosapps-codeproj` | `tests/rosappstest_codeproj.inc`, 2400 s | `project list` and `project new` at the command line and as `*Project`, refusals, every template made, opened and run by Ctrl-F5, and the New project dialogue |
 
 The engine has Rust unit tests in `roslin.rs` (program names beside sources, removal of the shared cache by the last engine, no build in kept-clean places, both layouts, desktop programs and make lines, token decoding and overlay), `runin.rs` (places and kept-clean rules), `project.rs` (problems, names, RISC OS headers, mains, templates), `dap.rs` (`__ptr32` text from memory, each language's adapter, Beef's among lldb-dap's), `beef.rs` (the program Debug builds) and `langs.rs` (BBC BASIC names).
 
@@ -1158,7 +1202,7 @@ The engine has Rust unit tests in `roslin.rs` (program names beside sources, rem
 
 - Mojo values are shown as their lowered DWARF structures. A Mojo `String`, for example, appears as its fields.
 - A local variable of type `char *__ptr32` is read as 8 bytes, because only struct members are typed `__ptr32` by the patched `lldb`.
-- RISC OS assembler source directories (`s`) are not built.
+- A project without a Makefile is built from its C and C++ files only. An assembler file (`.s`, or in a directory `s`) is built when it is a program of its own.
 - The `lldb-dap` Debug pane has no rows for registers.
 - A Makefile project gets no wait object. Its program is launched by `lldb-dap` in the task window only.
 - A project in a kept-clean place is refused, with no offer to copy it.
@@ -1166,7 +1210,7 @@ The engine has Rust unit tests in `roslin.rs` (program names beside sources, rem
 - There is no `riscos.gamepane` module for Mojo.
 - Run in the game pane starts `!GamePane`'s `!RunImage` directly, not in a task window, so its output is not shown.
 - `make` has no `define`, `undefine` or `vpath`. It ignores `-j`, does not chain pattern rules, and its built-in `rm -r` does not remove a directory that holds files whose names start with `.`.
-- The IDE's undo keeps whole copies of the text, and the IDE has no language server.
+- The IDE's undo keeps whole copies of the text, at most 200, and only Oberon has a language server in it.
 - BOX's own debugger path (`debugui.rs` and `dwarf.rs`, for ELF32 programs) is kept only as a fallback for a machine with no `lldb-dap`.
 - Git tasks have no standard input, so a remote that needs interactive authentication fails.
 

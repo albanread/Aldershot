@@ -573,7 +573,7 @@ Removes an environment variable for child processes. `del os.environ[key]` also 
 os.get_terminal_size(fd=1)
 ```
 
-Returns the size of the terminal on a file descriptor, as a named tuple `(columns, lines)`. In a task window this is the window's size in characters.
+Returns the size of the terminal on a file descriptor, as a named tuple `(columns, lines)`. In the Task window this is the window's size in characters. In a task window that an editor shows it is 80 by 25.
 
 ```python
 import os

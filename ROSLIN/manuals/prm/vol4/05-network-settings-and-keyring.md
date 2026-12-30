@@ -77,9 +77,11 @@ The main window shows a picture of the route (this machine, the router, the Inte
 | Box | What it does |
 |---|---|
 | An interface's | Sets a fixed IPv4 address, netmask and gateway, restoring what it changed if a step fails |
-| Wi-Fi | The radio's switch; up to 10 networks, strongest first, with their signal, a padlock and a tick; Join, Forget and Close. A network that needs a passphrase that is not kept opens the key box, whose field hides what is typed |
+| Wi-Fi | The radio's switch; up to 10 networks, strongest first, with their signal, a padlock and a tick; Join, Forget and Close; and the country, with Change... to choose another. A network that needs a passphrase that is not kept opens the key box, whose field hides what is typed |
 | Shares | The known shares, a form for a new one, *Remember the password*, Connect and Disconnect, and the keyring's state with Unlock |
 | Time | From the network on or off, the servers, the time zone, and the last setting |
+
+While no time zone has been chosen, roslin-init starts `network --first-zone` with the desktop, which asks for one in a box of its own. After Later it asks once more, at the next start.
 
 `network --set-fixed IF ADDR MASK GW` sets an address with no desktop and prints `set` or the reason.
 
@@ -88,8 +90,9 @@ The main window shows a picture of the route (this machine, the router, the Inte
 | File | Contents |
 |---|---|
 | `$ROSLIN_HOME/Choices/Shares` | One line for each known share: name, address and an optional user, with each byte up to space, `%` and &7F written as `%XX`. Never a password |
-| `$ROSLIN_HOME/Choices/Time` | `network on` or `off`, `servers A,B`, `zone NAME` |
+| `$ROSLIN_HOME/Choices/Time` | `network on` or `off`, `servers A,B`, `zone NAME`, `asked N` (see the chapter *Networking*) |
 | `/home/.roslin/wifi/networks` | The known networks, and keys only where there is no keyring |
+| `/home/.roslin/wifi/country` | The two letters of the country chosen; absent while none is |
 
 ## The keeper's requests
 

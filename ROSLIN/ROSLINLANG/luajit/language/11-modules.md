@@ -66,7 +66,7 @@ On ROSLIN the path starts with the `lib` directory inside `!LuaJIT`, followed by
 <LuaJIT$Dir as a Linux path>/lib/?.lua;./?.lua;/usr/local/share/luajit-2.1/?.lua;/usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua
 ```
 
-- `lib/?.lua` finds the modules supplied with `!LuaJIT`: `declaritive` and `gamepane`.
+- `lib/?.lua` finds the modules supplied with `!LuaJIT`: `declaritive`, `scene3d`, `tk`, `gamepane`, `gamepad` and `gamekit`.
 - `./?.lua` finds a module in the Linux working directory of the program.
 - The `/usr/local` templates find modules installed for LuaJIT in the usual Linux places.
 

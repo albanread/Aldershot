@@ -954,7 +954,7 @@ Unpacks an archive. `filter="data"` refuses members that would be written outsid
 shutil.get_terminal_size(fallback=(80, 24))
 ```
 
-Returns the terminal's size as `(columns, lines)`. It reads `COLUMNS` and `LINES` from the environment first, then asks the terminal, and returns `fallback` if neither gives an answer.
+Returns the terminal's size as `(columns, lines)`. It reads `COLUMNS` and `LINES` from the environment first, then asks the terminal, and returns `fallback` if neither gives an answer. In a task window that an editor shows, `COLUMNS` and `LINES` are 80 and 25.
 
 ```python
 import shutil

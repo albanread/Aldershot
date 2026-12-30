@@ -15,7 +15,7 @@ The application is a directory whose name starts with `!`. The desktop treats su
 | `!Help` | A short text about FasterBASIC. |
 | `bin/fasterbasic` | The compiler and runtime: one static 64-bit Linux program. |
 | `bin/ide` | The IDE, which edits, runs and builds programs. |
-| `Examples` | Nine example programs, and `Alien/sprtz`, a sprite file that the `Sprites` example loads. |
+| `Examples` | Eleven example programs, and `Alien/sprtz`, a sprite file that the `Sprites` example loads. |
 
 `bin/fasterbasic` is an ordinary Linux program. It reads a source file, compiles it to machine code in memory with LLVM, and runs that code immediately in its own process. No object file or executable is written. The same program contains the whole runtime: strings, arrays, lists, hashmaps, classes, workers and the RISC OS calls.
 
@@ -41,9 +41,9 @@ A source file is plain text. Lines end with a line feed. A carriage return befor
 
 ## Starting the application
 
-1. Double-click `!FasterBASIC` in a Filer window. `!Run` runs `!Boot` and starts the IDE with no file. The IDE opens a new program that prints a greeting.
+1. Double-click `!FasterBASIC` in a Filer window. `!Run` runs `!Boot` and starts the IDE with no file. The IDE opens the program you worked on last, or the first time a new program that prints a greeting.
 2. Drag a FasterBASIC file to the `!FasterBASIC` icon, or start the application with a file. `!Run` passes the file to the IDE, which loads it.
-3. Double-click a FasterBASIC file. The desktop runs `Alias$@RunType_A75`, so a task window named `FasterBASIC` opens and the program runs in it.
+3. Double-click a FasterBASIC file. The desktop runs `Alias$@RunType_A75`, so a task window named `FasterBASIC` opens and the program runs in it. The window stays open at its `*` prompt when the program ends.
 
 The [IDE chapter](02-the-ide.md) describes the editor. The [running programs chapter](03-running-programs.md) describes the places a program can run.
 
@@ -107,7 +107,7 @@ When the program runs to its end, the command's exit status is the program's own
 
 ## The example programs
 
-The `Examples` directory contains nine programs and one file that is not a program, `Alien/sprtz`, which is a sprite file that the `Sprites` example loads. The IDE's File > Examples menu lists the programs only.
+The `Examples` directory contains eleven programs and one file that is not a program, `Alien/sprtz`, which is a sprite file that the `Sprites` example loads. The IDE's File > Examples menu lists the programs only.
 
 | Program | What it shows |
 |---|---|
@@ -120,8 +120,10 @@ The `Examples` directory contains nine programs and one file that is not a progr
 | `Sprites` | [Sprites](../riscos/03-graphics.md): one placed six ways, one drawn in a block, and one loaded from `Alien/sprtz`, in GraphTask or on the game pane. |
 | `Bounce` | A ball in a box for half a minute, sixty frames a second, in GraphTask or on the game pane. |
 | `Counter` | A window with buttons, a Wimp task made with Declaritive. |
+| `Harbour` | A [class](../language/09-classes.md), classes that extend it, a list that holds their objects, and destructors. |
+| `Tank` | An [abstract class](../language/09-classes.md#abstract) of swimmers, each of which moves and draws itself, in GraphTask or on the game pane. |
 
-Open any of them in the IDE and press F5 to run it. `Hello`, `Input`, `Sieve` and `SWIs` print, and run anywhere. `Greeter` is a Wimp task. The first line of each of the others says where it is drawn.
+Open any of them in the IDE and press F5 to run it. `Hello`, `Input`, `Sieve`, `SWIs` and `Harbour` print, and run anywhere. `Greeter` and `Counter` are Wimp tasks. The others draw, so choose GraphTask or GamePane with F7 first.
 
 ## Other tools that run FasterBASIC
 

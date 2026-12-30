@@ -14,7 +14,7 @@ A [task window](../glossary.md#t) runs a command line inside the desktop. Open o
 
 `gleam build` prints its progress and any errors. `gleam run` builds the project, then runs the program in the same window. Its output appears there, and input read through an external function, such as Erlang's `io:get_line/1`, is taken from what you type. When `main` returns, the program ends and the `*` prompt returns.
 
-The terminal is 80 columns by 25 rows at first, and sets `TERM` to `vt100` and `ROSLIN_TASKWINDOW` to `1`. It obeys carriage return, line feed, backspace, tab, form feed and the ANSI codes for moving the cursor and clearing. Colour codes are ignored, so the compiler's coloured reports appear in plain text.
+The terminal has as many columns and rows as the window shows, and sets `TERM` to `xterm-256color` and `ROSLIN_TASKWINDOW` to `1`. It obeys carriage return, line feed, backspace, tab and the ANSI codes for moving the cursor, clearing and colour, so the compiler's reports appear in colour. In an editor's task window, such as StrongED's, `TERM` is `dumb` and the reports are plain text. [*Task windows*](../../taskwindow/README.md) is the manual for the window itself.
 
 ### Escape
 
@@ -29,7 +29,7 @@ Type `a` and Return to end the program, or `c` and Return to continue. While the
 
 ### Closing the window
 
-Closing the task window ends the program inside it, with `SIGHUP` and then, after half a second, `SIGKILL`.
+Closing the task window ends the program inside it, with `SIGHUP`.
 
 ## In !Code
 

@@ -28,6 +28,7 @@ Half a second after you stop typing, the editor reads the program as BASIC will,
 | Note | What it means |
 |---|---|
 | A `FOR` with no `NEXT` | Also `REPEAT` with no `UNTIL`, `WHILE` with no `ENDWHILE`, `CASE` with no `ENDCASE`, and an `IF ... THEN` over several lines with no `ENDIF`. A closer with no opener is noted too |
+| A line that is too long | BASIC cannot take it. Split it into two |
 | A string not closed | The line has an odd number of `"` |
 | `PROCname is not defined in this program` | There is no `DEF PROCname`. The note is not shown when the program loads a library, which may define it |
 | The wrong number of arguments | A `PROC` or `FN` is called with more or fewer than its `DEF` has |

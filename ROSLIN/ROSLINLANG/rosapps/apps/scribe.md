@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Scribe`. Its icon appears on the icon bar and its sample, "The Open Studio Handbook", opens. Scroll through it to see what a document can contain: a header, headings, a quotation, lists and a table.
+1. Double-click `Apps.Office.!Scribe`. Its icon appears on the icon bar and its sample, "The Open Studio Handbook", opens. Scroll through it to see what a document can contain: a header, headings, a quotation, lists and a table.
 2. Click Select on !Scribe's icon on the icon bar. A new, empty A4 document opens, with the caret at the top of its page.
 3. Type a line, press Return, and type another. The inspector at the foot counts the words, and the properties pane on the right shows the font and the paragraph at the caret.
 4. Press Ctrl-A to select all the text, and click the B button on the palette (or press Ctrl-B). The text becomes bold.
@@ -74,7 +74,7 @@ Click in the area above the page's text (or below it) to edit the header (or the
 
 ### Checking spelling
 
-Choose Text > Check spelling..., or click the palette's spelling button. Each word that is not in the dictionary is shown in a box with suggestions. Choose one, or keep the word unchanged. Unknown words are underlined in red as you type. Text > Word count reports how many words the document has.
+Choose Text > Check spelling..., or click the palette's spelling button. F7 does the same. The check starts at the caret, goes to the end of the document and on from the top. Each word that is not in the dictionary is shown in a box with suggestions. Choose one and click Change. Ignore leaves the word as it is, Ignore all leaves it everywhere in the document, and Learn adds it to the dictionary. Unknown words are underlined in red as you type. Text > Word count reports how many words the document has.
 
 ### Page size and margins
 
@@ -107,7 +107,7 @@ Save it (it is a Word file), or choose File > Export PDF... for a document to be
 | --- | --- | --- |
 | MSWordX (&A7E), `.docx` | yes | saved: !Scribe's own type |
 | MSWord (&AE6), `.doc` | yes | |
-| PNG, JPEG, TIFF, GIF, BMP | dropped onto the page: inserted at the caret | |
+| PNG, JPEG, TIFF, GIF, BMP | dropped onto the page: inserted where you drop it | |
 | PDF (&ADF) | | File > Export PDF... |
 | RTF (&C32) | | File > Export Rich Text... |
 | ODT (&A81) | | File > Export OpenDocument... |

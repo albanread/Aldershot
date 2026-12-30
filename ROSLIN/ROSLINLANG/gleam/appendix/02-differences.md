@@ -37,7 +37,7 @@
 
 ## The terminal
 
-In a task window, Escape shows the emulator's break menu while a program is running. Colours in the compiler's reports are not shown.
+In a task window, Escape shows the emulator's break menu while a program is running. The compiler's reports appear in colour, except in an editor's task window.
 
 ## Distribution
 

@@ -4,7 +4,7 @@
 
 Declaritive is ROSLIN's library of declared windows. A program describes a window in JSON, as a tree of containers and controls, and Declaritive lays it out to the RISC OS Style Guide, creates ordinary Wimp icons for it, draws what icons cannot show, and turns each Wimp event into a named event, such as a click on `ok` or a change of `volume` to 40. The program polls as any task does and passes each event to Declaritive.
 
-Declaritive runs inside the program's own process and has no server. It talks to `wimpd` only through libriscos. Most of ROSLIN's desktop programs are written with it: !Appearance, !Network, !Display, !Free, !Help, !Keyring, !Printers, the Task Manager and the gadgets. The language runtimes (Tcl, Lua, Lisp, Scheme, Smalltalk, BCPL and Mojo) build their windows with it, and BBC BASIC and RISC OS C programs reach it through the Declaritive SWIs.
+Declaritive runs inside the program's own process and has no server. It talks to `wimpd` only through libriscos. Most of ROSLIN's desktop programs are written with it: !Appearance, !Network, !Display, !Free, !Help, !Keyring, !Printers, the Task Manager and the gadgets. The languages (BCPL, Beef, Dylan, Forth, Lisp, Logo, Lua, Modula-2, Mojo, Oberon, Python, Scheme, Smalltalk and Tcl) build their windows with it, and BBC BASIC and RISC OS C programs reach it through the Declaritive SWIs.
 
 The spec format and the layout are BOX's, compiled unchanged, so the same JSON produces the same window on BOX, where Declaritive is a module, and on ROSLIN. The C interface is `declaritive/declaritive.h`.
 
@@ -58,22 +58,27 @@ Every node has a `type` and an `id`, by which the program names it. A node may h
 | Controls | `button`, `checkbox` (also `switch` and `option`), `radio-group`, `input`, `number-input`, `slider`, `progress`, `select`, `list-box`, `textarea`, `table`, `tool-button`, `colour`, `tile` |
 | Drawn areas | `canvas`, `surface` |
 
-ROSLIN adds its own node types, which are translated before BOX's reader sees the spec: the picture widgets `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `lamp`, `icon-button` and `parts-bar`; `fold`, a heading that shows or hides its content; `sprite-row`; and the seven controls below. It also reads these keys:
+ROSLIN adds its own node types, which are translated before BOX's reader sees the spec: the picture widgets `picture`, `picture-card`, `picture-grid`, `sections`, `swatches`, `lamp`, `icon-button` and `parts-bar`; `fold`, a heading that shows or hides its content; `sprite-row`; `view3d`, a view of things with depth (volume 3, *3D scenes*); and the eight controls below. It also reads these keys:
 
 | Key | On | Meaning |
 |---|---|---|
 | `fit` | window | The window is as tall as its contents and has no size icon |
 | `scrollbar: false` | window | No vertical scroll bar |
 | `toggleSize: true` | window | The toggle-size icon, for a window whose content does not scroll with it. One click enlarges the window to the whole screen, and another restores it. There is no horizontal scroll bar and no size icon, so a `size-grip` in its content acts as its size icon |
+| `minWidth: n` | window | The least width, in OS units, that the window can be given, though its toolbar or foot pane is wider and is then cut off at the window's edge. For a program that hides some of its buttons in a narrow window: it hears of the new size only after the window has it |
 | `plain: true` | window | The work area is drawn in its colour alone, without the theme's tile. This is for a window whose pictures are redrawn often, because the tile under them costs more than they do |
 | `menuTitle` | window | The title of the window's menu |
 | `scrolls` | surface | The surface's page scrolls with the window |
 | `fixed` | surface | The surface stays in place while the window scrolls |
 | `painter: NAME` | surface | The program draws it, with the function registered for the name by `decl_register_painter()` |
 | `input: "keys"` | surface | A bound surface passes only keys and the pointer to its engine |
+| `wheel: true` | surface | The wheel over the surface is a pointer event, `wheel LX LY`, and does not scroll the window |
+| `f12: true` | surface | F12, alone or with Shift or Ctrl, is a key event of the program's |
+| `drops: "text"` | surface | Text dragged over the surface from another program is a drop event |
+| `history: true` | surface | Ctrl-Shift-V is passed on to the desktop, which opens the clipboard's history |
 | `ground: "#RRGGBB"` | card, or a group with an id | The colour drawn behind it |
 
-The seven controls are windows inside the program's window, with their own scroll bars:
+The eight controls are windows inside the program's window, and those whose contents can be longer than they are have their own scroll bars:
 
 | Type | What it is | Its own properties |
 |---|---|---|
@@ -83,6 +88,7 @@ The seven controls are windows inside the program's window, with their own scrol
 | `document` | A page of Markdown to read, with links, tables, pictures and diagrams. A click on a link generates the event with `.link` after its name, with the address as its value. The user cannot change anything in it | `text`, `file`, `base`, `size`, `visibleLines` |
 | `drawing` | Lines, boxes, ovals, polygons, text and sprites, which are clicked and dragged | `items`, `extent`, `background`, `actions` |
 | `tiles` | Pictures with names, as many to a row as fit | `items`, `tileWidth`, `pictureSize`, `noteLines`, `columns`, `visibleRows`, `drag`, `scrolls` |
+| `gradient` | The colours of a gradient in a strip, with a marker under it for each stop. A click chooses a stop, a drag moves it, a double click in the strip adds one, and a stop dragged off the strip is removed. Its value is `CHOSEN;PLACE RRGGBBAA;...`, with places from 0 to 100. A change event says what was done: `pick N`, `move N PLACE`, `add PLACE`, `remove N`, and `done` when a drag ends | `value` |
 | `size-grip` | A window's size icon in the window's own content, for a window with `toggleSize`. A drag with Select resizes the window as the size icon's drag does. It has no value and generates no event | `size` |
 
 They are changed as the program runs by setting properties that say what to do, such as a tree's `add`, `update` and `remove`, a text's `insert` and `apply`, and a drawing's `move`. K13 in ROSLINSPEC describes the design.

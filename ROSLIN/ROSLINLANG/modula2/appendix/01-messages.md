@@ -8,7 +8,7 @@ These messages are written to the standard error stream.
 
 | Message | Exit status | Meaning |
 |---|---|---|
-| `Syntax: Modula2 [-c] [-t] [-O0..3] <file> [<arguments>]` | 2 | No file was given |
+| `Syntax: Modula2 [-c] [-t] [-O0..3] <file> [<arguments>]` and the forms for [`-build` and `-app`](../guide/02-the-modula2-command.md) | 2 | No file was given |
 | `Modula-2: <file> not found` | 1 | The file does not exist |
 | `Modula-2: the program did not compile` | 1 | The compiler reported errors |
 | `Modula-2: the program could not be started` | 1 | The compiled program could not be started, or the compiler stopped with an internal error |
@@ -16,6 +16,11 @@ These messages are written to the standard error stream.
 | `Modula-2: the program stopped with an error` | 1 | An unhandled exception |
 | `Escape` | 1 | The program called `HALT(-6)`; on ROSLIN the command has no other way to print this message |
 | `Modula-2: internal error: <text>` | 1 | The compiler failed; this is printed before `the program could not be started` |
+| `Modula-2: the program's code could not be made` | 1 | `-build` or `-app` could not write the compiled code |
+| `Modula-2: the program could not be linked` | 1 | `-build` or `-app` could not make a program of the compiled code |
+| `Modula-2: <file> could not be written: <reason>`, and the same with `made` or `copied` | 1 | A file of the program or the application could not be written |
+| `Modula-2: an application's name is ! and one to nine letters or digits (!Hello), not <name>` | 1 | `-app` with a name that an application cannot have |
+| `Modula-2: -target is wimp, taskwindow, graphtask or gamepane, not <target>` | 1 | `-app` with another word after `-target` |
 
 With `-t` the command prints `Compiled in <n> ms (front end <m> ms)` on the program's output.
 

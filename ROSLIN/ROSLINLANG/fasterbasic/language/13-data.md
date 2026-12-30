@@ -54,7 +54,7 @@ NEXT i
 
 Reading past the last value stops the program with `Runtime error: OUT OF DATA`.
 
-`READ` accepts plain variables. To fill an array, read into a variable and assign the element.
+The variable may also be an array element or a field, as in `READ price(i)` or `READ p.x`.
 
 See also: [RESTORE](#restore).
 

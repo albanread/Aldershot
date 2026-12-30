@@ -19,7 +19,7 @@ See also: [The command line](../guide/02-running-programs.md#the-command-line), 
 
 #### sys.orig_argv
 
-The interpreter's own command line as a list, with its options, for example `['/home/Apps/!Python3/bin/python3', '-u', 'prog.py', 'x']`.
+The interpreter's own command line as a list, with its options, for example `['/roslin/Apps/!Python3/bin/python3', '-u', 'prog.py', 'x']`.
 
 ```python
 import sys

@@ -1,6 +1,6 @@
 # Game classes
 
-The world's game classes describe a low-resolution game display with a palette, sprites, a text plane, sound and a frame loop. `GamePane` itself is described in [GamePane and GraphTask](../riscos/03-gamepane-and-graphtask.md), because on ROSLIN it draws through `!GamePane` and `!GraphTask`. This chapter describes the classes around it. Sprites, the text plane and sound belong to the macOS game pane. On ROSLIN their primitives fail quietly and the methods do nothing, but the documents `SpriteDoc` and `SoundDoc` are plain Smalltalk and work everywhere.
+The world's game classes describe a low-resolution game display with a palette, sprites, a text plane, sound and a frame loop. `GamePane` itself is described in [GamePane and GraphTask](../riscos/03-gamepane-and-graphtask.md), because on ROSLIN it draws through `!GamePane` and `!GraphTask`. This chapter describes the classes around it. Sprites and the text plane show in `!GamePane`, but not in `!GraphTask`. The sound classes are silent on ROSLIN. The documents `SpriteDoc` and `SoundDoc` are plain Smalltalk and work everywhere.
 
 ## Frames
 
@@ -48,7 +48,7 @@ Internal methods, used by the class itself: `initFrame`.
 - Instance variables: `pane`, `id`.
 - Defined in: `43_gamepane.mst`.
 
-A handle to a sprite placed on a pane, answered by `GamePane>>defineSprite:`. A ROSLIN pane has no sprites.
+A handle to a sprite placed on a pane, answered by `GamePane>>defineSprite:`. Sprites show in `!GamePane`, where a program can have at most 256, each of at most 256 by 256 pixels and 1024 frames. A sprite appears when it is first moved.
 
 Class side of `Sprite`:
 
@@ -74,7 +74,7 @@ Internal methods, used by the class itself: `setPane:id:`.
 - Instance variables: `cols`, `rows`, `bytes`.
 - Defined in: `43a_textscreen.mst`.
 
-A page of text cells built in memory, 4 bytes to a cell, for `GamePane>>textBlast:`. The class works on ROSLIN, but a ROSLIN pane has no text plane to show it in, so use `GamePane>>text:x:y:r:g:b:scale:` instead.
+A page of text cells built in memory, 4 bytes to a cell, for `GamePane>>textBlast:`. Its size must be the pane's `textCols` by `textRows`. `!GraphTask` has no text plane, so use `GamePane>>text:x:y:r:g:b:scale:` there.
 
 Class side of `TextScreen`:
 

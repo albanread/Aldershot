@@ -210,7 +210,7 @@ RISC OS's lower-level call takes the registers in an array of `int`s. A pointer 
 
 ## Output
 
-`OS_WriteC`, `OS_Write0` and the other VDU SWIs write to the program's standard output, as VDU codes. In a task window this appears as text, and in `!GraphTask` it is drawn. A program that mixes `printf` and `OS_Write0` should call `fflush(stdout)` before each SWI, so that the two arrive in order.
+`OS_WriteC`, `OS_Write0` and the other VDU SWIs write to the program's standard output, as VDU codes. The Task window and `!GraphTask` draw it. A program that mixes `printf` and `OS_Write0` should call `fflush(stdout)` before each SWI, so that the two arrive in order.
 
 ## Threads
 

@@ -53,22 +53,23 @@ This Smalltalk is MACVM, a virtual machine in the line of Self and Strongtalk, w
 
 ## !Smalltalk and MACVM on macOS
 
-The world is the same on both, but the macOS application has a display, a game pane, a sound engine and an Objective-C runtime that the ROSLIN engine does not have.
+Both load the same library, but `!Smalltalk` leaves out the files that only macOS can use: the Objective-C bridge, Accelerate, and the POSIX, socket and name lookup classes. The macOS application also has a sound engine and an Objective-C runtime, which the ROSLIN engine does not have.
 
 | Feature | On macOS | In `!Smalltalk` on ROSLIN |
 |---|---|---|
-| The IDE | Workspace, browsers, debugger and documentation in Cocoa windows | Workspace, Browser, Inspector, Transcript and version windows in Declaritive windows |
+| The IDE | Workspace, browsers, debugger and documentation in Cocoa windows | Workspace, App editor, Browser, Inspector, Transcript and version windows in Declaritive windows |
 | Windows for programs | AppSpec, realized with AppKit | AppSpec, realized with Declaritive by `DeclRealizer` |
 | AppSpec panes | Drawn with `AppPixels` | Drawn with the `Box` slot primitives |
-| Game pane | A Metal pane with sprites, a text plane, shaders, scanline palettes and sound | `!GamePane` and `!GraphTask`: rectangles, lines, points, discs, text and the palette |
+| Game pane | A Metal pane with sprites, a text plane, shaders, scanline palettes and sound | `!GamePane` has all of it but shaders and sound, on a palette screen of 256 colours. `!GraphTask` has rectangles, lines, points, discs, text and the palette |
 | Sound and tunes | Played | Silent |
 | Worker virtual machines | Available | Not available: `Worker spawn` fails |
-| Objective-C bridge | Available | Not available: every send fails |
+| Objective-C bridge | Available | Not available: its classes are not in the world |
+| Files and sockets | `PosixFile`, `Socket`, `Dns` and others | `Box query:` reads and writes files. The socket classes are not in the world |
 | FFI | Any function `dlsym` finds | Only the functions in the engine's table |
-| Accelerate | Apple's framework | Plain loops in the engine with the same names |
+| Accelerate | Apple's framework, through `NativeFloatArray`, `NativeMatrix` and `FftSetup` | The classes are not in the world. The engine's table has plain loops with the same names as the functions |
 | Debugger, `halt` | A debugger stops at `halt` | No debugger: `halt` does nothing |
 | Your changes | The application's own files | `<Choices$Write>.Smalltalk.Changes` |
 
 ## !Smalltalk on ROSLIN and on BOX
 
-`!Smalltalk` on ROSLIN is BOX's build with ROSLIN's front end, `!Run`, `!Boot` and file type sprite, and ROSLIN's additions: `06_roslin.mst`, which makes `GamePane` draw in panes, the Workspace's Run items, the pane runner `stpane`, the `-in` option, `Run in:` in a file, World as shipped, and the example programs `Tally`, `Rosette` and `Bounce`. A program's file is of type &A71, or named with `.mst` or `.st`.
+`!Smalltalk` on ROSLIN is BOX's build with ROSLIN's front end, `!Run`, `!Boot` and file type sprite, and ROSLIN's additions: `06_roslin.mst`, which makes `GamePane` draw in panes, the App editor, the Workspace's Run items, the pane runner `stpane`, the `-in` option, `Run in:` in a file, World as shipped, the demonstrations in `Demos`, and the example programs `Tally`, `Rosette` and `Bounce`. A program's file is of type &A71, or named with `.mst` or `.st`.

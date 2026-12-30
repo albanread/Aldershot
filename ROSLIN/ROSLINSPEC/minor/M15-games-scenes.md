@@ -14,7 +14,7 @@ The component has these parts:
 - `gfx/tiles/`: !Metropole's processor twin, a C++ library.
 - `gfx/scene/`: `roslin-scene`, !Antiquity's processor twin, a separate program under the GPL (GNU General Public Licence), with the test programs `scene-probe` and `scene-fixture`.
 - `gfx/tower-gl/`, `gfx/scene-gl/`, `gfx/tiles-gl/` and `gfx/film-gl/`: the four GPU helpers.
-- `tools/box-gl.py` and `tools/build-gl-presenters.sh`: the tools that make and build the GPU helpers.
+- `tools/box-gl.py` and `tools/build-gl-presenters.sh`: the tools that make and build the GPU helpers. The second also builds !Terminal's, the 3D games' and `roslin-3d`, which are not part of this component.
 
 Terms that come from RISC OS and from BOX are defined in the [glossary](../glossary.md). [BOX](../glossary.md#b) is the 64-bit RISC OS system whose applications ROSLIN runs. A name that begins with `!`, such as `!Tower`, is an [application directory](../glossary.md#a). A suffix such as `,fe6` gives a file's [file type](../glossary.md#f) in hexadecimal, written &FE6 in RISC OS notation. An [engine](../glossary.md#e) is the program that does an application's work, and the [shell](../glossary.md#s) is the ROSAPPS program that gives it windows. A sequence count that is odd while a block is being written, and even once it is whole, is a [seqlock](../glossary.md#s).
 
@@ -54,6 +54,8 @@ The kinds of block, and who draws each, are these.
 | !Metropole | `struct ros_tiles` | `gfx/tiles`, linked into the shell | `roslin-tiles-gl` | `!Metropole/Tiles-gl` |
 | !Antiquity | `ros_scene3d` (live) and up to 8 asset pages | `roslin-scene`, a child process | `roslin-scene-gl` | `!Antiquity/Scene-gl` |
 | !Movies | the FILM block | the engine draws the frame itself | `roslin-film-gl` | `!Movies/Film-gl` |
+
+The film helper also goes into `!Reel` as `!Reel/Film-gl` (`docs/PLAYER.md`).
 
 ## 3. Behaviour
 
@@ -195,7 +197,7 @@ sequenceDiagram
 
 ### 3.6 A GPU helper's life
 
-The shell's `gl_start()`, `gl_frame()` and `gl_line()` run each helper. [GPU layers end to end](../key/K11-presenter-display.md#87-gpu-layers-end-to-end) describes the layer itself.
+The shell's `gl_start()`, `gl_frame()` and `gl_line()` run each helper. The start, the pipe to the helper and its end are libriscos's: `rosapps_gl_start()`, `rosapps_gl_say()` and `rosapps_gl_stop()` in `libriscos/rosapps.cpp`, which other programs use too. [GPU layers end to end](../key/K11-presenter-display.md#87-gpu-layers-end-to-end) describes the layer itself.
 
 ```mermaid
 stateDiagram-v2
@@ -213,9 +215,9 @@ stateDiagram-v2
 
 1. `gl_start()` runs once per document. It is refused if `ROSLIN_GPU_OFF` is set or if `/tmp/roslin-gpu-off` is a regular file owned by the user.
 2. The root is `$ROSLIN_GL_ROOT` or `/roslin/gl`. For software GL tests it is the path held in `/tmp/roslin-gl-soft` or `/tmp/roslin-gl-soft.<App>`. The root must hold `usr/lib` and, except for software GL, a render node `/dev/dri/renderD128` to `renderD135`. The helper program must be an executable in the application directory, and the document must have an engine buffer descriptor.
-3. The shell makes a socket pair and forks. In the child the socket becomes descriptor 3, the buffer descriptor 4 and the program file descriptor 5, close-on-exec. Descriptors 6 to 1023 are closed and signals are unmasked. The child calls `chroot()` on the root, `chdir("/")` and `fexecve()` on descriptor 5.
+3. The shell makes a socket pair and forks. In the child the socket becomes descriptor 3, the buffer descriptor 4 and the program file descriptor 5, close-on-exec. Descriptors 6 to 1023 are closed and signals are unmasked. The child changes its root with `rl_own_chroot()` (`proto/own_chroot.h`), in a user namespace of its own when the task is not root, and calls `chdir("/")` and `fexecve()` on descriptor 5.
 4. The helper maps the buffer on descriptor 4 and brings up EGL on a render node. The node is `$ROSLIN_RENDER_NODE` if that is set. Otherwise it is the render node of the first card with a connected display, or `/dev/dri/renderD128` if none is found. The helper says `ready RENDERER`, or says `nogpu WHY` and exits 1. The film helper also says `nogpu` if its shader does not compile.
-5. When the page size changes, or the layer has gone, the shell sends `page W H`. The helper makes three GBM buffers and answers `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` with their DMA-BUF descriptors, or `gpu 0` if it cannot make them. The shell offers them to wimpd with `rosapps_gpu()`, or `rosapps_gpu_part()` for a film. It answers `gpu on` with the layer's block and wake descriptors, or `gpu off refused N`.
+5. When the page size changes, or the layer has gone, the shell sends `page W H`. Before the first page, and whenever the desktop's size or the panel's changes, `density N` says how many of the panel's pixels there are to one of the desktop's, in thousandths. On a denser panel the helper may draw more pixels than the page has (`docs/GPU-LAYER.md`). The helper makes three GBM buffers and answers `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO` with their DMA-BUF descriptors, or `gpu 0` if it cannot make them. The shell offers them to wimpd with `rosapps_gpu()`, or `rosapps_gpu_part()` for a film. It answers `gpu on` with the layer's block and wake descriptors, or `gpu off refused N`.
 6. The shell sends `draw ARGS`. The helper acts only on the newest one. It answers `drawn` if it read the frame back into the page, or `posted` if the frame reached the panel or was passed over for a newer one. It also says `posted` when there is nothing to draw, so that the engine is not held up.
 7. On `nogpu`, or the end of the socket or a read error, `gl_stop()` sends `quit`, closes the socket, removes the layer, waits up to 50 times 10 ms and then sends `SIGKILL`. The state becomes -1. The shell logs "rosapp: !App is drawn by the processor: WHY" and redraws with the twin. For a film it sends the engine `film cpu`.
 
@@ -226,7 +228,7 @@ The meaning of `posted` depends on the kind. For the tower and the scene the she
 The check compares one GPU frame with the twin's frame for the same block.
 
 1. The user creates `/tmp/roslin-gl-check` or `/tmp/roslin-gl-check.<App>` as a regular file of their own.
-2. At the next `gl_frame()` the shell removes the file, sends `check` and records the time.
+2. At the next `gl_frame()` the shell removes the file, sends `check` together with the frame's `draw` line and records the time.
 3. The helper reads its next frame back and says `checked NOTE ARGS`. The note names the block's frame.
 4. The shell draws the same frame with the twin.
    - `tower_checked()` copies the whole buffer while the live block's count is even and unchanged, trying up to 20 times. It requires that frame to equal the note. When it does not, it sends `check` again, at most 20 times in the life of the shell. It compares only the tower's area.
@@ -309,7 +311,7 @@ The GPU helpers speak the GPU helper library's protocol. Their command lines and
 | `roslin-tiles-gl` | `AT` | `draw EXTW EXTH X Y SECS` | the copy's frame |
 | `roslin-film-gl` | none | `draw OFFSET N` | the frame number, or `-` before the first |
 
-The shell sends the helpers `page W H [X Y PW]`, `gpu on` or `gpu off WHY`, `draw ARGS`, `check` and `quit`. The helpers send `ready RENDERER`, `nogpu WHY`, `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO`, `drawn`, `posted` and `checked NOTE ARGS`.
+The shell sends the helpers `page W H [X Y PW]`, `gpu on` or `gpu off WHY`, `density N [fixed]`, `draw ARGS`, `check` and `quit`. The helpers send `ready RENDERER`, `nogpu WHY`, `gpu N W H FOURCC STRIDE OFFSET MODHI MODLO`, `drawn`, `redrawn`, `posted` and `checked NOTE ARGS`. `redrawn` says that the last frame was read back again because the buffers changed.
 
 The FILM block is a run of little-endian 32-bit words.
 
@@ -406,7 +408,7 @@ The block is BOX's `ROS_SURF_TILES`. After a 64-byte header come a 128 x 128 map
 
 ### 6.4 Installed files
 
-`tools/build-gl-presenters.sh` builds the four helpers for x86-64 glibc 2.38 with zig, against a Mesa sysroot, into `out/x86_64` by default. When a helper has been built and its application is in the image, `tools/build-image.sh` copies it into the application as `!Tower/Tower-gl`, `!Antiquity/Scene-gl`, `!Metropole/Tiles-gl` and `!Movies/Film-gl`. The `engines` make target copies `roslin-scene` into `out/<target>/!Antiquity/Scene-<target>`, or `Scene-macos` on the Mac host. Each helper writes a log and a statistics file, `/tmp/NAME.PID.log` and `/tmp/NAME.PID.stat`, inside the Mesa root.
+`tools/build-gl-presenters.sh` builds the helpers with zig against a Mesa sysroot, for the glibc of `ARCH`, which is `x86_64` (the default) or `aarch64`, into `out/$ARCH`. When a helper has been built and its application is in the image, `tools/build-image.sh` copies it into the application as `!Tower/Tower-gl`, `!Antiquity/Scene-gl`, `!Metropole/Tiles-gl`, `!Movies/Film-gl` and `!Reel/Film-gl`. The `engines` make target copies `roslin-scene` into `out/<target>/!Antiquity/Scene-<target>`, or `Scene-macos` on the Mac host. Each helper writes a log and a statistics file, `/tmp/NAME.PID.log` and `/tmp/NAME.PID.stat`, inside the Mesa root.
 
 ## 7. Errors and limits
 
@@ -459,12 +461,13 @@ The suites are named in `tests/suites.tab` and run by `rosappstest`, as [build a
 | `rosapps-scenery` | !Scenery, built from the shell, `scene-probe` and `roslin-scene`, shows at least 8 colours with the commonest under 60%, and ends on Message_Quit |
 | `rosapps-apps3` | Starts six ROSAPPS applications, among them !Metropole, !Tower and !Antiquity |
 | `gplfilestest` | The helpers' log and statistics files |
+| `gpldensitytest` | How many pixels a helper draws to one of the page's on a dense panel |
 
 `tests/tilesglsoft.c` runs `gfx/tiles-gl/tiles_gl.h` on Mesa's software GL with surfaceless EGL. `tests/filmglsoft.c` builds the film helper with `-DGPL_SOFT`, which uses a stand-in presenter. To run `roslin-scene` by hand, make a file with `scene-fixture` and give it `draw W H LIVE PAGES OUT` on standard input.
 
 ## 9. Known limitations
 
-- The GPU helpers are built only for x86-64 glibc and need the Mesa root. Arm machines and the Mac host always draw with the twins.
+- The GPU helpers need the Mesa root and a render node. A machine without them, and the Mac host, draw with the twins.
 - The GPU code depends on the exact text and section markers of BOX's `rosgd-present.c`. A change there stops the build until `tools/box-gl.py` is updated.
 - The tower check compares only the tower's area. Past the tower's edge the GPU draws the back colour and the twin draws nothing.
 - The smoothed and shaded tile qualities match the twin within a tolerance, because floating point differs between the processor and the GPU. Only Classic matches exactly.

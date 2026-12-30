@@ -15,10 +15,10 @@ The sources are:
 | `apps/boardgames/spec.md` | 354 | The games' own specification, with its requirements B1.1 to B8.3 |
 | `apps/chess/chess.h`, `chess.cpp` | 91, 730 | The rules of chess, FEN, SAN and PGN, in namespace `ch` |
 | `apps/chess/chessview.h`, `chessview.cpp` | 48, 416 | The flat and solid boards and their pieces, in namespace `cv` |
-| `apps/chess/chessapp.cpp` | 885 | !Chess's front end |
+| `apps/chess/chessapp.cpp` | 900 | !Chess's front end |
 | `apps/go/go.h`, `go.cpp` | 71, 440 | The rules of Go and SGF, in namespace `gg` |
 | `apps/go/goview.h`, `goview.cpp` | 25, 138 | The Go board |
-| `apps/go/goapp.cpp` | 708 | !Go's front end |
+| `apps/go/goapp.cpp` | 727 | !Go's front end |
 | `apps/chess/chess.mk` | 57 | The build rules of both games |
 | `apps/chess/pins.txt`, `apps/go/pins.txt` | 5, 4 | The engines' pinned inputs |
 | `apps/chess/patches/l3-unknown-cpus.patch`, `apps/go/patches/gg-sort-empty.patch` | | ROSLIN's changes to the engines |

@@ -56,5 +56,6 @@ Lua has the same calls as `gp.tune`, `gp.music` and `gp.effect`. The escape-stre
 
 ## See also
 
+- [Game sound synthesis](../../game-sound/README.md), a book on how ROSLIN's games make their sounds
 - [Drawing a frame](02-drawing-a-frame.md)
 - [The calls and their errors](05-the-calls-and-their-errors.md)

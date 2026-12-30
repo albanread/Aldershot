@@ -123,7 +123,7 @@ A Tk pixel is a desktop pixel, 2 OS units, and `tk scaling` is 1.25. A toplevel 
 | Wimp | Tk |
 |---|---|
 | SELECT, MENU, ADJUST | Buttons 1, 3 and 2; a press starts a point drag, so that the release reaches Tk |
-| The wheel | `<MouseWheel>` with a delta of 120 a notch; `<Shift-MouseWheel>` sideways; a touchpad's lines as `<TouchpadScroll>` |
+| The wheel | No event. A Tk window is scrolled with its scroll bars and keys |
 | Keys | Keysyms, so that bindings by keysym work |
 | Message_ModeChange | The screen's size |
 | Message_WimpThemeChanged | The look reloaded, ttk's theme applied again, `<<ThemeChanged>>` to every window |

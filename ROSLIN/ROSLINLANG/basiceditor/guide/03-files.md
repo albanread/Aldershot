@@ -17,6 +17,10 @@ A tokenised program is the usual kind, in which BASIC stores keywords as single 
 - A line that you have not changed keeps its tokens and its number. A program saved by another tool stays as that tool wrote it, except for the lines you changed.
 - A line that you change or add is tokenised by RISC OS 5's own tokeniser, as BASIC would tokenise it if you typed it at the prompt. It is given a number between those of its neighbours. If there is no room between them, the lines from that line onwards are renumbered, using the program's existing step.
 
+A program with a character in it that the editor cannot show (code 0, or a line break inside a line) is not opened, because a save would damage it. The status line gives the reason.
+
+When the editor does not show a program's line numbers, do not type them. If you paste a line that begins with its own number, the editor marks the line and asks you to take the number off before it runs or saves the program.
+
 ## Saving
 
 | To | Do this |
@@ -27,6 +31,8 @@ A tokenised program is the usual kind, in which BASIC stores keywords as single 
 | Change the kind | Tick or untick **File**, **Save as BASIC text**, then save. The program keeps that kind from then on |
 
 When you close a window that has unsaved changes, the editor asks first, and can save them for you.
+
+If the editor or the machine stops before you have saved, the editor offers the unsaved program back when you next start it. F3 then saves it. The last minute's changes can be missing.
 
 ## Opening another program
 

@@ -65,7 +65,7 @@ This appendix lists the sizes and limits of BBC BASIC on ROSLIN: those of the la
 |---|---|
 | A file name in a desktop message | 211 bytes |
 | Strings returned by `Wimp_`, `Declaritive_` and `Synth_` SWIs that stay valid | The last 8 |
-| HostFS discs that the engine records for turning names back into Linux paths | 16 |
+| HostFS discs that the engine records for turning names back into Linux paths | 48 |
 | A program's path, and its arguments, in alone mode | 4096 bytes each |
 | Copies of opened text programs kept for removal | 32 |
 | The delay before `QUIT` is typed into a program that must make way for another | 200 ms, after Escape |

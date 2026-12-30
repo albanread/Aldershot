@@ -2,7 +2,7 @@
 
 Elixir is a dynamic, functional language for the Erlang virtual machine. It has a friendly syntax, pattern matching, immutable data, and macros that let libraries extend the language. An Elixir program runs on the same emulator as Erlang, with Erlang's cheap processes, its supervisors and all of OTP, and can call any Erlang module directly. Elixir adds its own build tool, `mix`, its own test framework, ExUnit, and an interactive shell, IEx.
 
-This manual describes Elixir as ROSLIN provides it. ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
+This manual describes Elixir as ROSLIN provides it. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
 
 ## This implementation
 

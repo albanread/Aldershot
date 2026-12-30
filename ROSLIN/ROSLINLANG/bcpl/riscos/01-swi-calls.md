@@ -201,7 +201,8 @@ The library modules use these SWIs. Any other SWI that libriscos provides can be
 | &400C7 | `Wimp_Poll` | `declaritive_poll` |
 | &400E1 | `Wimp_PollIdle` | `declaritive_poll` |
 | &C0280 to &C0296 | `GamePane_...` | The [gamepane module](05-gamepane.md) |
-| &C0380 to &C038A | `Declaritive_...` | The [declaritive module](04-declaritive.md) |
+| &C0380 to &C038A, &C0390 to &C0392 | `Declaritive_...` | The [declaritive module](04-declaritive.md) |
+| &C04C0 to &C04C5 | `Gamepad_...` | The [gamepad module](05-gamepane.md#game-controllers) |
 
 ## Escape
 

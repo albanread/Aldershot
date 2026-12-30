@@ -45,7 +45,7 @@ function: 0x7f53a8c0
 
 ### Where Run runs the program
 
-The Project pane chooses where Run runs a program: in the task window, in GraphTask, or in the game pane. Choose GraphTask for a program that draws with VDU codes, and GamePane for a program that uses the [gamepane module](../riscos/05-gamepane.md). The choice is kept with the project.
+The Project menu, or Run in on the Project pane, chooses where Run runs a program: in the task window, in GraphTask, in the game pane, or on the desktop, as a double-click in the Filer runs it. Choose GraphTask for a program that draws with VDU codes, and GamePane for a program that uses the [gamepane module](../riscos/05-gamepane.md). The choice is kept with the project.
 
 ### Errors in the output
 
@@ -55,11 +55,11 @@ When a run stops with an error, LuaJIT prints the file's Linux path, the line nu
 LuaJIT: /home/user/Projects/Greet/main.lua,18c:7: attempt to compare number with nil
 ```
 
-A path longer than 60 characters is shortened from the front, with `...` in its place. `!Code` marks a line of an open Lua file as a problem, which F8 moves to, only when a line of the Output pane contains that file's RISC OS name, a colon, a line number and a message. `luajit` names the file by its Linux path instead, so its error messages are not marked. Go to the line using the number in the message.
+A path longer than 60 characters is shortened from the front, with `...` in its place. `!Code` recognises either form, and marks the line in the file as a problem, which F8 moves to.
 
 ### The debugger
 
-F5 on a Lua file starts `!Code`'s script debugger. It runs the file under a driver, `LuaDebug`, with the file's breakpoints. The driver uses `debug.sethook` to stop at each line. It stops at the first line, at breakpoints and by steps, and shows the frames and their locals. This is the same on ARM and on Intel machines.
+F5 on a Lua file saves it and starts the debugger, `roslin-dap`, which runs the file under a driver, `LuaDebug`, with the file's breakpoints. The driver uses `debug.sethook` to stop at each line. It stops at the first line, at breakpoints, by steps and where an uncaught error is raised, and shows the frames and their locals. F1 on a name shows its value, and F6 pauses a running script. The program's output appears in the Output pane. A program that reads its standard input cannot be given any while it is debugged. This is the same on ARM and on Intel machines.
 
 ## Finding errors without a debugger
 

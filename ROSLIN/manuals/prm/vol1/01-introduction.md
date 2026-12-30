@@ -4,7 +4,7 @@
 
 This is the ROSLIN Programmer's Reference Manual. It describes what ROSLIN provides for a program, and exactly how a program calls it. It is written for a programmer who writes new programs for ROSLIN in C or C++, who brings a program written for RISC OS to ROSLIN, or who writes a language runtime that calls ROSLIN's SWIs.
 
-ROSLIN is the RISC OS desktop built as ordinary Linux programs. It keeps the Wimp, the RISC OS system calls (SWIs), the file types, the system variables, the `*` commands, sprites, outline fonts and Draw files. Under them is a Linux kernel, and each program is a Linux process.
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. It keeps the Wimp, the RISC OS system calls (SWIs), the file types, the system variables, the `*` commands, sprites, outline fonts and Draw files. Under them is a Linux kernel, and each program is a Linux process.
 
 The manual is written from the code in the ROSLIN repository: the headers in `libriscos/`, the wire protocol in `proto/`, the window server in `wimpd/`, and the rest. Where this manual and the design documents in `ROSLINSPEC/` differ, the code is right, and this manual describes what the code does.
 
@@ -79,7 +79,7 @@ A RISC OS error is returned as a pointer to a `_kernel_oserror`, the RISC OS C l
 
 ## What ROSLIN is
 
-ROSLIN provides a program with the RISC OS desktop and the RISC OS calls on a Linux kernel. Its parts are Linux programs:
+ROSLIN provides a program with a desktop inspired by RISC OS, and with RISC OS's calls, on a Linux kernel. Its parts are Linux programs:
 
 - *wimpd*, the window server, which keeps the window stack, reads the keyboard and pointer, routes messages and composes the screen;
 - *libriscos*, the library every desktop program links, which contains the Wimp client, the OS layer (files, names, the command line) and the SWI layer;

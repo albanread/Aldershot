@@ -370,6 +370,19 @@ hardware.
 | `ask` view words ... | the same, and returns the answer in words |
 | `scene` view | the scene itself, for the functions of `scene3d` |
 
+The words are listed in
+[3D views](../../declaritive/controls/13-3d-views.md). A window made without this
+package uses the functions of `scene3d` themselves:
+
+| Function | What it does |
+|---|---|
+| `scene3d:open-scene` window id `&key` frames | returns the scene of the window's `view3d` control. With `:frames t`, `declaritive:poll` returns `:frame` before each picture |
+| `scene3d:new-scene` | returns a scene in no window, for its rays and its files |
+| `scene3d:tell` scene words ... | sends the scene words, and returns a whole number |
+| `scene3d:ask` scene words ... | the same, and returns the answer in words |
+| `scene3d:in-quotes` text | returns text in quotes, for a file's name or words with spaces: `(scene3d:tell s "load" (scene3d:in-quotes path))` |
+| `scene3d:close-scene` scene | closes it |
+
 ```common-lisp
 (defclass room (scene-view) ())
 

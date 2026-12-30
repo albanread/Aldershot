@@ -44,7 +44,7 @@ int save_whole(const char *path, const char *text)
 
 ## Running other programs
 
-A ROSLIN root has no `/bin/sh`, so `system()` and `popen()`, which pass their command to a shell, fail. Start a program directly instead:
+`system()` and `popen()` pass their command to `/bin/sh`, which is busybox's on an installed machine. Do not depend on it. Start a program directly instead:
 
 ```c
 #include <spawn.h>

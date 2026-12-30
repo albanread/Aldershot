@@ -77,7 +77,7 @@ Elixir 1.20 deprecates `File.stream!(path, modes, lines_or_bytes)`, with the mod
 | `File.ln_s(target, link)` | Creates a symbolic link |
 | `File.chmod(path, mode)` | Sets the mode bits |
 
-Copies keep the bytes and, with `File.cp_r/3`, the mode. However, a file's RISC OS access byte, which is held in an extended attribute, is not copied. See [Files and file types](../riscos/02-files-and-file-types.md#file-access).
+Copies keep the bytes and the mode. However, a file's RISC OS access byte, which is held in an extended attribute, is not copied. See [Files and file types](../riscos/02-files-and-file-types.md#file-access).
 
 ### Errors
 

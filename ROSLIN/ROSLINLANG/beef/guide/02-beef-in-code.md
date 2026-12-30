@@ -26,6 +26,9 @@ their sum is 14
 |---|---|
 | `Ctrl-Shift-B` | Build: compiles the program and runs nothing (`*Beef -c`) |
 | `Ctrl-F5` | Run: compiles it in memory and runs it (`*Beef`), with its output in the Output tab |
+| `F5` | Debug: builds the program with debug information and runs it under the debugger, or continues it |
+| `F9` | puts a breakpoint on the line, or removes it |
+| `F10`, `F11`, `Shift-F11` | steps over, into and out of a method |
 | `F7` | Run in: the task window, or the desktop, where it runs as if double-clicked |
 | `F8` | the next problem |
 | `F1` | describes the name at the caret |
@@ -60,4 +63,4 @@ For everything else it asks the compiler, which reads your program as you type:
 
 It reads all the files of the project when there is one, and otherwise the single file.
 
-There is no debugger for Beef. Beef cannot be run in GraphTask or the game pane, and `!Code` explains why. A Beef program draws in its own windows instead (see [Windows](../riscos/02-windows.md)).
+Beef cannot be run in GraphTask or the game pane, and `!Code` explains why. A Beef program draws in its own windows instead (see [Windows](../riscos/02-windows.md)).

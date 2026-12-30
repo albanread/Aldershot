@@ -106,7 +106,7 @@ This glossary defines the terms used in this book, from RISC OS and from ROSLIN.
 
 **Tile layer.** One of the game pane's four scrolling maps of 8 by 8 tiles. See [Sprites, tiles and scenes](gamepane/03-sprites-tiles-and-scenes.md#tile-layers).
 
-**Tk.** The window toolkit of Tcl, which ROSLIN provides on the RISC OS desktop. See [Tk](desktop/03-tk.md).
+**Tk.** The window toolkit of Tcl, which ROSLIN provides on the desktop. See [Tk](desktop/03-tk.md).
 
 ## V
 

@@ -47,7 +47,7 @@ These modules are compiled into the interpreter. They have no source file in the
 | `unicodedata` | The Unicode character database |
 | `zlib` | Deflate compression, as used by `gzip` and `zip` |
 
-`ctypes` is written in C too, but its compiled part is a file in `lib-dynload`, which Python loads when `ctypes` is imported.
+`ctypes`, `sqlite3`, `bz2`, `lzma`, `compression.zstd`, `curses` and `curses.panel` are written in C too, but their compiled parts are files in `lib-dynload`, which Python loads when the module is imported.
 
 ## Text
 
@@ -375,13 +375,17 @@ except ModuleNotFoundError:
 
 ## The ROSLIN module
 
-One module in the library is specific to ROSLIN:
+These modules in the library are specific to ROSLIN:
 
 | Module | Purpose |
 |---|---|
 | `gamepane` | Drawing in the game pane, in `!GamePane` or `!GraphTask`: see [The gamepane module](../riscos/04-gamepane.md) |
+| `gamepad` | Game controllers: see [Game controllers](../riscos/04-gamepane.md#game-controllers) |
+| `declaritive` | Desktop windows from a description: see [Declaritive windows](../riscos/07-declaritive.md) |
+| `scene3d` | 3D scenes in a Declaritive window: see [Declaritive windows](../riscos/07-declaritive.md) |
+| `roslinenv` | A project's own environment, as `*Python3 -m roslinenv`: see [Packages and pip](../guide/07-packages-and-projects.md#a-project-made-before) |
 
-`tkinter` is a standard Python module, but on ROSLIN its Tk draws on the RISC OS desktop. See [tkinter](../riscos/06-tkinter.md).
+`tkinter` is a standard Python module, but on ROSLIN its Tk draws on the desktop. See [tkinter](../riscos/06-tkinter.md).
 
 ## See also
 

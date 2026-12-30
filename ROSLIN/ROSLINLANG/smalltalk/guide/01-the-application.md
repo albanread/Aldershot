@@ -1,6 +1,6 @@
 # The !Smalltalk application
 
-`!Smalltalk` is the Smalltalk language on ROSLIN's desktop. It is an application directory (a directory whose name starts with `!`, which the desktop shows as one object) that holds a Wimp front end, the Smalltalk engine for each processor, the world's sources, and example programs. It runs in two ways: as an IDE (an integrated development environment) of Workspaces, a class Browser, an Inspector and a Transcript, or as the runner of one program.
+`!Smalltalk` is the Smalltalk language on ROSLIN's desktop. It is an application directory (a directory whose name starts with `!`, which the desktop shows as one object) that holds a Wimp front end, the Smalltalk engine for each processor, the world's sources, demonstrations and example programs. It runs in two ways: as an IDE (an integrated development environment) of Workspaces, App editors, a class Browser, an Inspector and a Transcript, or as the runner of one program.
 
 ## Starting the IDE
 
@@ -20,9 +20,13 @@ Hold Shift while `!Smalltalk` starts to use the world as shipped, without your c
 | Transcript | Opens the Transcript |
 | Your changes | Opens the list of everything your layer changes |
 | World as shipped | Sets your changes aside, as the file `Changes-old`, and restarts the engine with the world as shipped |
+| App editor | Opens an [App editor](02-the-workspace.md#the-app-editor) with a small application to change |
+| File in and run... | Opens a window that files in and runs each Smalltalk file you drag into it |
+| Demos | Lists the programs in `!Smalltalk.Demos`. Choosing one runs it, as a double-click does |
+| Examples | Lists the programs in `!Smalltalk.Examples`. Choosing one runs it |
 | Benchmarks | Runs the world's seven benchmarks and shows their times in a Workspace |
-| Restart | Restarts the engine. What you accepted or filed in is kept, but unsaved text in a Workspace is lost |
-| Quit | Ends Smalltalk |
+| Restart | Restarts the engine. What you accepted or filed in is kept. Text in a Workspace or an App editor that is not saved is offered to you |
+| Quit | Ends Smalltalk. If the text in a Workspace or an App editor is not saved, it asks first |
 
 Dropping a file on the icon bar icon opens it in a Workspace.
 
@@ -33,6 +37,7 @@ Dropping a file on the icon bar icon opens it in a Workspace.
 ```
 *Smalltalk [-in wimp|graphtask|gamepane] [-class NAME] [-base] [FILE [ARGUMENT ...]]
 *Smalltalk -edit FILE
+*Smalltalk -app FILE
 *Smalltalk
 ```
 
@@ -46,6 +51,7 @@ Dropping a file on the icon bar icon opens it in a Workspace.
 | `-class NAME` | Send `start` or `start:` to the class NAME instead of the last class that defines one |
 | `-base` | Run over the world as shipped, without your changes |
 | `-edit FILE` | Start the IDE with the file in a Workspace |
+| `-app FILE` | Start the IDE with the file in an App editor |
 | `ARGUMENT ...` | Strings passed to the program's `start:` |
 
 The file can be given as a RISC OS file name or as a Linux path, and the front end converts it.
@@ -63,6 +69,8 @@ A Smalltalk program is a text file of type &A71, named `Smalltlk`, or a file who
 ## When the engine stops
 
 The IDE's engine can stop by itself, for example when endless recursion runs out of stack. The front end then restarts it and reports this in the Transcript. What you accepted or filed in is still there, because it is kept in your layer. After the third restart within a minute of the first, it stops and reports `Smalltalk's engine keeps stopping: Restart from the icon bar menu to try again.` If the IDE stops responding altogether, choose Restart.
+
+`!Smalltalk` keeps a copy of the text in each Workspace and App editor that you have changed and not saved. If the engine or the whole program stops, or the machine does, it offers you the text when it has started again. Open puts it in a window, not saved, for you to look at. Text typed in a Browser is not in the copies, so accept it. Quit asks if there is text that is not saved, and so does the desktop when it shuts down. Cancel goes back, so that you can save it. Discard ends Smalltalk, and the copies go too. Quit does not ask about text typed in a Browser.
 
 When the engine cannot be started at all, the front end reports `Smalltalk's engine could not be started.`
 

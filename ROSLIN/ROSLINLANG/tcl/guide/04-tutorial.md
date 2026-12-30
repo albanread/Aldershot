@@ -4,7 +4,7 @@ This chapter is a tour of Tcl on ROSLIN, from the prompt to a program with a win
 
 ## 1. Start Tcl
 
-Double-click `!Tcl` in `Apps`. A task window opens with the prompt, which shows the current directory:
+Double-click `!Tcl` in the Languages folder of `Apps`. A task window opens with the prompt, which shows the current directory:
 
 ```text
 HostFS::Home.$ % 

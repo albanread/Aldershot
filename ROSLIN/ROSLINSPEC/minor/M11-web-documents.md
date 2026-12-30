@@ -1,6 +1,6 @@
 # M11 Web and documents: NetSurf, the Browser and PDF
 
-This component is ROSLIN's three viewers for web pages and documents. `!NetSurf` is a web browser built on the core of NetSurf 3.11, with a small front end of ROSLIN's own. `!Browser` is a second web browser that uses WPE WebKit 2.54 purely as an engine. WPE WebKit is the edition of the WebKit browser engine that draws through a platform library supplied by its host instead of through a window system. `!PDF` is the ROSPDF viewer of [BOX](../glossary.md#b), a [Wimp](../glossary.md#w) program built as a [32-bit-clean process](../glossary.md#t) on [libriscos](../glossary.md#l) with its PDF renderer linked in. Each application wraps an outside engine and gives it a RISC OS desktop window.
+This component is ROSLIN's three viewers for web pages and documents. `!NetSurf` is a web browser built on the core of NetSurf 3.11, with a small front end of ROSLIN's own. `!Browser` is a second web browser that uses WPE WebKit 2.54 purely as an engine. WPE WebKit is the edition of the WebKit browser engine that draws through a platform library supplied by its host instead of through a window system. `!PDF` shows PDF documents. Its window is ROSLIN's own, and its pages are drawn by hayro, a PDF renderer in Rust that [BOX](../glossary.md#b) carries. Each application wraps an outside engine and gives it a RISC OS desktop window.
 
 ## 1. Purpose
 
@@ -18,11 +18,14 @@ This document specifies the three applications, the processes they run, the line
 | `apps/netsurf/AppConfig`, `Boot,feb`, `Run,feb`, `Types,ff9`, `mkicons.py` | `!NetSurf`'s shell configuration, its Obey files, its file-type icons and its toolbar icons |
 | `apps/browser/hop.c` | `!Browser`'s launcher, installed as its `Engine-<cpu>` |
 | `apps/browser/engine/wpe-engine.c` | `!Browser`'s engine: a WPE platform of ROSLIN's own over WebKit |
-| `apps/browser/engine/roslinsink.c` | The GStreamer audio sink that plays web media through soundd, and the tracer that makes misplaced MP4 media an error |
+| `apps/browser/engine/roslinsink.c` | The GStreamer audio sink that plays web media through soundd, and the tracer that mends what a page is told of media that cannot play ([5.6](#56-roslinsink)) |
+| `apps/browser/v4l2codecs` | GStreamer's V4L2 video decoders, with mends, for the Arm engine |
+| `apps/browser/patches` | Two mends for Mesa, which the GL root does not have |
 | `apps/browser/AppConfig`, `Boot,feb`, `Run,feb` | `!Browser`'s shell configuration and Obey files |
-| `apps/pdf/pdf.mk` | The rules that build `!PDF` and its renderer library |
-| `apps/pdf/pdf_swis.c` | The registration of the ROSPDF SWIs in the viewer's process |
-| `apps/pdf/ROSPDFHdr.h` | A stand-in for BOX's module header: SWI numbers and the module's entry points |
+| `apps/pdf/pdf.mk` | The rules that build `!PDF`, and `roslin-ipp` with its renderer library |
+| `apps/pdf/pdf.cpp`, `view.hpp`, `Layout,a8b` | `!PDF`'s front end, its arithmetic and its declared windows |
+| `src/pdfview` | `!PDF`'s engine, a Rust program over hayro |
+| `tools/pdf-parts.py` | The pictures of `!PDF`'s toolbar |
 | `tools/build-netsurf.sh` | The build of NetSurf, its libraries and its dependencies |
 | `tools/build-wpe-engine.sh` | The build of the WebKit engine, the audio sink and the launcher |
 | `tools/rospdf-stage.py` | The staging of BOX's Rust PDF core as a Linux crate |
@@ -33,7 +36,7 @@ The component meets two requirements of the high-level design. Each engine owns 
 
 `!NetSurf` and `!Browser` are ROSAPPS applications. Their `!RunImage` is the [ROSAPPS shell](../glossary.md#s) (`apps/rosapp`), which owns the window, the scroll bars, the toolbar, the address field, the status line, the menus, the save boxes and print jobs. The shell starts one engine process for each document window and talks to it by the [engine link protocol](../key/K14-rosapps.md#52-the-engine-link-protocol): text lines on descriptor 3 and the page's pixels in shared memory on descriptor 4.
 
-An application is an [application directory](../glossary.md#a), whose name starts with `!`. `!PDF` is not a ROSAPPS application. It is an ordinary RISC OS Wimp program that makes RISC OS calls ([SWIs](../glossary.md#s)) through libriscos's register layer.
+An application is an [application directory](../glossary.md#a), whose name starts with `!`. `!PDF` has a front end of its own, declared with [Declaritive](../key/K13-declaritive.md), and talks to its engines by the same engine link.
 
 ```mermaid
 flowchart TD
@@ -47,7 +50,8 @@ flowchart TD
     Soundd["soundd"]
     Wimpd["wimpd"]
     Pres["presenter"]
-    PDF["!PDF viewer with the ROSPDF core"]
+    PDF["!PDF front end"]
+    PEng["!PDF engine, one a document"]
     Shell -- "lines on fd 3, page on fd 4" --> NS
     NS --- Cell
     Shell -- "lines on fd 3, page on fd 4" --> Hop
@@ -58,7 +62,9 @@ flowchart TD
     WPE -- "DMA-BUF frames" --> Wimpd
     Wimpd --> Pres
     Shell --> Wimpd
-    PDF -- "Wimp SWIs" --> Wimpd
+    PDF --> Wimpd
+    PDF -- "lines on fd 3, page on fd 4" --> PEng
+    PEng --- Cell
 ```
 
 The parts around the component are:
@@ -81,10 +87,12 @@ The shell starts the engine as described in [starting an engine](../key/K14-rosa
 3. It takes `Resources/welcome.html` as the home page, or `about:blank` if that file is missing.
 4. It registers its operation tables with `netsurf_register()`: the miscellaneous, window, fetch, bitmap, layout, clipboard, download and search tables. Bitmaps are R8G8B8A8 and not premultiplied.
 5. It sets NetSurf's option defaults in `set_defaults()`. The choices directory is `<ROSLIN_HOME or HOME or /tmp>/Choices/NetSurf`. The cookie file and cookie jar are its `Cookies` file, and the URL database is its `URLs` file. JavaScript is on. The certificate bundle is `Resources/ca-bundle.txt`.
-6. It reads `Resources/Choices` and the command-line options, loads `Resources/Messages`, and loads the fonts from `Resources/Fonts` with `ro_font_init()`.
+6. It reads `Resources/Choices` and the command-line options, loads `Resources/Messages`, and loads the fonts with `ro_font_init()` from the system's font set, `Fonts` in `ROSLIN_RES`, or `/res/Fonts` when that is not set, as in a cell.
 7. It calls `netsurf_init()`, loads the URL database and the cookies, and says `hello NetSurf 3.11 (NetSurf's core on ROSLIN; JavaScript by Duktape)`.
 
 If `netsurf_register()` or `netsurf_init()` fails, the engine writes a message to standard error and exits with status 1. If `nsoption_init()` fails, the engine exits with status 1 and writes no message.
+
+`!Postbag` shows its messages with the same engine. With `NETSURF_MAIL` set, JavaScript is off, no download is made, no cookie or address is kept, and a link that is clicked is given to the application and not followed.
 
 ### 3.2 The NetSurf main loop
 
@@ -282,7 +290,7 @@ Each line is at most about 4200 bytes. A carriage return or line feed inside it 
 
 The shell starts the engine with `rosapps_open_cell()`. The cell is set up as follows.
 
-- The application directory is bound at `/app`, and the network binds and name servers are added (see [netd and networking](../key/K17-netd.md)).
+- The application directory is bound at `/app`, the system's fonts are bound read-only at `/res/Fonts`, and the network binds and name servers are added (see [netd and networking](../key/K17-netd.md)).
 - The environment is `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp` and `ROSLIN_HOME=/tmp`.
 - The cell has the network and cell grants, and a `/tmp` of 256 MB.
 
@@ -299,6 +307,8 @@ Saves and exports are files the shell creates, with `O_NOFOLLOW`, mode 0600 in D
 
 ```mermaid
 flowchart TD
+    M{"wimpd's host channel answers?"}
+    H["relay to the Mac's WebKit"]
     A["find own directory by /proc/self/exe"]
     B{"WebKit root found?"}
     C["mount boxwpe disc at /wpe"]
@@ -307,6 +317,8 @@ flowchart TD
     F["make the cell"]
     G["answer the sink until the cell ends"]
     N["nothing: answer as an empty engine"]
+    M -- "yes" --> H
+    M -- "no" --> A
     A --> B
     B -- "ROSLIN_GL_ROOT or /roslin/gl" --> D
     B -- "neither" --> C
@@ -317,30 +329,32 @@ flowchart TD
     F -- "refused" --> N
 ```
 
+In ROSLIN's QEMU on a Mac, the Mac's own WebKit is the engine, and none of the steps below is taken. The hop first connects to wimpd's `hostweb.sock`, unless `ROSLIN_HOSTWEB` is `off`. When there is such a socket, the hop says `hello Browser (the Mac's WebKit, through our QEMU)`, asks for a page, says `hostpage N` to the shell, and passes lines both ways until the end: addresses, Back, Forward, Reload, Stop, zoom, find and the scroll bars. The pointer and the keys over the page go to the Mac's view by themselves. It cannot open ROSLIN's files, and says so in the status line. It answers no line for printing, saving, the page's menu or Debug.
+
 1. The hop finds its directory through `/proc/self/exe`. The engine is `<dir>/WPE/wpe-engine` and the sink is `<dir>/WPE/libgstroslinsink.so`; `<dir>/WPE` is the cell's `/app`.
 2. It chooses the root: `ROSLIN_GL_ROOT` if set, else `/roslin/gl` if it holds `usr/lib/<arch>-linux-gnu/libWPEWebKit-2.0.so.1`, else `/wpe` after `boxwpe_up()`.
-3. `boxwpe_up()` does nothing if `/wpe` is mounted. Otherwise it scans `/sys/class/block` for a device that is not on USB and whose ext4 superblock (magic `0xEF53`) has the label `boxwpe`. It mounts that read-only with `noatime`, `nosuid` and `nodev`. It binds `/dev`, mounts `proc` and `sys`, and puts tmpfs file systems at `dev/shm` (mode 1777), `dev/dri` (mode 0755, empty), `tmp`, `var/tmp`, `run` and `root` (mode 0700). 
+3. `boxwpe_up()` does nothing if `/wpe` is mounted. Otherwise it scans `/sys/class/block` for a device that is not on USB and whose ext4 superblock (magic `0xEF53`) has the label `boxwpe`. It mounts that read-only with `noatime`, `nosuid` and `nodev`. It binds `/dev`, mounts `proc` and `sys`, and puts tmpfs file systems at `dev/shm` (mode 1777), `dev/dri` (mode 0755, empty), `tmp`, `var/tmp`, `run` and `root` (mode 0700).
 4. If there is no WebKit in the root, or no executable engine, the hop runs `nothing()`. It says `hello Browser (WPE WebKit is not here)`, then `title`, `extent` and `doc`, and `note The browser's engine could not be started: WHY.` It reads from descriptor 3 until it sees `quit` or the end of the input, and exits with status 0.
-5. It makes the engine's whole environment: `PATH`, `HOME=/tmp/roslin-browser` with `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_RUNTIME_DIR` under it, `TMPDIR=/tmp`, `ROSLIN_WPE_STAT` and `ROSLIN_GST_DIR=/app`, then any `ROSLIN_WPE_` variable of its own (but the log, error, cookie and statistics ones), `LANG`, `LC_ALL`, `TZ` and `GST_DEBUG`. Nothing else of its environment reaches the cell. When `ROSLIN_WPE_TAG` is set (under 24 characters, no `/`), the directory is `/tmp/roslin-browser-TAG`. These are paths in the cell's own `/tmp`.
-6. It opens the log file, in the machine's `/tmp`, if `/tmp/roslin-browser-log` exists, or for a tagged engine `/tmp/roslin-browser-TAG-log`, and hands it to the cell as descriptor 5 (`ROSLIN_WPE_LOG_FD=5`). It always opens the error file and hands it as descriptor 6 (`ROSLIN_WPE_ERR_FD=6`), truncated when it has passed 256 KB.
-7. Outside `/wpe`, it finds the first render node `/dev/dri/renderD128` to `renderD135` and its card node. The render node is bound as a node of the cell's own (`RISCOS_BIND_DEVICE | RISCOS_BIND_OWNED`), which the cell's user may open; the card node is bound as the machine's, which is root's, so that it can be named but not opened.
+5. It makes the engine's whole environment: `PATH`, `HOME=/tmp/roslin-browser` with `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_RUNTIME_DIR` under it, `TMPDIR=/tmp`, `ROSLIN_WPE_STAT` and `ROSLIN_GST_DIR=/app`, then any `ROSLIN_WPE_` variable of its own (but the log, error, playback, cookie, statistics and zone ones), `LANG`, `LC_ALL` and `GST_DEBUG`. `TZ` is the name of the time zone chosen in `!Network`, such as `Asia/Tokyo`, with the zone's rule in `ROSLIN_WPE_ZONE`. With no zone chosen, `TZ` is as the hop was given it. Nothing else of its environment reaches the cell. When `ROSLIN_WPE_TAG` is set (under 24 characters, no `/`), the directory is `/tmp/roslin-browser-TAG`. These are paths in the cell's own `/tmp`.
+6. It opens the log file, in the machine's `/tmp`, if `/tmp/roslin-browser-log` exists, or for a tagged engine `/tmp/roslin-browser-TAG-log`, and hands it to the cell as descriptor 5 (`ROSLIN_WPE_LOG_FD=5`). It always opens the error file and hands it as descriptor 6 (`ROSLIN_WPE_ERR_FD=6`), truncated when it has passed 256 KB. If `/tmp/roslin-browser-playback` exists, it opens the playback record and hands it as descriptor 7 (`ROSLIN_WPE_PLAY_FD=7`), truncated when it has passed 1 MB.
+7. Outside `/wpe`, it finds the first render node `/dev/dri/renderD128` to `renderD135` and its card node. The render node is bound as a node of the cell's own (`RISCOS_BIND_DEVICE | RISCOS_BIND_OWNED`), which the cell's user may open; the card node is bound as the machine's, which is root's, so that it can be named but not opened. A video decoder that Linux drives is bound as the cell's own too: an M4 Mac's video node and media node, or a Raspberry Pi 4's one node, and on a Raspberry Pi the heap `/dev/dma_heap/linux,cma`.
 8. It listens on `/tmp/roslin-browser-sound-<pid>/s` (mode 0666, its folder 0755) and binds the folder into the cell at `/tmp/roslin-sound` (`ROSLIN_SOUNDD_BROKER`).
 9. For an untagged engine, if `/home/Choices` exists, it makes `Choices/Browser` (mode 0700), creates `Cookies` (mode 0600, `O_NOFOLLOW`), binds the folder at `/profile` writable and as the cell's own (`RISCOS_BIND_RW | RISCOS_BIND_OWNED`), and sets `ROSLIN_WPE_COOKIES=/profile/Cookies`.
-10. `own_mounts()` calls `unshare(CLONE_NEWNS)` and makes `/` recursively private, so the machine sees none of the changes that follow. It covers `<root>/run`, which is the machine's `/run` with every service's socket, with an empty tmpfs. It covers `etc` with a tmpfs of symbolic links to the original entries (kept at `/run/roslin-etc0`), and copies the machine's `resolv.conf` there. It covers `var` the same way (`/run/roslin-var0`), with `var/tmp` a link to `/tmp`.
+10. `own_mounts()` calls `unshare(CLONE_NEWNS)`, with a user namespace of its own (`CLONE_NEWUSER`) when the hop is not root, as on a machine whose desktop runs as an ordinary user. It makes `/` recursively private, so the machine sees none of the changes that follow. It covers `<root>/run`, which is the machine's `/run` with every service's socket, with an empty tmpfs. It covers `etc` with a tmpfs of symbolic links to the original entries (kept at `/run/roslin-etc0`), and copies the machine's `resolv.conf` there. It covers `var` the same way (`/run/roslin-var0`), with `var/tmp` a link to `/tmp`.
 11. It makes the cell: the Mesa root, read-only, as its root, with empty folders over its `/host`, `/home` and `/root`; the binds above and `<dir>/WPE` at `/app`; descriptors 3 and 4 as the shell gave them, 1, 2, and the log and error files; the network (`RISCOS_CELL_NET`); grants (`RISCOS_CELL_GRANTS`); ended when the hop ends (`RISCOS_CELL_BOUND`); a `/tmp` and `/dev/shm` of 2 GB each. As root, the cell's user is 200, with no capability and the cells' system call filter. If the cell cannot be made with the cookies' bind (a Home that takes no idmapped mount), it is made again without it.
 12. It closes its own copies of descriptors 3 and 4, the log and the error file, so that the shell sees the engine end with the cell. It waits on the cell's process descriptor and the sound socket. For each connection to the sound socket it connects to `ROSLIN_SOUNDD`, or `/tmp/roslin-soundd.sock`, and sends one byte, `y` with that connection attached or `n`. It reads nothing from either. When the cell ends it removes the sound socket and exits with the engine's status, or 128 plus the signal that ended it.
 
 The engine itself then starts.
 
 1. It sets up its log and error files from the hop's descriptors. Without them it uses `ROSLIN_WPE_LOG` or `/tmp/roslin-browser.log` for the log, and `/tmp/roslin-browser.err` for errors. It marks descriptors 3 and 4, the log and the error file close-on-exec, and unsets `ROSLIN_WPE_LOG_FD`. It sets `PR_SET_DUMPABLE` to 0, maps descriptor 4, and makes `HOME` and `XDG_RUNTIME_DIR`.
-2. It sets WebKit's environment, listed in [6.3](#63-environment-variables).
+2. It makes the C library's zone file for `TZ` from `ROSLIN_WPE_ZONE`, in its own directory, and sets `TZDIR`. It sets WebKit's environment, listed in [6.3](#63-environment-variables).
 3. It makes its done pipe and starts the waiter thread (see [3.15](#315-the-browser-frame-path)).
 4. It creates its display (see [3.14](#314-the-browser-display)), connects it and makes it WPE's primary display. On failure it says `hello Browser (WPE WebKit, no display: ...)` and exits with status 1.
-5. It sets WebKit's settings. Developer extras are off. WebGL, MediaSource and MediaCapabilities are on. It adds `Version/18.0 Safari/605.1.15` to the user agent only when the agent has no Safari token.
-6. It adds the user content: the `roslin` message handler, the scroll script `SYNC_JS` in the top frame, the error script `ERR_JS` in every frame, and a style sheet that hides the page's own scroll bars.
+5. It sets WebKit's settings. Developer extras are off, but in a window that the Web Inspector looks at (see [3.19](#319-the-context-menu-history-find-saving-and-printing-in-the-browser)). WebGL, MediaSource, MediaCapabilities, `navigator.storage` and `screen.orientation` are on. Drawing only the changed parts of a frame is off (M11-R45). On a Raspberry Pi 4 WebKit is told that VP9 and AV1 are for hardware only, so that a site sends H.264, and the page before is not kept in memory. It adds `Version/18.0 Safari/605.1.15` to the user agent only when the agent has no Safari token.
+6. It adds the user content: the `roslin` message handler, the scroll script `SYNC_JS` in the top frame, the error script `ERR_JS` in every frame, and a style sheet that hides the page's own scroll bars. Where the cell has a decoder's media node, `HWFAIL_JS` loads a plain video once more, from where it was, when the decoder has failed. The scripts run in a script world of their own (M11-R41). With no language set it asks sites for British English.
 7. It creates the web view at 1000 x 700, maps it, makes it visible and active, and gives it the focus. If WebKit gives no view, it says `hello Browser (WPE WebKit: no view)` and exits with status 1. It keeps cookies in SQLite at `ROSLIN_WPE_COOKIES` if that file is writable.
 8. It watches descriptor 3 and the done pipe, and writes the statistics file each second while logging.
-9. It says `hello Browser (WPE WebKit X.Y.Z on ROSLIN, drawn by the GPU)`, or `drawn by the processor`, and the navigation state. If `argv[2]` is given, it goes there. It runs the GLib main loop.
+9. It says `hello Browser (WPE WebKit X.Y.Z on ROSLIN, drawn by the GPU)`, or `drawn by the processor`, then `wheel`, which asks the shell for the wheel over the page, then the navigation state and the Debug menu. If `argv[2]` is given, it goes there. It runs the GLib main loop.
 
 ### 3.14 The Browser display
 
@@ -374,18 +388,20 @@ sequenceDiagram
 ```
 
 1. On `render_buffer`, the engine first finishes any pending frame, then keeps a reference to the new buffer as pending.
-2. If the buffer is a DMA-BUF and `own_up()` can make a surfaceless GLES2 context with DMA-BUF import, the engine uses buffers of its own. When the size changes, `own_make()` makes 3 ABGR8888 GBM buffers, each with a descriptor, an EGL image, a texture and a frame buffer. A buffer with more than one plane is made again as a linear buffer. All three must share stride, offset and modifier. The engine then asks for a layer, unless `ROSLIN_WPE_NOLAYER` is set. If `own_make()` fails, the GPU state becomes refused. If `own_up()` fails, the engine copies every frame into the page.
+2. If the buffer is a DMA-BUF and `own_up()` can make a surfaceless GLES2 context with DMA-BUF import, the engine uses buffers of its own. When the size changes, `own_make()` makes 3 ABGR8888 buffers, on a Raspberry Pi from the heap of memory in one piece and elsewhere with GBM, each with a descriptor, an EGL image, a texture and a frame buffer. A buffer with more than one plane is made again as a linear buffer. All three must share stride, offset and modifier. The engine then asks for a layer, unless `ROSLIN_WPE_NOLAYER` is set. If `own_make()` fails, the GPU state becomes refused. If `own_up()` fails, the engine copies every frame into the page.
 3. To ask for a layer, the engine says `gpu 3 W H 875708993 STRIDE OFFSET MODHI MODLO` with the three descriptors attached. 875708993 is the four-character code of ABGR8888. The shell's engine session, `gpu_line()` in `libriscos/rosapps.cpp`, asks wimpd for the layer. It answers `gpu on` with the block's and the wake pipe's descriptors. Otherwise it answers `gpu off bad line`, `gpu off no page` or `gpu off refused N`, where N is wimpd's error.
-4. On `gpu on`, if the engine has asked and has received two descriptors, it maps the 4096-byte block and checks its magic `0x55504C47`. The layer is then on, and the pending frame is posted. With a wrong magic the block is unmapped and the state stays asked. The engine closes the descriptors it received in every case.
+4. The engine counts its requests and the answers, and takes only the answer to the last request. On `gpu on`, if the engine has asked and has received two descriptors, it maps the 4096-byte block and checks its magic `0x55504C47`. The layer is then on, and the pending frame is posted, or else the last one shown. With a wrong magic the block is unmapped and the state stays asked. The engine closes the descriptors it received in every case.
 5. To post a frame, `own_draw()` imports WebKit's buffer as a texture, once per buffer, and draws it flipped into buffer k, then calls `glFinish()`. WebKit's buffers are top-down and a GPU layer's rows go bottom-up, so the flip turns the frame the right way up. If the draw fails, the frame is copied into the page instead. The frame number is incremented within 28 bits and is never 0. The engine stores `(frame << 4) | k` in the block's `posted` word with release ordering, wakes the futex on it, and writes `f` to the wake pipe.
 6. The waiter thread waits on the block's `shown` word until the frame is shown or the time runs out, and writes `s` or `t` to the done pipe. The time is 100 ms, or 16 ms while the engine is stalled. While stalled, the engine also copies each posted frame into the page.
 7. On `s` the engine clears its stalled flag and, unless it waits for the shell's `shown`, tells WebKit the frame is rendered. On `t`, if it is not already stalled, it sets the stalled flag, copies the pending frame into the page as well, and finishes the frame unless it waits for the shell's `shown`.
 8. When a frame is finished, the engine releases the buffer shown before it and keeps this one as the last shown. Releasing a buffer at once would make WebKit redraw in full.
 9. The next buffer to draw into is one that is neither the one just posted nor the one shown.
 
-Without a layer, or while stalled, `to_page()` copies a shared-memory buffer, or a read-back of a DMA-BUF, into the page. It does nothing while the engine waits for `shown`. It converts B G R A to R G B A with alpha 255 and says `damage 0 0 W H`. Without a layer, the frame is finished when the shell says `shown`, at once when there is no page to draw into, and otherwise after 250 ms if no `shown` comes back.
+Without a layer, or while stalled, `to_page()` copies a shared-memory buffer, or a read-back of a DMA-BUF, into the page. While the engine waits for `shown` it copies nothing, and the newer frame is copied when `shown` comes. It converts B G R A to R G B A with alpha 255 and says `damage 0 0 W H`. Without a layer, the frame is finished when the shell says `shown`, at once when there is no page to draw into, and otherwise after 250 ms if no `shown` comes back.
 
-`gpu off WHY` sets the GPU state to refused and copies the pending frame into the page. A new `page` line copies the pending frame into the page whenever the layer is not on.
+`gpu off WHY` sets the GPU state to refused and copies the pending frame into the page. A new `page` line copies the pending frame, or the last one shown, into the page whenever the layer is not on.
+
+On a Raspberry Pi, the display's own layers are taken from a program when too much lies over it, as three menus do, and wimpd then draws the page's memory. So a page that has been still for a second is copied into the page once.
 
 The layer's block is described in [a GPU layer's block](../key/K02-wimp-protocol.md#79-a-gpu-layers-block). The presenter's side is described in [GPU layers end to end](../key/K11-presenter-display.md#87-gpu-layers-end-to-end).
 
@@ -428,7 +444,6 @@ The home page, used by `new`, `ns_home`, Ctrl-N and Ctrl-L, is `https://www.risc
 ### 3.17 Input in the Browser
 
 - **Wheel.** The shell's `wheel X Y DX DY` gives the wheel over the page at the pointer, in lines, up the page positive. WebKit scrolls the innermost thing under the point that can scroll that way. A line is 16 of the view's pixels, the distance a notch moves a window, given to WebKit as precise deltas divided by WebKit's own scale of 2.5.
-
 - **Pointer.** The first `pointer` line sends an enter event, later ones send moves, and `pointer -1 -1` sends a leave. A drag is a move with the button held.
 - **Buttons.** SELECT is WPE's primary button and ADJUST its middle button. A `dclick` has a press count of 2. Otherwise presses within 500 ms and 4 pixels of the last count up to 3, and the next starts again at 1. WebKit selects a word on 2 and a line on 3. A press gives the view the focus.
 - **Keys.** The Wimp's codes are mapped to XKB key symbols, as in the table below. A keycode comes from the XKB keymap, with Shift added for capitals. The engine sends a key down and then a key up.
@@ -465,8 +480,20 @@ A failed download that has a destination says `readout The download failed: MSG`
 
 ### 3.19 The context menu, history, find, saving and printing in the Browser
 
-- **Context menu.** `menuat` builds a `popup ctx -1 -1|...` menu from the last hit test. A link adds Open link in new window, Copy link and Save link as.... A picture adds Save image as... and Copy image address. The menu always ends with Back, Forward, Reload, Copy, Select all and Find.... Separators follow the link group and the picture group, and come before Copy. `~` shades Back, Forward and Copy when they cannot be used. On `popupchose ctx N`, Open link in new window says `openwindow` with the link if `page_may_open()` allows it. Copy link and Copy image address put the address on the clipboard. Save link as... and Save image as... fetch the address as a download (see [3.18](#318-downloads-in-the-browser)). Find... asks the find question, and the other items do what their names say.
+- **Context menu.** `menuat` builds a `popup ctx -1 -1|...` menu from the last hit test. A link adds Open link in new window, Copy link and Save link as.... A picture adds Save image as... and Copy image address. The engine's items always end with Back, Forward, Reload, Copy, Select all and Find.... The shell adds App at the foot, which is the whole of the window's own menu, because `AppConfig` says `menu_app 1`. Separators follow the link group and the picture group, and come before Copy. `~` shades Back, Forward and Copy when they cannot be used. On `popupchose ctx N`, Open link in new window says `openwindow` with the link if `page_may_open()` allows it. Copy link and Copy image address put the address on the clipboard. Save link as... and Save image as... fetch the address as a download (see [3.18](#318-downloads-in-the-browser)). Find... asks the find question, and the other items do what their names say.
 - **History.** The engine sends `setmenu 4` with up to 10 pages back, oldest first, then the current page marked `!`, then up to 6 pages forward, the first of them after a `-` gap. Titles are cut to 40 characters. A comma is sent as `0x1F`, a `|` or control character as a space, and a leading `-`, `~` or `!` as a space. With no pages the menu says `~No pages yet`. `menu 4 N` goes to entry N.
+- **Debug.** The engine sends `setmenu 5` with the Debug menu, and `menu 5 N` chooses from it:
+
+  | N | Item | What it does |
+  |---|---|---|
+  | 0 | Web Inspector | Opens the page again in a window that has a port on this machine for WebKit's Web Inspector, and the inspector in a second window. It needs the cookies' folder |
+  | 1 | Reload without the cache | Fetches the page again, whole |
+  | 2 to 5 | JavaScript, Pictures, WebGL, Corrections for sites | Switches of WebKit's for this window, which count from the next Reload and are not kept |
+  | 6 | Outline the layers | WebKit draws the edges of its layers |
+  | 7 | Playback record | Keeps the playback record (M11-R40) in this window's memory, the last megabyte or so |
+  | 8 | Save console... | Saves what the pages wrote on their consoles as a text file, by `savefor dbg0` |
+  | 9 | Save playback record... | Saves the record as a text file, by `savefor dbg1` |
+
 - **Find.** Ctrl-F, Navigate > Find and the menu's Find... say `ask find|Find|Find what?|<last text>`. The search ignores case, wraps around and counts at most 1000 matches. The same text again finds the next match, or the previous one. The engine says `readout Found: "T" (n)` or `readout Not found: "T"`.
 - **Saving.** `savefd LEAF` writes the main resource's data to the descriptor the shell handed; a plain `save PATH` opens PATH, which in the cell fails. It says `readout Saved PATH (N bytes)` or `note The page could not be saved as PATH.` With no page it says `note There is no page to save.`
 
@@ -515,41 +542,40 @@ The [sound specification](../key/K16-sound.md) defines the ring and the `stream`
 
 ### 3.22 Building and running !PDF
 
-`!PDF` is BOX's viewer and BOX's ROSPDF module, compiled together into one Linux program.
+`!PDF` is a [Declaritive](../key/K13-declaritive.md) program with an engine process for each document. `docs/PDF.md` is its design.
 
 ```mermaid
 flowchart LR
-    Core["BOX rospdf core, Rust over hayro"]
+    View["apps/pdf: pdf.cpp, view.hpp, Layout"]
+    Run["!PDF/!RunImage"]
+    Eng["src/pdfview, Rust over hayro"]
+    Bin["!PDF/Engine"]
+    Core["BOX rospdf core"]
     Stage["tools/rospdf-stage.py"]
-    Crate["musl crate in out/gen"]
     Lib["librospdf_core.a"]
-    C["rospdf_view.c, rospdf_mod.c, jump.c"]
-    Swis["pdf_swis.c"]
-    PDF["!PDF/!RunImage"]
     IPP["roslin-ipp"]
-    Core --> Stage --> Crate --> Lib
-    Lib --> PDF
-    C --> PDF
-    Swis --> PDF
-    Lib --> IPP
+    View --> Run
+    Eng --> Bin
+    Run -- "lines on fd 3, page on fd 4" --> Bin
+    Core -- "text.rs" --> Eng
+    Core --> Stage --> Lib --> IPP
 ```
 
-1. `tools/rospdf-stage.py BOXPORTS OUT` copies `render.rs` and `text.rs`. In `lib.rs` it replaces the module's allocator and SWI modules with `linux_alloc`, asserting that the text occurs once. It replaces the end of the panic handler, from its "no recovery point" comment to its final loop, with a call to `abort()`, and fails if either marker is missing. It declares `abort()` in the extern block, again asserting that the text occurs once. It copies BOX's `Cargo.lock` beside the staged `Cargo.toml`.
-2. The staged `linux_alloc.rs` is a global allocator over `aligned_alloc()` and `free()`, with alignment of at least 16 and the size rounded up. On failure it notes `out of memory`.
-3. The staged `Cargo.toml` makes a static library `rospdf-core` over hayro with embedded fonts and kurbo 0.13.0 with libm, with `panic=abort`. It patches seven crates to BOX's vendored copies: hayro, hayro-interpret, moxcms, fast_image_resize, pxfm, kurbo and fearless_simd. Cargo builds it offline for `<t>-unknown-linux-musl`.
-4. The viewer's C is compiled with `-D_start=ro_main`, so that BOX's entry point becomes an ordinary function that libriscos calls. It is linked static and non-PIE with the Draw, DrawFile and JPEG code, the C library shim and `libriscos/lowmem.c`. The process is therefore [32-bit clean](../glossary.md#t), and the core's 32-bit addresses fit.
-5. At start-up, the constructor `pdf_register()` puts the ROSPDF SWIs, `OS_GetEnv` and `OS_Exit` in libriscos's SWI table.
-6. The viewer calls `ROSPDF_Version` at start-up, then `ROSPDF_Open`, `ROSPDF_Info`, `ROSPDF_RenderWindow`, `ROSPDF_GotoPage`, `ROSPDF_Find` and `ROSPDF_Close`. `ROSPDF_RenderWindow` draws the whole page into a 32 bpp sprite at the screen's resolution.
-7. A panic in the core returns error &C8404, `ROSPDF failed: ` followed by the panic's text, through the module's recovery point. The recovery point is made by `rospdf_setjmp()` and `rospdf_longjmp()` in `jump.c`. The document the call named is let go of. A panic with no recovery point aborts the process.
+1. The front end owns the windows, the toolbar, the menus, the keys, the save box and the print box. Its windows are declared in `apps/pdf/Layout,a8b`. What needs no window (which buttons there is room for, the steps of the scale, what a typed page or scale means) is in `apps/pdf/view.hpp`.
+2. The engine reads one document and draws one page at a time. It is started in a [cell](../glossary.md#c), and is given the document as an open descriptor and not as a name. The lines are in [section 5.7](#57-pdfs-engine-link).
+3. The page is drawn at two OS units to a pixel into the shared picture, with a grey ground round the paper. The front end shows it as a scrolling surface.
+4. The toolbar shows the buttons that there is room for. Each button and field has a rank, and those of the least rank are left out first. Previous, Next, Smaller and Larger are never left out. Every button also has a menu entry, and a button and its entry are made grey and pressed or ticked together.
+5. When Find is asked for and there is no room for its field, the field and its button have the bar to themselves until the keys go back to the page.
+6. Fit the width and Fit the page are states. While one is on, the scale is worked out again when the window or the page's size changes.
+7. A panic while a page is drawn leaves that page blank and the engine says `sorry`. An engine that ends closes its document's window, with a message. The other documents are not affected.
+8. Print copies the document into the print queue with `pdriver_print_pdf()`. The print box says first what will be printed and where.
 
-The viewer's behaviour is BOX's code, unchanged.
+- It puts an icon on the icon bar, with the menu Info, Help..., Open... and Quit.
+- It opens a window for each document, up to 8. A document that is already open is brought to the front.
+- `Message_DataLoad`, `Message_DataOpen` for type &ADF, the command line and a second start of the program open files.
+- The keys are listed in `!Help` and in the [guide](../../ROSLINLANG/rosapps/apps/pdf.md).
 
-- It puts an icon on the icon bar with a Quit menu.
-- It opens a window for each document, up to 8. A ninth gives error &C8415.
-- Each window has a toolbar with Previous, Next, Back, the page number, a search field and Find.
-- The keys are `j` and `k` or the Down and Up keys, which scroll half a window, `n` and `p` or Page Down and Page Up, which turn the page, `+` and `-`, which zoom, `b` or Backspace, which goes back, `f` or Ctrl-F, which puts the caret in the search field, and Escape, which closes the window.
-- `Message_DataLoad`, `Message_DataOpen` for type &ADF, and the command line open files.
-- `Message_ModeChange` makes it render again.
+`tools/rospdf-stage.py BOXPORTS OUT` stages BOX's core as a static library for `roslin-ipp`. It copies `render.rs` and `text.rs`, replaces the module's allocator and SWI modules in `lib.rs` with `linux_alloc`, and replaces the end of the panic handler with a call to `abort()`. It fails if a marker is missing or a replacement does not match once.
 
 ### 3.23 Text in NetSurf
 
@@ -594,10 +620,11 @@ The fonts in `apps/netsurf/frontend/font.c` and the plotters in `apps/netsurf/fr
 - **M11-R28** The Browser engine shall release a WebKit buffer only after it has told WebKit that the next buffer is rendered.
 - **M11-R29** The Browser engine shall set the ranks of WebKit's audio sinks so that only `roslinsink` can play sound.
 - **M11-R30** `roslinsink` shall keep playing at the stream's real-time pace when soundd is absent, has gone, or has not read a full ring for 500 ms.
-- **M11-R31** `!PDF` shall provide the ROSPDF SWIs &C8400 to &C8406, `OS_GetEnv` and `OS_Exit` through libriscos's SWI table.
-- **M11-R32** `!PDF` shall be linked as a 32-bit-clean process.
-- **M11-R33** A panic in the ROSPDF core shall return error &C8404 when a recovery point is set, and shall otherwise end the process with `abort()`.
+- **M11-R31** `!PDF` shall read each document in an engine of its own, in a cell, with the document given as an open descriptor.
+- **M11-R32** Every button of `!PDF`'s toolbar shall have a menu entry, and the two shall be grey, and pressed or ticked, together.
+- **M11-R33** A panic while `!PDF`'s engine draws a page shall leave that page blank and the document open. An engine that ends shall close its own document only. A panic in the core that is linked into `roslin-ipp` shall end that process with `abort()`.
 - **M11-R34** `tools/rospdf-stage.py` shall fail when either of its asserted edits to BOX's `lib.rs` does not match exactly once, or when the panic handler's markers are missing.
+- **M11-R46** `!PDF`'s toolbar shall show no button that is cut by the window's edge, at any width of the window.
 - **M11-R35** When an MP4 media segment (`moof`) reaches a media source buffer's demuxer before an initialisation segment (`moov`), the Browser engine shall raise a stream error, so that the page's append fails as it does for WebM.
 - **M11-R36** The Browser engine shall let a page start its media with sound, without a click on the page, when the user asked for that page: an address typed or handed over, a link clicked, Back, Forward or Reload, and any redirection that follows. A page that a script or a timer brings shall keep WebKit's own rule, which starts only silent media.
 - **M11-R37** On a render node whose kernel driver is `gravity` or `asahi`, the Browser engine shall keep Mesa from offering GL_EXT_multisampled_render_to_texture to WebKit's processes, unless `MESA_EXTENSION_OVERRIDE` is already set.
@@ -616,9 +643,9 @@ The fonts in `apps/netsurf/frontend/font.c` and the plotters in `apps/netsurf/fr
 
 | Application | Contents |
 |---|---|
-| `out/<t>/!NetSurf` | `!RunImage` (the shell), `Engine-<t>` (the NetSurf engine), `AppConfig`, `!Boot`, `!Run`, `Types`, `!Sprites`, `!Sprites22`, `!SpritesV`, and `Resources` with `Messages`, the style sheets `default.css`, `adblock.css`, `quirks.css` and `internal.css`, `welcome.html`, `credits.html`, `licence.html`, `netsurf.png`, `favicon.png`, `ca-bundle.txt`, `COPYING`, and `Fonts` with the TrueType faces and their licences |
-| `out/<t>/!Browser` | `!RunImage` (the shell), `Engine-<t>` (the hop), `WPE/wpe-engine` and `WPE/libgstroslinsink.so` when the root exists for that processor, `AppConfig`, `!Boot`, `!Run`, `!Sprites` (drawn by BOX's `mkbrowsersprites.py`), and `!SpritesV` (drawn by `apps/netsurf/mkicons.py`) |
-| `out/<t>/!PDF` | `!RunImage` (the viewer with the core linked in), BOX's `!Boot,feb`, `!Run,feb` and `!Help,fff`, and `!Sprites,ff9` drawn by BOX's `mksprites.py` |
+| `out/<t>/!NetSurf` | `!RunImage` (the shell), `Engine-<t>` (the NetSurf engine), `AppConfig`, `!Boot`, `!Run`, `Types`, `!Sprites`, `!Sprites22`, `!SpritesV`, and `Resources` with `Messages`, the style sheets `default.css`, `adblock.css`, `quirks.css` and `internal.css`, `welcome.html`, `credits.html`, `licence.html`, `netsurf.png`, `favicon.png`, `ca-bundle.txt` and `COPYING` |
+| `out/<t>/!Browser` | `!RunImage` (the shell), `Engine-<t>` (the hop), `WPE/wpe-engine` and `WPE/libgstroslinsink.so` when the root exists for that processor, `WPE/libgstv4l2codecs.so` on Arm, `AppConfig`, `!Boot`, `!Run`, `!Sprites` (drawn by BOX's `mkbrowsersprites.py`), and `!SpritesV` (drawn by `apps/netsurf/mkicons.py`) |
+| `out/<t>/!PDF` | `!RunImage` (the front end), `Engine`, `Layout,a8b`, `PartsV,a6f` (the toolbar's pictures), `NOTICES` (the crates' licences), `!Boot,feb`, `!Run,feb`, `!Help,fff`, `!SpritesV`, and `!Sprites,ff9` drawn by BOX's `mksprites.py` |
 
 The `Makefile` assembles `!NetSurf` in its `netsurfdir` rule and `!Browser` in its `browserdir` rule. `apps/pdf/pdf.mk` builds `!PDF`. The `!Browser` and `!PDF` rules finish by running `tools/appicons.py`, which puts the application's own vector icons into its `!SpritesV`.
 
@@ -646,11 +673,14 @@ Both web engines take these lines. The protocol itself is defined in [the engine
 | `menu 1 I` | The Edit menu: 2 cut, 3 copy, 4 paste, 5 select all. The Browser also takes 0 undo and 1 redo |
 | `menu 3 I` | The Navigate menu: 0 Back, 1 Forward, 2 Reload, 3 Stop, 4 Home, 5 Find |
 | `menu 4 I` | The History menu's entry I |
+| `menu 5 I` | The Debug menu's entry I, in the Browser |
 | `page W H K OFF` | Bind the view |
 | `view X Y` | The view's top left in the page |
 | `shown` | The last damage is on the screen |
 | `press`, `release`, `drag`, `dclick X Y M` | The pointer's buttons |
 | `pointer X Y` | The pointer over the view, or `-1 -1` off it |
+| `wheel X Y DX DY` | The wheel over the view, in lines, in the Browser |
+| `screen W H` | The screen's size, which the Browser tells pages |
 | `key K M` | A key |
 | `menuat X Y` | MENU over the view |
 | `popupchose ID N` | Item N of the engine's own menu: `ctx` in both engines, `select` in NetSurf only |
@@ -681,6 +711,9 @@ The Browser engine also takes `gpu on`, with the block's and the wake pipe's des
 | `jobat N PCT TEXT`, `jobdone N`, `jobfail N TEXT` | A job box for a download |
 | `popup ID X Y\|ITEMS` | Show the engine's own menu |
 | `menustate` | Show the shell's own menu |
+| `wheel` | The Browser asks for `wheel` lines |
+| `setmenu 5` | The Browser's Debug menu |
+| `hostpage N` | The page is the Mac's view N, or with 0 none (see [3.13](#313-starting-the-browser-engine)) |
 | `claim`, `clip TEXT`, `clipend`, `wantpaste` | The clipboard |
 | `ask find\|Find\|PROMPT\|TEXT` | Ask the find question. PROMPT is `Find in this page:` in NetSurf and `Find what?` in the Browser |
 | `printpages N`, the drawing lines, `pagedone` | Printing |
@@ -718,26 +751,37 @@ NetSurf matches each MIME type by its prefix. The Browser matches exactly, then 
 
 The same plugin holds the tracer `roslinmse`, which the engine starts through `GST_TRACERS`. It probes the sink pad of each `qtdemux` element. If the caps have `variant=mse-bytestream`, it walks the boxes that go by until it has seen a `moov`. A `moof` before that posts `GST_STREAM_ERROR_DEMUX` from the demuxer and returns `GST_FLOW_ERROR`, and WebKit runs the media source standard's append error. Without the tracer `qtdemux` discards the segment and reports success, and a page that appended in that order waits for ever for data it has already given. A `stream-start` event starts the watch again.
 
-### 5.7 The SWIs in !PDF's process
+The tracer also looks at two messages of GStreamer's elements. A collection of streams with no sound and no picture becomes an error, `This file has no sound and no picture.` (M11-R42). After the first error of a V4L2 hardware decoder, that page's process ranks those decoders off and `av1dec` on, and its videos are decoded by the processor.
 
-| SWI | Number | Entry | Exit |
-|---|---|---|---|
-| `ROSPDF_Version` | &C8400 | | R0 version |
-| `ROSPDF_Open` | &C8401 | R0 path | R0 handle |
-| `ROSPDF_Close` | &C8402 | R0 handle | |
-| `ROSPDF_Info` | &C8403 | R0 handle | R1 pages, R2 current page, R3 width in points, R4 height in points |
-| `ROSPDF_GotoPage` | &C8404 | R0 handle, R1 page | |
-| `ROSPDF_RenderWindow` | &C8405 | R0 handle, R1 sprite area, R2 sprite name, R3 page, R4 x, R5 y, R6 width, R7 height, R8 scale in thousandths | |
-| `ROSPDF_Find` | &C8406 | R0 handle, R1 text, R2 page, R3 index | R0 page or 0, R1 index, R2 to R5 the box in millipoints, y downwards |
-| `OS_GetEnv` | &10 | | R0 the command line from `/proc/self/cmdline`, R1 &80000000, R2 a 5-byte start time of zeros |
-| `OS_Exit` | &11 | R2 exit status | does not return |
+### 5.7 !PDF's engine link
 
-Each ROSPDF entry calls `rospdf_swi()` with its offset in the chunk. The SWI table and `swix_register()` are described in [the SWI layer](../key/K05-swi-layer.md#73-the-registration-lists).
+The lines go over descriptor 3. A scale is in thousandths of a pixel for a point, and 1250 is 100%. A turn is the number of quarter turns to the right. Boxes are in thousandths of a point, from the top left of the page as it is stored.
+
+| To the engine | Meaning |
+|---|---|
+| `openfd NAME` | Read the document on the descriptor that comes with the line |
+| `page W H PPMM OFFSET` | The picture to draw in |
+| `show PAGE SCALE TURN` | Draw this page |
+| `find PAGE TEXT` | Look for the text, from this page on and round to it again |
+| `unfind` | Take the mark away |
+| `shown` | The picture has been shown |
+| `quit` | End |
+
+| From the engine | Meaning |
+|---|---|
+| `sizes W H N` | The next N pages are this size, in thousandths of a point |
+| `open N` | The document has N pages |
+| `refused locked` or `refused damaged` | It cannot be read |
+| `drawn PAGE` | The page is in the picture |
+| `sorry PAGE` | The page could not be drawn, and is blank |
+| `hit PAGE X0 Y0 X1 Y1` | The text is there |
+| `nohit` | The text is not in the document |
+| `damage ...` | The part of the picture that has changed |
 
 ### 5.8 Artefacts for other components
 
 - **The NetSurf sysroot.** `out/<t>/ns/sysroot` holds libcurl, libssl, libcrypto and libz. It is reused to build `roslin-keyring` ([Network settings and the Keyring](M03-network-keyring.md)), `roslin-fetch` and `roslin-tls` ([netd and networking](../key/K17-netd.md)) and the test server `nstlsd`. Each of them depends on `out/%/ns/Engine`.
-- **`librospdf_core.a`.** `out/<t>/rospdf/librospdf_core.a` is also linked into `roslin-ipp`, which makes PWG Raster from PDF for printers that do not take PDF ([PDF to PWG Raster](../key/K19-printing.md#810-pdf-to-pwg-raster)).
+- **`librospdf_core.a`.** `out/<t>/rospdf/librospdf_core.a` is linked into `roslin-ipp`, which makes PWG Raster from PDF for printers that do not take PDF ([PDF to PWG Raster](../key/K19-printing.md#810-pdf-to-pwg-raster)).
 
 ### 5.9 Interfaces used
 
@@ -751,12 +795,9 @@ Each ROSPDF entry calls `rospdf_swi()` with its offset in the chunk. The SWI tab
 | [Sound](../key/K16-sound.md) | soundd's `stream 0` request and the ASND ring |
 | [netd and networking](../key/K17-netd.md) | A cell's network binds and name servers, and the machine's `/etc/resolv.conf` |
 | [Printing](../key/K19-printing.md) | The shell's print path and its drawing lines |
-| [Declaritive](../key/K13-declaritive.md) | Save boxes, question boxes and popup menus, through the shell |
-| [The look](../key/K10-gfx-look.md) | `tools/ro2ttf.cpp`, which turns the ROM fonts into 12 TrueType faces, and the vector icon tools for the toolbar |
-| [The Wimp client](../key/K03-libriscos-wimp.md), [the Wimp and VDU on RISC OS blocks](../key/K06-swi-wimp-vdu.md) | `!PDF`'s Wimp and VDU calls |
-| [The SWI layer](../key/K05-swi-layer.md) | `swix_register()`, the SWI table, and `libriscos/lowmem.c` |
-| [Graphics SWIs](../key/K07-swi-graphics.md) | `OS_SpriteOp` for the page sprite, and the Draw, DrawFile and JPEG code linked into `!PDF` |
-| [System SWIs](../key/K08-swi-system.md) | `OS_Module` claims and frees, and file reading, for the ROSPDF module's C |
+| [Declaritive](../key/K13-declaritive.md) | Save boxes, question boxes and popup menus, through the shell; `!PDF`'s windows, toolbar and scrolling surface |
+| [The look](../key/K10-gfx-look.md) | `tools/ro2ttf.cpp`, which turns the ROM fonts into 12 TrueType faces of the system's font set, and the vector icon tools for the toolbar |
+| [The SWI layer](../key/K05-swi-layer.md) | `libriscos/lowmem.c`, for `roslin-ipp` |
 | [The OS layer](../key/K04-libriscos-os.md) | File-name and type mapping for save boxes, and the cell function |
 | [Build and test](../key/K20-build-test.md) | The `linux` targets, zig 0.15, `tools/ns-paths.sh`, `tests/run-box.sh` and `rosappstest` |
 | BOX | NetSurf's sources and libraries, the dependency tarballs, OpenSSL built for musl, curl, the DejaVu fonts, and the ROSPDF port with its vendored crates |
@@ -779,12 +820,14 @@ The fields of `AppConfig` are described in [the `AppConfig` fields](../key/K14-r
 | `readout` | 560 | 560 |
 | `urls` | 1 | 1 |
 | `toolbar_items` | `ns_back ns_forward \| ns_reload ns_stop ns_home \| rs_zoomout rs_zoom100 rs_zoomin` | the same |
-| `menu_names` | Navigate, History | Navigate, History |
-| `menu_items` | `Back,Forward,Reload,Stop,-Home,-Find...` and `None` | `Back,Forward,Reload,Stop,-Home,-Find...` and `~No pages yet` |
+| `menu_names` | Navigate, History | Navigate, History, Debug |
+| `menu_items` | `Back,Forward,Reload,Stop,-Home,-Find...` and `None` | `Back,Forward,Reload,Stop,-Home,-Find...`, `~No pages yet` and `~Starting` |
 | exports | Text, &FFF, `txt` | none |
 | `cell`, `cell_net` | 1, 1 | not set |
-| `cell_env` | `NETSURF_RESOURCES=/app/Resources` | not set |
+| `cell_own` | not set | 1: the hop makes the cell |
+| `cell_env` | `NETSURF_RESOURCES=/app/Resources` and `TZ=UTC0` | not set |
 | `zoom_keys`, `menu_context` | 1 | 1 |
+| `menu_app` | not set | 1 |
 | `print_button` | 0 | 0 |
 
 `urls 1` makes the application single-instance. A second start sends `Message_URL` to the running copy and exits. With `print_button 0`, the shell prints through File > Print and Ctrl-P.
@@ -802,10 +845,12 @@ The fields of `AppConfig` are described in [the `AppConfig` fields](../key/K14-r
 | `/tmp/roslin-browser-log` | When present, turns on the Browser's logging |
 | `/tmp/roslin-browser.log` | The engine's log, written only while logging |
 | `/tmp/roslin-browser.err` | The engine's errors, always written, truncated when it passes 256 KB |
+| `/tmp/roslin-browser-playback`, `/tmp/roslin-browser-playback.log` | When the first is present as the Browser starts, the playback record is written to the second (M11-R40), at most 4 MB |
+| `/profile/InspectNext` | In the cookies' folder, for a moment: the next window is the one to inspect |
 | `/tmp/roslin-browser.stat` | Written each second while logging: frames a second, frames shown, frames read back, the size, the GPU layer's state, and DMA-BUF or shared memory |
 | `/tmp/roslin-browser-sink.log` | The sink's notes, written only while `/tmp/roslin-browser-log` exists |
-| `<root>/tmp/roslin-gst/libgstroslinsink.so` | The sink, copied in by the hop |
-| `/tmp/roslin-browser-<pid>-<id>-<leaf>` | A Browser download being fetched, inside the root |
+| `/app/libgstroslinsink.so`, `/app/libgstv4l2codecs.so` | The sink, and on Arm the video decoders, as the cell sees them: `WPE` in the application |
+| `/tmp/roslin-browser-<pid>-<id>-<leaf>` | A Browser download being fetched, in the cell's `/tmp` |
 
 With `ROSLIN_WPE_TAG` set, the Browser's files are named `/tmp/roslin-browser-TAG.*`. The log, error and cookie files are opened with `O_NOFOLLOW` and mode 0600.
 
@@ -815,8 +860,11 @@ With `ROSLIN_WPE_TAG` set, the Browser's files are named `/tmp/roslin-browser-TA
 |---|---|---|
 | `NETSURF_RESOURCES` | NetSurf engine | The resources directory |
 | `NETSURF_DEJAVU` | NetSurf engine | Load only the DejaVu faces |
+| `NETSURF_MAIL` | NetSurf engine | The page is a mail message (see [3.1](#31-starting-the-netsurf-engine)) |
+| `ROSLIN_RES` | NetSurf engine | Where the system's font set is, else `/res` |
 | `ROSLIN_HOME`, `HOME` | NetSurf engine | `Choices` lies in `ROSLIN_HOME`, else `HOME`, else `/tmp`. `Downloads` lies in `ROSLIN_HOME`, else `/tmp` |
 | `ROSLIN_GL_ROOT` | hop | The root to use |
+| `ROSLIN_HOSTWEB` | hop | `off`: do not use the Mac's WebKit in QEMU on a Mac |
 | `ROSLIN_WPE_TAG` | hop | A tag for a test engine's files and home |
 | `ROSLIN_SOUNDD` | hop | soundd's socket, which the hop connects to for the sink |
 | `ROSLIN_WPE_LOG` | Browser engine | A log file to append to when the hop gave no log descriptor |
@@ -826,12 +874,13 @@ With `ROSLIN_WPE_TAG` set, the Browser's files are named `/tmp/roslin-browser-TA
 | `ROSLIN_WPE_FEATURES` | Browser engine | `name=0` or `name=1` turns WebKit features off or on |
 | `ROSLIN_WPE_UA` | Browser engine | The user agent |
 | `ROSLIN_WPE_NOSYNC`, `ROSLIN_WPE_NOCSS` | Browser engine | Leave out the scroll script or the style sheet |
+| `ROSLIN_WPE_SCREEN` | Browser engine | `WxH`, the screen's size when the shell says none |
 | `ROSLIN_WPE_VIDEOSTATS` | Browser engine | Add a script that reports video statistics |
 | `ROSLIN_WPE_USERJS` | Browser engine | A file of script to add to every page |
 | `ROSLIN_SOUNDD_BROKER` | roslinsink | In the browser's cell: the hop's socket, which answers with a connection to soundd |
 | `ROSLIN_SOUNDD` | roslinsink | soundd's socket, where there is no broker |
 
-The hop sets `ROSLIN_GST_DIR`, `ROSLIN_SOUNDD_BROKER`, `PATH`, `TMPDIR`, `HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, `ROSLIN_WPE_STAT`, `ROSLIN_WPE_COOKIES`, `ROSLIN_WPE_LOG_FD` and `ROSLIN_WPE_ERR_FD`.
+The hop sets `ROSLIN_GST_DIR`, `ROSLIN_SOUNDD_BROKER`, `PATH`, `TMPDIR`, `HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, `TZ`, `ROSLIN_WPE_ZONE`, `ROSLIN_WPE_STAT`, `ROSLIN_WPE_COOKIES`, `ROSLIN_WPE_LOG_FD`, `ROSLIN_WPE_ERR_FD` and `ROSLIN_WPE_PLAY_FD`.
 
 The Browser engine sets these for WebKit:
 
@@ -844,6 +893,9 @@ The Browser engine sets these for WebKit:
 | `GST_PLUGIN_PATH` | `ROSLIN_GST_DIR` |
 | `GST_PLUGIN_FEATURE_RANK` | `roslinsink:MAX`, and `NONE` for `alsasink`, `pulsesink`, `pipewiresink`, `jackaudiosink`, `oss4sink`, `osssink`, `av1dec`, `dav1ddec`, `avdec_av1` and `svtav1dec` |
 | `GST_TRACERS` | `roslinmse` (see [5.6](#56-roslinsink)) |
+| `TZDIR` | Its own directory of one zone file, when a time zone is chosen |
+| `MESA_EXTENSION_OVERRIDE`, `ROSLIN_V4L2_SYSMEM`, `WEBKIT_GST_DISABLE_GL_SINK` | Where the kernel's display driver is `gravity` or `asahi`: M11-R37, M11-R39, and WebKit's GL video sink off |
+| `WEBKIT_INSPECTOR_HTTP_SERVER` | `127.0.0.1` and a port, in a window to be inspected only |
 | `WEBKIT_GST_USE_PLAYBIN3` | 1 |
 | `WEBKIT_GST_ALLOW_PLAYBACK_OF_INVISIBLE_VIDEOS` | 1 |
 
@@ -877,16 +929,17 @@ The compilers are wrappers over `zig cc -target <t>-linux-musl`. The C compiler'
 
 The built-in log filter is `level:ERROR`, so only errors are logged.
 
-The `Makefile` assembles `!NetSurf` from NetSurf's RISC OS sprites, its GTK front end's resources, the built `Messages`, the DejaVu Sans, Sans Mono and Serif faces, and the 12 faces that `ro2ttf` makes from the desktop's ROM fonts: Homerton, Trinity and Corpus, each Medium, Bold, Oblique or Italic, and Bold Oblique or Bold Italic.
+The `Makefile` assembles `!NetSurf` from NetSurf's RISC OS sprites, its GTK front end's resources and the built `Messages`. It carries no fonts. The engine finds its 24 faces by their names in the `Catalogue` of the system's font set: Homerton, Trinity and Corpus, which `ro2ttf` makes from the desktop's ROM fonts, and DejaVu Sans, Serif and Sans Mono, each in four styles.
 
 ### 6.5 Building the Browser
 
-`tools/build-wpe-engine.sh [OUT [ARCH]]` builds three programs with zig 0.15 against a sysroot. OUT defaults to `out/x86_64/browser` and ARCH to `x86_64`. The sysroot is made once, in `out/wpe-sysroot` or `out/wpe-sysroot-aarch64`, from Debian `-dev` packages and from the shared libraries in the root's tarball. The script stops with an error when zig, a package or the root's tarball is missing.
+`tools/build-wpe-engine.sh [OUT [ARCH]]` builds the engine, its GStreamer plugins and the hop with zig 0.15 against a sysroot. OUT defaults to `out/x86_64/browser` and ARCH to `x86_64`. The sysroot is made once, in `out/wpe-sysroot` or `out/wpe-sysroot-aarch64`, from Debian `-dev` packages and from the shared libraries in the root's tarball. The script stops with an error when zig, a package or the root's tarball is missing.
 
 | Output | Target |
 |---|---|
 | `wpe-engine` | `ARCH-linux-gnu.2.38`, linked against the root's shared libraries |
 | `libgstroslinsink.so` | A shared GStreamer plugin for the same target |
+| `libgstv4l2codecs.so` | For aarch64 only: GStreamer's V4L2 decoders with `apps/browser/v4l2codecs/patches`, which is taken before the root's own |
 | `hop` | `ARCH-linux-musl`, static |
 
 These variables choose the script's inputs.
@@ -908,7 +961,7 @@ The x86-64 engine is always built. The aarch64 engine is built only when the arm
 
 ### 6.6 Building !PDF
 
-`apps/pdf/pdf.mk`, included by the `Makefile`, stages the core into `out/gen/rospdf-core-<t>`, runs `cargo build --offline --release` for `<t>-unknown-linux-musl`, and copies the library to `out/<t>/rospdf/librospdf_core.a`. It compiles BOX's `rospdf_view.c`, `rospdf_mod.c` and `jump.c` with `pdf_swis.c` and links `!PDF/!RunImage`. It copies BOX's `!Boot`, `!Run` and `!Help`, draws the sprites with BOX's `mksprites.py`, and runs `tools/appicons.py`. The variable `SH_PORTS` names BOX's ports tree. The same file builds `roslin-ipp` against `librospdf_core.a`, also 32-bit clean.
+`apps/pdf/pdf.mk`, included by the `Makefile`, builds the front end, runs `cargo build --release` in `src/pdfview` for the host and for `<t>-unknown-linux-musl`, and puts the application together. `tools/pdf-parts.py` draws the toolbar's pictures, `tools/crate-notices.py` writes `NOTICES`, BOX's `mksprites.py` draws the sprites, and `tools/appicons.py` adds the vector icon. The same file stages BOX's core into `out/gen/rospdf-core-<t>`, builds it as `out/<t>/rospdf/librospdf_core.a`, and links `roslin-ipp` with it, 32-bit clean.
 
 ## 7. Errors and limits
 
@@ -924,6 +977,7 @@ The x86-64 engine is always built. The aarch64 engine is built only when the arm
 | NetSurf | Nothing to print, or a paper under 100 OS units | `error There is no page to print.` |
 | NetSurf | Downloads cannot be held | `error The download cannot be held in DIR.` |
 | NetSurf | A download cannot be written or placed | `jobfail`, or `error PATH could not be written.`, and the record is reaped |
+| hop | The Mac's WebKit does not answer | `note The Mac's WebKit did not answer: this machine's browser has no engine.` |
 | NetSurf | No fonts | `netsurf: no fonts in DIR` on standard error, and the engine carries on |
 | NetSurf | `netsurf_register()` or `netsurf_init()` fails | A message on standard error, and exit status 1 |
 | hop | Cannot find itself, no WebKit, no `/dev` in the root, no engine, chroot refused, `fexecve()` fails | `nothing()`: an empty engine with a `note` |
@@ -939,17 +993,15 @@ The x86-64 engine is always built. The aarch64 engine is built only when the arm
 | roslinsink | The memfd, `ftruncate()` or `mmap()` fails | Prepare fails |
 | roslinmse | MP4 media before its initialisation segment | The page's source buffer and video element get an error |
 
-The ROSPDF core's errors are these.
+`!PDF` puts each of these in an error box titled "Message from PDF".
 
-| Number | Meaning |
+| When | What it says or does |
 |---|---|
-| &C8400 | Too many files open |
-| &C8401 | The renderer refused the request |
-| &C8402 | The file cannot be read |
-| &C8403 | The sprite area is too small |
-| &C8404 | A panic, with its text |
-| &1E6 | SWI not known to ROSPDF |
-| &C8410 to &C8415 | The viewer's errors: module missing, arguments, open, area, render, more than 8 files |
+| The file is no PDF, or is damaged | It says so, and opens no window |
+| The document is locked with a password | It says so, and opens no window |
+| The file cannot be read | It gives the reason |
+| 8 documents are open | It asks for one to be closed first |
+| The engine ends | It says that something in the document could not be shown, and closes that window |
 
 ### 7.2 Limits
 
@@ -985,8 +1037,10 @@ The ROSPDF core's errors are these.
 | Error file | 40 lines a minute, 60 a frame from the page's scripts, 256 KB |
 | `/var/tmp` in the root | 2 GB |
 | Cell `/tmp` | 256 MB |
-| ROSPDF documents | 8 |
-| `OS_GetEnv` command line | 4096 bytes |
+| `!PDF` documents open at once | 8 |
+| `!PDF` scale | 10% to 400%, and less for a very large page |
+| `!PDF` picture | 96 MB |
+| `!Browser` playback record | 4 MB in its file, about 1 MB in the window |
 | Tag | under 24 characters |
 
 ## 8. Verification
@@ -1000,9 +1054,12 @@ The ROSPDF core's errors are these.
 | `tests/rosappstest_browser_review.inc` | A title of 60 three-byte CJK characters in History; the capabilities and status of the engine and WebKit's processes |
 | `tests/rosappstest_browser_sound.inc` | A stand-in soundd that takes the ring and never reads. The page's sound must keep the clock's pace |
 | `rosappstest`, suite `ports-browsermedia` (`tests/rosappstest_browser_media.inc`, `tests/browser-media/`) | A page that looks for the browser's own scripts, their handler and changed built-ins, in itself and in a frame, and finds none (M11-R41). Media source buffers fed by the test's own page, muted but for the first case, in VP9 and in H.264, each with an Opus track: a page opened by its address starts its film with sound (M11-R36); a segment before its initialisation segment is an error (M11-R35) and a film then plays; an advert and then a film of another size, five times; a stall and more data; a seek forward and back; every picture painted into a canvas, with the right colours (M11-R39); a web page, subtitles, XML, a PDF, plain text and an empty file each give an error, and a film then plays (M11-R42); 92 s of film loaded in small parts and played past a minute; five changes of size inside one source buffer, with the pictures counted (M11-R43) |
-| `rosappstest`, suite `ports-pdf` | Two PDFs of 3 and 2 pages, each page a band over a bar whose length depends on the page number. `!PDF` starts from the filer, opens a PDF in its own window, turns pages with `n` and `p` (checked by the bar's length), takes a second PDF dropped on its icon, and ends on `Message_Quit` |
+| `tests/pdftest.cpp`, suite `pdftest` | The toolbar's arithmetic; then `!PDF` used by the pointer and the keys: every button, its fields, the menus in step, finding, turning, windows from 600 to 2300 OS units wide, a copy saved, a print job, several documents, what is no PDF, an engine killed, and seven themes. It also runs on the Mac |
+| `rosappstest`, suite `ports-pdf` | The program in a box, from the filer. Two PDFs of 3 and 2 pages, each page a band over a bar whose length depends on the page number. `!PDF` starts from the filer, opens a PDF in its own window, turns pages with `n` and `p` (checked by the bar's length), takes a second PDF dropped on its icon, and ends on `Message_Quit` |
 | `tests/wpeprobe.c` | Runs the Browser engine with no shell or wimpd, binds a 1000 x 700 page, refuses the GPU layer, and writes the page to a PPM file |
 | `tests/uitest.c` | Synthetic input through uinput, for machines whose wimpd has no `--control` |
+| `tests/zonetest.c` | The names and rules of the time zones that the hop gives the engine |
+| `tests/mailhtmltest`, suite `mail-html` | The engine as `!Postbag` runs it: a message's page that tries to reach out, with a listener that must hear nothing |
 | `tests/browser-trial/` | Media trial pages: MSE clips in VP9 and a video-site trial |
 
 The three `rosappstest` suites are listed in `tests/suites.tab`. They run the parts `netsurf`, `browser` and `pdf` of `tests/rosappstest.cpp`, and the `pdf` part is in `tests/rosappstest_pdf.inc`. The suites are run by the runners that [build and test](../key/K20-build-test.md) describes.
@@ -1013,15 +1070,15 @@ The three `rosappstest` suites are listed in `tests/suites.tab`. They run the pa
 - NetSurf has no file upload fields.
 - In a cell, a NetSurf download lives in the cell's `/tmp` until a place is chosen.
 - NetSurf prints by reformatting the live window's content to the paper width and then back, because HTML content cannot be cloned. Pictures are left out when the page memory has no room for them.
-- WebKit's own sandbox is disabled. Its processes run as uid 0, confined only by the chroot, the private mount namespace and the reduced capability bounding set.
+- WebKit's own sandbox is disabled. Its processes are confined by the engine's cell and share it: a page's process can reach what the engine's cell can, the cookies' folder among it.
 - On a QEMU box, the hop hides `/dev/dri`, so WebKit draws on the processor into shared memory.
 - The software AV1 decoders are ranked off. On a GPU without AV1 decoding, sites fall back to VP9 or H.264.
 - Muted videos scrolled out of sight go on decoding, because invisible playback is allowed.
 - The Arm `!Browser` has an engine only when the arm64 root tarball existed at build time.
-- `!Browser` has no Export Text and no cell. It always shows the default pointer for a cursor that WebKit gives as an image.
-- `!PDF` does not print. libriscos accepts and ignores the `RMEnsure` and `WimpSlot` commands in BOX's `!Run`.
+- `!Browser` has no Export Text. It always shows the default pointer for a cursor that WebKit gives as an image.
+- `!PDF` does not copy text, follow links, show a contents list, fill in forms or open a locked document. It prints whole documents only, and finds only text whose characters are in Latin-1. Its page is drawn at two OS units to a pixel, whatever the screen's density.
 - The two web engines give JSON downloads different file types: &F83 in NetSurf and &F13 in the Browser.
-- None of the three applications runs on the Mac host build, because the engines are Linux programs.
+- The two web browsers do not run on the Mac host build, because their engines are Linux programs. `!PDF` does.
 
 ## 10. Related documents
 
@@ -1037,8 +1094,7 @@ The three `rosappstest` suites are listed in `tests/suites.tab`. They run the pa
 - [Printing](../key/K19-printing.md), for the print path and `roslin-ipp`.
 - [Declaritive: declared windows](../key/K13-declaritive.md), for the save and question boxes.
 - [Graphics: the look](../key/K10-gfx-look.md), for the ROM fonts and the vector icons.
-- [The SWI layer and the 32-bit-clean process](../key/K05-swi-layer.md), for `!PDF`'s SWI table and low memory.
-- [The Wimp client](../key/K03-libriscos-wimp.md) and [Graphics SWIs](../key/K07-swi-graphics.md), for `!PDF`'s calls.
+- [The SWI layer and the 32-bit-clean process](../key/K05-swi-layer.md), for `roslin-ipp`'s low memory.
 - [Build, packaging and test system](../key/K20-build-test.md), for the build and the test runners.
 - [Network settings and the Keyring](M03-network-keyring.md), which reuses the NetSurf sysroot.
 - [The game pane](M07-gamepane.md) and [Games and scene presenters](M15-games-scenes.md), the other users of GPU layers and engines.

@@ -2,7 +2,7 @@
 
 Erlang is a programming language for programs that run for a long time, do many things at once and keep working when parts of them fail. An Erlang program is made of many small processes that share no memory and talk to each other by sending messages. A process that fails ends alone, and another process, its supervisor, can start it again. Erlang has pattern matching, immutable data, functions as values and a large library, OTP, which contains the parts that most servers need: supervisors, servers, state machines, a database, networking and logging.
 
-This manual describes Erlang as ROSLIN provides it. ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
+This manual describes Erlang as ROSLIN provides it. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
 
 ## This implementation
 

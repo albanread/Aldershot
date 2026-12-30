@@ -102,9 +102,13 @@ A task decides for itself when to end. This is usually when the user chooses Qui
 | Mojo | The modules `riscos.wimp`, `riscos.desktop` and `riscos.declaritive` |
 | Lua, BCPL, Modula-2, Forth, Scheme | The Wimp's SWIs, and a Declaritive library |
 | Tcl, Lisp, FasterBASIC | Declaritive |
+| Beef | Declaritive windows and SWIs, through its library `RiscOs` |
+| Dylan, Logo | Declaritive |
+| Oberon | The module `Wimp`, whose windows are Declaritive's |
 | Python | Declaritive windows, through `declaritive`, and Tk, through `tkinter` |
 | Smalltalk | Its own window classes |
 | Erlang, Elixir, Gleam | None. A program serves a web page instead, which `!Browser` shows |
+| Pascal | None |
 
 [Targets by language](../languages/01-targets-by-language.md#desktop-applications) lists the chapter of each manual.
 

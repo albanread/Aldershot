@@ -17,7 +17,7 @@ In `!GraphTask` and `!GamePane` the turtle draws on their screens. Drop a Logo f
 | `setscreensize [w h]` | sets its size, in pixels |
 | `screensize` | `[960 720]` at the start |
 
-A Draw file can be enlarged and printed without loss of quality, and can be placed in a document in `!Write` or `!Publish`.
+A Draw file can be enlarged and printed without loss of quality, and can be placed in a document in `!Publish`.
 
 ```logo
 ? repeat 5 [forward 100 right 144]

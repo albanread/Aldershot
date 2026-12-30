@@ -38,7 +38,7 @@ Unlike Erlang's shell, IEx lets a variable be bound again, so `x = 1` followed b
 
 ### Typing in a task window
 
-The emulator on ROSLIN has no termcap library, so IEx runs in its simple mode, in which the terminal passes it a whole line at a time. The task window's own line editing keys work: Delete, Ctrl-U and Ctrl-W. The cursor keys do not move within the line or recall earlier lines, and Tab does not complete names. Copy an earlier expression from the window to use it again.
+The emulator on ROSLIN has no termcap library, so IEx runs in its simple mode, in which the terminal passes it a whole line at a time. The terminal's own line editing keys work: Backspace deletes the last character, Ctrl-W the last word and Ctrl-U the whole line. The cursor keys do not move within the line or recall earlier lines, and Tab does not complete names, although all of these work at the task window's own `*` prompt. Copy an earlier expression from the window to use it again.
 
 ## Helpers
 

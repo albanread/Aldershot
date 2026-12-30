@@ -181,11 +181,11 @@ These messages come from ROSLIN or from its parts, not from Python.
 | `File 'Python3' not found` | The command line | `*Python3` was typed before the Filer had seen `!Python3`, so its `!Boot` has not defined the command. Open the directory that holds `!Python3`. |
 | `There is no run action for files of type Python` | The Filer | A Python file was double-clicked before `!Python3` was booted. |
 | `This came from the network. Move it out of Downloads before you run it.` | The Filer | A Python file inside `Downloads` cannot be run. Move it elsewhere. |
-| `RuntimeError: this program is not in a game pane: drag it onto !GamePane or !GraphTask` | The program's traceback | `gamepane.attach()` was called in a task window. Drag the file onto `!GamePane` or `!GraphTask`. |
-| `taskwindow: cannot run its command line (<reason>)` | A task window | The task window could not start its command line. |
+| `RuntimeError: this program is not in a game pane: drag it onto !GamePane or !GraphTask` | The program's traceback | `gamepane.attach()` was called in a task window of Edit, StrongED or `!Code`. Drag the file onto `!GamePane` or `!GraphTask`. |
+| `taskwindow: cannot run its command line (<reason>)` | An editor's task window | The task window could not start its command line. |
 | `Return code limit exceeded` | The command line | An exit status above `Sys$RCLimit`. |
 | `<name> compiles` | `!Code`'s Output tab | Build found no syntax errors in the file. |
-| `(finished)` in a task window's title | A task window | The program ended. The window is kept so that its text can be read. |
+| `ok` or `failed (<n>)` at the right of a command | The Task window | The program ended, with the exit status 0 or `<n>`. |
 
 ## See also
 

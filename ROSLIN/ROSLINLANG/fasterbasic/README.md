@@ -2,7 +2,7 @@
 
 FasterBASIC is a structured, compiled BASIC. It has the familiar statements of BASIC, such as `PRINT`, `FOR` and `IF`, together with procedures and functions, user-defined types, classes with inheritance, lists, hashmaps, whole-array arithmetic and workers that run on their own threads. A program is compiled to machine code each time it is run, so it runs at the speed of compiled code.
 
-This manual describes FasterBASIC as ROSLIN provides it. ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. On ROSLIN, FasterBASIC is the application `!FasterBASIC`, which comes with an IDE, runs programs in task windows, draws graphics in `!GraphTask` or on the game pane, and reaches RISC OS through SWIs.
+This manual describes FasterBASIC as ROSLIN provides it. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. On ROSLIN, FasterBASIC is the application `!FasterBASIC`, which comes with an IDE, runs programs in task windows, draws graphics there, in `!GraphTask` or on the game pane, and reaches RISC OS through SWIs.
 
 ## Where this implementation comes from
 

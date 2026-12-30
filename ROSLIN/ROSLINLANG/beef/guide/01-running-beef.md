@@ -16,7 +16,8 @@ It is an ordinary command for a task window. File names are RISC OS names, and a
 | `*Beef <file> [...] -- <arg> [...]` | the same, with [arguments](#arguments) for the program |
 | `*Beef -noguard <file> [...]` | runs it with the guard off, and without its checks |
 | `*Beef -c <file> [...]` | only compiles, and reports any errors |
-| `*Beef -build [-release] [-o <program>] <file> [...]` | builds a program that runs without the compiler |
+| `*Beef -build [-release] [-debug] [-o <program>] <file> [...]` | builds a program that runs without the compiler |
+| `*Beef -D<name> ...` | any of these, with one more name for [`#if`](#leaving-parts-out) |
 | `*Beef` | shows its version and how it is used |
 
 A program starts at `Program.Main`, or if there is no class of that name, at any other static `Main`. `Main` is `void`, or it returns a whole number, which becomes the status the program ends with (its low byte).
@@ -200,6 +201,8 @@ A built program takes its arguments in the ordinary way, with no `--` before the
 
 The result is faster, especially in a program that creates many small objects. However, using freed memory, or indexing past the end of an array, is then not detected. Build with the guard until the program works, and with `-release` after that.
 
+`-debug` puts debug information in the program, for a debugger. [!BeefIDE](04-beefide.md#debugging) and `!Code` use it when they debug a program.
+
 ## !Beef
 
 Double-clicking `!Beef` opens a task window in which `*Beef` shows how it is used. `!Beef` has no window of its own and no editor. Double-clicking a file of type Beef (&A8D) runs it in a task window.
@@ -214,5 +217,6 @@ The examples are in `!Beef.Examples`.
 | `Shapes` | an abstract class and three that inherit from it, in a `List`, deleted by hand |
 | `Primes` | the sieve of Eratosthenes in an array, freed by `defer` |
 | `Guard` | an object used after it is deleted, which the guard stops and reports |
+| `Window` | [a window](../riscos/02-windows.md#a-window) on the desktop, with a field and a button |
 
 `Shapes` ends with `total area: 58`, and `Primes` with `primes up to 100: 25`. `Guard` is meant to stop.

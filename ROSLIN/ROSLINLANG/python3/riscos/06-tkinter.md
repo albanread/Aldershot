@@ -1,6 +1,6 @@
 # tkinter: windows with Tk
 
-`tkinter` is Python's interface to Tk, the window toolkit of Tcl. With it a Python program creates desktop windows containing buttons, fields, lists, text areas, canvases and menus. On ROSLIN, `tkinter` uses the same Tk 9.1 as `!Tcl`'s `wish`, ported to the RISC OS desktop, so a tkinter window has the desktop's theme, its menu on the Menu button, and the desktop's error box, colour picker and save box. This chapter describes what is particular to ROSLIN. The `tkinter` module itself is Python's, and is described in Python's documentation.
+`tkinter` is Python's interface to Tk, the window toolkit of Tcl. With it a Python program creates desktop windows containing buttons, fields, lists, text areas, canvases and menus. On ROSLIN, `tkinter` uses the same Tk 9.1 as `!Tcl`'s `wish`, ported to ROSLIN's desktop, so a tkinter window has the desktop's theme, its menu on the Menu button, and the desktop's error box, colour picker and save box. This chapter describes what is particular to ROSLIN. The `tkinter` module itself is Python's, and is described in Python's documentation.
 
 ## What is needed
 
@@ -75,7 +75,7 @@ Two of Python's own programs, written in tkinter, are also supplied:
 | `python3 -m idlelib` | IDLE, Python's shell and editor. Its editor colours and indents Python, and Run Module, F5, runs the program in its shell. | `!IDLE` |
 | `python3 -m turtledemo` | The turtle demonstrations: a program on the left, its drawing on the right | `!Turtle` |
 
-`!IDLE` and `!Turtle`, in `Apps`, start them with a double-click. Each needs `!Python3` and `!Tcl` to have been seen, and reports it if they have not. IDLE's menus are on the Menu button, and it keeps its settings in `.idlerc` in the Linux home directory.
+`!IDLE` and `!Turtle`, in the Languages folder of `Apps`, start them with a double-click. Each needs `!Python3` and `!Tcl` to have been seen, and reports it if they have not. IDLE's menus are on the Menu button, and it keeps its settings in `.idlerc` in the Linux home directory.
 
 ## Limits
 

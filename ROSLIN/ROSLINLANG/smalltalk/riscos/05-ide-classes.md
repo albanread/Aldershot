@@ -1,6 +1,6 @@
 # The IDE's classes
 
-The Workspace, the Browser, the Transcript, the Inspector, the version windows and the program runner are written in Smalltalk, in the BOX layer's files `00_shells.mst` to `05_run.mst` and ROSLIN's `06_roslin.mst`. They are ordinary classes, so the Browser shows them and a program can use them. This chapter describes each one, and [the Workspace](../guide/02-the-workspace.md) and [the Browser](../guide/03-the-browser.md) describe how to use the tools.
+The Workspace, the App editor, the Browser, the Transcript, the Inspector, the version windows and the program runner are written in Smalltalk, in the BOX layer's files `00_shells.mst` to `05_run.mst` and ROSLIN's `06_roslin.mst`. They are ordinary classes, so the Browser shows them and a program can use them. This chapter describes each one, and [the Workspace](../guide/02-the-workspace.md) and [the Browser](../guide/03-the-browser.md) describe how to use the tools.
 
 ## The loop
 
@@ -17,7 +17,7 @@ Class side of `BoxStart`: `awaitStart`, `run`.
 
 - Superclass: `Object`.
 - Class variables: `Windows`, `Focus`, `Quit`, `Transcript`, `InTranscript`, `Pending`.
-- Defined in: `00_shells.mst`, `04_tools.mst`.
+- Defined in: `00_shells.mst`, `04_tools.mst`, `06_roslin.mst`.
 
 The IDE's loop and its error reporting. `BoxIde serveUntil:` reads the front end's lines one at a time and passes each to its window. When no line arrives for 200 milliseconds, it ticks the windows and shows waiting Transcript text. An error raised while a line is handled is shown in the Transcript, and the loop continues.
 
@@ -71,7 +71,7 @@ Class side of `BoxLayer`: `failed:`, `isSafe`, `load`, `nameOf:`, `note:`, `note
 ### BoxWorkspace
 
 - Superclass: `Object`.
-- Instance variables: `id`, `tool`, `editor`, `saveBox`, `bindings`, `path`, `loaded`.
+- Instance variables: `id`, `tool`, `editor`, `saveBox`, `bindings`, `title`, `path`, `loaded`.
 - Class variables: `Count`, `Current`, `All`.
 - Defined in: `00_shells.mst`, `04_tools.mst`, `06_roslin.mst`.
 
@@ -81,9 +81,35 @@ A Workspace, consisting of a code pane, its menu, its variables and the file it 
 BoxWorkspace openWith: '3 + 4'
 ```
 
-Class side of `BoxWorkspace`: `bindings`, `fileChanged:`, `leafOf:`, `openFile:`, `openWith:`, `welcome`.
+Class side of `BoxWorkspace`: `besides:`, `bindings`, `fileChanged:`, `leafOf:`, `openFile:`, `openWith:`, `welcome`.
 
-Instance side of `BoxWorkspace`: `bindings`, `doIt`, `evaluate:`, `event:value:`, `fileChanged:`, `fileIn`, `inspectIt`, `load:`, `path:loaded:`, `printIt`, `runIn:`, `savedAs:`, `setUp:title:`, `text`, `undeclaredIn:`, `wrap:names:`.
+Instance side of `BoxWorkspace`: `bindings`, `doIt`, `evaluate:`, `event:value:`, `fileChanged:`, `fileIn`, `inspectIt`, `isOpen`, `kind`, `load:`, `loaded`, `name`, `ownPath:`, `path`, `printIt`, `runIn:`, `savedAs:`, `setUp:title:`, `setUp:title:leaf:path:loaded:`, `settledAt:`, `text`, `undeclaredIn:`, `wrap:names:`.
+
+### BoxAppEditor
+
+- Superclass: `Object`.
+- Instance variables: `id`, `tool`, `editor`, `saveBox`, `path`, `loaded`, `waiting`, `status`, `name`.
+- Class variables: `Count`.
+- Defined in: `06_roslin.mst`.
+
+The [App editor](../guide/02-the-workspace.md#the-app-editor), consisting of a code pane, its three buttons and a line that says what happened. `BoxAppEditor open` opens one with a small application, and `BoxAppEditor openFile: aPath` opens one on a file.
+
+Class side of `BoxAppEditor`: `fileInAndRun`, `open`, `openFile:`, `template`.
+
+Instance side of `BoxAppEditor`: `dropped:`, `event:value:`, `fileIn`, `isOpen`, `kind`, `lineOf:`, `loaded`, `messageOf:`, `name`, `path`, `runIn:`, `save`, `savedAs:`, `say:`, `setUp:path:waiting:`, `setUp:path:waiting:loaded:name:leaf:`, `spec`, `text`, `title`.
+
+### BoxKeep
+
+- Superclass: `Object`.
+- Instance variables: `id`, `doc`, `text`, `path`.
+- Class variables: `Kept`, `Count`, `Due`, `Taken`.
+- Defined in: `00_shells.mst`, `04_tools.mst`, `06_roslin.mst`.
+
+Tells the front end which Workspaces and App editors have text that is not saved, so that it can keep copies, and opens a copy again after a stop. `BoxKeep add: aDocument` watches a document that answers `text`, `loaded`, `path`, `name`, `kind` and `isOpen`.
+
+Class side of `BoxKeep`: `add:`, `idle`, `look`, `open:text:path:loaded:name:leaf:`, `recover:`, `taken`.
+
+Instance side of `BoxKeep`: `doc`, `id`, `look`, `setId:doc:`.
 
 ### BoxTranscript
 

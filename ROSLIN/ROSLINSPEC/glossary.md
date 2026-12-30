@@ -264,7 +264,7 @@ This glossary defines the terms used in the ROSLINSPEC documents. Each entry lin
 
 **Music service.** `roslin-synth`, the process that holds ABC and MIDI tunes and plays them into its own sound ring. See [sound](key/K16-sound.md).
 
-**musl.** A small C library for Linux that allows fully static programs. Every ROSLIN program is linked statically with it. See [build and test](key/K20-build-test.md).
+**musl.** A small C library for Linux that allows fully static programs. Every ROSLIN program is linked with it: many statically, and most of the desktop's own programs through the shared library `/roslin/lib/libroslin.so.0`, which holds libriscos, Declaritive, the look and Skia. See [build and test](key/K20-build-test.md).
 
 **my_ref and your_ref.** The two reference words of a Wimp message. `my_ref` is the sender's number for this message, and libriscos puts the sending task's handle in its top 12 bits. `your_ref` is the `my_ref` of the message being answered, or 0. See [the Wimp protocol](key/K02-wimp-protocol.md#73-messages).
 

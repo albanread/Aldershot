@@ -41,6 +41,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 4. A script runs in a process of its own, `!RunImage -filter`, started for it and ended after it. The process closes everything but its socket, limits its memory, time and files, and gives up all system calls but those for reading and writing that socket, for memory that cannot be run, for the clock and for ending. Only then does it read the script.
 5. A script that fails, or is stopped, leaves the picture as it was before that step. The fault is shown in plain words, with its line.
 6. A recipe is read line by line. What is unknown or out of range is left out or put into range, and the user is told.
+7. While a recipe has changes that are not saved, a copy of it is written to `Choices/Snazzy.Recovery` once nothing has changed for five seconds, and at least each minute. If the application is stopped by a fault, its next start offers the copy, to open, to leave for later or to delete. A save, Discard and a quit that has asked remove it. The user's own file is written only by a save (`docs/UNSAVED.md`).
 
 ## 4. Requirements
 
@@ -55,6 +56,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 | M42-R07 | If a script's process cannot be shut in, the script shall not be run. | |
 | M42-R08 | No recipe, however damaged, shall end the application or make it ask for more than 4 million pixels. | |
 | M42-R09 | A script's fault shall be told in plain words, with its line. | |
+| M42-R10 | While !Snazzy has a recipe that is not saved, it shall keep a copy of it in Choices, and shall offer the copy after it has stopped without a proper end. | |
 
 ## 5. Tests
 
@@ -62,6 +64,7 @@ The window is made with [Declaritive](../key/K13-declaritive.md).
 |---|---|
 | `snazzy` | R02 to R08, with no window |
 | `snazzy-window` | R01, R08 and R09, and each task of a user, by mouse and keyboard |
+| `recover-snazzy` | R10: killed with unsaved work, and started again |
 
 ## 6. Limits
 

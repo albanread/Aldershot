@@ -1,6 +1,6 @@
 # Scheme on ROSLIN
 
-Scheme on ROSLIN is Chez Scheme 10.4.1, a complete implementation of the R6RS standard with many extensions, presented as a RISC OS desktop application called `!Scheme`. This chapter describes the application: what it contains, how to start it, and how it fits into the desktop. The [IDE chapter](02-the-ide.md) describes its window, and [Running programs](03-running-programs.md) describes the other places a program can run.
+Scheme on ROSLIN is Chez Scheme 10.4.1, a complete implementation of the R6RS standard with many extensions, presented as a desktop application called `!Scheme`. This chapter describes the application: what it contains, how to start it, and how it fits into the desktop. The [IDE chapter](02-the-ide.md) describes its window, and [Running programs](03-running-programs.md) describes the other places a program can run.
 
 ## The parts of `!Scheme`
 
@@ -13,6 +13,8 @@ Scheme on ROSLIN is Chez Scheme 10.4.1, a complete implementation of the R6RS st
 | `!RunImage` | The front end: a RISC OS task, a program that owns windows on the desktop. It creates the `!Scheme` window, menus and save box, and passes your actions to the engine. |
 | `Engine-aarch64` or `Engine-x86_64` | The engine: a 64-bit Linux program that contains Chez Scheme, with its two boot files built in, and the editor and REPL. There is one file for each kind of processor. |
 | `Scheme` | The Scheme tree: `init.ss`, the `lib` directory of modules, the `demos` directory of example programs, and the `fonts` the IDE draws with. |
+| `Samples` | The programs of the window's Samples menu: `Primes`, `Queens` and `Words`. |
+| `!Help` | A short guide, which Help... on the icon's menu opens. |
 | `!Sprites` | The icons of the application and of Scheme files. |
 
 The front end and the engine are separate processes. The front end is a Wimp task like any other desktop program. The engine draws the editor and the REPL into a picture that the front end shows, and it evaluates your Scheme code. The two communicate in lines of text. [How Scheme reaches RISC OS](../riscos/01-how-scheme-reaches-riscos.md) describes the arrangement in full.
@@ -31,10 +33,10 @@ flowchart LR
 To start `!Scheme`:
 
 1. Open the directory that holds `!Scheme` in the Filer. The Filer runs `!Boot`, which sets up the command and the file type.
-2. Double-click `!Scheme`. Its icon appears on the icon bar, and its window opens with an empty editor buffer and the REPL below it.
+2. Double-click `!Scheme`. Its icon appears on the icon bar, and its window opens with a buffer called `untitled` and the REPL below it. The buffer holds a few lines of comment about the keys and a small definition to try.
 3. Wait for the REPL to show `Chez Scheme Version 10.4.1 on ROSLIN — ready.` The toolbar's status then reads `Ready`.
 
-Clicking the icon bar icon opens the window again after it has been closed. The icon's menu, opened with the middle mouse button (MENU), contains Info, which shows the program's name, purpose and version, and Quit.
+Clicking the icon bar icon opens the window again after it has been closed. The icon's menu, opened with the middle mouse button (MENU), contains Info, which shows the program's name, purpose and version, Help..., which opens `!Help`, and Quit.
 
 If the engine cannot be started, an error box shows `The Scheme engine could not be started`, with the engine's path and an error number, and the window stays open without an engine.
 

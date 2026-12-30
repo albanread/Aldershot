@@ -42,7 +42,7 @@ io:put_chars(["one", $\s, <<"two">>, "\n"]).
 
 ## Format directives
 
-A format string contains text and directives that start with `~`. Each directive takes one argument from the list, except `~n` and `~~`. The full form is `~F.P.PadModC`, where `F` is the field width, `P` the precision, `Pad` the padding character, `Mod` a modifier, and `C` the control letter. Each part can be omitted, and `*` takes it from the argument list.
+A format string contains text and directives that start with `~`. Each directive takes one argument from the list, except `~n` and `~~`, which take none, and `~P`, `~W`, `~X` and `~x`, which take two. The full form is `~F.P.PadModC`, where `F` is the field width, `P` the precision, `Pad` the padding character, `Mod` a modifier, and `C` the control letter. Each part can be omitted, and `*` takes it from the argument list.
 
 | Directive | Writes |
 |---|---|
@@ -52,11 +52,10 @@ A format string contains text and directives that start with `~`. Each directive
 | `~W` | The same, to a depth |
 | `~s` | A string, binary or atom, as text |
 | `~ts` | The same, allowing any Unicode characters |
-| `~a` | An atom |
 | `~c` | A character |
-| `~d` | An integer in decimal |
-| `~B` | An integer in a base, 10 by default: `~16B` |
-| `~X`, `~#` | An integer in a base, with a prefix |
+| `~B` | An integer in a base, 10 by default: `~.16B` |
+| `~X` | As `~B`, with the prefix that the next argument gives |
+| `~#` | As `~B`, with the base before it: `16#FF` |
 | `~b`, `~x` | As `~B` and `~X`, lower case |
 | `~f` | A float, with 6 decimals by default: `~.2f` |
 | `~e` | A float in exponent form |

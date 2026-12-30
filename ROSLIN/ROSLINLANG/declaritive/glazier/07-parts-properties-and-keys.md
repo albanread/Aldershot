@@ -127,6 +127,10 @@ If another program changes the layout while it is open, `!Glazier` reads it agai
 | Take the file's | Discards your changes |
 | Keep both | Writes your version to a second file beside it, with `-mine` added to its name |
 
+## If !Glazier is stopped
+
+`!Glazier` keeps a copy of each window that has unsaved changes, and rewrites it about once a minute while you work. If `!Glazier` is stopped by a fault or a power cut, it offers you the copies when you next start it. **Open** opens one as unsaved work, so your own file does not change until you save. **Later** keeps the copies for the next time. Saving, discarding the changes and quitting remove them.
+
 ## See also
 
 - [Every type and its properties](../reference/02-types-and-properties.md), with those that `!Glazier` has no words for

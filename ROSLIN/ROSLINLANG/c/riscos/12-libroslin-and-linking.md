@@ -49,7 +49,7 @@ A static program contains the version of ROSLIN's library it was built with. Aft
 
 ## libroslin.so.0
 
-ROSLIN's own desktop programs (the Filer, the Task Manager, the clock and the other small tools on the icon bar) share one copy of the library, `libroslin.so.0` in `/roslin/lib`, through musl's dynamic loader there. Sharing the library saves disc space across some thirty programs that come and go with ROSLIN. Your own program does not use it, because the SDK includes `libroslin.a` only, and ROSLIN may change the shared library's names with each release of the system. Linking programs built with the SDK against the shared library is planned, but not yet done.
+ROSLIN's own desktop programs (the Filer, the Task Manager, the clock and the other small tools on the icon bar) share one copy of the library, `libroslin.so.0` in `/roslin/lib`, through musl's dynamic loader there. Sharing the library saves disc space across some thirty programs that come and go with ROSLIN. Your own program does not use it, because the SDK includes `libroslin.a` only, and ROSLIN may change the shared library's names with each release of the system.
 
 ## A dynamically linked program
 
@@ -59,7 +59,7 @@ The SDK has the settings for a dynamically linked program, `/roslin/sdk/usr/bin/
 clang --no-default-config --config=/roslin/sdk/usr/bin/roslin-shared.cfg prog.c -o prog
 ```
 
-Such a program is loaded by musl's loader at `/roslin/lib/ld-musl-<cpu>.so.1`, which is also its C library, and finds its libraries in `/roslin/lib`. Mojo uses it for programs that load Python. A C program needs it only when it must load a shared library while it runs, with `dlopen`, which a static program cannot do. Every ROSLIN machine has the loader, but none of the SDK's libraries is shared, so the program brings its own shared libraries with it.
+Such a program is loaded by musl's loader at `/roslin/lib/ld-musl-<cpu>.so.1`, which is also its C library, and finds its libraries in `/roslin/lib`. Mojo uses it for programs that load Python. A C program needs it only when it must load a shared library while it runs, with `dlopen`, which a static program cannot do, or when it is built with a [sanitizer](../guide/06-debugging.md#the-sanitizers) that needs it. Every ROSLIN machine has the loader, but none of the SDK's libraries is shared, so the program brings its own shared libraries with it.
 
 ## See also
 

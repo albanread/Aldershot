@@ -4,7 +4,7 @@
 
 ## The first five minutes
 
-1. Double-click `Apps.!Workflows`. A new workflow opens: "Notes in Markdown, typeset as a PDF". Its page shows the input (`notes`, a Markdown file) and the output (`report`, a PDF), its two stages drawn as a flowchart, and its test.
+1. Double-click `Apps.Office.!Workflows`. A new workflow opens: "Notes in Markdown, typeset as a PDF". Its page shows the input (`notes`, a Markdown file) and the output (`report`, a PDF), its two stages drawn as a flowchart, and its test.
 2. Drag a Markdown file from a Filer window onto the page. It becomes the workflow's input.
 3. Click Run in the properties pane (or choose Workflow > Run). The stages are run one after another. Each is coloured on the page as it runs, and the pane shows how the run ended.
 4. Click the toolbar's Source button to see the Tcl the workflow is made of.

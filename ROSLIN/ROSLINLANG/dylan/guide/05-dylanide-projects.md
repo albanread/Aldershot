@@ -12,6 +12,10 @@ A project is a library, which is named by its `.lid`, or a single Dylan file. Op
 - Type its name in the Projects window and press Return.
 - Double-click it in the list of the last twelve.
 
+To begin a new project, type a name beside Name in the Projects window and click Make. It is made in `Home.projects.dylan`, with a program to begin with.
+
+The window also lists [the samples](08-samples.md). Double-click one, or choose it and click Open example, to copy it into `Home.projects.dylan` and open it as a project of your own. If the copy is there already, it is opened as you left it.
+
 ![The Projects window](../pictures/projects.jpg)
 
 Remove from this list, in the window's menu, removes an entry. The project itself is not affected.
@@ -68,7 +72,9 @@ If the file has been changed by another editor since it was read, Save does not 
 
 A class can be changed in the running program too, and its slots with it, as long as there is no object of the class or of its subclasses. Everything that names the class is compiled again. The values that the listener remembers are objects as well, and Forget values, in its menu, releases them. If there are objects that cannot be released, save the class and choose Restart in the listener.
 
-Closing a window, the project or the application with changes that are not saved is refused once. Do it again to discard them.
+Closing a window, the project or the application with changes that are not saved asks what to do with them: Save, Discard or Cancel.
+
+DylanIDE keeps a copy of each definition that is changed and not saved. If it stops, or the machine does, it offers them when you next start it, and each opens in its window, not saved, for you to look at. If the definition's file has been changed since, the window says so, and Save does not write over it.
 
 ## Errors
 

@@ -8,7 +8,7 @@ A ROSLIN program is a Linux process. It can use the whole of Linux through the C
 
 - **libriscos's OS layer** provides RISC OS's view of the system: file types, RISC OS names such as `Home.Documents.Notes`, system variables, `*` commands, and running files as the Filer does.
 - **libriscos's Wimp client** makes the program a task on the desktop. The window manager is `wimpd`, a separate program, and each task communicates with it over a socket and shared memory. The calls keep the Window Manager's names and meanings.
-- **The SWI layer** answers SWIs inside the program itself. A call of `_swix(Wimp_CreateWindow, ...)` does not trap into a kernel. Instead, libriscos looks the SWI up in a table, converts its registers into one of its own calls, and returns RISC OS's result. About 200 SWIs are answered, whole or in part.
+- **The SWI layer** answers SWIs inside the program itself. A call of `_swix(Wimp_CreateWindow, ...)` does not trap into a kernel. Instead, libriscos looks the SWI up in a table, converts its registers into one of its own calls, and returns RISC OS's result. More than 400 SWIs are answered, whole or in part.
 - **Declaritive** builds windows from a description, over the Wimp client.
 - **The look** draws the desktop's windows and icons with Skia, in the program's own process, into a surface that `wimpd` displays on the screen.
 
@@ -48,12 +48,18 @@ ROSLIN's headers are in `/roslin/sdk/roslin/include`, which `*CC`, `*C++` and `!
 | `riscosc/kernel.h` | `_kernel_oserror`, `_kernel_swi`, `_kernel_osbyte` and RISC OS's other `_kernel_` calls |
 | `riscosc/swis.h` | `_swix`, `_swi`, the register masks, and the numbers of the SWIs ROSLIN answers |
 | `declaritive.h` | Declaritive for C and C++: the whole library, in the header |
+| `decl_app.hpp` | Declaritive for C++ as `!CppIDE`'s programs use it, over `decl_roslin.h` |
+| `decl_3d_scene.h`, `decl_3d.h`, `decl_3d.hpp` | 3D views: a scene, or OpenGL ES (see [3D views](07-declaritive.md#3d-views)) |
 | `decl.h`, `json.h` | Declaritive's lower layer, which ROSLIN's own programs use |
 | `riscos_os.h` | File types, names, access, running files, `*` commands, `OS_ReadArgs` |
 | `riscos_wimp.h` | The Wimp: tasks, windows, icons, menus, the icon bar, messages, redraw and painting, system variables |
 | `wimpd_proto.h` | The structures of the Wimp's protocol, which `riscos_wimp.h` uses |
 | `riscos_gamepane.h` | The game pane's calls |
 | `gpcanvas.h`, `gpblock.h` | The game pane's canvas, for a program that draws its pixels itself |
+| `riscos_gamepad.h` | Game controllers |
+| `riscos_clip.h` | The clipboard, with several formats offered at once |
+| `riscos_unsaved.h` | The question about work that is not saved |
+| `riscos_stroke.h` | The pointer's whole path, for a program that draws as it moves |
 | `riscos_taskwindow.h` | Task windows |
 | `riscos_spawn.h` | Starting programs with their output captured |
 | `riscos_throwback.h` | Throwback: sending errors to an editor |
@@ -61,8 +67,8 @@ ROSLIN's headers are in `/roslin/sdk/roslin/include`, which `*CC`, `*C++` and `!
 | `riscos_sound.h`, `riscos_synth.h` | Sound and the synthesiser |
 | `riscos_drawfile.h` | Drawing a DrawFile |
 | `riscos_pdriver.h` | Printing |
-| `riscos_archive.h` | Archives as directories |
-| `riscos_spell.h` | Spelling |
+| `riscos_archive.h` | Archives as directories, in ROSLIN's own programs |
+| `riscos_lang.h`, `riscos_spell.h` | Spelling and grammar, with `-lroslin_lang` |
 | `riscos_colourpicker.h` | The colour picker |
 | `riscos_lineedit.h` | A line editor for a command-line program |
 | `riscos_taskmanager.h` | The Task Manager's view of the tasks |

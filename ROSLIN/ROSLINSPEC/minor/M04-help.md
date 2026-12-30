@@ -1,6 +1,6 @@
 # M04 Help, StrongHelp and the manuals
 
-This component gives the desktop its help. It has three parts. `!Help` is a Wimp [task](../glossary.md#t) that shows help on whatever the pointer is over, by RISC OS's interactive help protocol. `!StrongHlp` is a viewer for StrongHelp manuals, which are hypertext files of [file type](../glossary.md#f) &3D6. It is built from [BOX](../glossary.md#b)'s StrongHelp, which is written in C. `!Manuals` is an [application directory](../glossary.md#a) of manuals that a build tool, `tools/mkmanuals.py`, makes from ROSLIN's own tables and pages, from BOX's manuals and from RISC OS 5.30's own manuals.
+This component gives the desktop its help. It has three parts. `!Help` is a Wimp [task](../glossary.md#t) that shows help on whatever the pointer is over, by RISC OS's interactive help protocol. `!StrongHlp` is a viewer for StrongHelp manuals, which are hypertext files of [file type](../glossary.md#f) &3D6. It is built from [BOX](../glossary.md#b)'s StrongHelp, which is written in C. `!Manuals` is an [application directory](../glossary.md#a) of manuals that a build tool, `tools/mkmanuals.py`, makes from ROSLIN's own tables and pages, from BOX's manuals and from RISC OS 5.30's own manuals. A second tool, `tools/mkapphelp.py`, corrects the manuals that `!StrongED` and `!StrongHlp` hold themselves.
 
 ## 1. Purpose
 
@@ -9,15 +9,16 @@ The component answers two questions that a user of the desktop asks.
 - "What is this?" `!Help` asks the owner of the window, icon or menu under the pointer for a short text, and shows it.
 - "What does this word mean?" StrongHelp finds a page about a word, such as a `*` command, a [SWI](../glossary.md#s) or a BBC BASIC keyword, in the installed manuals. StrongED is a RISC OS text editor that ROSLIN carries. Its F1 key asks StrongHelp for the word at the [caret](../glossary.md#c).
 
-The manuals describe ROSLIN as it is built. The `*` commands manual is made from the command table that libriscos uses, and the SWIs manual from libriscos's SWI tables. The BASIC keywords manual is checked against BBC BASIC's keyword table, which `basictab.h` holds. The build stops when a manual names a command that ROSLIN lacks or when one of ROSLIN's own pages has a dead link.
+The manuals describe ROSLIN as it is built. The `*` commands manual is made from the command table that libriscos uses, and the SWIs manual from libriscos's SWI tables. The BASIC keywords manual is checked against BBC BASIC's keyword table, which `basictab.h` holds. The build stops when a manual names a command that ROSLIN lacks, or when one of ROSLIN's own pages has a dead link.
 
 The sources are:
 
 - `apps/help/help.cpp` and `apps/help/!Sprites,ff9`: the `!Help` task.
 - `apps/stronghelp/`: ROSLIN's `!Run` and `!Boot` for `!StrongHlp`, and `roslin_args.c`.
 - `tools/stronghelp-stage.py`: the staging of BOX's StrongHelp C sources.
-- `apps/manuals/`: `!Manuals`' `!Boot` and `!Run`, the BASIC keyword texts, the corrections to BOX's manuals and ROSLIN's own pages.
+- `apps/manuals/`: `!Manuals`' `!Boot` and `!Run`, the BASIC keyword texts, the corrections to BOX's manuals, ROSLIN's own pages, and the corrections to the applications' own manuals (`apphelp.py` and `apppages/`).
 - `tools/mkmanuals.py`: the manual maker.
+- `tools/mkapphelp.py`: the corrector of the applications' own manuals.
 - `tools/stronged-modes.py`: the edits to StrongED's help paths.
 
 ## 2. Context
@@ -196,7 +197,7 @@ The Quit item and Declaritive's quit event end the loop. `main()` then calls `de
 5. StrongHelp treats an argument that contains `.` or `:` and no `,` as a manual's file, and anything else as manual names. It opens the manual's `!Root` page.
 6. The process looks for another task named `StrongHelp` with `TaskManager_EnumerateTasks`. If it finds one, it sends that task the request as an unrecorded Help_Word message (reason 17), then calls `Wimp_CloseDown` and exits.
 
-StrongED and PipeDream link `roslin_args.c` too, for the same reason.
+StrongED, PipeDream and Fireworkz link `roslin_args.c` too, for the same reason.
 
 ### 3.8 Looking up a word
 
@@ -244,11 +245,11 @@ The rules nest to a depth of 16, and one lookup visits at most 5000 directories.
 1. The host's `taskwindow` runs `*Commands -table` and writes `out/gen/manuals/commands.tab`. See [TaskWindow and Throwback](M05-taskwindow-throwback.md) and [the OS layer](../key/K04-libriscos-os.md).
 2. The tool imports `apps/manuals/staged.py` and checks that its manuals are the ones the Makefile's `MAN_STAGED` names.
 3. It makes **StarCmds**, a page for each command in the table and for no other. Each page gives the syntax, the help text and the command's group, kind and origin. It gives the `OS_ReadArgs` template too, unless the template is `-` (a command that reads its text whole) or empty (a command with no arguments). The root page lists the commands by group.
-4. It reads RISC OS 5.30's thirteen manuals.
+4. It reads those of RISC OS 5.30's thirteen manuals that are there. They are [private inputs](../glossary.md#p), so a checkout may lack them. The tool then prints how many it has and makes `!Manuals` without the others.
 5. It makes **SWIs** from the SWI table entries in `libriscos/*.c` and `libriscos/*.cpp`, as `tools/swis-table.py` reads them. Only the tables of files directly in `libriscos/` count, so a program's own SWIs are left out. When two tables give the same SWI, the entry whose handler answers it in full is kept. Each page sits in a directory named after the SWI's module prefix, such as `OS_`. It gives the number, the registers read and written, whether the handler answers the SWI in full or in part, and the source file. Where the handler notes what it leaves out, the page lists those notes. It links to the SWI's page in the first of RISC OS's manuals OS, Wimp, VDU, InetSocket, InetSWIs, MiscSWIs, Toolbox, GPIO and VCache that has one.
 6. It makes **BASICKeys** from the pages in `apps/manuals/pages/BASICKeys` and from `apps/manuals/basic-keywords.tab`. The keyword table is `out/gen/stronged/basictab.h`, StrongED's header, which is generated from the keyword table in RISC OS's BBC BASIC source. Every keyword in it must have a line, and no line may name another word. Each page links to its "see also" keywords, and to the keyword's page in RISC OS's `Basic` manual where that manual has one. Where F1's spelling of a keyword differs from the keyword, a redirection is added, for example `CHR!x24>CHR$`. An index page lists every keyword in 6 columns.
-7. It reads **ROSLIN**, the introduction, from `apps/manuals/pages/ROSLIN`.
-8. It stages each of BOX's eleven carried manuals with `stage()`, as [section 6.3](#63-the-staged-manuals) describes.
+7. It reads **ROSLIN**, the introduction, **Tk** and **Lisp** from the folders of those names in `apps/manuals/pages`.
+8. It stages each of BOX's ten carried manuals with `stage()`, as [section 6.3](#63-the-staged-manuals) describes.
 9. It checks that no made manual's name equals one of RISC OS's names without regard to case.
 10. For each made manual it checks for `!Root`, runs `fix_links()` and runs `check_commands()`.
 11. It deletes files in `Root` that it does not make, then writes each manual whose bytes have changed. RISC OS's manuals are written as their original bytes.
@@ -259,7 +260,7 @@ The rules nest to a depth of 16, and one lookup visits at most 5000 directories.
 
 - In a staged manual, a link to `BOXCmds`, `Basic`, `OS`, `Wimp`, `MiscSWIs`, `Toolbox`, `InetSWIs` or `VDU` goes to `StarCmds`, `BASICKeys` or `SWIs` instead when that manual has the page.
 - A link with no target in a staged manual becomes plain text and is listed in `links.txt`. A "Related manuals" or "See also" line keeps only its live links, and is dropped if none is left.
-- A link with no target in one of ROSLIN's own manuals stops the build.
+- A link with no target in one of ROSLIN's own manuals stops the build. A link into one of RISC OS's manuals that is not there becomes plain text instead, and the tool prints how many there were.
 
 `check_commands()` finds each `\*Name` in a page. The name must be in the command table, or be an alias set with `Alias$Name` in a file under `apps/` (outside `apps/vendor` and `apps/manuals`), or be on the manual's allow list in `staged.py`. Otherwise the build stops.
 
@@ -287,6 +288,22 @@ The rule for `out/<arch>/!StrongHlp/!RunImage` compiles the staged sources, `app
 
 The Mojo mode gets `HelpPath Mojo,`. The Obey mode uses `StarCmds` already. The same tool also adds GraphTask entries to the BASIC and Mojo menus and gives those two modes Run permission in StrongED's `ModeLock` file. [RISC OS's applications](M10-riscos-apps.md) describes those changes. After the edits, the tool checks every mode. A mode whose path names `OS` or `Wimp` without `SWIs` before it, or `Basic` without `BASICKeys` before it, stops the build.
 
+### 3.12 The applications' own manuals
+
+StrongED, its BASIC mode and StrongHelp each hold a manual of their own, which describes their ARM programs. `tools/mkapphelp.py` reads each one from the application's release, corrects it as `apps/manuals/apphelp.py` says, and writes it over the copy in the built application.
+
+| Name | Manual |
+|---|---|
+| `StrongED` | `!StrongED.Resources.UK.StrongED` |
+| `BASIC` | `!StrongED.Defaults.Modes.BASIC.Resources.UK.BASIC` |
+| `StrongHelp` | `!StrongHlp.Resources.UK.StrongHelp` |
+
+1. A page of ROSLIN's own from `apps/manuals/apppages/<Name>`, `OnROSLIN`, joins the manual, and the first page gets a link to it.
+2. A note that starts "On ROSLIN:" goes under the heading of each page that describes something ROSLIN's program does not do.
+3. The tool checks ROSLIN's own words. Every link has its page, in the manual or in one that `!Manuals` holds. Every `*` command is in the command table or is an application's alias. No word is set in a style by mistake.
+
+Every change must apply, or the build stops. The rest of each manual is as its authors wrote it, and is not checked.
+
 ## 4. Requirements
 
 - **M04-R01** `!Help` shall look at the pointer on each Declaritive tick, at 10 ticks a second, while it is not suspended.
@@ -311,10 +328,11 @@ The Mojo mode gets `HelpPath Mojo,`. The Obey mode uses `StarCmds` already. The 
 - **M04-R20** The build shall stop when a link in one of ROSLIN's own manuals has no target.
 - **M04-R21** The build shall stop when a page names a `*` command that is not in the command table, not an application's alias and not on the manual's allow list.
 - **M04-R22** The build shall stop when a correction in `staged.py` does not apply.
-- **M04-R23** The build shall stop when one of RISC OS's thirteen manuals is missing or when a made manual's name equals one of RISC OS's manual names without regard to case.
-- **M04-R24** RISC OS's thirteen manuals shall be installed byte for byte as read.
+- **M04-R23** The build shall stop when a made manual's name equals the name of one of RISC OS's manuals that it reads, without regard to case. It shall go on without a manual of RISC OS's that is missing, and say so.
+- **M04-R24** RISC OS's manuals shall be installed byte for byte as read.
 - **M04-R25** `tools/mkmanuals.py` shall give every entry it writes the same date, so that the same pages give the same bytes.
 - **M04-R26** Every StrongED mode whose HelpPath names `OS`, `Wimp` or `Basic` shall name ROSLIN's `SWIs` or `BASICKeys` before it.
+- **M04-R27** The build shall stop when a correction in `apphelp.py` does not apply.
 
 ## 5. Interfaces
 
@@ -330,9 +348,10 @@ The Mojo mode gets `HelpPath Mojo,`. The Obey mode uses `StarCmds` already. The 
 | Help_Word &43B00 | Wimp message, received | `Help_Word [path] word` or `Help_Search [path] word` at data offset 0. |
 | Help_NotFound &43B01 | Wimp message, sent | StrongHelp's not-found answer to the sender of a Help_Word. |
 | File type &3D6 `StrHelp` | File type | A StrongHelp manual. Run by `Alias$@RunType_3D6`. |
-| `sh_roslin_args(int argc, char **argv)` | C function | `apps/stronghelp/roslin_args.c`. Linked into StrongHelp, StrongED and PipeDream. |
+| `sh_roslin_args(int argc, char **argv)` | C function | `apps/stronghelp/roslin_args.c`. Linked into StrongHelp, StrongED, PipeDream and Fireworkz. |
 | `!Manuals` | Application directory | `/roslin/Apps/!Manuals`, holding `!Boot`, `!Run`, `!Sprites` and `Root/<Name>,3d6`. |
 | `mkmanuals.py --commands TABLE --keywords BASICTAB.H --box DIR --riscos DIR --out DIR [--staged "A B"] [--list]` | Build tool | Makes the manuals and the reports. |
+| `mkapphelp.py --commands TABLE --manuals ROOT NAME FROM APP` | Build tool | Corrects the manual NAME of the release FROM and writes it into the application APP. |
 | `make manuals` | Make target | Makes the manuals again whatever has changed. |
 
 The StrongHelp icon bar icon responds to SELECT by opening the manuals' menu page, and with Shift by opening `Helpdata$Dir` in the Filer. ADJUST opens the history, and with Shift the Search window. StrongHelp answers HelpRequests for its own windows from the `Hib` (icon bar) and `Hhp` tokens of its Messages file, with a text of at most 200 characters.
@@ -366,7 +385,7 @@ The StrongHelp icon bar icon responds to SELECT by opening the manuals' menu pag
 | `Helpdata$Dir` | `!Manuals`' `!Boot` (if unset) and `!Run` | The directory StrongHelp scans for installed manuals. |
 | `StrongHelp$Dir` | `!StrongHlp.!Run` | The application directory. |
 | `StrongHelp$BootDir` | `!StrongHlp.!Boot` | The application directory, known before StrongHelp has run. StrongED's F1 uses it. |
-| `StrongHelp$Path` | `!StrongHlp.!Run` | `<StrongHelp$Dir>.` |
+| `StrongHelp$Path` | `!StrongHlp.!Run` | `<Choices$Write>.StrongHelp.,<StrongHelp$Dir>.`, so that the configuration that the menu's Choices... copies to `Choices.StrongHelp` is read before the application's own. |
 | `StrongHelpRes$Path` | `!StrongHlp.!Run` | `<StrongHelp$Dir>.Resources.UK.` |
 | `StrongHelp$Debug` | The user | The name of a file for StrongHelp's debug log. |
 | `File$Type_3D6` | Both `!Boot` and `!Run` | `StrHelp`. |
@@ -381,11 +400,12 @@ ROSLIN's `!Run` for `!StrongHlp` leaves out three steps of StrongHelp 2.90's `!R
 | `SH_PORTS` | `Makefile` | BOX's `rosgd/ports` directory. |
 | `SH_APP`, `SH_GEN`, `SH_CFLAGS` | `Makefile` | StrongHelp 2.90's application, the staged sources in `out/gen/stronghelp`, and the compiler flags. The flags rename StrongHelp's `main()` to `ro_main()`, which `libriscos/lowmem.c` calls once it has set up the 32-bit-clean process, and set the task name `StrongHelp`. |
 | `MAN_BOX`, `MAN_ROS`, `MAN_ROS_NAMES` | `Makefile` | BOX's manuals, RISC OS's manuals and their thirteen names. |
-| `MAN_STAGED` | `Makefile` | The eleven carried manuals, which must match `staged.py`. |
+| `MAN_STAGED` | `Makefile` | The ten carried manuals, which must match `staged.py`. |
 | `MAN_GEN` | `Makefile` | `out/gen/manuals`. |
 | `STAMP_UNIX` | `tools/mkmanuals.py` | 1794787200, 16 November 2026 at 00:00 UTC, the date of every entry. |
 | `RISCOS`, `RISCOS_SWIS`, `STANDS_FOR` | `tools/mkmanuals.py` | RISC OS's manual names, their search order for SWI pages, and the redirection of links in staged manuals. |
 | `STAGED` | `apps/manuals/staged.py` | The corrections to BOX's manuals. |
+| `HELP` | `apps/manuals/apphelp.py` | The corrections to the applications' own manuals. |
 | `HELPPATHS` | `tools/stronged-modes.py` | The prefix for each StrongED mode's HelpPath. |
 
 `tools/stronghelp-stage.py` copies StrongHelp's C files from BOX into `out/gen/stronghelp` and applies three patches. Two declare the pointer fields of StrongED's `wimp.h` (the indirected text and validation, and the sprite area) as `__ptr32 __uptr`. The third calls `sh_roslin_args()` at the start of `main()`. Each patch must match exactly once, or the tool exits.
@@ -397,9 +417,10 @@ The made manuals are listed in this table.
 | StarCmds | The command table from `libriscos/commands.cpp` |
 | SWIs | libriscos's SWI tables |
 | BASICKeys | `apps/manuals/basic-keywords.tab`, checked against `basictab.h` |
-| ROSLIN | `apps/manuals/pages/ROSLIN`, which includes the pages Keyring, HardKey, Services, Firewall, Backup, DropBox, Viewdata, Feeds, Hello, Livebook and Elixir |
+| ROSLIN | `apps/manuals/pages/ROSLIN`, which has pages on getting help, places, the applications, languages, the services, the keyring, the hardware key, the firewall and what RISC OS has and ROSLIN lacks |
 | Tk | `apps/manuals/pages/Tk`: running a script, the mouse, windows, menus, dialogues, the clipboard, fonts, the look, the demos, limits, C, Python, Lua, Mojo, `!TkApp`, `!Wish` and `!Weather` ([Tk](M18-tk.md)) |
-| RosBas, Mojo, Synth, FasterBASIC, BCPL, Modula2, Forth, Lisp, Scheme, Smalltalk, Tcl | BOX's `docs/manuals`, staged |
+| Lisp | `apps/manuals/pages/Lisp`: running a program, files, packages, applications and limits |
+| RosBas, Mojo, Synth, FasterBASIC, BCPL, Modula2, Forth, Scheme, Smalltalk, Tcl | BOX's `docs/manuals`, staged |
 | Assembly, Basic, FloatingPt, GPIO, InetSWIs, InetSocket, MiscSWIs, OS, SH-RefMan, Toolbox, VCache, VDU, Wimp | RISC OS 5.30, unchanged |
 
 ### 6.3 The staged manuals
@@ -430,7 +451,7 @@ The load address is `0xFFF00000` OR the file type shifted left 8 OR the top byte
 
 | File | Content |
 |---|---|
-| `commands.tab` | One command per line, 7 tab-separated fields: name, group, origin (`RISC OS`, `BOX` or `ROSLIN`), kind (`command`, `prompt`, `ignored` or `refused`), syntax, help (lines joined by `\n`), template |
+| `commands.tab` | One command per line, 8 tab-separated fields: name, group, origin (`RISC OS`, `BOX` or `ROSLIN`), kind (`command`, `prompt`, `ignored` or `refused`), syntax, help (lines joined by `\n`), template, and the kinds of the arguments ([the OS layer](../key/K04-libriscos-os.md)), which the manual does not show |
 | `apps/manuals/basic-keywords.tab` | One keyword per line, 5 tab-separated fields: keyword, kinds (`S`, `F`, `C`, `O`, `K`, `V`), syntax forms separated by ` \| `, text paragraphs separated by ` \|\| `, see-also keywords separated by spaces. A line `=WORD` TAB `KEYWORD` is a redirection. Empty lines and lines that start with `#` are skipped. |
 | `manuals.tab` | One manual per line: name, pages, bytes, origin |
 | `links.txt` | The links in BOX's pages that were made text |
@@ -453,18 +474,19 @@ The load address is `0xFFF00000` OR the file type shifted left 8 OR the top byte
 | StrongHelp | A poll returns an error | Reports it with `wimp_report()` and goes on |
 | StrongHelp | A word is not found | Help_NotFound to the sender, then `Err05` if it bounces |
 | `tools/mkmanuals.py` | Any check fails | Exits with `mkmanuals: <message>` |
+| `tools/mkapphelp.py` | A correction does not apply, or ROSLIN's own words fail a check | Exits with `mkapphelp: <message>` |
 | `tools/stronghelp-stage.py` | A patch's old text is not found exactly once | Exits with a message |
 | `tools/stronged-modes.py` | An edit does not match, or a mode puts RISC OS's manual first | Exits with a message |
 
 The checks of `tools/mkmanuals.py` are:
 
-- a `commands.tab` line without 7 fields, fewer than 20 commands, an unknown kind or origin, or a command name that is repeated or is not a valid name;
+- a `commands.tab` line that has neither 8 fields nor 7, fewer than 20 commands, an unknown kind or origin, or a command name that is repeated or is not a valid name;
 - fewer than 200 SWIs, a SWI number that is neither a number nor a known name, or a SWI name with no module prefix;
 - a keyword line without 5 fields, a repeated keyword, an unknown kind, a see-also that is no keyword, a bad `=` line, fewer than 120 keywords, or a mismatch with the keyword table in `basictab.h`;
 - a BOX manual that is missing or has no `!Root`, a page to drop that is missing, a change whose old text is not found, or a bannered manual without `OnROSLIN` or without exactly one `#fH1` line in `!Root`;
-- a RISC OS manual that is missing, is not a StrongHelp manual or is cut short;
+- a RISC OS manual that is not a StrongHelp manual or is cut short;
 - a made manual whose name equals one of RISC OS's without regard to case, or a made manual without `!Root`;
-- a dead link in ROSLIN's own pages;
+- a dead link in ROSLIN's own pages, unless it leads into a RISC OS manual that is not there;
 - a `*` command that ROSLIN does not have;
 - a `MAN_STAGED` list that differs from `staged.py`.
 
@@ -496,7 +518,7 @@ The suites are named in `tests/suites.tab`. See [how the system is tested](../01
 |---|---|---|
 | `helptest` | `tests/helptest.cpp` | `!Help` end to end, on the Mac or in a box. It starts `!Help`, the Filer, the Task Manager and Appearance, moves the pointer with control requests and reads `!Help`'s text through Declaritive's script message. It checks Filer object, viewer, furniture and icon bar texts, Declaritive's icon bar help, the fallback "This is the HelpTest icon.", menu entries of the Filer and the Task Manager, a submenu text, the expansion of tokens, bars and a variable, the icon numbers in the request, suspension and resumption by HelpEnable, and Message_Quit. |
 | `ports-stronghelp` | `tests/rosappstest.cpp` | StrongHelp starts and shows its main page, a manual that the test builds runs from the Filer, Help_Word opens a page, and Help_Word `StrongHelp FAQ` opens StrongHelp's own manual. |
-| `ports-manuals` | `tests/rosappstest.cpp`, with `tests/rosappstest_manuals.inc` | StarCmds matches the command table, SWIs matches libriscos's table, BASICKeys holds `PRINT` and the `CHR!x24>CHR$` redirection, RISC OS's thirteen manuals are present with `!Root`, no names clash, and SWI pages link to RISC OS's. In a box, it runs the ROSLIN manual and each of RISC OS's by type, and uses F1 in the Obey, BASIC, C and Mojo modes, including F1 with no StrongHelp running. |
+| `ports-manuals` | `tests/rosappstest.cpp`, with `tests/rosappstest_manuals.inc` | StarCmds matches the command table, SWIs matches libriscos's table, BASICKeys holds `PRINT` and the `CHR!x24>CHR$` redirection, RISC OS's thirteen manuals are present with `!Root`, no names clash, and SWI pages link to RISC OS's. In a box, it runs the ROSLIN manual and each of RISC OS's by type, and uses F1 in the Obey, BASIC, C and Mojo modes, including F1 with no StrongHelp running. It opens the corrected manuals of StrongED, its BASIC mode and StrongHelp, and checks that the copy that StrongHelp's Choices... makes is read at the next start. |
 
 The build is itself a test: the checks of `tools/mkmanuals.py` and of `tools/stronged-modes.py` stop it when a manual or a mode is wrong.
 
@@ -511,7 +533,8 @@ The suites `classic-menus-help` and `stage4-toolbox` test RISC OS's own Toolbox 
 - The SWIs manual has pages only for SWIs that libriscos answers. It lists no reason codes and not the Toolbox's SWIs.
 - RISC OS's manuals are carried unchanged and unchecked. Their unresolved links are only listed.
 - BOX's language manuals are marked with a banner, not rewritten. Outside their `OnROSLIN` pages they still describe BOX.
-- BOX's manuals for BOX itself, its commands, C, its C libraries, workers, Code, Declaritive, GraphTask, the game pane, Movies, Python, Lua and its Mojo library are not carried.
+- StrongED's other modes' manuals, and the German copies of StrongED's, are carried uncorrected.
+- BOX's manuals for BOX itself, its commands, C, its C libraries, workers, Code, Declaritive, GraphTask, the game pane, Movies, Python, Lua, Lisp and its Mojo library are not carried.
 - No manual describes libriscos's typed C API, so F1 in a C mode finds SWI names only.
 - `!Manuals` has no icon of its own beyond what `tools/appicons.py` gives.
 - A manual page whose name holds a character outside `[A-Za-z0-9_!./-]` is not a make prerequisite. A change to it needs `make manuals`.

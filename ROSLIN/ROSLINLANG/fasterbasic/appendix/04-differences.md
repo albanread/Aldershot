@@ -23,7 +23,7 @@ FasterBASIC is a compiled BASIC whose compiler and runtime are written in Zig an
 | Memory | `DIM b% 255`, `?`, `!`, `$` indirection | `BLOCK(256)`, `PEEK`, `PEEKW`, `PEEK$`, `POKE`, `POKEW` |
 | Screen | `MODE`, `GCOL`, `PLOT`, `VDU`, `COLOUR` | `SCREEN`, `PSET`, `LINE`, `RECT`, `CIRCLE`, `PALETTE`; VDU codes by `SYS "OS_WriteC"` |
 | `PRINT` of numbers | Right-aligned in fields set by `@%` | No padding; up to 6 significant digits for doubles |
-| `INPUT` | Adds a `?` prompt | Writes only the prompt given; reads strings in this build |
+| `INPUT` | Adds a `?` prompt | Writes only the prompt given |
 | Hexadecimal | `&FF` | `&FF`, `&HFF` or `0xFF` |
 | Structures | None | `TYPE`, `CLASS`, `LIST`, `HASHMAP` |
 | Threads | None | `WORKER`, `SPAWN`, `AWAIT` |

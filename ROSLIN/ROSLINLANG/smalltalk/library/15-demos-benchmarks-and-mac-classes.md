@@ -1,14 +1,14 @@
 # Demonstrations, benchmarks and macOS classes
 
-The world that `!Smalltalk` loads is the same world that MACVM loads on macOS. Besides the library, it carries benchmarks, games and demonstrations, the classes of macOS's own user interfaces, and the bridge to Objective-C. All of them compile on ROSLIN, so their names are in use and their code can be read in the Browser. This chapter lists them and describes what each does on ROSLIN.
+Besides the library, MACVM's world carries benchmarks, games and demonstrations, the classes of macOS's own user interfaces, and the bridge to Objective-C. This chapter lists them and describes what each does on ROSLIN. `!Smalltalk` loads all of them but the Objective-C bridge and the classes marked "on macOS only", so the names of the others are in use and their code can be read in the Browser.
 
 | Group | On ROSLIN |
 |---|---|
 | Benchmarks | Run. The icon bar menu's Benchmarks item runs them. |
-| Game pane demos | Written for the macOS game pane. In a ROSLIN pane, only the drawing calls that the pane provides work: rectangles, lines, points, discs, text and the palette. |
-| AppSpec demos | Use the platform's AppSpec realizer. Those with panes draw nothing in `!Smalltalk`. |
+| Game pane demos | Run in `!GamePane`, without sound. The programs in `!Smalltalk.Demos` start most of them. |
+| AppSpec demos | Open as windows, and `!Smalltalk.Demos` starts them. Their panes stay empty in `!Smalltalk`, because `AppPixels` is not connected to them. |
 | Web and macOS interface classes | Create HTML or macOS controls that `!Smalltalk` does not use. |
-| Objective-C bridge | Every send fails, because the engine has no Objective-C runtime. |
+| Objective-C bridge | Not in the world. |
 
 ## Benchmarks
 
@@ -300,7 +300,7 @@ Instance side of `ScaleConstraint`: `addToGraph`, `execute`, `initSrc:scale:offs
 
 ## Game pane demos
 
-Each game or demonstration class here has a class method `launch` that starts it in the macOS game pane, but the helper classes (`Mandelbrot`, `Worm`, `Galaxigan` and the `Gx` classes) do not. They use sprites, the text plane, direct screen memory, scanline palettes or sound, which a ROSLIN pane does not have. To write a game for ROSLIN, start from the `Bounce` example in [GamePane and GraphTask](../riscos/03-gamepane-and-graphtask.md#a-game).
+Each game or demonstration class here has a class method `launch` that starts it, but the helper classes (`Mandelbrot`, `Worm`, `Galaxigan` and the `Gx` classes) do not. They use sprites, the text plane, screen memory or colours by line, so run them in `!GamePane`, from a file that sends `launch` or from `!Smalltalk.Demos` (see [the demonstrations](../guide/05-running-programs.md#the-demonstrations)). `ParallelMandel` needs workers, which `!Smalltalk` does not have. To write a game of your own, start from the `Bounce` example in [GamePane and GraphTask](../riscos/03-gamepane-and-graphtask.md#a-game).
 
 ### Breakout
 
@@ -329,7 +329,7 @@ Instance side of `MandelZoom`: `buildPalette`, `diveBottomed`, `start`, `step`.
 ### MandelVM
 
 - Superclass: `MandelZoom`.
-- Defined in: `46_mandelvm.mst`.
+- Defined in: `46_mandelvm.mst`, on macOS only.
 
 `MandelZoom` that dives once and stops.
 
@@ -563,7 +563,7 @@ Instance side of `Julia`: `band:`, `buildPalette`, `constant`, `cyclePalette`, `
 
 - Superclass: `Object`.
 - Instance variables: `pane`, `fft`, `re`, `im`, `t`, `mag`, `frame`, `manualFreq`.
-- Defined in: `61b_fftscope.mst`.
+- Defined in: `61b_fftscope.mst`, on macOS only.
 
 A spectrum analyser of a test signal, using `FftSetup`.
 
@@ -599,15 +599,15 @@ Instance side of `WaveChart`: `commandsForWidth:height:`, `curve:color:`, `lineF
 
 ## AppSpec demos and tools
 
-### WinDemoTool
+### DemoTool
 
 - Superclass: `Object`.
 - Class variables: `Clicks`, `Note`, `Loud`, `Colour`, `Shape`.
 - Defined in: `91_windemotool.mst`.
 
-The smallest AppSpec tool, with a title, a render block and a handler block.
+`WinDemoTool` on macOS. The smallest AppSpec tool, with a title, a render block and a handler block.
 
-Class side of `WinDemoTool`: `clicks`, `colour`, `colourOptions`, `handle:value:`, `install`, `loud`, `note`, `shape`, `shapeOptions`, `spec`.
+Class side of `DemoTool`: `clicks`, `colour`, `colourOptions`, `handle:value:`, `install`, `loud`, `note`, `shape`, `shapeOptions`, `spec`.
 
 ### AppDemoPane
 
@@ -623,7 +623,7 @@ Class side of `AppDemoPane`: `atX:y:`, `atX:y:put:`, `bgraOf:`, `cellSize`, `cel
 
 - Superclass: `Object`.
 - Class variables: `Count`, `Note`.
-- Defined in: `91d_appmixed.mst`.
+- Defined in: `91d_appmixed.mst`, on macOS only.
 
 An AppSpec window with one foreign view.
 
@@ -639,25 +639,25 @@ A clock, with a drawn face in a pane beside the time and date as text, moved by 
 
 Class side of `AppClock`: `at:x:y:stride:put:`, `beat:`, `centre`, `dateString`, `dialRadius`, `digitalString`, `disc:stride:radius:colour:`, `drawFaceOn:stride:`, `install`, `pad:`, `paint:damage:in:`, `ring:stride:radius:colour:`, `size`, `spec`, `spoke:stride:angle:from:to:width:colour:`.
 
-### WinSpriteEd
+### SpriteEditor
 
 - Superclass: `Object`.
 - Class variables: `Doc`, `CurFrame`, `SelColor`, `Tool`, `Status`, `WantW`, `WantH`.
 - Defined in: `91b_winspriteed.mst`.
 
-A sprite editor written in AppSpec over `SpriteDoc`.
+`WinSpriteEd` on macOS. A sprite editor written in AppSpec over `SpriteDoc`.
 
-Class side of `WinSpriteEd`: `attach:`, `cellRangeFor:`, `cellSize`, `channel:`, `colourCard`, `copyCode`, `curFrame`, `doc`, `frameCard`, `gotoFrame:`, `gridBox`, `gridHeight`, `gridWidth`, `handle:value:`, `install`, `integerTriplesIn:`, `invalidateCellX:y:`, `invalidateGrid`, `invalidateSwatches`, `joined:`, `load`, `nudge:dy:`, `paintAt:`, `paintGridOn:damage:`, `paintPane:damage:in:`, `paintSwatchesOn:`, `preview`, `previewDoit`, `quotedStringsIn:`, `resize`, `save`, `selColor`, `selectColour:`, `selectTool:`, `setChannel:to:`, `sheetCard`, `sheets`, `sizeCard`, `spec`, `spedColor:`, `spedPaintX:y:`, `spedRows`, `spedStatus`, `spedTool:`, `status`, `status:`, `swatchAt:`, `swatchCell`, `swatchHeight`, `swatchWidth`, `tool`, `toolLabel:`, `wantH`, `wantW`.
+Class side of `SpriteEditor`: `attach:`, `cellRangeFor:`, `cellSize`, `channel:`, `colourCard`, `copyCode`, `curFrame`, `doc`, `frameCard`, `gotoFrame:`, `gridBox`, `gridHeight`, `gridWidth`, `handle:value:`, `install`, `integerTriplesIn:`, `invalidateCellX:y:`, `invalidateGrid`, `invalidateSwatches`, `joined:`, `load`, `nudge:dy:`, `paintAt:`, `paintGridOn:damage:`, `paintPane:damage:in:`, `paintSwatchesOn:`, `preview`, `previewDoit`, `quotedStringsIn:`, `resize`, `save`, `selColor`, `selectColour:`, `selectTool:`, `setChannel:to:`, `sheetCard`, `sheets`, `sizeCard`, `spec`, `spedColor:`, `spedPaintX:y:`, `spedRows`, `spedStatus`, `spedTool:`, `status`, `status:`, `swatchAt:`, `swatchCell`, `swatchHeight`, `swatchWidth`, `tool`, `toolLabel:`, `wantH`, `wantW`.
 
-### WinSoundEd
+### SoundEditor
 
 - Superclass: `Object`.
 - Class variables: `Doc`, `PresetIx`, `Rng`, `Status`.
 - Defined in: `91c_winsoundtool.mst`.
 
-A sound editor written in AppSpec over `SoundDoc`.
+`WinSoundEd` on macOS. A sound editor written in AppSpec over `SoundDoc`.
 
-Class side of `WinSoundEd`: `attach:`, `audition`, `copyCode`, `curveFields`, `doc`, `envLevelAt:`, `handle:value:`, `handleOsc:value:`, `handleRecipe:value:`, `install`, `invalidateEnv`, `oscCard`, `oscEvent:kind:`, `oscSlider:kind:label:value:lo:hi:`, `paintEnvOn:`, `posFor:lo:hi:`, `presetIx`, `presetLabel`, `readingFor:`, `recipeCard`, `recipeFields`, `rng`, `round2:`, `save`, `sliderFor:`, `sndParams`, `sndPreset:`, `sndStatus`, `spec`, `status`, `status:`, `valueFor:lo:hi:`.
+Class side of `SoundEditor`: `attach:`, `audition`, `copyCode`, `curveFields`, `doc`, `envLevelAt:`, `handle:value:`, `handleOsc:value:`, `handleRecipe:value:`, `install`, `invalidateEnv`, `oscCard`, `oscEvent:kind:`, `oscSlider:kind:label:value:lo:hi:`, `paintEnvOn:`, `posFor:lo:hi:`, `presetIx`, `presetLabel`, `readingFor:`, `recipeCard`, `recipeFields`, `rng`, `round2:`, `save`, `sliderFor:`, `sndParams`, `sndPreset:`, `sndStatus`, `spec`, `status`, `status:`, `valueFor:lo:hi:`.
 
 ## Web interface classes
 
@@ -901,7 +901,7 @@ Class side of `UiBrowserService`: `browseSnapshot`, `childrenOf:`, `namesOf:`, `
 
 ## The Objective-C bridge
 
-These classes send messages to Objective-C objects on macOS. On ROSLIN the engine has no Objective-C runtime, so `Cocoa classNamed:` fails, and every send fails.
+These classes send messages to Objective-C objects on macOS. ROSLIN's engine has no Objective-C runtime, so they are not in `!Smalltalk`'s world.
 
 ### Cocoa
 
@@ -950,7 +950,7 @@ Instance side of `CocoaPool`: `init`, `isKept:`, `keep:`.
 
 - Superclass: `Object`.
 - Instance variables: `ref`, `mutable`.
-- Defined in: `50_cocoastring.mst`.
+- Defined in: `50_cocoastring.mst`, on macOS only.
 
 A string that is an `NSString`.
 
@@ -961,9 +961,9 @@ Instance side of `CocoaString`: `,`, `<`, `<=`, `=`, `>=`, `append:`, `asCocoaSt
 ### CocoaFile
 
 - Superclass: `Object`.
-- Defined in: `49a_cocoafile.mst`.
+- Defined in: `49a_cocoafile.mst`, on macOS only.
 
-Reads and writes whole files as UTF-8 through Cocoa. On ROSLIN, use `PosixFile` or `Box query:` instead (see [files and paths](../riscos/04-files-and-paths.md)).
+Reads and writes whole files as UTF-8 through Cocoa. On ROSLIN, use `Box query:` instead (see [files and paths](../riscos/04-files-and-paths.md)).
 
 Class side of `CocoaFile`: `exists:`, `slurp:`, `spit:contents:`, `utf8`.
 
@@ -971,7 +971,7 @@ Class side of `CocoaFile`: `exists:`, `slurp:`, `spit:contents:`, `utf8`.
 
 - Superclass: `Object`.
 - Class variables: `Win`, `Field`, `Btn`, `Act`, `Count`.
-- Defined in: `50_cocoapad.mst`.
+- Defined in: `50_cocoapad.mst`, on macOS only.
 
 A native window built from Smalltalk.
 

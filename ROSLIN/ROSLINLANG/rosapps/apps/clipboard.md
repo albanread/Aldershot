@@ -38,7 +38,7 @@ If the window cannot take it, the bottom of the !Clipboard window says so. The i
 
 ### Keeping something you use often
 
-Click the tile with ADJUST. It moves to the top of the window, under Pinned, and stays there after a restart. Click it with ADJUST again to unpin it. !Clipboard keeps the last 50 of the other items.
+Click the tile with ADJUST. It moves to the top of the window, under Pinned, and stays there after a restart. Click it with ADJUST again to unpin it. !Clipboard keeps the last 50 of the other items, or fewer if they are very large.
 
 ### Forgetting things
 

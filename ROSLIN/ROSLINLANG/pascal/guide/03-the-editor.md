@@ -1,6 +1,6 @@
 # The editor
 
-Double-click `!Pascal` to open its window, which contains a small program. The program is at the top, its output is below, and the last line shows the caret's position and what happened. ROSLIN's other languages use the same editor, so some of its menus have entries that Pascal does not use.
+Double-click `!Pascal` to open its window. It contains the program that you loaded or saved last, or the first time a small example. The program is at the top, its output is below, and the last line shows the caret's position and what happened. ROSLIN's other languages use the same editor, so some of its menus have entries that Pascal does not use.
 
 ## Running
 
@@ -27,7 +27,7 @@ GamePane and Wimp task, which other languages use, are greyed out because a Pasc
 
 ## Building
 
-Build for, in the Run menu, creates a program that runs [without `!Pascal`](02-the-pascal-command.md#building). It is saved beside your program, and is named after it and the place it is built for, such as `Hello-Command`. A program that has no file yet is built in `Programs` in your Home. F6 builds for the place where F5 runs the program.
+Build for, in the Run menu, creates a program that runs [without `!Pascal`](02-the-pascal-command.md#building). It is saved beside your program, and is named after it and the place it is built for, such as `Hello-Command`. The directory that contains it opens when it is ready. A program that has no file yet is built in `Programs` in your Home. F6 builds for the place where F5 runs the program.
 
 | For | Then |
 |---|---|
@@ -67,11 +67,13 @@ The menus are at the top of the window, and the Menu button also shows them.
 | File | Recent, the last eight programs. Examples, which opens each as a new program without a name, so that it can be edited freely. Save as |
 | Edit | |
 | Run | Run in, Build for |
-| Help | Manual, which opens this book. Keys |
+| Help | Manual, which opens this book. Keys, which lists the keys. About |
 
 Reserved words, the most used names, strings and `{ }` comments each have their own colour. Comments in `(* *)` are also valid, but are not coloured.
 
-If the program is not saved, closing the window or quitting is refused the first time. Do it again to discard the changes.
+A name typed in the save box without a directory saves the program in `Home.Documents.Pascal`.
+
+If the program has changes that are not saved, New, Open, Quit, closing the window and shutting down the desktop ask first. The choices are Save, Discard and Cancel. The editor also keeps a copy of unsaved changes while you work, about once a minute. After a fault or a power cut, it offers you that copy when you next start it.
 
 ## Examples
 

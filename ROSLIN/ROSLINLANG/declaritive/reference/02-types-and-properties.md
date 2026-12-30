@@ -16,6 +16,7 @@ A property that is omitted has the value shown in brackets, if there is one. Siz
 | `scrollbar` | false: no vertical scroll bar in a window that is resizable (true) |
 | `plain` | true: the work area is filled with its colour alone, without the theme's tile. This is for a window whose pictures are redrawn often, where the tile under them costs more to draw than they do (false) |
 | `toggleSize` | true: the window has the toggle-size icon, for a window whose content does not scroll with it. One click expands the window to the whole screen, and another restores its previous size and position. The window has no horizontal scroll bar and no size icon, so a [`size-grip`](#a-size-grip) in its contents acts as its size icon (false) |
+| `minWidth` | The least width, in OS units, that the window can be given, though its toolbar or foot pane is wider and is then cut off at the window's edge. For a program that hides some of its buttons in a narrow window: it hears of the new size only after the window has it. |
 | `fit` | the window is the size of its contents and follows them, with no size icon (false) |
 | `closable` | a close icon (true) |
 | `open` | it opens when it is created (true) |
@@ -40,6 +41,7 @@ With an `id` of `""`, Set and Get apply to the window. Besides its `title`, the 
 | `grow` | its share of the spare room along its container (0) |
 | `align` | `start`, `centre`, `end` or `fill`, across its container |
 | `width`, `height` | at least this large |
+| `maxWidth`, `maxHeight` | at most this large (0, for no limit) |
 | `span` | in a form, it extends across both columns |
 | `row`, `column`, `rowSpan`, `columnSpan` | its cell in a grid |
 | `model` | the model that it shares its value with |
@@ -96,8 +98,8 @@ An `options` is a list of texts, or of objects with a `value` and a `text`. In a
 | `table` | `columns`, `rows`, `value`, `visibleRows` | change: the row's id | [Lists and tables](../controls/03-lists-and-tables.md) |
 | `tree` | `rows`, `columns`, `header`, `value`, `multiple`, `visibleRows`, `rowHeight`, `indent`, `sort`, `menu`, `drag`, `reorder`, `into`, `drop` | change, click, and `.open`, `.close`, `.lazy`, `.sort`, `.menu`, `.move`, `.drop` | [The tree](../controls/04-the-tree.md) |
 | `rich-text` | `text`, `content`, `styles`, `font`, `size`, `visibleLines`, `readOnly`, `undo`, `selectEvents` | change, and `.select` | [Rich text](../controls/05-rich-text.md) |
-| `code` | as `rich-text`, and `lineNumbers`, `firstLine`, `tabWidth`, `indents`, `brackets`, `wrapIndent`, `syntax`, `notes`, `margin` | change, with the text's length, and `.select`, `.margin`, `.offer` | [Source code](../controls/06-source-code.md) |
-| `document` | `text`, `file`, `base`, `size`, `visibleLines` | `.link`: the address | [Documents](../controls/12-documents.md) |
+| `code` | as `rich-text`, and `lineNumbers`, `firstLine`, `tabWidth`, `indents`, `brackets`, `wrapIndent`, `syntax`, `notes`, `margin` | change, with the text's length, and `.select`, `.margin`: the line, `.offer`: the text chosen | [Source code](../controls/06-source-code.md) |
+| `document` | `text`, `file`, `base`, `size`, `visibleLines`, `edit` | `.link`: the address, `.click`, `.select`: the length, and with `edit` `.edit`, `.choose`, `.refused` | [Documents](../controls/12-documents.md) |
 | `drawing` | `items`, `extent`, `background`, `actions` | click, `.moved` | [Drawings](../controls/07-drawings.md) |
 | `tiles` | `items`, `tileWidth`, `pictureSize`, `columns`, `visibleRows`, `drag`, `scrolls` | click, change, `.moved`, `.dropped` | [Tiles and cards](../controls/09-tiles-and-cards.md) |
 | `tile`, or `item` | `title`, `text`, `sprite`, `value`, `checked`, `children` | click | [Tiles and cards](../controls/09-tiles-and-cards.md#cards) |

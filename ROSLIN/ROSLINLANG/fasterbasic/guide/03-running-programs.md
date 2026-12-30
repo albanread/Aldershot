@@ -38,17 +38,19 @@ FasterBASIC has no interactive prompt where you type one statement at a time. Ea
 
 A [task window](../glossary.md#t) is a desktop window that acts as a text terminal for a command. The program's output appears in it, and what you type in it is the program's input.
 
-A task window understands a small set of terminal codes. The following are relevant to FasterBASIC programs:
+The [Task window](../../taskwindow/README.md) shows each program that you run in a block of its own. If the program uses the [graphics statements](../riscos/03-graphics.md), its screen appears in its block, as in `!GraphTask`, and Shift-F11 shows that screen in the whole window.
+
+The Task window is a full terminal, as `!Terminal` is. The following codes are the most useful to FasterBASIC programs:
 
 | Output | Effect in a task window |
 |---|---|
 | Line feed | Starts a new line. |
 | Tab | Moves to the next multiple of 8 columns. |
-| Form feed, `CHR$(12)` | Clears the window. |
+| `ESC [ 2 J` | Clears the window. |
 | `ESC [ row ; col H` | Places the cursor, counting from 1 at the top left. `LOCATE` writes this. |
 | `ESC [ 0 K`, `ESC [ 0 J` | Clear to the end of the line, or of the screen. |
 | `ESC [ A`, `B`, `C`, `D` | Move the cursor up, down, right or left. |
-| Colour codes (`ESC [ ... m`) | Ignored. `COLOR` therefore has no visible effect. |
+| Colour codes (`ESC [ ... m`) | Set the text's colour. `COLOR` writes these. |
 
 Escape typed in a task window interrupts the program, which ends immediately.
 
@@ -56,16 +58,18 @@ Escape typed in a task window interrupts the program, which ends immediately.
 
 A program's **run target** is where its [graphics statements](../riscos/03-graphics.md) are drawn. Text output always goes to the program's standard output. The target is chosen in this order:
 
-1. The environment variable `ROSLIN_TARGET`, when it is set. `!GraphTask` and `!GamePane` set it for the programs they run.
+1. The environment variable `ROSLIN_TARGET`, when it is set. `!GraphTask`, `!GamePane` and the Task window set it for the programs they run.
 2. Otherwise, a bundle's own target.
 3. Otherwise, the command target.
 
 | Target | `ROSLIN_TARGET` | Graphics | Keys and mouse |
 |---|---|---|---|
 | Command | not set, or any other value | Not drawn. `SCREEN` is ignored, and `GSCREENWIDTH` and `GSCREENHEIGHT` return 640 and 480. | `GINKEY` reads a key typed in the terminal. |
-| GraphTask | `graphtask` | Written as [VDU codes](../glossary.md#v) on standard output, which `!GraphTask` draws in screen mode 28, 640 by 480 pixels in 256 colours. | `GINKEY` reads a key from GraphTask's window. |
+| GraphTask | `graphtask` | Written as [VDU codes](../glossary.md#v) on standard output, which `!GraphTask` or the Task window draws in screen mode 28, 640 by 480 pixels in 256 colours. | `GINKEY` reads a key from the program's window. |
 | GamePane | `gamepane` | Drawn on the game pane's canvas, 320 by 240 pixels unless `SCREEN` asks for another size, at most 640 by 480. | `GINKEY` reads keys typed in the pane. `GMOUSEX`, `GMOUSEY` and `GMOUSEBUTTON` read the pointer. |
 | Wimp task | `wimp` | Not drawn. | As the command target. |
+
+In the command target, the first graphics statement prints one line, which says that graphics are drawn only in GraphTask or GamePane.
 
 A program run in the game pane must be started by `!GamePane`. Otherwise its first graphics statement prints `GamePane: this program is not in a game pane: drag it onto !GamePane` and no graphics are drawn.
 

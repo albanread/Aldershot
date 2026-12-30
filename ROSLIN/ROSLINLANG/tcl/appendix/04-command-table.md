@@ -122,11 +122,14 @@ This appendix lists, in alphabetical order, every command, subcommand, procedure
 | `declaritive::box` | [Windows](../riscos/05-windows.md#declaritivebox) |
 | `declaritive::close` | [Windows](../riscos/05-windows.md#declaritiveclose) |
 | `declaritive::delete` | [Windows](../riscos/05-windows.md#declaritivedelete) |
+| `declaritive::draw` | [Windows](../riscos/05-windows.md#declaritivedraw) |
 | `declaritive::event` | [Windows](../riscos/05-windows.md#declaritiveevent) |
 | `declaritive::front` | [Windows](../riscos/05-windows.md#declaritivefront) |
 | `declaritive::get` | [Windows](../riscos/05-windows.md#declaritiveget) |
 | `declaritive::json` | [Windows](../riscos/05-windows.md#declaritivejson) |
+| `declaritive::links` | [Windows](../riscos/05-windows.md#declaritivelinks) |
 | `declaritive::load` | [Windows](../riscos/05-windows.md#declaritiveload) |
+| `declaritive::model` | [Windows](../riscos/05-windows.md#declaritivemodel) |
 | `declaritive::nodes` | [Windows](../riscos/05-windows.md#declaritivenodes) |
 | `declaritive::number` | [Windows](../riscos/05-windows.md#declaritivenumber) |
 | `declaritive::open` | [Windows](../riscos/05-windows.md#declaritiveopen) |
@@ -140,6 +143,8 @@ This appendix lists, in alphabetical order, every command, subcommand, procedure
 | `declaritive::stay` | [Windows](../riscos/05-windows.md#declaritivestay) |
 | `declaritive::swi` | [Windows](../riscos/05-windows.md#declaritiveswi) |
 | `declaritive::task` | [Windows](../riscos/05-windows.md#declaritivetask) |
+| `declaritive::text` | [Windows](../riscos/05-windows.md#declaritivetext) |
+| `declaritive::tree` | [Windows](../riscos/05-windows.md#declaritivetree) |
 | `declaritive::update` | [Windows](../riscos/05-windows.md#declaritiveupdate) |
 | `declaritive::validate` | [Windows](../riscos/05-windows.md#declaritivevalidate) |
 | `declaritive::wait` | [Windows](../riscos/05-windows.md#declaritivewait) |

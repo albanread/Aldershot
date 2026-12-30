@@ -1,6 +1,6 @@
 # The Workspace, the Transcript and the Inspector
 
-A Workspace is a window of Smalltalk text that you run a piece at a time. It is the place to try expressions, test classes and write programs. The Transcript shows what the system and your code write. An Inspector shows the contents of an object.
+A Workspace is a window of Smalltalk text that you run a piece at a time. It is the place to try expressions, test classes and write programs. An App editor is a window for one application's file. The Transcript shows what the system and your code write. An Inspector shows the contents of an object.
 
 ## The Workspace
 
@@ -67,7 +67,7 @@ When the Browser writes a method into a file that a Workspace shows, the Workspa
 
 ### Keys in a code pane
 
-The same keys work in every code pane: the Workspace, the Browser's source, the Transcript and the version windows.
+The same keys work in every code pane: the Workspace, the App editor, the Browser's source, the Transcript and the version windows.
 
 | Keys | Action |
 |---|---|
@@ -86,6 +86,22 @@ The same keys work in every code pane: the Workspace, the Browser's source, the 
 | Escape | Interrupt the running code, which ends with the error `Interrupted (Escape)` |
 
 Double-clicking selects a word. Dragging with the pointer selects text, and the scroll wheel scrolls.
+
+## The App editor
+
+An App editor is a window for one application's file. Open it with App editor on the icon bar menu, or start the IDE with `*Smalltalk -app FILE`. A new one contains a small application, a window with a button, for you to change. A file dragged into the window replaces its text.
+
+| Button | What it does |
+|---|---|
+| File in | Compiles the whole text into the system. If the text has a file, it is saved to it and its classes belong to the file |
+| Run | Files the text in, then runs the file in a task of its own, in the place that its `Run in:` comment states (see [where a program runs](05-running-programs.md#where-a-program-runs)) |
+| Save | Saves the text to its file. If it has none, a save box opens |
+
+The line beside the buttons says what happened. When the text does not compile, the line gives the compiler's message and the number of the line, and the caret is put at the error. An application is run from its file, so save it before you run it. Otherwise the App editor reports `Save it first: an application is run from its file.`
+
+The window's menu has the same three items, and Ctrl-S also saves. Run as an application, Run in GraphTask and Run in GamePane run the file in the place you choose. Save as gives the text a new file, and New workspace and Browser open those windows.
+
+File in and run... on the icon bar menu opens an App editor that has no text. Each Smalltalk file dragged into it is filed in and run at once.
 
 ## The Transcript
 

@@ -25,13 +25,17 @@ The command line expands `<Wimp$ScrapDir>` before Python starts, and the program
 
 ### In a task window
 
-| Variable | Value |
-|---|---|
-| `ROSLIN_TASKWINDOW` | `1` |
-| `TERM` | `vt100` in its own window, `dumb` in an editor's window |
-| `PYTHON_BASIC_REPL` | `1`, unless already set |
-| `COLUMNS` | The width of the terminal in characters, 80 at first |
-| `LINES` | The height of the terminal in lines, 25 at first |
+The Task window, `!TaskWin`, and a task window that an editor shows set different values:
+
+| Variable | In the Task window | In an editor's window |
+|---|---|---|
+| `ROSLIN_TASKWINDOW` | `1` | `1` |
+| `ROSLIN_TARGET` | `graphtask`, because the window can show VDU drawing | Not set by it |
+| `TERM` | `xterm-256color` | `dumb` |
+| `COLORTERM` | `truecolor` | Not set by it |
+| `PYTHON_BASIC_REPL` | `1`, unless already set | `1`, unless already set |
+| `COLUMNS` and `LINES` | Not set. `shutil.get_terminal_size()` asks the terminal | `80` and `25` |
+| `ROSLIN_OUTPUT_KINDS` | `1`. The `gamepane` module uses it | Not set by it |
 
 The variable `ROSLIN_START_TOKEN`, which marks the program that the desktop started, is removed, so that no program run inside a task window can present itself as that program.
 
@@ -40,6 +44,7 @@ The variable `ROSLIN_START_TOKEN`, which marks the program that the desktop star
 | Variable | Value |
 |---|---|
 | `ROSLIN_TARGET` | `graphtask` |
+| `ROSLIN_GRAPHTASK_KEYS` | The path of a file that ROSLIN's own libraries use to see which keys are held |
 
 ### In the game pane
 
@@ -60,17 +65,14 @@ The `gamepane` module reads `ROSLIN_TARGET` to choose how it draws. It does not 
 import os
 
 def where():
-    target = os.environ.get("ROSLIN_TARGET")
-    if target:
-        return target                    # "gamepane" or "graphtask"
     if os.environ.get("ROSLIN_TASKWINDOW") == "1":
         return "taskwindow"
-    return "other"
+    return os.environ.get("ROSLIN_TARGET") or "other"    # or "gamepane", "graphtask"
 
 print(where())
 ```
 
-`sys.stdin.isatty()` is another test. It returns `True` in a task window, and `False` under GraphTask and in the game pane, where standard input is a pipe.
+The order matters, because the Task window sets `ROSLIN_TARGET` as well. `sys.stdin.isatty()` is another test. It returns `True` in a task window, and `False` under GraphTask and in the game pane, where standard input is a pipe.
 
 ## The current directory
 
@@ -106,10 +108,11 @@ A **signal** is a notification that Linux delivers to a process. ROSLIN sends th
 | Event | Signal | Python's default response |
 |---|---|---|
 | Escape typed in the window | `SIGINT` | Raises `KeyboardInterrupt` |
-| The window is closed, or the task window is told to end | `SIGHUP`; after 0.5 s, `SIGKILL` | Ends immediately |
-| The task window is suspended | `SIGSTOP` | The process stops |
-| The task window is resumed | `SIGCONT` | The process continues |
-| The window is resized | `SIGWINCH` | Ignored |
+| The Task window is closed | `SIGHUP` | Ends immediately |
+| An editor's task window is closed, or is told to end | `SIGHUP`; after 0.5 s, `SIGKILL` | Ends immediately |
+| An editor's task window is suspended | `SIGSTOP` | The process stops |
+| An editor's task window is resumed | `SIGCONT` | The process continues |
+| The Task window is resized | `SIGWINCH` | Ignored |
 
 A program that must save its work when its window closes sets a handler for `SIGHUP`:
 
@@ -126,7 +129,7 @@ def save_and_quit(signum, frame):
 signal.signal(signal.SIGHUP, save_and_quit)
 ```
 
-The handler must finish within 0.5 s, after which the task window kills the program.
+Keep the handler short. An editor's task window kills the program after 0.5 s.
 
 A program that redraws its own text when the window changes size can handle `SIGWINCH` and read the new size with `shutil.get_terminal_size()`.
 

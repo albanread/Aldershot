@@ -14,7 +14,7 @@ Drag a Python file onto `!GraphTask`'s window or its icon bar icon, or choose Gr
 
 The environment variable `ROSLIN_TARGET` is `graphtask`. The screen starts in MODE 28, which is 640 by 480 pixels in 256 colours, with text in cells of 8 by 8 pixels, giving 80 columns and 60 rows.
 
-When the program ends, the screen stays as the program left it. When you drop another file on the window, or close it, GraphTask closes the program's pipes. A program that is still running sees the end of its input, then receives `SIGTERM` after about 1 s and `SIGKILL` after about 2 s.
+When the program ends, the screen stays as the program left it. When you drop another file on the window, or close it, GraphTask sends `SIGTERM` to a program that is still running, and closes its pipes. A program that has not ended receives `SIGTERM` again after about 1 s, and `SIGKILL` after about 2 s.
 
 ## Writing VDU codes
 

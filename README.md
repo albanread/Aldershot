@@ -1,262 +1,79 @@
 # ROSLIN
 
-RISC OS's desktop as ordinary 64-bit Linux programs.
+**Home** · [Download](#download) · [Machines](ROSLIN/hardware/README.md) · [Applications](ROSLIN/applications.md) · [Books](ROSLIN/ROSLINLANG/README.md) · [Documents](ROSLIN/README.md) · [What is new](ROSLIN/whats-new.md) · [Licences](LICENSES/README.md)
 
-*Each application is a Linux process of its own: pre-emptively scheduled,
-protected from every other, on Intel Macs, on the M4 MacBook Air, and in
-virtual machines on Arm and Intel Macs.*
+**A desktop inspired by RISC OS, for the computers of today.** ROSLIN is Linux, with a window manager and desktop of our own. If you know RISC OS, the system that Acorn made for its ARM computers, you will find your way at once: there is an icon bar, a three-button mouse, and files that you save by dragging them to a folder. Each program runs on its own, so that when one fails, the others carry on.
 
-**This is not RISC OS.** ROSLIN is a RISC OS desktop and application
-environment running on a Linux kernel. It is not RISC OS, it is not a port
-of RISC OS, and it does not claim to be either. It gives the user RISC
-OS's desktop, and gives programs the calls they expect.
+[![ROSLIN's desktop on a Mac mini: a budget in !Ledger, a drawing in !Trace, and !Driftwing, a game of flying over a bay](ROSLIN/pictures/desktop.jpg)](ROSLIN/applications.md)
 
-ROSLIN succeeds BOX. BOX's README, with its releases, is kept as
-[BOX.md](BOX.md).
+> [!WARNING]
+> **ROSLIN is a pre-release, and you use it at your own risk. Back up your own files first:** installing it can erase a disc. [Read the full notice](LICENSES/README.md#no-warranty-back-up-your-data-first).
 
-![ROSLIN's desktop on a MacBook Pro, with the Apps directory open](screenshots/roslin/apps.jpg)
+**ROSLIN is not RISC OS**, or a version of it. [How ROSLIN works](ROSLIN/about.md) explains the difference.
 
-## Introduction
+## What it runs on
 
-This page covers:
+We use ROSLIN on our own machine of each kind. Each name links to what works on that machine, part by part. **Download** marks a machine that has a release today.
 
-- what ROSLIN is (section 1);
-- how it grew out of BOX (section 2);
-- the hardware it supports, with the guide to
-  [installing it on the M4 MacBook Air](ROSLIN/install/m4-macbook-air/README.md)
-  (section 3);
-- its applications, with pictures (section 4);
-- its documents: the books, the Programmer's Reference Manual, the design
-  description and the component specifications (section 5).
-
-ROSLIN is now at release rr31, and the documents here are those of rr31. The
-packages for the M4 MacBook Air are those of rr30. There is also an early test
-image for the [Raspberry Pi 5 and Pi 400](ROSLIN/hardware/raspberry-pi-5.md).
-
----
-
-## 1. What ROSLIN is
-
-ROSLIN is the RISC OS desktop built as ordinary Linux programs. Linux is
-the operating system, and ROSLIN adds no kernel code.
-
-- **Every application is a process.** Linux schedules each one
-  pre-emptively and protects its memory. A program that faults ends alone,
-  and the rest of the desktop carries on. A program that computes or
-  stops responding holds up no other.
-- **The window manager is a process too.** `wimpd` owns the screen and the
-  stack of windows. A program draws its own windows and icons, in its own
-  process, into memory it shares with `wimpd` alone.
-- **The RISC OS calls are answered inside each program.** A library,
-  `libriscos`, gives every program the Wimp, the SWIs and the file calls it
-  expects. There are no modules, no shared module area and no global lock.
-- **Everything is built from source.** ROSLIN runs only programs that its
-  own build makes. Classic ARM programs run under `runarm32`, or under
-  `runarm26` when they are 26-bit code, and both of those are built from
-  source too.
-- **One build makes the whole system,** for `aarch64` and `x86_64`: the
-  kernel, process 1, the services, the desktop and every application.
-
-ROSLIN also has the parts a machine of today needs:
-
-- an inbound firewall, on from the first start;
-- a hardware key (a FIDO2 security key) that protects the user's Home,
-  unlocks the lock screen and opens the keyring;
-- Wi-Fi, network time, network printing and file sharing;
-- game controllers, by USB and Bluetooth, for every program;
-- a control for 3D views that any program can put in its window;
-- services written in Gleam and Erlang, such as !Livebook and !Feeds.
-
----
-
-## 2. From BOX to ROSLIN
-
-BOX ran RISC OS translated to C as one Linux process: the kernel, the
-modules and the Wimp, with every task in one shared 4 GB arena, multi-tasking
-co-operatively as RISC OS does. It worked well, and it showed what the
-translated components could do. It also kept RISC OS's limits: one task
-that misbehaves can stop the desktop, and every program shares one address
-space.
-
-We decided to keep the desktop and the calls, and to leave the single
-process behind.
-
-| | BOX | ROSLIN |
+| Machine | Where ROSLIN runs | How well it works |
 | --- | --- | --- |
-| Tasks | co-operative, in one process | each its own Linux process, pre-emptive |
-| Memory | one shared 4 GB arena, 32-bit pointers | each program's own, 64-bit |
-| The Wimp | RISC OS's Window Manager, translated to C | `wimpd`, a window server, with RISC OS's Wimp protocol |
-| RISC OS calls | modules, the RMA and SWI handlers | `libriscos`, linked into each program |
-| ARM programs | an emulator inside the box | `runarm32` and `runarm26`, one process to a program |
-| Start-up | BOX's `/init` | `roslin-init`, process 1 |
-| Built by | BOX's build on the Mac | one build, from source, in a Linux build machine |
+| [MacBook Air, 15-inch (M4, 2025)](ROSLIN/install/m4-macbook-air/README.md#4-what-works-and-what-does-not-yet)<br>**[Download](#download)** | on its own disc, beside macOS | **Well:** the screen and graphics, Wi-Fi, sound, trackpad and battery. Sleep does not work yet |
+| [MacBook Pro, 16-inch (2019)](ROSLIN/hardware/macbook-pro-2019.md) | on its own disc | **Well:** both graphics processors, the screen, Wi-Fi, speakers and trackpad |
+| [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc | **Well:** a 4K screen, Ethernet and USB. Its speaker does not work |
+| [Mac Pro (2013)](ROSLIN/hardware/README.md#2-what-works) | on its own disc | **Well:** a 4K screen at 30 Hz, sound on HDMI, Ethernet and Wi-Fi. It uses one of the two graphics cards |
+| [Raspberry Pi 5](ROSLIN/hardware/raspberry-pi-5.md) (8 GB) | from an SD card | **Early:** the desktop, 3D games, films, Wi-Fi and sound all work |
+| [Raspberry Pi 400](ROSLIN/hardware/raspberry-pi-400.md) (4 GB) | from an SD card | **Early:** the desktop, films and sound work. 3D is slower and plainer |
 
-Much of BOX carries over unchanged. ROSLIN uses BOX's themes, sprites and
-fonts, and compiles some of BOX's sources as they are. BOX's own
-applications run on ROSLIN: their Rust engines unchanged, their Mojo
-shells translated to C++. So does BBC BASIC V, translated to C from
-RISC OS's own interpreter.
+## Download
 
----
-
-## 3. Supported hardware
-
-| Machine | How ROSLIN runs |
-| --- | --- |
-| [MacBook Pro, 16-inch (2019)](ROSLIN/hardware/macbook-pro-2019.md) | on its own disc, as the machine's operating system |
-| [Mac mini (2018)](ROSLIN/hardware/mac-mini-2018.md) | on its own disc, or beside BOX |
-| Mac Pro (2013) | on its own disc |
-| [MacBook Air, 15-inch (M4, 2025)](ROSLIN/install/m4-macbook-air/README.md) | on its own disc, beside Gravity Linux and macOS |
-| [Raspberry Pi 5](ROSLIN/hardware/raspberry-pi-5.md), and [Pi 400](ROSLIN/hardware/raspberry-pi-400.md) | from an SD card. An early image, for testing |
-| Other Apple silicon Macs | in a QEMU virtual machine, `aarch64` |
-| Intel Macs | in a QEMU virtual machine, `x86_64` |
-
-One installer disc covers all three Intel Macs. It puts on each the right
-kernel, drivers and firmware.
-
-[Supported hardware](ROSLIN/hardware/README.md) lists what works on each of
-the three, part by part. There are also diagrams of
-[the Mac mini](ROSLIN/hardware/mac-mini-2018.md) and
-[the MacBook Pro](ROSLIN/hardware/macbook-pro-2019.md), drawn with ROSLIN's
-own diagram editor, !Trammel. This is the Mac mini:
-
-[![The architecture of the 2018 Mac mini](ROSLIN/hardware/mac-mini-2018/architecture.svg)](ROSLIN/hardware/mac-mini-2018.md)
-
-### 3.1 The M4 MacBook Air
-
-[ROSLIN on the M4 MacBook Air](ROSLIN/install/m4-macbook-air/README.md) has the
-packages to download, and explains how to install them. You first install
-Gravity Linux with its small Sway desktop, working over ssh from another
-computer, and then install ROSLIN beside it. macOS stays on the Mac.
-
-[![ROSLIN on an M4 MacBook Air](ROSLIN/install/m4-macbook-air/images/classics.jpg)](ROSLIN/install/m4-macbook-air/README.md)
-
-- [Installing Linux over ssh](ROSLIN/install/m4-macbook-air/install-linux.md)
-- [Installing ROSLIN](ROSLIN/install/m4-macbook-air/install-roslin.md)
-- [What works on the Air, and what does not yet](ROSLIN/install/m4-macbook-air/README.md#4-what-works-and-what-does-not-yet)
-- [Pictures](ROSLIN/install/m4-macbook-air/README.md#5-pictures)
-
----
-
-## 4. Applications
-
-ROSLIN carries RISC OS's own applications, BOX's applications, many written
-for ROSLIN itself, and twenty-one languages with their manuals. The guides to
-[the applications](ROSLIN/ROSLINLANG/rosapps/README.md) explain all of
-section 4.2's and many of section 4.3's, with pictures.
-
-### 4.1 Classic RISC OS applications
-
-**Ovation Pro**, the desktop publisher, runs under `runarm32`. Here it has
-a newsletter open, a page of two columns with styled text and frames.
-
-![Ovation Pro on ROSLIN, with a newsletter open](screenshots/roslin/ovation.jpg)
-
-Ovation Pro is not part of ROSLIN and is not distributed with it. You can
-download it from its author and
-[install it for your own use](ROSLIN/install/m4-macbook-air/ovation-pro.md).
-
-**Impression Style** runs under `runarm26`, which runs 26-bit ARM code.
-Here it shows *First Steps in Programming RISC OS Computers* by Martyn Fox,
-in the author's own Impression file. Impression is not part of ROSLIN and
-is not distributed with it: it is shown here running from our own copy.
-
-![Impression Style on ROSLIN, showing a book](screenshots/roslin/impression.jpg)
-
-**StrongED**, the programmer's editor, with a BBC BASIC program open and
-coloured by StrongED's BASIC mode.
-
-![StrongED on ROSLIN, editing a BBC BASIC program](screenshots/roslin/stronged.jpg)
-
-### 4.2 ROSLIN's own applications
-
-These are BOX's applications, now running on ROSLIN. On BOX each is a
-Wimp task written in Mojo. ROSLIN translates that Mojo to C++: one shell
-program, built on Declaritive, serves every application and reads a
-description made from each application's Mojo. Under the shell is the
-application's Rust engine, BOX's own and unchanged, which understands the
-documents the rest of the world uses.
-
-**!Scribe** is a word processor. It opens and saves Word documents.
-
-![!Scribe on ROSLIN, with a Word document open](screenshots/roslin/scribe.jpg)
-
-**!Ledger** is a spreadsheet. It opens and saves Excel workbooks and CSV
-files.
-
-![!Ledger on ROSLIN, with a workbook of household accounts](screenshots/roslin/ledger.jpg)
-
-**!Trace** is a drawing program. It opens and saves SVG, and imports Draw
-and ArtWorks files.
-
-![!Trace on ROSLIN, with an SVG drawing open](screenshots/roslin/trace.jpg)
-
-**!Metropole** is a city simulation.
-
-![!Metropole on ROSLIN, with a city of 108,700 people](screenshots/roslin/metropole.jpg)
-
-### 4.3 The rest
-
-The settings, the examples and some smaller programs are left out.
-
-| Folder | Applications |
-| --- | --- |
-| Office | !Publish (page layout), !Present (slides), !Draft (documents in Markdown), !Folio and !PDF, !PageTurner (electronic books), !Trammel (diagrams), !DataExplorer (databases), !Workflows, !PipeDream, !Fireworkz |
-| Media | !Draw, !Paint, !Palette (photographs), !Canvas (painting), !Snazzy (textures and lettering), !FlickBook (drawings that move), !FloorPlan, !Capture (the screen), !Reel and !Movies (films), !Studio (sound), !Music, !Maestro, !ChangeFSI, !Viewer |
-| Internet | !Browser, !NetSurf, !Postbag (mail), !Maps, !Weather, !Terminal, !Viewdata |
-| Languages | BBC BASIC and !WimpBASIC, FasterBASIC, C and C++ with !CppIDE, Modula-2 with !ModulaIDE, Pascal, Oberon with !OberonIDE, BCPL, Beef with !BeefIDE, Mojo, Forth, Common Lisp with !LispIDE, Scheme, Logo with !LogoIDE, Smalltalk, Dylan with !DylanIDE, Python 3 with !IDLE and !Turtle, Lua, Tcl and Tk, Erlang, Elixir with !Livebook, and Gleam |
-| Editors | !Code (projects in every language), !Edit, !StrongED, !NZap, !Nvim, !Lem, !Glazier (programs' windows), !Diorama (3D scenes) |
-| Games | !Antiquity, !Metropole, !Tower, !Tidewind, !Reefhawk, !Hivebane, !Spindrift, !Gemsmith, !Blightward, !Lamplighter (pinball), !Puttlewick (crazy golf), !Daredown (stunt cars), !Cards, !Chess, !Go, !Galaxigans |
-| Tools | !TaskWin (commands), !Launch, !Books, !Find, !Ferry (files between two folders), !Purlin (engineering calculations), !Graph, !Units, !CloseUp (a magnifier), !Performance, !DiskUsage, !Git |
-
-[The language articles](articles/languages/README.md) introduce most of the
-languages, each with a picture.
-
----
-
-## 5. Documents
-
-The documents are in [ROSLIN](ROSLIN/README.md).
-
-**[ROSLIN's books](ROSLIN/ROSLINLANG/README.md)**, as they open in !Books on a
-ROSLIN machine: guides to the applications, a guide to programming for
-ROSLIN, a book about making windows, and a manual for each language.
-
-**[The ROSLIN Programmer's Reference Manual](ROSLIN/manuals/prm/README.md)**,
-in five volumes, in the manner of the RISC OS Programmer's Reference
-Manuals. There is also an earlier edition, of 25 November 2026, as PDF files.
-Each was laid out and exported by ROSLIN's own !Publish.
-
-| Volume | rr31 | Earlier edition |
+| Machine | Download | Install |
 | --- | --- | --- |
-| 1 | [System](ROSLIN/manuals/prm/vol1/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-1.pdf) |
-| 2 | [The Window Manager](ROSLIN/manuals/prm/vol2/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-2.pdf) |
-| 3 | [Graphics and output](ROSLIN/manuals/prm/vol3/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-3.pdf) |
-| 4 | [Sound, networking and services](ROSLIN/manuals/prm/vol4/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-4.pdf) |
-| 5 | [Applications and languages](ROSLIN/manuals/prm/vol5/README.md) | [PDF](ROSLIN/manuals/ROSLIN-PRM-5.pdf) |
+| MacBook Air with the M4 | [ROSLIN rr30](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-m4-macbook-air-rr30), 24 December 2026, 2.9 GB, with its [checksums](https://github.com/albanread/Aldershot/releases/download/ROSLIN-m4-macbook-air-rr30/SHA256SUMS) | [The guide](ROSLIN/install/m4-macbook-air/README.md). Allow about two hours |
 
-**[ROSLINSPEC](ROSLIN/ROSLINSPEC/README.md)**, the software design
-description. Start with the
-[high-level design](ROSLIN/ROSLINSPEC/01-high-level-design.md).
-[ROSLIN security](ROSLIN/ROSLINSPEC/02-security.md) describes what ROSLIN
-protects, and what it leaves open.
+Read the guide first. It says what you need, how to make a backup and how to install Gravity Linux, which starts the Mac. macOS stays on the Mac.
 
-**[The component specifications](ROSLIN/README.md#4-the-component-specifications)**,
-twenty-four of them, each with its requirements written in EARS.
+## What it contains
 
-BOX's documents are still here: [the articles](articles/README.md),
-[docs](docs/README.md), and [BOX.md](BOX.md).
+About 150 applications, 21 programming languages, and books about them all. This describes rr38, the newest ROSLIN. [What is new](ROSLIN/whats-new.md) lists what came after rr30.
 
----
+<table>
+<tr>
+<td width="50%"><a href="ROSLIN/ROSLINLANG/rosapps/apps/scribe.md"><img src="ROSLIN/ROSLINLANG/rosapps/pictures/scribe-01.jpg" alt="!Scribe with a Word document open"></a><br><b>Office:</b> !Scribe opens and saves Word documents</td>
+<td width="50%"><a href="ROSLIN/ROSLINLANG/rosapps/apps/trace.md"><img src="ROSLIN/pictures/trace.jpg" alt="!Trace with an SVG drawing of a building at sunset"></a><br><b>Pictures:</b> !Trace draws, and opens and saves SVG</td>
+</tr>
+<tr>
+<td width="50%"><a href="ROSLIN/applications.md#1-programs-that-risc-os-users-know"><img src="ROSLIN/pictures/stronged.jpg" alt="!StrongED with a BBC BASIC program"></a><br><b>RISC OS:</b> !StrongED, with a BBC BASIC program</td>
+<td width="50%"><a href="ROSLIN/ROSLINLANG/outdoor-games/README.md"><img src="ROSLIN/ROSLINLANG/outdoor-games/pictures/kerbtide-kickflip.jpg" alt="!Kerbtide: a skateboarder in mid-air on the promenade"></a><br><b>Games:</b> !Kerbtide, skateboarding beside a warm bay</td>
+</tr>
+</table>
 
-## 6. Licences and source
+| Group | What there is |
+| --- | --- |
+| [Office](ROSLIN/applications.md#2-the-rest-by-folder) | A word processor, a spreadsheet, slides, page layout, diagrams, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
+| [Pictures, sound and film](ROSLIN/applications.md#2-the-rest-by-folder) | Drawing, painting, photographs, textures, animation, music, and a film editor and player |
+| [Internet](ROSLIN/applications.md#2-the-rest-by-folder) | Two web browsers, mail, maps and weather |
+| [Games](ROSLIN/applications.md#3-games-in-three-dimensions) | About thirty: sixteen are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |
+| [Languages](ROSLIN/languages/README.md) | BBC BASIC, C and C++, Python, Lua, Pascal, Modula-2, Oberon, Forth, Lisp, Logo, Smalltalk, Erlang and more, most with an editor and all with [a manual](ROSLIN/ROSLINLANG/README.md#2-the-languages) |
+| [RISC OS software](ROSLIN/applications.md#1-programs-that-risc-os-users-know) | !Draw, !Paint, !Edit, !StrongED, !PipeDream, !Fireworkz and !NetSurf are here. Many programs for 32-bit ARM, and for the older 26-bit ARM, run as they are |
+| [The system](ROSLIN/about.md) | A firewall that is on from the start, a hardware key for your files and the lock screen, network printing, file sharing and game controllers |
 
-See [LICENSES](LICENSES/README.md) for the licence of every component of BOX, and
-[gpl](gpl/README.md) for the source of the components under the GNU GPL,
-GNU LGPL, MPL 2.0 and CDDL. Code translated from RISC OS keeps RISC OS
-Open Ltd's Apache License 2.0.
+## Read more
 
-The source published so far is BOX's, in [src](src): see [BOX.md](BOX.md).
-The packages for the M4 MacBook Air have the source of ROSLIN's components
-under the GNU GPL, GNU LGPL, MPL 2.0 and CDDL beside them, in the same
-release. The rest of ROSLIN's source is not published here yet.
+| If you want to | Read |
+| --- | --- |
+| use the applications | [the guides to the applications](ROSLIN/ROSLINLANG/rosapps/README.md) |
+| learn a language | [ROSLIN's books](ROSLIN/ROSLINLANG/README.md) |
+| write a program | [Programming for ROSLIN](ROSLIN/ROSLINLANG/programming/README.md), then [the Programmer's Reference Manual](ROSLIN/manuals/prm/README.md) |
+| know how it is built | [How ROSLIN works](ROSLIN/about.md), then [the design](ROSLIN/ROSLINSPEC/README.md) and [its security](ROSLIN/ROSLINSPEC/02-security.md) |
+| see every document | [ROSLIN's documents](ROSLIN/README.md) |
+| find BOX, the system before ROSLIN | [BOX](BOX/README.md), which is deprecated |
+
+## Report a fault
+
+[Open an issue](https://github.com/albanread/Aldershot/issues/new). Say which machine you have, which release, what you did, and what happened. A picture of the screen helps. Issues are public, so leave out passwords, keys and network names.
+
+## Licences and credits
+
+ROSLIN's own code is under the MIT licence or the Apache License 2.0. Code translated from RISC OS keeps RISC OS Open Ltd's Apache License 2.0. Every other part keeps its author's licence. [LICENSES](LICENSES/README.md) lists them, and !Books in ROSLIN has the whole list for that release.
+
+Each release has beside it the source of the parts whose licences ask for it. For BOX, that source is in [gpl](gpl/README.md).

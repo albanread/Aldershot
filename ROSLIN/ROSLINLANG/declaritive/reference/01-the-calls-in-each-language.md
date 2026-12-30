@@ -8,6 +8,7 @@ Every language on ROSLIN with a desktop uses the same Declaritive, and the descr
 |---|---|---|---|
 | BBC BASIC, FasterBASIC | `SYS "Declaritive_Initialise"` | `SYS "Declaritive_Create"` | `SYS "Declaritive_Load"` |
 | BCPL | `declaritive_init(name)` | `declaritive_add(text)`, then `declaritive_create()` | `declaritive_load(file, id)` |
+| Beef | `Desktop.Start(name)` | a class derived from `Window`, with `base(spec)` | the same, with `base(file, id)` |
 | C | `dk_init(name)` | `dk_window_spec(spec)` | `dk_load(file, id)` |
 | C++ | `riscos::decl::app a(name)` | `a.window(spec)` | `a.load(file, id)` |
 | Dylan | `dk-start(name)` | `make(<my-window>, spec: s)` | `make(<my-window>, file: f, layout: id)` |
@@ -25,12 +26,15 @@ Every language on ROSLIN with a desktop uses the same Declaritive, and the descr
 
 With no `id`, or an empty one, a layout's only window is loaded, or its first.
 
+BBC BASIC also has a form with words for windows, such as `WINDOW`, `BUTTON` and `LOAD WINDOW`, in place of the SWIs. `!WimpBASIC` and `*RosBas` compile it. [Windows in BASIC](../../bbcbasic/guide/07-windows-in-basic.md) describes it.
+
 ## Hearing of events
 
 | Language | A handler | Waiting |
 |---|---|---|
 | BBC BASIC, FasterBASIC | `CASE` on the name that `Declaritive_Dispatch` returns | your own loop with `Wimp_Poll` |
 | BCPL | a test of the name in the event | a loop with `declaritive_poll(ev)` |
+| Beef | a method of the window's class that overrides `OnClick`, `OnChange` or another | `Desktop.Run()` |
 | C | `dk_on("add", function, ctx)` | `dk_run()` |
 | C++ | `a.on("add", [&](const decl_result &e) { ... })` | `a.run()` |
 | Dylan | a method of `handle-event` for a class of window and of event | `run-desktop()` |
@@ -53,6 +57,7 @@ The handler of a **quit** or a **close** makes this call when there is [work tha
 | Language | The call |
 |---|---|
 | BBC BASIC | `PROCmain_stay`, for a window `main` whose program `!Glazier` created, and whose menu's Quit has the Handler `quit` |
+| Beef | `Desktop.Stay()` |
 | C | `dk_stay()` |
 | C++ | `a.stay()` |
 | Dylan | `dk-stay()` |
@@ -76,7 +81,7 @@ A program with its own loop, as in BCPL, Modula-2 or Forth, continues round the 
 | Lua | `scene3d.open(win, id)` | |
 | Python | `scene3d.Scene(win, id)` | |
 | Tcl | `scene3d::open win id` | |
-| The others | the SWI `View3D_Open`, and `View3D_Do` with [words](../controls/13-3d-views.md#a-scene-in-words) | |
+| BCPL, Modula-2, Forth, Beef, Mojo and FasterBASIC | the SWI `View3D_Open`, and `View3D_Do` with [words](../controls/13-3d-views.md#a-scene-in-words) | |
 
 A window can also name a scene file, with the property `scene`, and needs no call.
 
@@ -86,6 +91,7 @@ A window can also name a scene file, with the property `scene`, and needs no cal
 |---|---|---|---|
 | BBC BASIC, FasterBASIC | `SYS "Declaritive_Get"` | `SYS "Declaritive_Set"` | `SYS "Declaritive_ModelGet"`, `"Declaritive_ModelSet"` |
 | BCPL | `declaritive_get(w, id, prop)` | `declaritive_set(w, id, prop, v)` | `declaritive_model_get`, `declaritive_model_set` |
+| Beef | `w.Get(id, prop, into)` | `w.Set(id, prop, v)` | `w.GetModel(name, into)`, `w.SetModel(name, v)` |
 | C | `dk_get(w, id, prop)` | `dk_set(w, id, prop, v)` | `dk_model_get`, `dk_model_set` |
 | C++ | `w.get(id, prop)` | `w.set(id, prop, v)` | `w.model(name)`, `w.model_set(name, v)` |
 | Dylan | `control-property(control(w, id), prop)` | the same with `:=` | `dk-model-get`, `dk-model-set`, by the window's number |
@@ -195,4 +201,4 @@ A window is identified by its `id`. Python's `declaritive.Window` has `press` fo
 ## See also
 
 - [A first window](../guide/01-a-first-window.md)
-- [The program's files](../glazier/06-the-programs-files.md), for the same handler in the seven languages of `!Glazier`
+- [The program's files](../glazier/06-the-programs-files.md), for the same handler in the languages of `!Glazier`

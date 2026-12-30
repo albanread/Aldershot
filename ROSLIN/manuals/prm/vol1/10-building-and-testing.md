@@ -67,11 +67,12 @@ The SDK is `/roslin/sdk` on a machine (`make sdk` assembles it as `out/<cpu>/sdk
 
 | Place | Contents |
 |---|---|
-| `usr/bin/` | `clang`, `clang++`, `cc`, `c++`, `ld.lld`, `llvm-ar` (also as `ar` and `ranlib`), `git`, `make`, `mojo`, `clangd`, `lldb-server`, and the configuration file for a static musl link with the SDK as the sysroot |
+| `usr/bin/` | `clang`, `clang++`, `cc`, `c++`, `ld.lld`, `llvm-ar` (also as `ar` and `ranlib`), `git`, `make`, `mojo`, `mojo-lsp-server`, `clangd`, `lldb`, `lldb-dap`, `lldb-server`, `throwback`, and the configuration file for a static musl link with the SDK as the sysroot |
 | `usr/include/`, `usr/lib/` | musl's and libc++'s headers and libraries |
 | `roslin/include` | libriscos's `riscos_*.h`, `riscosc/` (`kernel.h`, `swis.h`), Declaritive's `decl.h` and `declaritive.h`, the game pane's `gpcanvas.h` and `gpblock.h` |
 | `roslin/lib` | `libroslin.a` (libriscos, the Wimp client, Declaritive, the look), Skia's libraries, `librlib.a` |
 | `roslin/rlib` | RISC_OSLib's headers |
+| `roslin/mojo`, `roslin/rosbas` | The `riscos` package for Mojo programs; the headers of ROSBAS, the BBC BASIC compiler |
 | `examples/` | One program of each kind, as `!Code` builds them |
 
 `*CC` and `*C++` compile and link a program with the SDK's clang. A source that includes ROSLIN's headers is linked with ROSLIN's libraries, as a desktop program, and `--desktop` requests this explicitly. `*CC` and `*C++` refuse the options that would change the target or the sysroot, so they build only for the SDK's target. `*Make` runs a Makefile project. Chapter *Commands* gives their syntax.
@@ -147,7 +148,7 @@ The tests are programs and scripts under `tests/`. One table, `tests/suites.tab`
 | args | A kind (`self`, `decl`, `apps` or `engines`), then `+WORD` for each further argument |
 | host | The time limit on the host in seconds, or `-` if the suite does not run there |
 | box | The time limit in a box in seconds, or `-` |
-| tags | Comma-separated tags, such as `quick` and `manual`, or `-` |
+| tags | Comma-separated tags, such as `quick`, `manual` and `3d` (a 3D game drawn in software, run one at a time in a box), or `-` |
 | what | Free text to the end of the line |
 
 A suite that is not run is counted with the failures.
@@ -272,6 +273,22 @@ int hold(int32_t internal_key, bool down);
 
 Holds a key down (*down* true) or releases it, by its internal key number (`INKEY(-n)` tests key n - 1). This sets the mirror's held keys, as a real key would. Nothing is typed.
 
+### `riscos::ctl::rawkey()`
+
+**Prototype**
+
+```
+int rawkey(int32_t code, int32_t value);
+```
+
+**On entry**
+
+*code* is Linux's code for the key. *value* is 1 when it is pressed, 0 when it is released and 2 when it repeats.
+
+**Use**
+
+Sends a keyboard's own key, as a device gives it. The layout in use makes it into the character it types.
+
 ### `riscos::ctl::scroll()`
 
 **Prototype**
@@ -364,6 +381,18 @@ Returns the open windows with their places, front first, one line each. `*err`, 
 
 Each line is `window H task T box X0 Y0 X1 Y1 scroll SX SY flags F parent P caret C name N title ...`. The box is the visible area in screen OS units, F the Wimp's window flags, P the parent's handle (0 for none), C 1 if the caret is in it, and N the task's name with `_` for each space.
 
+### `riscos::ctl::iconbar()`
+
+**Prototype**
+
+```
+std::string iconbar(int *err = nullptr);
+```
+
+**On exit**
+
+Returns the icon bar's icons, one line each: `icon H task T box X0 Y0 X1 Y1 name N`. `*err` is as for `windows()`.
+
 ### `riscos::ctl::window()`
 
 **Prototype**
@@ -375,6 +404,24 @@ int window(int32_t handle, int op);
 **Use**
 
 Asks a window's owner to bring it to the front (*op* 1) or to close it (*op* 2), as a click on its title bar or its close icon does.
+
+### `riscos::ctl::frames()`
+
+**Prototype**
+
+```
+int frames(int32_t handle, uint32_t *count, uint64_t *at_us);
+int frames(int32_t handle, uint32_t *count, uint64_t *at_us,
+           uint64_t *forced_us, uint64_t *fetched_us);
+```
+
+**On exit**
+
+`*count` is the number of frames of the window that wimpd has shown, and `*at_us` when it showed the last one, in microseconds. `*forced_us` is when a redraw of it was last asked for and `*fetched_us` when its task last fetched one.
+
+**Use**
+
+Lets a test measure how soon a change reaches the screen.
 
 ### `riscos::ctl::lock()`
 

@@ -2,7 +2,7 @@
 
 This book is a guide to the kinds of program that a ROSLIN programmer writes, whatever the language. Each language's manual on this shelf describes the language and its bindings to the system. This book describes the places that programs run in: the task window, `!GraphTask`, the game pane, the desktop and the service manager. For each place it describes what a program is provided with, how a program is run there, and which languages can be used, with the same short example in several languages.
 
-ROSLIN is the RISC OS desktop rebuilt as ordinary Linux programs. Every program on it is a Linux process. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
+ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Every program on it is a Linux process. Terms from RISC OS and ROSLIN are explained in the [glossary](glossary.md).
 
 Start here if you are new to ROSLIN, or new to a kind of program. For the details of a language's calls, see that language's manual.
 

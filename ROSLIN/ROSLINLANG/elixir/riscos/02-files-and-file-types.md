@@ -55,7 +55,8 @@ ROSLIN decides an object's type from its Linux name and kind, in this order:
 | `ex`, `exs` | &A68, Elixir |
 | `livemd` | &A6A, LiveMD |
 | `gleam` | &A69, Gleam |
-| `txt`, `md`, `json`, `toml`, `yaml`, `log`, `conf` | &FFF, Text |
+| `txt`, `json`, `toml`, `yaml`, `log`, `conf` | &FFF, Text |
+| `md` | &A8C, Markdown |
 | `html`, `htm` | &FAF, HTML |
 | `csv` | &DFE, CSV |
 | `png`, `jpg`, `gif`, `svg` | &B60, &C85, &695, &AAD |
@@ -107,7 +108,7 @@ The NIF is found by the module's name, which must be `riscos_file`. The path giv
 
 Both take the path as a binary, so an Elixir string can be passed unchanged. `:none` means the file has no attribute byte. The reason is an atom, which is `:enotsup` on a file system that keeps no extended attributes, such as FAT, exFAT or most shares, or a POSIX error's name such as `:enoent` or `:eacces`.
 
-`File.cp/2` copies only a file's bytes, so a program that must keep the access copies the byte too:
+`File.cp/2` copies a file's bytes and its mode bits, but not the attribute byte, so a program that must keep the whole access copies the byte too:
 
 ```elixir
 def copy_with_access(from, to) do

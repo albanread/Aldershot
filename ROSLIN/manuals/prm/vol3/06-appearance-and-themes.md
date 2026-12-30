@@ -7,7 +7,7 @@ The desktop's look is chosen by the user and kept outside the programs. A *theme
 Two of the desktop's own applications set these:
 
 - !Appearance (`apps/appearance/`) chooses the theme, the controls, the backdrop and its tint, the colours, the icon set, the fonts, the sound and the screen blanker;
-- !Display (`apps/display/`) chooses the screen's mode, its scale and the colour depth the desktop is shown in.
+- !Display (`apps/display/`) chooses the screen's mode, its scale, the colour depth the desktop is shown in and the night light.
 
 They keep their choices in `$ROSLIN_HOME/Choices/Appearance` and `$ROSLIN_HOME/Choices/Display`, which wimpd reads when it starts. Both send their changes to wimpd, which publishes them in the mirror and tells every task, so that every task reloads its look immediately.
 
@@ -82,7 +82,7 @@ The tint keeps each pixel's distance from the tile's mean luma: for luma L = 299
 
 ### Choices/Display
 
-The file contains up to two lines, each ended by a newline: `mode W H SCALE` and `colours WORD`. W and H are the display's resolution in pixels, and the desktop is W / SCALE by H / SCALE. WORD is `16M`, `64K`, `256`, `16`, `grey256` or `grey16`. !Display writes one line and keeps the other unchanged. wimpd reads the file when it starts, if `ROSLIN_HOME` is set, and uses the mode only if it is one of the screen's modes; otherwise it looks for the lines in the `--choices` file. It uses the first `colours` line whose word it recognises.
+The file contains up to three lines, each ended by a newline: `mode W H SCALE`, `colours WORD` and `night on N` or `night off N`. W and H are the display's resolution in pixels, and the desktop is W / SCALE by H / SCALE. WORD is `16M`, `64K`, `256`, `16`, `grey256` or `grey16`. N is the night light's strength, 1 to 100. !Display writes one line and keeps the others unchanged. wimpd reads the file when it starts, if `ROSLIN_HOME` is set, and uses the mode only if it is one of the screen's modes; otherwise it looks for the lines in the `--choices` file. It uses the first `colours` line whose word it recognises, and the first `night` line.
 
 ### Modes and the Display Manager
 
@@ -355,7 +355,9 @@ Broadcast by wimpd after the screen's mode has changed. RISC OS's message has no
 
 **Message block**
 
-No data of its own.
+| Offset | Contents |
+|---|---|
+| R1+20 | The theme's name, 64 bytes |
 
 **Use**
 

@@ -1,5 +1,7 @@
 # Installing Linux on the M4 MacBook Air over ssh
 
+[Home](../../../README.md) · [Download](../../../README.md#download) · [Machines](../../hardware/README.md) · [Applications](../../applications.md) · [Books](../../ROSLINLANG/README.md) · [Documents](../../README.md) · [What is new](../../whats-new.md) · [Licences](../../../LICENSES/README.md)
+
 *Part 1 of 2. [Contents](README.md). Next: [Installing ROSLIN](install-roslin.md).*
 
 ## Introduction

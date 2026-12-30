@@ -12,15 +12,13 @@ The front end converts every RISC OS name to a Linux path before the engine sees
 | A file dropped on a window or the icon bar icon | Declaritive's drop event | The Linux path, with the RISC OS name as an extra field |
 | A file saved from a Save box | Declaritive's save event | The Linux path |
 | The directory of your changes | `<Choices$Write>.Smalltalk` | The Linux path, created if it does not exist |
-| `-edit FILE` | the command | The Linux path |
+| `-edit FILE`, `-app FILE` | the command | The Linux path |
 
 A program that names a file itself gives a Linux path, such as `/home/user/notes.txt`, or a path relative to the program's current directory. To find the Linux path of a RISC OS name, have the user drop the file on the program's window, or read a system variable whose value is a Linux path.
 
 ## Reading and writing files
 
-There are two methods, and both use Linux paths.
-
-The engine's file service, through `Box query:`, reads or writes a whole file as text. The IDE uses this method.
+A program reads and writes files with the engine's file service, through [`Box query:`](01-engine-and-front-end.md#query). It reads or writes a whole file as text, and the name is a Linux path. The IDE uses the same service.
 
 ```smalltalk
 | t text |
@@ -32,12 +30,7 @@ text := Box query: 'read' , t , '/tmp/out.txt'
 
 `write` answers `ok`, or the text of the Linux error. `read` answers the file's text, or, when it cannot be read, a text in double quotes that starts with the path and a colon.
 
-[`PosixFile`](../library/10-posix-files-and-sockets.md#posixfile) opens, reads, writes, seeks and deletes files through the C library, with `slurp:` and `spit:contents:` for whole files.
-
-```smalltalk
-PosixFile spit: '/tmp/out.txt' contents: 'Hello'.
-PosixFile slurp: '/tmp/out.txt'       "'Hello'"
-```
+MACVM's file classes on macOS, such as `PosixFile`, are not in `!Smalltalk`'s world (see [POSIX, files and sockets](../library/10-posix-files-and-sockets.md)).
 
 A file that a program writes takes its type from its name. For example, `notes.txt` is Text because of its extension, and `notes,fff` is Text because of its suffix. A name with neither is Data (&FFD), unless the file is executable.
 

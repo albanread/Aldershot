@@ -17,7 +17,7 @@ The `riscos` module wraps common RISC OS calls as BCPL routines. It is a library
 | [`riscos_plot(k, x, y)`](#riscos_plot) | Draws with `OS_Plot` |
 | [`riscos_getenv(name)`](#riscos_getenv) | Reads a system variable |
 
-The routines that send VDU codes, such as `riscos_mode` and `riscos_plot`, draw graphics when the program runs in GraphTask. In a task window, the codes appear as bytes in the text. See [graphics and sound](06-graphics-and-sound.md).
+The routines that send VDU codes, such as `riscos_mode` and `riscos_plot`, draw graphics when the program runs in GraphTask or the Task window. In the IDE's output pane they do not. See [graphics and sound](06-graphics-and-sound.md).
 
 #### riscos_write0
 

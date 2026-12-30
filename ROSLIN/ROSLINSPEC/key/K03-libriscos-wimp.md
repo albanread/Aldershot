@@ -18,6 +18,9 @@ The library consists of these files:
 |---|---|
 | `libriscos/wimp.cpp` | The whole task-side implementation: the client state, the per-window records, the outbox, the requests, the poll, surfaces, icons, menus, the error box, system variables and the Task Manager calls |
 | `libriscos/riscos_wimp.h` | The public C interface (`extern "C"`), and the C++ `riscos::` namespace of hooks for engines and printing |
+| `libriscos/riscos_stroke.h` | The calls for a program that draws as the pointer moves |
+| `libriscos/riscos_unsaved.h`, `libriscos/unsaved.c` | The question about work that is not saved, and the rest of a quit |
+| `libriscos/riscos_clip.h`, `libriscos/clip.c`, `libriscos/clipfmt.c` | The clipboard |
 | `libriscos/riscos_taskmanager.h` | Declarations of the `taskmanager_*` calls that `libriscos/wimp.cpp` implements |
 | `libriscos/ctl.cpp` | `riscos::ctl`, the control connection to wimpd for tests and tools |
 | `libriscos/riscos_ctl.h` | The interface of `riscos::ctl`, with the text formats of its replies |
@@ -144,10 +147,11 @@ Every C call returns 0 for success or a `WE_` error number from [the Wimp protoc
 | `wimp_set_extent()`, `wimp_set_title()`, `wimp_title_buffer()` | Change the work area extent and the title. A title can be held in the program's own buffer |
 | `wimp_force_redraw()` | Marks an area for redraw. Handle -1 means the whole screen, and also re-reads indirected titles first. It is allowed on other tasks' windows |
 | `wimp_set_auto_redraw()` | Makes the library answer the window's redraws itself, with no painter |
+| `wimp_private()` | Makes a window private, or no longer so. While a private window is open no picture of the screen can be taken (`docs/CAPTURE.md` 3.1) |
 
 ### 5.3 Icons
 
-Icons are kept by the library alone. A deleted icon is marked `IF_DELETED`, and its number is reused by the next icon created in that window. Deleting an icon, moving it, changing its state and changing its text each queue a `WD_FORCE_REDRAW` of the icon's box. Creating an icon queues no redraw.
+Icons are kept by the library alone. A deleted icon is marked `IF_DELETED`, and its number is reused by the next icon created in that window. Deleting an icon, moving it, changing its state and changing its text each queue a `WD_FORCE_REDRAW` of the icon's box, and moving an icon queues one for its old box and one for its new. Creating an icon queues no redraw.
 
 | Call | Meaning |
 |---|---|
@@ -171,31 +175,39 @@ Icons are kept by the library alone. A deleted icon is marked `IF_DELETED`, and 
 | `wimp_register_pre_filter()`, `wimp_register_post_filter()` and their `deregister` calls | Filters on the task's own poll. Deregistering a filter that is not registered returns `WE_BAD_HANDLE` |
 | `wimp_set_error_handler()`, `wimp_sync()` | Set the handler for late errors, and wait until wimpd has handled everything sent. `wimp_sync()` returns the request's error, or else the first late error |
 | `wimp_on_desktop_gone()` | Registers a function to call when wimpd goes, in place of ending the task |
+| `wimp_track_pointer()`, `wimp_trail_next()`, `wimp_trail_read()` | For a program that draws as the pointer moves (`libriscos/riscos_stroke.h`): a null event as soon as the pointer has moved, but not within 2 ms of the last, and every place the pointer has been, of which wimpd keeps the last 512 |
+| `wimp_server_pid()` | The process number of the wimpd the task is on, or 0 |
 | `wimp_error_message(err)` | The text of an error number |
 
 ### 5.5 Redraw and painting
 
-`wimp_redraw()` handles a redraw event. It calls the window's painter with the screen position, in OS units, of the work area's origin. Inside a painter, the program draws with `wimp_paint_rect()`, `wimp_paint_line()`, `wimp_paint_triangle()`, `wimp_paint_circle()`, `wimp_paint_text()`, `wimp_paint_sprite()` and `wimp_paint_pixels()`. Colours are written `&BBGGRR00`. A rectangle excludes its x1 and y1 edges.
+`wimp_redraw()` handles a redraw event. It calls the window's painter with the screen position, in OS units, of the work area's origin. Inside a painter, the program draws with `wimp_paint_rect()`, `wimp_paint_line()`, `wimp_paint_triangle()`, `wimp_paint_circle()`, `wimp_paint_text()`, `wimp_paint_sprite()`, `wimp_paint_sprite_in()` (in the middle of a box, as large as it can be there) and `wimp_paint_pixels()`. `wimp_paint_text_utf8()` draws UTF-8 text. Colours are written `&BBGGRR00`. A rectangle excludes its x1 and y1 edges.
 
 ### 5.6 State from the mirror
 
 | Call | Meaning |
 |---|---|
-| `wimp_get_window_state()` | The visible area, the scroll offsets, the handle of the window in front of it (-1 at the front), the flags and whether it is open. Bit 16 of the flags comes from the mirror. The library sets bit 17 when the window is in the stack and no top-level window in front of it overlaps its outline, and bit 20 when it is in the stack and has the input focus |
+| `wimp_get_window_state()` | The visible area, the scroll offsets, the handle of the window in front of it (-1 at the front), the flags and whether it is open. Bit 16 of the flags comes from the mirror. The library sets bit 17 when the window is in the stack and no top-level window in front of it overlaps its outline, and bit 20 when it is in the stack and it, or a window nested in it, has the input focus |
 | `wimp_get_window_outline()` | The window's outline, including its furniture |
 | `wimp_get_window_info()` | The local definition, with the live visible area, scroll offsets, window in front, flags and extent laid over it. It returns `WE_BAD_HANDLE` for a window of another task |
 | `wimp_get_pointer_info()` | The pointer's position, buttons, window and icon |
 | `wimp_get_caret_position()`, `wimp_get_caret()` | Where the caret is |
 | `wimp_get_menu_state()` | The path of selected items in the open menu tree, when this task owns it |
 | `wimp_get_furniture()` | An estimate of the furniture's sizes |
-| `wimp_screen_size()`, `wimp_read_palette()`, `wimp_mirror()` | The screen size, a fixed Wimp palette, and a pointer to the mirror |
+| `wimp_screen_size()`, `wimp_read_palette()`, `wimp_mirror()` | The screen size (before the program is a task the library asks wimpd for the mode), a fixed Wimp palette, and a pointer to the mirror |
+| `wimp_mirror_copy()`, `riscos::Mirror` | A whole copy of the mirror, taken under its sequence count |
+| `wimp_iconbar_top()` | The top of the icon bar's strip, in OS units from the screen's foot |
+| `wimp_last_release()` | Where the buttons were last let go over a window's work area, and a count of the releases seen |
 
 ### 5.7 Caret, keys and messages
 
 | Call | Meaning |
 |---|---|
 | `wimp_set_caret_position()`, `wimp_set_caret_position_at()` | Place the caret. Handle -1 turns the caret off. Other tasks' windows are allowed |
+| `wimp_caret_near()` | Puts the caret in a writable icon of the task's, at the character nearest to a place on the screen |
 | `wimp_process_key()` | Passes a key the task did not use on to the hot-key windows |
+| `wimp_keyboard()`, `wimp_keyboard_country()` | The keyboard's layout and choices (`WD_KEYBOARD`), and the layout as RISC OS's country number |
+| `wimp_take_characters()`, `wimp_key_character()` | Ask for the characters that RISC OS's Latin-1 lacks, which then come in Key_Pressed as `WK_CHAR` and the code point; and the code point a key code types, or 0 |
 | `wimp_send_message()` | Sends an event to a task (handle 0 broadcasts). Reasons 17, 18 and 19 are messages. Reasons 2 to 16 may be sent only to the task itself, and any other reason gives `WE_BAD_REQUEST` |
 | `wimp_send_message_to_window()`, `wimp_send_message_to()` | Send to a window's owner, to an icon bar icon's owner (window -2), or to a menu level |
 
@@ -221,7 +233,7 @@ Icons are kept by the library alone. A deleted icon is marked `IF_DELETED`, and 
 
 ### 5.10 Sprites and fonts
 
-`wimp_icon_sprites()` loads a sprite file into the pool, as `*IconSprites` does. `wimp_area_sprites()` and `wimp_pool_area()` add the task's own sprite areas. `wimp_sprite_size()`, `wimp_sprite_pixels()`, `wimp_text_width()`, `wimp_font_find()` and `wimp_font_width()` measure and fetch sprites and fonts in the task's look.
+`wimp_icon_sprites()` loads a sprite file into the pool, as `*IconSprites` does. `wimp_area_sprites()` and `wimp_pool_area()` add the task's own sprite areas. `wimp_sprite_size()`, `wimp_sprite_pixels()`, `wimp_text_width()`, `wimp_font_find()` and `wimp_font_width()` measure and fetch sprites and fonts in the task's look. `wimp_text_width_utf8()`, `wimp_font_width_utf8()` and `wimp_font_glyphs_utf8()` do the same for UTF-8 text. A character that the font lacks is drawn from Sidney or Selwyn, as a drawn line or block, or as a hollow box; `wimp_use_font_set(1)` has the system's own font set tried before the box.
 
 ### 5.11 Data transfer, errors, variables and services
 
@@ -229,9 +241,12 @@ Icons are kept by the library alone. A deleted icon is marked `IF_DELETED`, and 
 |---|---|
 | `wimp_ram_fetch()`, `wimp_ram_transmit()`, `wimp_transfer_block()` | Memory data transfer with numbered buffers |
 | `wimp_report_error()`, `wimp_report_error_ex()` | The error box. `wimp_report_error()` passes only flag bits 0 to 7 and no extra buttons. With `wimp_report_error_ex()`, the flag `WIMP_RE_DESCRIBE` (bit 23) adds a Describe button, whose answer is `WIMP_RE_DESCRIBED` (99), `WIMP_RE_QUIT` (bit 22) renames Cancel as Quit, and a comma-separated list adds extra buttons |
-| `os_set_var()`, `os_read_var()`, `os_enum_vars()` | System variables |
-| `wimp_set_theme()`, `wimp_set_look()`, `wimp_set_blank()`, `wimp_set_backdrop()`, `wimp_set_backdrop_laid()`, `wimp_hourglass()`, `wimp_screen_modes()`, `wimp_gpu_layer()` | Desktop-wide settings and services. Each is a round-trip request |
+| `os_set_var()`, `os_set_var_number()`, `os_read_var()`, `os_enum_vars()` | System variables |
+| `os_kernel_var()` | The five variables that RISC OS's kernel works out at each reading: `Sys$Time`, `Sys$Date`, `Sys$Year`, `Sys$ReturnCode` and `Sys$RCLimit` |
+| `os_obey_dir()`, `os_obey_dir_now()`, `os_obey_dir_env()` | The process's own `Obey$Dir`, and handing it to a child |
+| `wimp_set_theme()`, `wimp_set_look()`, `wimp_set_blank()`, `wimp_set_backdrop()`, `wimp_set_backdrop_laid()`, `wimp_set_moving()`, `wimp_hourglass()`, `wimp_screen_modes()`, `wimp_screen_depth()`, `wimp_night_light()`, `wimp_lens()`, `wimp_lens_pick()`, `wimp_gpu_layer()` | Desktop-wide settings and services. Each is a round-trip request |
 | `taskmanager_enumerate_tasks()`, `taskmanager_task_name_from_handle()`, `taskmanager_shutdown()`, `taskmanager_shutdown_complete()` | The Task Manager module's calls. `taskmanager_shutdown()` returns `WE_AMBIGUOUS` when more than one of the exit, restart and power-off flags is set, and otherwise sends the shutdown message to the task named `Task Manager`. `taskmanager_shutdown_complete()` sends `WD_SHUTDOWN` |
+| `taskmanager_read_stats()` | The desktop's figures and each task's (`WD_STATS`, `docs/PERFMON.md` 5.3) |
 
 ### 5.12 C++ hooks
 
@@ -239,6 +254,7 @@ The `riscos::` namespace in `libriscos/riscos_wimp.h` serves [ROSAPPS engines](K
 
 - `paint_canvas()` and `paint_look()` give a painter the Skia canvas and the look.
 - `set_window_painter()` adds a painter that runs before the program's own painter, and a function called when a redraw is done.
+- `set_window_coverer()` gives a function that says whether that painter covers every pixel of a given box with opaque ones. The library then does not paint the background under them.
 - `PaintTarget` and `set_paint_target()` send the painting primitives to another target while a page is printed.
 - `draw_window_work()` draws a window's work area off-screen with its last painter, with no background and no caret.
 
@@ -258,10 +274,14 @@ The `riscos::` namespace in `libriscos/riscos_wimp.h` serves [ROSAPPS engines](K
 | `drag(x0, y0, x1, y1, buttons, steps)` | A press, `steps` moves (8 by default) along the line, then a release |
 | `key(code)`, `modifiers(mods)` | Types a key, and holds Shift, Ctrl or Alt from then on |
 | `hold(internal_key, down)` | Holds a key down or lets it go by its internal key number, without typing |
+| `rawkey(code, value)` | A keyboard's own key by Linux's code: 1 pressed, 0 let go, 2 repeated |
 | `scroll(dx, dy)` | Scrolls the window under the pointer as a wheel does. Positive `dy` is up |
 | `shot(png)`, `theme(name)`, `stats()`, `quit()` | A screenshot to a PNG file, a theme change, wimpd's statistics as text, and a request for wimpd to end |
 | `menus()`, `titles()`, `windows(err)` | The open menus and windows as text, in the formats below |
+| `iconbar(err)` | The icon bar's icons as text, in the format below |
 | `window(handle, op)` | Asks a window's owner to bring it to the front (op 1) or to close it (op 2) |
+| `frames(handle, count, at_us)` | How many frames of a window wimpd has shown, and when the last was. With two more arguments, when a redraw of it was last asked for and handed out |
+| `lock(op, helper, err)` | Locks the screen (op 1) or only asks (op 0), and gives the lock's state as text |
 
 The text replies have these forms. Coordinates are screen OS units.
 
@@ -270,6 +290,7 @@ The text replies have these forms. Coordinates are screen OS units.
 | `menus()` | `task T levels N`, then for each level `level L node N box x0 y0 x1 y1 title T` or `level L dialogue H`, then its items as `item L K y y0 y1 arrow AX flags F sub S window W shaded 0\|1 text T` |
 | `titles()` | `window H task T title ...`, front first |
 | `windows()` | `window H task T box X0 Y0 X1 Y1 scroll SX SY flags F parent P caret C name N title ...`, front first. P is 0 for no parent. C is 1 if the caret is in the window. N is the task's name with `_` for each space |
+| `iconbar()` | `icon H task T box X0 Y0 X1 Y1 name N`, left to right |
 
 ## 6. Interfaces required
 
@@ -304,8 +325,8 @@ All of a process's Wimp state is one global structure, `C`, of type `Client` (`l
 | Transfers | `ram_bufs`, `next_buf` |
 | Error box | `error_win` |
 | Poll words | `words` |
-| Pacing | `pace`, `after_null`, `null_given`, `pace_us`, `pace_read`, `quick_nulls`, `nulls`, `nulls_paced` |
-| Hooks | `win_paint`, `win_done`, `target` |
+| Pacing | `pace`, `after_null`, `null_given`, `pace_us`, `pace_read`, `quick_nulls`, `nulls`, `nulls_paced`, `track`, `track_seen` |
+| Hooks | `win_paint`, `win_done`, `win_covers`, `target` |
 
 ### 7.2 LocalWin
 
@@ -414,12 +435,12 @@ While the program is not a task, the socket is -1. Variable, IconSprites and tas
 
 A request either waits for its reply or is queued in the outbox.
 
-1. `send_later()` appends a header (length, type, the next sequence number, `WD_NOREPLY`) and the body to the outbox. It sets `unsynced` for open, close, set-extent and set-caret requests, because they change what the mirror says. It sets `unanswered` for every type except `WD_POLLED`. It flushes when the outbox holds more than 32768 bytes.
+1. `send_later()` appends a header (length, type, the next sequence number, `WD_NOREPLY`) and the body to the outbox. It sets `unsynced` for open, nested open, close, set-extent and set-caret requests, as `wimp_create_menu_window()` does too, because they change what the mirror says. It sets `unanswered` for every type except `WD_POLLED`. It flushes when the outbox holds more than 32768 bytes.
 2. `flush()` first sends any changed pointer zones, then sends the whole outbox, retrying on `EINTR`. A failure clears the outbox and calls `desktop_gone()`.
 3. `request()` flushes, then sends its own packet, with descriptors if any. It reads packets, skipping kicks, until the reply comes. It then clears `unanswered`, because wimpd handles a task's requests in order. A reply whose sequence number or type does not match gives `WE_BAD_REQUEST`. It returns the reply's error, with the body and a received descriptor if the caller asked for them.
 4. `sync_mirror()` sends `WD_SYNC` only when `unsynced` is set. Every call that reads the mirror calls it first, so that the answer reflects the task's own queued requests.
 
-These requests are sent without waiting: open window, close window, force redraw, set extent, set title, set caret, send message, redraw done, polled, open nested, process key, pointer zones, the type 0 drag box of `dragasprite_stop()`, and the empty menu tree that closes a menu after a choice. Every other request waits for its reply.
+These requests are sent without waiting: open window, close window, force redraw, set extent, set title, set caret, send message, redraw done, polled, open nested, process key, pointer zones, private, track, the type 0 drag box of `dragasprite_stop()`, and the empty menu tree that closes a menu after a choice. Every other request waits for its reply.
 
 Before a request is queued without waiting, `check_window()` checks the handle. It returns 0 for a window of the task, and `WE_NOT_OWNER` for another task's window. Force redraw, caret and message calls accept another task's window and get 0. Any other handle gives `WE_BAD_HANDLE`.
 
@@ -428,10 +449,10 @@ Before a request is queued without waiting, `check_window()` checks the handle. 
 `poll_raw()` is the heart of the poll. It takes these steps:
 
 1. If the last poll gave a null, it counts a quick null when the task came back within 500 us, and otherwise resets the count.
-2. If a recorded message was given last time, or this is the first poll, it queues `WD_POLLED` with the message's reference and the first-poll flag.
+2. If a recorded message was given last time, or this is the first poll, it queues `WD_POLLED` with the message's reference and the first-poll flag. The polls that an error box makes do not count as the task's, so a message given before the box is not reported by them.
 3. It flushes the outbox, then stores the ring's tail in `entry_tail`. wimpd gives the next key only after the task has published this, as a keyboard buffer would.
 4. If a menu choice was given and the menu was not opened again, it queues an empty `WD_CREATE_MENU` to close the tree.
-5. It gives kept events first, then self-sent events. Kept events are those that arrived for other windows while the task's error box was up. A self-sent event whose reason the mask excludes is dropped.
+5. It gives kept events first, unless an error box is up, and then self-sent events. Kept events are those that arrived for other windows while the task's error box was up. A self-sent event whose reason the mask excludes is dropped.
 6. It works out when a null is due from the idle time. With pacing on, no idle time, nulls not masked and at least 4 quick nulls, the null is due one pacing interval after the last null.
 7. It enters a loop. Each pass first gives any late errors to the handler. It then takes ring records in order:
     - Typed text for writable menu items goes into the menu's buffers and is not shown to the task.
@@ -473,7 +494,7 @@ Three layers sit above `poll_raw()`:
 
 1. `poll_filtered()` runs each pre-filter, which may change the mask and the idle time, then calls `poll_raw()`, then offers the event to each post-filter. A post-filter that claims the event drops it. A null that only the filters wanted is dropped. A poll made inside a filter is not filtered.
 2. `wimp_poll_given()` answers redraws of auto-redraw windows itself and goes on polling. After the event, `buffers_after_poll()` brings indirected writable buffers into step.
-3. `wimp_poll_idle()` calls `linux_names()`. For messages 2 to 5 and `0x80145` whose size is 48 to 256 bytes and whose file name, at data offset 24, does not start with `/`, it replaces the name with the Linux path from `ro_host_file()`, using the file type at data offset 20. It sets the size to `(44 + n + 1 + 3) & ~3`, where n is the length of the new name.
+3. `wimp_poll_idle()` calls `linux_names()`. For messages 2 to 5 and `0x80145` whose size is 48 to 256 bytes and whose file name, at data offset 24, does not start with `/`, it replaces the name with the Linux path from `ro_host_file()`, using the file type at data offset 20. A message that comes back as an acknowledgement (reason 19) is treated in the same way. It sets the size to `(44 + n + 1 + 3) & ~3`, where n is the length of the new name.
 
 The register layer calls `wimp_poll_given()` with pacing on for Wimp_Poll and off for Wimp_PollIdle. A RISC OS program therefore sees file names as they were sent.
 
@@ -509,7 +530,8 @@ Each icon, and each window's work area, has a button type: a number from 0 to 15
 | Release | Given only for types 4 and 7. It deselects a type 4 icon always, and a type 7 icon unless it was dragged, when the release is on the same unshaded icon |
 | MENU button | Always given |
 | Drag | Given for types 6, 7, 8, 10, 11, 12 and 14 |
-| Single click on an unshaded icon of type 4, 5, 7, 8 or 11 | SELECT selects the icon and ADJUST toggles it |
+| Another task's window, such as the icon bar | The click is given without its release and auto-repeat codes |
+| Single click on an unshaded icon of type 4, 5, 7, 8 or 11 | By the selection group in bits 16 to 20 of the icon's flags. An icon in no group is toggled by SELECT and by ADJUST. An icon in a group is selected and the others of the group are deselected, but ADJUST toggles only the icon itself when its flag bit 10 is set |
 | Single click, by type | Types 0 and 15 give nothing. Types 4 and 7 wait for the release. Types 5, 8 and 12 give only the double click. Type 10 gives the first click as the button times 256 and the second click of a double as the button value. Other types give the button value |
 
 `wimp_get_pointer_info()` resolves the pointer in this order. A menu level under the pointer wins, giving the menu handle (`0x7E000000` plus the level) and the item. Next, if the mirror says the pointer is over the icon bar, the result is window -2 and the icon bar icon. Next comes the front-most window whose outline holds the pointer, with child windows clipped to their parent's visible area. A backdrop window counts only when wimpd's own pointer window is that window. The furniture part comes from the mirror. Last, over the task's own work area, the local icon is found. Over another task's work area the icon is -1, because icons are kept only in their own task.
@@ -525,13 +547,13 @@ A writable icon has button type 14 or 15. When the caret is in such an icon, and
 | `0x1E`, `0x1AC` | Move to the start |
 | `0x18B` (Copy), `0x1AD` | Move to the end |
 | `0x15` (Ctrl-U) | Clear the text |
-| `0x20` to `0xFF` | Insert the character while the text fits in 256 bytes |
+| `0x20` to `0xFF` | Insert the character while the text fits in 256 bytes. A character that the icon's `A` validation command refuses goes to the task |
 
-Other keys, such as Return, the function keys and the up and down arrows, go to the task. A key that the icon used redraws the icon. The task also gets the key when the icon's validation string has the `K` command with `N` (every key) or `D` (deletions).
+Other keys, such as Return, the function keys and the up and down arrows, go to the task. A key that the icon used redraws the icon. The task also gets the key when the icon's validation string has the `K` command with `N` (every key) or `D` (Delete, Backspace and Ctrl-U).
 
 The caret's index for a click comes from `index_at()`. The text starts 12 OS units in from the left edge of the box, is centred for a horizontally centred icon, or ends 12 OS units in from the right edge for a right-justified icon. The caret goes to the nearest midpoint between characters, measured with the look.
 
-An indirected icon's text lives in the program's buffer. `refresh_icon()` reads the buffer up to the first control character, limited to the buffer's size for a writable icon and to 255 bytes otherwise. After each poll, `buffers_after_poll()` compares each side of every writable text icon with the text last synchronised. Typed text is written to the buffer, keeping the buffer's own terminator, or a CR when it has none. A buffer that the task changed is copied to the icon. The buffer of an icon that is not writable is read again by `wimp_set_icon_state()` and by `wimp_force_redraw()` of its window. Indirected titles are re-read only by `wimp_force_redraw(-1)`.
+An indirected icon's text lives in the program's buffer. `refresh_icon()` reads the buffer up to the first control character, limited to the buffer's size for a writable icon and to 255 bytes otherwise. After each poll, `buffers_after_poll()` compares each side of every writable text icon with the text last synchronised. Typed text is written to the buffer, keeping the buffer's own terminator, or a CR when it has none. A buffer that the task changed is copied to the icon. `wimp_set_icon_state()` and `wimp_force_redraw()` of the window read an icon's buffer again, writable or not. `wimp_open_window()` reads again the title's buffer and those of the icons that are not writable. `wimp_force_redraw(-1)` reads the titles again too.
 
 ### 8.7 Redraw into a surface
 
@@ -574,8 +596,8 @@ stateDiagram-v2
 
 1. `wimp_create_menu()` clears `menu_chosen`. It flattens the tree breadth-first, and stops looking for further submenus once 64 nodes are listed. It raises `menu_gen`, and packs each node (height 44 by default) and item. A writable item (flag value 4) with a buffer sends its text up to the first control character, with its maximum length one less than the buffer's size. It sends `WD_CREATE_MENU` and waits.
 2. `NULL` or `WIMP_CLOSE_MENU` sends an empty tree, which closes the menu.
-3. `wimp_create_sub_menu()` with a block that is not in the tree, as the Toolbox uses, adds the block and its submenus, and stops looking for further submenus once 128 nodes are listed. It sends `WD_MENU_ADD` with the index of the first new node and the generation, and then `WD_CREATE_SUB_MENU`. If wimpd refuses the addition, the new nodes are removed again and the error is returned. A block that is neither in the tree nor addable gives `WE_BAD_HANDLE`.
-4. `wimp_create_sub_window()` sends `WD_CREATE_SUB_MENU` with node -1 and a window handle. `wimp_create_menu_window()` sends `WD_MENU_WINDOW` in the same form, and returns `WE_BAD_HANDLE` for a window that is not the task's. After a successful `WD_MENU_WINDOW` it puts the caret at the end of the window's first writable, unshaded icon.
+3. `wimp_create_sub_menu()` with a block that is not in the tree, as the Toolbox uses, adds the block and its submenus, and stops looking for further submenus once 128 nodes are listed. It sends `WD_MENU_ADD` with the index of the first new node and the generation, and then `WD_CREATE_SUB_MENU`. If wimpd refuses the addition, the new nodes are removed again and the error is returned. A block that is in the tree but has changed since it was sent is sent again. A block that is neither in the tree nor addable gives `WE_BAD_HANDLE`.
+4. `wimp_create_sub_window()` sends the window's title, then `WD_CREATE_SUB_MENU` with node -1 and the window's handle, and gives the caret to the window's first writable icon. `wimp_create_menu_window()` sends `WD_MENU_WINDOW` in the same form, and returns `WE_BAD_HANDLE` for a window that is not the task's. After a successful `WD_MENU_WINDOW` it puts the caret at the end of the window's first writable, unshaded icon.
 5. A choice arrives as reason 9. Whether ADJUST kept the tree comes from the event.
 
 ```mermaid
@@ -615,7 +637,7 @@ sequenceDiagram
 
 1. The receiver calls `wimp_ram_fetch()`. The library records a buffer number from `next_buf` with the buffer's address and length, and sends a recorded RAMFetch (message 6) naming the number and the length, in reply to the sender's message.
 2. The sender calls `wimp_ram_transmit()`. The library clamps the count to the length asked, calls `wimp_transfer_block()`, which sends `WD_TRANSFER_BLOCK` in chunks of `WD_MAX_PACKET - 1024` bytes, and then sends RAMTransmit (message 7). The RAMTransmit is recorded when the data filled the buffer, because more may follow.
-3. Before the receiver sees the RAMTransmit, the library copies the bytes in with `WD_TRANSFER_TAKE`.
+3. Before the receiver sees the RAMTransmit, the library copies the bytes in with `WD_TRANSFER_TAKE`, and sets data word 1 to the smaller of the count that was sent and the bytes taken.
 
 ### 8.10a The clipboard (`riscos_clip.h`)
 
@@ -633,23 +655,20 @@ sequenceDiagram
 
 `libriscos/unsaved.c` has the rest of a quit, the `unsaved_quit` structure: the question, then the program's `save` for the first document not saved, again and again until its `count` is 0, then its `end`. A save may be done at once, be the engine's to report, or be waiting for a name in a Declaritive save box. `unsaved_check()`, called for each event, sees a save box that was put away, and gives the quit up. At the desktop's shutdown `end` is not called. `wimp_answer_shutdown(1)` notes that this task agrees and broadcasts MSG_SHUTDOWN_GO_ON (&53D44), and the Task Manager sends the PreQuit again. With 2 it broadcasts the same and agrees to nothing: all is saved, or the task is to be asked again. (RISC OS's Ctrl-Shift-F12 goes first to windows that want hot keys, which may use it.) A task that has agreed (`wimp_shutdown_agreed()`) does not object, and ends at Message_Quit. `wimp_answer_shutdown(0)`, for Cancel, broadcasts MSG_SHUTDOWN_STOPPED (&53D43): every agreement ends, a question that the shutdown raised goes as Cancel, and the Task Manager gives the shutdown up. An agreement also ends when the user clicks or types in the task, and after two minutes. Any other error box acknowledges the shutdown's PreQuit too, and broadcasts MSG_SHUTDOWN_GO_ON when it is answered. `WIMP_RE_ESC_CANCEL` makes Escape choose an extra button called Cancel: Tk's message boxes use it.
 
-The error box itself:
-
-
 `wimp_report_error_ex()` shows the Wimp's error box as a window of the task itself.
 
 1. With neither of flag bits 0 and 1 set and no extra buttons, OK is assumed. Flag bit 8 selects the new style of error box, which RISC OS has offered since version 3.5. The new style uses Continue and a category sprite chosen by bits 9 to 11: error, information, warning, program, question, user 1, user 2, program. In the new style the application sprite defaults to `!` followed by the task's name in lower case.
 2. The buttons, from right to left, are OK or Continue (answer 1), Cancel or Quit (answer 2), Describe (answer 99), and then the extra buttons (answers 3, 4 and so on). When `flags & 7` is 7, Cancel is the default.
 3. The library writes `error box (TITLE): MESSAGE` to standard error. It builds a window with flags `0x84000042` and title flags `0x13D`, 260 OS units high with sprites or 220 without, and between 600 and the screen width less 64 wide. Each button is at least 168 OS units wide. The default button has validation `R6,3` and the others `R5,3`. It opens the window at the centre of the screen with the caret in it.
 4. With `$ROSLIN_REPORTS` set, it appends lines that describe the box and the screen centres of its buttons to that file, and later the answer.
-5. It polls with nulls masked. Redraws, opens, closes and messages for other windows are kept and given after the box closes. Clicks and keys aimed at other windows are lost. Return chooses the default button, and Escape chooses Cancel, or the default when there is no Cancel. A failed poll answers 2.
-6. It closes and deletes the box and returns the answer. If the box's window cannot be created, the call returns that error number in place of an answer.
+5. It closes the task's menus before the box opens. It polls with nulls and poll words masked. Redraws, opens, closes and messages for other windows are kept and given after the box closes. Clicks and keys aimed at other windows are lost. Return chooses the default button, and Escape chooses Cancel, or the default when there is no Cancel. A failed poll answers 2.
+6. It closes and deletes the box, puts the caret back where it was and returns the answer. If the box's window cannot be created, the call returns that error number in place of an answer.
 
 ### 8.12 Pointer zones and sprites
 
 A text icon whose validation string has a `P` command names a pointer shape for the pointer while it is over the icon. The command's form is `P<sprite>[,x,y]`, where x and y are the active point. The library parses these commands from each live icon and sends them to wimpd as `WD_POINTER_ZONES`, at most 64 per window, only when they change. wimpd then changes the pointer's shape without asking the task.
 
-When an icon names a sprite that the look lacks, `pool_sync()` asks wimpd for the list of icon sprite files with `WD_ICONSPRITE_FILES` and loads the new files. It asks again, from the last name, while a reply is nearly a full packet. It does this at most every 500 ms, or at once after `wimp_pool_changed()`. `wimp_area_sprites()` adds an area to the task's own look only. `wimp_pool_area()` also sends the area to wimpd's pool, in one of the slots 0 to 7, as unnamed shared memory with `WD_AREA_SPRITES`. A slot outside 0 to 7, or an area shorter than 12 bytes or longer than `WD_AREA_MAX`, is refused, although the area is still added to the task's own look.
+When an icon names a sprite, or a program calls `wimp_sprite_size()`, `pool_sync()` asks wimpd for the list of icon sprite files with `WD_ICONSPRITE_FILES` and loads the new files. It asks again, from the last name, while a reply is nearly a full packet. It does this at most every 500 ms, or at once after `wimp_pool_changed()`. `wimp_area_sprites()` adds an area to the task's own look only. `wimp_pool_area()` also sends the area to wimpd's pool, in one of the slots 0 to 7, as unnamed shared memory with `WD_AREA_SPRITES`. A slot outside 0 to 7, or an area shorter than 12 bytes or longer than `WD_AREA_MAX`, is refused, although the area is still added to the task's own look.
 
 ### 8.13 When wimpd goes
 
@@ -665,7 +684,8 @@ The library finds that wimpd has gone when a send or receive fails, when `poll()
 `var_request()` uses the task's socket when it is open. Otherwise it uses a private connection, opened on first use, with its own sequence number. If that first connection fails, the library does not try again, and every such request returns `WE_NO_TASK`. It skips kicks while it waits.
 
 - `os_set_var()` sends the name and the value, each ended by a zero byte. A missing value unsets the variable.
-- `os_read_var()` gives `""` and `WE_BAD_PATH` for a variable that is not set.
+- `os_read_var()` gives `""` and `WE_BAD_PATH` for a variable that is not set, but for the five that `os_kernel_var()` works out.
+- `Obey$Dir` is the process's own. A process that obeys a file reads what `os_obey_dir()` gave it, and a program it starts reads what it was started with.
 - `os_enum_vars()` asks for pages, each after the last name received, until a page comes back empty.
 
 The `WD_ICONSPRITES` and `WD_ENUM_TASKS` requests go the same way, so that a `!Run` file in a task window or a language shell can use them without being a task.
@@ -707,6 +727,12 @@ Every call returns 0 or a `WE_` number. The library's texts for them, from `wimp
 | 8 | `WE_BAD_TASK` | Illegal task handle |
 | 9 | `WE_NO_CONTROL` | wimpd was not started with --control |
 | 10 | `WE_NO_GPU` | Unknown Wimp error |
+| 11 | `WE_NO_CAPTURE` | Only Capture can take pictures of the screen |
+| 12 | `WE_LOCKED` | The screen is locked |
+| 13 | `WE_PRIVATE` | A password is being asked for |
+| 14 | `WE_CANCELLED` | Cancelled |
+| 15 | `WE_NOT_DRAWN` | The screen is not being drawn at the moment |
+| 16 | `WE_NO_SOUND` | The machine's sound cannot be recorded |
 | 20 | `WE_TRANSFER_RANGE` | Wimp transfer out of range |
 | 21 | `WE_AMBIGUOUS` | Unknown Wimp error |
 

@@ -105,16 +105,17 @@ The `ssl` application adds TLS to TCP. It uses OpenSSL, linked into `!Erlang`'s 
 
 ```erlang
 {ok, _} = application:ensure_all_started(ssl),
+CAs = "/roslin/Apps/!NetSurf/Resources/ca-bundle.txt",
 {ok, S} = ssl:connect("example.org", 443,
                       [binary, {active, false}, {verify, verify_peer},
-                       {cacerts, public_key:cacerts_get()},
+                       {cacertfile, CAs},
                        {server_name_indication, "example.org"}], 5000),
 ok = ssl:send(S, "GET / HTTP/1.0\r\nHost: example.org\r\n\r\n"),
 {ok, Data} = ssl:recv(S, 0, 5000),
 ssl:close(S).
 ```
 
-`public_key:cacerts_get()` reads the machine's certificate authorities. **Not checked on ROSLIN**: where it finds them there. If it finds none, give `{cacertfile, Path}` with a file of certificates in PEM form.
+The certificate authorities that ROSLIN trusts are in the file named above, in PEM form. `public_key:cacerts_get()` looks in `/etc/ssl` and similar places, which a ROSLIN machine does not have, and raises `no_cacerts_found`. After `public_key:cacerts_load(CAs)` it returns the certificates of that file.
 
 A TLS server uses `ssl:listen/2` with `{certfile, ...}` and `{keyfile, ...}`, then `ssl:transport_accept/1` and `ssl:handshake/1`.
 
@@ -124,9 +125,10 @@ The `inets` application has an HTTP client, `httpc`:
 
 ```erlang
 {ok, _} = application:ensure_all_started([inets, ssl]),
+CAs = "/roslin/Apps/!NetSurf/Resources/ca-bundle.txt",
 {ok, {{_, 200, _}, Headers, Body}} =
     httpc:request(get, {"https://example.org/", []},
-                  [{ssl, [{verify, verify_peer}, {cacerts, public_key:cacerts_get()}]}],
+                  [{ssl, [{verify, verify_peer}, {cacertfile, CAs}]}],
                   [{body_format, binary}]).
 ```
 

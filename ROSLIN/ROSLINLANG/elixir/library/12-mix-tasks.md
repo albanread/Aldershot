@@ -19,7 +19,7 @@ This chapter lists the tasks of `mix` in Elixir 1.20.5, by subject. `*Mix help` 
 | `mix source MODULE` | Prints where a module or function is defined; new in 1.20 |
 | `mix help [TASK]` | Lists or describes the tasks |
 | `mix do TASK1 + TASK2` | Runs several tasks |
-| `mix cmd COMMAND` | Runs a command in each application of an umbrella; it needs a shell, which ROSLIN does not have |
+| `mix cmd COMMAND` | Runs a program, in an umbrella once in each application. Its option `--shell` needs a shell, which ROSLIN does not have |
 
 ## Tests
 
@@ -65,4 +65,12 @@ This chapter lists the tasks of `mix` in Elixir 1.20.5, by subject. `*Mix help` 
 
 ## Environments
 
-`MIX_ENV=test` and `MIX_ENV=prod` choose the build. On ROSLIN, set it in a task window with `*Set MIX_ENV prod`, or for one command, as the environment of a `*TaskWindow`.
+The environment variable `MIX_ENV`, such as `test` or `prod`, chooses the build, which is `dev` if nothing says otherwise. `mix test` uses `test` by itself. On ROSLIN a variable set with `*Set` is a RISC OS system variable, which `mix` does not see, so name the environment in `mix.exs`:
+
+```elixir
+def cli do
+  [default_env: :dev, preferred_envs: [release: :prod]]
+end
+```
+
+`preferred_envs` gives the environment of single tasks, and `default_env` that of every other.

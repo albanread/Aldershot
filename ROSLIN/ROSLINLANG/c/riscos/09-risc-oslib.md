@@ -30,15 +30,29 @@ The options it is built with are these, after the usual ones:
 | `-fno-PIE`, and `-no-pie` when linking | The program is loaded at a fixed, low address |
 | `-Wno-int-conversion` | RISC OS's C passes addresses as `int`s |
 | `-DFIELDNUM -DBIG_WINDOWS -DSETOPTIONS -DALLOW_OLD_PATTERNS -DSET_MISC_OPTIONS -DSIGOSERROR=SIGUSR1` | RISC_OSLib's own build options |
+| `-ftrivial-auto-var-init=zero` | A SWI's output is written as one 32-bit word, so the upper half of a local variable that receives an address must be zero |
 | `-Dmain=ro_main -Dsignal=ro_signal` | The program's `main` and `signal` are renamed, so that `lowmem.o`'s run first |
+| `-Dputs=ro_puts -Dprintf=ro_printf -Dputchar=ro_putchar` | What the program prints is drawn in the window while a redraw is open, and otherwise goes to standard output |
 | `-I/roslin/sdk/roslin/rlib/include -include stddef.h -include swinames.h -include rl_names.h` | RISC_OSLib's headers, RISC OS's SWI names, and the renaming of RISC_OSLib's functions whose names libriscos also uses |
 
-The program is then linked with `lowmem.o`, `-lrlib` and the desktop's libraries. A Makefile gives all of this in full:
+The program is then linked with `lowmem.o`, `-lrlib` and the desktop's libraries. In a Makefile, the SDK's `rlib.mk` gives all of this. It sets `CC`, and adds what is needed to `CFLAGS`, `LDFLAGS` and `LIBS`, as the SDK's example `counterproj` shows:
+
+```make
+include $(SDK)/roslin/rlib/rlib.mk
+
+CFLAGS += -O1 -g -Wall
+
+!Hello/!RunImage: hello.o
+	$(CC) $(LDFLAGS) hello.o $(LIBS) -o $@
+```
+
+Put your own options after the `include`, with `+=`. A Makefile can also name the options itself:
 
 ```make
 RL      = $(SDK)/roslin/rlib/include
 CFLAGS  = -O1 -g -Wall -I$(SDK)/roslin/include -I$(SDK)/roslin/include/riscosc \
           -fms-extensions -fno-PIE -funsigned-char -Wno-int-conversion \
+          -ftrivial-auto-var-init=zero \
           -DFIELDNUM -DBIG_WINDOWS -DSETOPTIONS -DALLOW_OLD_PATTERNS -DSET_MISC_OPTIONS \
           -DSIGOSERROR=SIGUSR1 -Dsignal=ro_signal -Dmain=ro_main \
           -I$(RL) -include stddef.h -include $(RL)/swinames.h -include $(RL)/rl_names.h
@@ -145,7 +159,7 @@ A program linked with `lowmem.o` reports a fault as RISC OS's C library does. Th
 - RISC_OSLib's functions whose names libriscos also has (its `wimp_poll`, for example) are renamed inside the library by `rl_names.h`. A program uses RISC_OSLib's names as RISC_OSLib spells them, and does not mix them with `riscos_wimp.h`.
 - `flex`, RISC_OSLib's shifting heap, is ROSLIN's own version, in which blocks are ordinary heap memory and nothing moves.
 - `wimp_save_fp_state_on_poll()` and `wimp_corrupt_fp_state_on_poll()` do nothing, because each task is its own process.
-- A local variable of pointer size whose address is passed for a SWI's output register has only its low 32 bits written. RISC_OSLib's own build uses `-ftrivial-auto-var-init=zero` so that the upper half stays zero, and a program that does this can add the option too.
+- A local variable of pointer size whose address is passed for a SWI's output register has only its low 32 bits written. `-ftrivial-auto-var-init=zero`, which `*CC`, `!Code` and `rlib.mk` give, keeps the upper half zero.
 
 ## See also
 

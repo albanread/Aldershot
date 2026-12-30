@@ -112,7 +112,7 @@ With the option off, every changed function does what it did before. The patched
 |---|---|
 | ARM code stores to a page with translated code | A page is write-protected once an instruction on it is translated, and each translated word is marked. A store to an unmarked word is written and nothing else. A store to a marked word removes its translations, is stopped at its access and is run again by itself; what follows is translated afresh |
 | Native code writes to such a page | The fault is taken in runarm26's handler and the page opened. At the next safe point its translations go |
-| `OS_File` loads and `OS_GBPB` 1 to 4 | The pages are opened first, since a `read()` into a protected page fails without a fault |
+| `OS_File` loads and `OS_GBPB` 1 to 4 | The pages are opened first (the whole application slot for a load), since a `read()` into a protected page fails without a fault |
 
 Every 512th change clears the whole translation cache. `runarm26 --trace` reports at its end how many stores came to code pages, how many pages native writes opened, and how many times code changed.
 
@@ -120,7 +120,7 @@ Every 512th change clears the whole translation cache. `runarm26 --trace` report
 
 - **M19-R01** runarm26 shall map every region that holds guest code or code addresses below 64 MB.
 - **M19-R02** The engine's 26-bit mode shall leave every 32-bit translation unchanged when the option is off.
-- **M19-R03** runarm32 shall hand a process to runarm26 only when the process has loaded no 32-bit ARM module.
+- **M19-R03** When `*RMLoad` asks for a 26-bit module, runarm32 shall hand the process to runarm26 only when the process has loaded no 32-bit ARM module. `AemuExecute` and a 26-bit AIF image hand it over whatever is loaded.
 - **M19-R04** runarm26 shall watch for changing code by default.
 - **M19-R05** A store to a translated word shall cause the next execution of that word to run the stored instruction.
 - **M19-R06** runarm26 shall open a watched page before a SWI reads a file into it.

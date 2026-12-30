@@ -18,7 +18,7 @@ TEXT$("message") = "Hello " + TEXT$("name")
 ENDPROC
 ```
 
-The easiest way to make such a program is `!WimpBASIC`, in `Apps.Languages`. Its *New project* creates an application, F5 compiles and runs it, and ^E draws its window. Ctrl-F7, or the last button of its toolbar, hides Problems, Output and Debug at the foot when you want the room for the program, and shows them again. Its `!Help` guides you through the first one.
+The easiest way to make such a program is `!WimpBASIC`, in `Apps.Languages`. Its *New project* creates an application, F5 compiles and runs it, and ^E draws its window. Ctrl-F7, or the last button of its toolbar, hides Problems, Output and Debug at the foot when you want the room for the program, and shows them again. Its debugger works as [the BASIC editor's](06-the-editor.md#the-debugger) does: click in the margin for a breakpoint, press Ctrl-F5, and step with F10 and F11. Its `!Help` guides you through the first one.
 
 You can also compile a program with [`*RosBas`](05-compiling-with-rosbas.md). The interpreter does not have these words, and stops at the first one with an error.
 

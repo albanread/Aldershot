@@ -60,7 +60,7 @@ When a program starts, the global `arg` holds the command line:
 | `arg[0]` | The script's name, as it was typed. |
 | `arg[1]` ... `arg[n]` | The arguments after the script's name. |
 
-`#arg` is the number of arguments. The main chunk receives no `...` values, so use `arg` for the arguments.
+`#arg` is the number of arguments. The main chunk also receives the arguments as its `...`, so `local name = ...` gives the first one.
 
 ```lua
 -- Count: prints the numbers from 1 to the first argument

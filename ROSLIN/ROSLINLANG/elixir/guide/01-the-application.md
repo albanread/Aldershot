@@ -84,7 +84,7 @@ The two differ only in how they are used, and `elixir` runs either.
 
 ### Double-clicking an Elixir file
 
-Double-clicking a file of type &A68 runs `Alias$@RunType_A68`, which opens a task window named `Elixir` and runs `bin/elixir` on the file. The window stays open when the script ends, with ` (finished)` in its title. A double-click passes no other arguments. To supply arguments, type the command in a task window.
+Double-clicking a file of type &A68 runs `Alias$@RunType_A68`, which opens a task window named `Elixir` and runs `bin/elixir` on the file. The window stays open at its `*` prompt when the script ends, so that the output can be read. A double-click passes no other arguments. To supply arguments, type the command in a task window.
 
 `!Code` opens Elixir files for editing. Drag a file to `!Code`, or open its project there.
 

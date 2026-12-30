@@ -2,7 +2,7 @@
 
 A worker is a second virtual machine in the same process, with its own heap and its own copy of the world, running on its own thread. Workers share nothing. Instead, they exchange messages, which are copied from one heap to the other. The world's `Worker` class spawns them and sends to them, and its supervision classes restart workers that crash.
 
-The `!Smalltalk` engine does not set workers up. On ROSLIN, `Worker spawn` signals an `Error` with the text `cannot spawn a worker (no boot registered, or at the cap)`, and the classes in this chapter, with `IoWorker`, `DnsService`, `ParallelMandel` and the demo hosts that depend on them, are loaded but cannot start a worker. One method of `Worker` does work, and the IDE depends on it. This is `Worker primEvalDoit:`, which compiles and runs source text in the engine's own virtual machine.
+The `!Smalltalk` engine does not set workers up. On ROSLIN, `Worker spawn` signals an `Error` with the text `cannot spawn a worker (no boot registered, or at the cap)`, and the classes in this chapter, with `ParallelMandel` and the demo hosts that depend on them, are loaded but cannot start a worker. One method of `Worker` does work, and the IDE depends on it. This is `Worker primEvalDoit:`, which compiles and runs source text in the engine's own virtual machine.
 
 ## Worker
 

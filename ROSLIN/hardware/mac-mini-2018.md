@@ -1,5 +1,7 @@
 # The 2018 Mac mini
 
+[Home](../../README.md) · [Download](../../README.md#download) · [Machines](README.md) · [Applications](../applications.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
+
 *24 December 2026*
 
 This page shows how the 2018 Mac mini (`Macmini8,1`) is built, and which

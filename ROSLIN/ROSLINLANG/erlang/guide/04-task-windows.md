@@ -4,26 +4,25 @@ A [task window](../glossary.md#t) runs a command line inside the desktop. The Er
 
 ## How Erlang runs in a task window
 
-A task window is the ROSLIN program `taskwindow`. It consists of two Linux processes: a desktop task that owns the window, and a command line that runs on a pseudo-terminal, a Linux device that behaves as a terminal for the programs that use it.
+A task window is a window of the application `!TaskWin`, or of an editor such as StrongED, with a command line behind it. The command line runs on a pseudo-terminal, a Linux device that behaves as a terminal for the programs that use it. Ctrl-F12 opens a task window, and [*Task windows*](../../taskwindow/README.md) is the manual for it.
 
 When you type `*Erl` at the command line, the command line runs `!Erlang`'s `bin/erl` in the foreground on that pseudo-terminal, and waits for it to end. `erl` runs `erlexec`, which runs the emulator, `beam.smp`, in the same place. The emulator's standard input, output and error are the terminal. When the emulator ends, the command line's `*` prompt returns.
 
 ```mermaid
 flowchart LR
-    U["You type"] --> W["taskwindow, the desktop task"]
+    U["You type"] --> W["Task window"]
     W -->|"key bytes"| P["Pseudo-terminal"]
     P --> S["Command line"]
     S -->|"runs and waits"| E["erl, then beam.smp"]
     E -->|"standard output"| P
     P -->|"text"| W
-    W --> V["Its own window, or an editor"]
 ```
 
 The emulator also starts a small helper process, `erl_child_setup`, which starts any other program that Erlang code runs. The helper ends when the emulator ends.
 
 ## The terminal
 
-A task window in its own window is initially a terminal of 80 columns by 25 rows, and follows the window's size when it is resized. It sets `TERM` to `vt100`, and `ROSLIN_TASKWINDOW` to `1`, in the environment of the programs it runs. A task window shown in an editor's window, such as StrongED's, sets `TERM` to `dumb`, and the editor holds what you type until you press Return.
+`!TaskWin`'s window is a terminal with as many columns and rows as the window shows, and follows the window's size when it is resized. It sets `TERM` to `xterm-256color`, and `ROSLIN_TASKWINDOW` to `1`, in the environment of the programs it runs. A task window shown in an editor's window, such as StrongED's, is always 80 columns by 25 rows, sets `TERM` to `dumb` and shows plain text, and the editor holds what you type until you press Return.
 
 An Erlang program can test whether it is in a task window:
 
@@ -40,7 +39,7 @@ end.
 
 Text written with `io:format/2`, `io:put_chars/1` and the other `io` functions appears in the window. Each process's output passes through the emulator's group leader to the terminal in the order it was written. Output from two processes that write at the same moment can therefore be interleaved line by line, but not within one call.
 
-A window keeps the last 2000 lines. The terminal obeys the common control codes: carriage return, line feed, backspace, tab, form feed (which clears the window), bell, and the ANSI codes for moving the cursor and clearing the screen and the line, such as `"\e[2J"` and `"\e[K"`. Colour codes are ignored.
+`!TaskWin`'s window keeps the last 20,000 rows. It obeys the common control codes: carriage return, line feed, backspace, tab, and the ANSI codes for moving the cursor and clearing the screen and the line, such as `"\e[2J"` and `"\e[K"`, and for colour, such as `"\e[31m"` for red and `"\e[0m"` to end it.
 
 ```erlang
 countdown() ->
@@ -78,9 +77,9 @@ A program started with `-noshell` shows the same menu. To end it immediately on 
 
 ## Closing the window
 
-Closing the task window ends the program inside it. The task window sends `SIGHUP` to the emulator, waits up to half a second for it to end, and then sends `SIGKILL`. The emulator ends immediately on `SIGHUP`. A program that must tidy up when the window closes should not rely on it, and should instead write its state as it goes.
+Closing the task window ends the program inside it. The emulator receives `SIGHUP`, and ends immediately. A program that must tidy up when the window closes should not rely on it, and should instead write its state as it goes.
 
-When the emulator ends by itself in its own window, the window stays open with ` (finished)` added to its title, unless the window was opened with `-quit`, as `!Erlang`'s is.
+When the emulator ends by itself, `!TaskWin`'s window marks it `ok` or `failed` and shows its `*` prompt again, unless the window was opened with `-quit`, as `!Erlang`'s is.
 
 ## Opening a task window yourself
 

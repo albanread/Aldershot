@@ -61,6 +61,8 @@ listen     tcp 8080 network
 | `distribution` | `off` (default), `loopback` | An Erlang node of its own on 127.0.0.1 |
 | `environment` | `NAME=value` | Added to its environment; one line a variable |
 
+A service is never given one of the system's own folders at the top of Home (`.ssh`, `.roslin` and those whose names begin `.roslin-`), a folder that leads out of Home, or, to write, one that belongs to the system. A service that names one becomes `failed`, and its log has the reason.
+
 A port's scope is `machine` (127.0.0.1 only, never open in the firewall), `network` (the local network) or `anywhere`. `kernel` lets the kernel bind the port, for a system service; `own` lets the program bind a `machine` port itself, which the manager checks at `READY`.
 
 The commands `run` may name are found under `$ROSLIN_APPS` (`/roslin/Apps`):
@@ -133,7 +135,7 @@ Its state is in `$ROSLIN_FW_STATUS`, or `/run/roslin/firewall`, as one line: `on
 
 ### The control socket
 
-The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/roslin/services/sock`, mode 0660, group desk (113). A client sends one line within 2 s. The manager answers, ends the answer with a line containing `.`, and closes the connection. An error is a line that starts `error `. Another user is answered `error not allowed`. Every request but `list`, `usage`, `reload`, `firewall`, `reopen`, `open`, `close`, `release` and `log` is refused with the reason when the service's description was refused.
+The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/roslin/services/sock`, mode 0660, group desk (113). A client sends one line within 2 s. The manager answers, ends the answer with a line containing `.`, and closes the connection. An error is a line that starts `error `. Another user is answered `error not allowed`. Every request but `list`, `usage`, `reload`, `firewall`, `remote`, `reopen`, `open`, `close`, `release` and `log` is refused with the reason when the service's description was refused.
 
 ## The requests
 
@@ -267,6 +269,29 @@ WORD, 1 to 32 lower-case letters, is appended as a line to `data/Asked` in the s
 
 `firewall on` or `firewall off`, `why TEXT` when off, a line `open PROTO PORT SCOPE WHO` for each open port (WHO is a service, or `-` for a port opened by hand), and a line `refused SRC PROTO PORT` for each of the last 50 refused packets.
 
+### `remote`
+
+**Syntax**
+
+`remote`, `remote on`, `remote off`
+
+**Answer**
+
+Without a word, the state of the control shell (port 2222) as roslin-init last wrote it to `$ROSLIN_REMOTE_STATE`, or `/run/roslin/remote`:
+
+| Line | Meaning |
+|---|---|
+| `state on\|off` | Whether the control shell runs |
+| `keys built\|home\|none` | Whether the keys that may log in are the system's own, are those the user has let in, or are none |
+| `why TEXT` | Why the last request was not done |
+| `key TEXT` | A key that may log in or, while there is none, one that is offered, as `ssh-keygen -l` prints it |
+
+With `on` or `off`, `ok` when the word has been passed to roslin-init, which does it. A system without a control shell answers with an error.
+
+**Use**
+
+`remote on` lets in the keys offered in `ROSLIN/authorized_keys` on the disc's EFI partition. The control shell stays off until a key has been let in, unless the system was built with keys of its own.
+
 ### `open`
 
 **Syntax**
@@ -383,6 +408,7 @@ An alias that !Erlang's `!Boot` sets. It opens an Erlang shell on a running serv
 |---|---|
 | `roslin-services serve` | Runs the manager |
 | `roslin-services list`, `usage`, `reload`, `firewall`, `reopen` | Sends that request and prints the answer |
+| `roslin-services remote`, with `on` or `off` | The same |
 | `roslin-services start`, `stop`, `restart`, `allow`, `release`, `shell` or `login NAME`; `boot NAME on` or `off`; `log NAME [LINES]`; `ask NAME WORD`; `open PROTO PORT SCOPE`; `close PROTO PORT` | The same |
 | `roslin-fw status`, `list` | The firewall's state and its sets |
 | `roslin-fw open`, `close` | As the requests, without the manager |
@@ -392,7 +418,7 @@ The client exits with 0, with 1 when the answer is an error, and with 2 when the
 
 ### !Services
 
-!Services is a Declaritive window of two panes, filled from the control socket once a second while it is open. *Services* lists the services with their state, how long they have run, their ports and what each last said, with Start, Stop, Restart and Run now, and the end of the chosen service's log. *Firewall* shows whether the firewall is on, the open ports with the service that owns each, a form to open and close a port by hand, and the packets refused recently. A directory with a `!Service` in it, dropped on the icon or the window, is offered to be copied into `Home.Services`.
+!Services is a Declaritive window of three panes, filled from the control socket once a second while it is open. *Services* lists the services with their state, how long they have run, their ports and what each last said, with Start, Stop, Restart and Run now, and the end of the chosen service's log. *Firewall* shows whether the firewall is on, the open ports with the service that owns each, a form to open and close a port by hand, and the packets refused recently. *Remote shell* says whether the control shell is on and lists its keys, with a button to turn it on, which asks first, and one to turn it off. A directory with a `!Service` in it, dropped on the icon or the window, is offered to be copied into `Home.Services`.
 
 ### The shipped services
 

@@ -47,6 +47,10 @@ Each run loads `init.ss` first, so [`load-module`](../library/20-roslin-library.
 
 As in the IDE, `exit` does not end the engine. It ends the current option's evaluation and prints `error: exit: the engine stays; quit !Scheme to end it`.
 
+## Run from !Code
+
+`!Code`, ROSLIN's editor for projects, runs a Scheme program with Ctrl-F5. It starts the engine with `--load` and shows the output in its Output tab. `!Code`'s New project can make a Scheme project, whose program is `main.ss`.
+
 ## What a program can use where
 
 | Facility | REPL | Task window, `*Scheme` | GraphTask, GamePane |

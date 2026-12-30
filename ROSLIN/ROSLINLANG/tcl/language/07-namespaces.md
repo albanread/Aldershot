@@ -23,7 +23,7 @@ namespace eval geometry {
 geometry::area 3 4     ;# 12 cm²
 ```
 
-On ROSLIN the packages use their own namespaces: `riscos`, `roshell`, `wimp`, `declaritive`, `rosapps`, `workflow` and `gamepane`. See [RISC OS and ROSLIN](../riscos/01-the-shell.md).
+On ROSLIN the packages use their own namespaces: `riscos`, `roshell`, `wimp`, `declaritive`, `scene3d`, `rosapps`, `workflow`, `gamepane` and `gamepad`. See [RISC OS and ROSLIN](../riscos/01-the-shell.md).
 
 ## The namespace command
 

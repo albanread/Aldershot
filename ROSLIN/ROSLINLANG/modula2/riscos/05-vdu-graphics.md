@@ -9,7 +9,7 @@ Run a program that draws with VDU codes in GraphTask:
 1. In the IDE, press F7 until the status shows `F5 runs it in: GraphTask`, and press F5.
 2. Or drag the program's file onto `!GraphTask`.
 
-A VDU program run in a task window shows its text but not its graphics. The examples `Figures` and `Bounce` are VDU programs.
+A VDU program run in the Task window is drawn there, in its block. The IDE's output pane shows its text but not its graphics. The examples `Figures` and `Bounce` are VDU programs.
 
 ## Writing VDU codes
 

@@ -1,10 +1,33 @@
 # ROSLIN on the M4 MacBook Air
 
+[Home](../../../README.md) · [Download](../../../README.md#download) · [Machines](../../hardware/README.md) · [Applications](../../applications.md) · [Books](../../ROSLINLANG/README.md) · [Documents](../../README.md) · [What is new](../../whats-new.md) · [Licences](../../../LICENSES/README.md)
+
 ROSLIN runs on the M4 MacBook Air as an ordinary 64-bit system, from the
 Mac's own disc. It is not in a virtual machine. macOS stays on the Mac, and
 you choose what to start when the Mac is switched on.
 
 ![ROSLIN's desktop on an M4 MacBook Air, with the Apps directory and the launcher](images/apps.jpg)
+
+## No warranty: back up your data first
+
+**Back up your own files before you install or use ROSLIN.** Installing it on an
+Intel Mac, or writing it to a card or a stick, erases everything on that disc. On
+the M4 MacBook Air it goes beside macOS and erases neither macOS nor your files
+there, but it changes the disc's partitions, and a mistake in that could lose
+everything on the disc.
+
+ROSLIN comes with no warranty, and we are not liable for any damage or loss that
+comes from it. In the words of the MIT licence:
+
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+> FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+> AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+> WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The Apache License 2.0 says the same in its sections 7 and 8. Each part of ROSLIN
+keeps its own licence: [section 6](#6-licences-and-source) says where they are.
 
 ## Introduction
 
@@ -124,7 +147,7 @@ We use all of these in ROSLIN on a 15-inch M4 MacBook Air.
 | Lid | the screen goes dark when the lid is closed |
 | Wi-Fi | set up in !Network |
 | Speakers | played through a program that keeps them within safe limits |
-| Headphone socket | |
+| Video decoder | plays films in !Browser |
 | Battery and charger | shown on the icon bar |
 | Internal disc | |
 | USB-C ports | we have used a USB Ethernet adaptor and a security key |
@@ -136,7 +159,6 @@ We use all of these in ROSLIN on a 15-inch M4 MacBook Air.
 | --- | --- |
 | External screens | Gravity Linux supports them through USB-C. We have not tried one with ROSLIN |
 | Bluetooth | the radio is found. ROSLIN uses Bluetooth only for game controllers, and we have not yet tried one on the Air |
-| Video decoding in hardware | the M4's decoder works in a trial kernel of ours, which is not in these packages. Films are decoded by the processor instead |
 
 ### 4.3 Not working yet
 

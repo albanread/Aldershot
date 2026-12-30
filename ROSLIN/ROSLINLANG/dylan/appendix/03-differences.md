@@ -33,4 +33,4 @@ instance?(1.5, <double-float>)      // => #t
 
 ## ROSLIN's own
 
-`for-each`, `take`, `drop`, `sum`, `product`, `maximum`, `minimum`, `zip`, `interpose`, `partition`, `find-element`, `inc!`, `dec!`, `trim`, `repeat-string`, `count-substrings`, and the libraries `declaritive`, `riscos` and `json`. A program that is to run elsewhere should define them for itself.
+`for-each`, `take`, `drop`, `sum`, `product`, `maximum`, `minimum`, `zip`, `interpose`, `partition`, `find-element`, `inc!`, `dec!`, `trim`, `repeat-string`, `count-substrings`, and the libraries `declaritive`, `riscos`, `json`, `gamepane`, `gamepad` and `gamekit`. A program that is to run elsewhere should define them for itself.

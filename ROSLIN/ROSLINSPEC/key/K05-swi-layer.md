@@ -21,11 +21,11 @@ The component covers these files:
 |---|---|
 | `libriscos/swix.c` | The dispatcher, the entry points, the built-in table, registration of further tables, the low memory ring, and the SWIs answered in the file itself |
 | `libriscos/swix_internal.h` | The internal header shared by every `swix_*` file |
-| `libriscos/swix_classic.c` | 74 SWIs: those that RISC OS's own C programs call and no other file answers, and the kernel's 23 conversions, which any program may call |
+| `libriscos/swix_classic.c` | 77 SWIs: those that RISC OS's own C programs call and no other file answers, and the kernel's 23 conversions, which any program may call |
 | `libriscos/swix_misc.c` | 10 SWIs for Draw and Paint, in the rosc set |
 | `libriscos/swix_report.c` | Wimp_ReportError as RISC OS 5.30's Wimp gives it |
 | `libriscos/swix_log.c`, `libriscos/swix_log.h` | The log of missing and partly answered SWIs, and the trace |
-| `libriscos/swix_names.c` | A generated table of 1296 SWI names |
+| `libriscos/swix_names.c` | A generated table of 1388 SWI names |
 | `libriscos/swix_rosc.h` | The header shared by the rosc set, the files that answer SWIs for RISC OS's own C programs: mode variables, mode flags and the sprite and font calls they share |
 | `libriscos/riscosc/swis.h`, `libriscos/riscosc/kernel.h` | The public headers of the RISC OS C library's SWI interface |
 | `libriscos/riscosc_kernel.c` | The `kernel.h` functions other than `_kernel_swi()` |
@@ -61,14 +61,14 @@ flowchart TD
     Low -.-> Rlib
 ```
 
-The whole layer runs inside the calling program's process. It is linked into every program through `lib.a`. The rosc set is the group of handler files, among them `libriscos/swix_misc.c`, that only RISC OS's own C programs need. The files of the rosc set and `libriscos/lowmem.c` are linked only into RISC OS's own C programs, runarm32 and the tests built like them (see [Configuration](#11-configuration)).
+The whole layer runs inside the calling program's process. It is linked into every program through `lib.a`, or is in `libroslin.so.0` for the programs that share it. The rosc set is the group of handler files, among them `libriscos/swix_misc.c`, that only RISC OS's own C programs need. The files of the rosc set and `libriscos/lowmem.c` are linked only into RISC OS's own C programs, runarm32 and the tests built like them (see [Configuration](#11-configuration)).
 
 ## 3. Responsibilities
 
 The component:
 
 1. provides the RISC OS C library's SWI entry points, `_swix()`, `_swi()`, `_kernel_swi()`, `_kernel_swi_c()` and `_kernel_last_oserror()`, and its OS veneers such as `_kernel_osbyte()` and `_kernel_osfile()`;
-2. holds the built-in SWI table of 228 entries and finds a SWI in it by number;
+2. holds the built-in SWI table of 246 entries and finds a SWI in it by number;
 3. lets libraries linked into a program add SWI tables of their own, which are searched before the built-in table, and add handlers for OS_ServiceCall;
 4. converts each register between the caller's form and the handler's form according to the SWI's signature;
 5. provides further entry points for language runtimes and for RISC_OSLib: `swix_regs()`, `swix_regs32()`, `swix_signature()`, `swix_number()`, `swix_library_call()` and `swix_builtin()`;
@@ -98,6 +98,10 @@ The component:
 - **K05-R14** Declaritive_Dispatch shall give its result block and its three strings in one allocation, placed below 2 GB whenever the process can map memory there and no runtime has given its own arena ([HLD-R15](../01-high-level-design.md#3-design-requirements)).
 - **K05-R15** Each SWI that a program calls and the layer lacks, or answers only in part, shall be recorded in that program's SWI log with its registers and its caller.
 - **K05-R16** The SWI log shall be written whole to a temporary file and renamed into place.
+- **K05-R27** When copies of a program run together, the log shall count the calls of each. A line taken out of the file shall not be written again unless the call is made again.
+- **K05-R28** Each line of the log shall have the day of the last such call and the release it was made on.
+- **K05-R29** A SWI that `OS_SWINumberFromString` is asked for by a name that ROSLIN does not know shall have one line in the log, which says that it was asked for by name.
+- **K05-R30** The log of an ARM program shall have that program's name, and shall hold the calls that runarm32 itself refuses.
 - **K05-R17** Wimp_ReportError shall show a program error first as the `may have gone wrong` box, with Continue, Quit and Describe.
 - **K05-R18** In a 32-bit-clean process, the heap, the program's main stack and its argument strings shall lie below 2 GB ([HLD-R15](../01-high-level-design.md#3-design-requirements)).
 - **K05-R19** A fault in a 32-bit-clean program shall end that program and no other, unless the program's own handler or the uncaught-trap rule lets it continue ([HLD-R04](../01-high-level-design.md#3-design-requirements)).
@@ -119,7 +123,7 @@ These functions are declared in `libriscos/riscosc/swis.h` and `libriscos/riscos
 |---|---|
 | `_swix(int swi_no, unsigned mask, ...)` | Calls the SWI. Returns NULL, or an error block, which is usually the calling thread's. Never ends the program. |
 | `_swi(int swi_no, unsigned mask, ...)` | As `_swix()`, but an error goes to `swix_fatal()`. Returns the register that `_RETURN(n)` names (R0 by default). For `_RETURN(_FLAGS)` it returns `_C` when the SWI set the carry, and 0 otherwise. |
-| `_kernel_swi(int no, _kernel_swi_regs *in, _kernel_swi_regs *out)` | Calls the SWI on ten `int` registers. In a 32-bit-clean process it goes through `swix_regs32()`. |
+| `_kernel_swi(int no, _kernel_swi_regs *in, _kernel_swi_regs *out)` | Calls the SWI on ten `int` registers. In a 32-bit-clean process it goes through `swix_regs32()`, and after an error R0 of `out` is the error block's address. |
 | `_kernel_swi_c(no, in, out, int *carry)` | As `_kernel_swi()`. `*carry` is 1 when the call succeeded and the SWI set the carry, and 0 otherwise. |
 | `_kernel_last_oserror()` | The thread's last error, if its text is not empty. The error is never cleared. |
 | `_kernel_osbyte()`, `_kernel_osword()`, `_kernel_osfile()`, `_kernel_osgbpb()`, `_kernel_osfind()`, `_kernel_osargs()`, `_kernel_osbget()`, `_kernel_osbput()` | Veneers over `_swix()`. Each returns `_kernel_ERROR` (-2) when the SWI fails. `_kernel_osbyte()` returns the low byte of R1, the low byte of R2 in bits 8 to 15, and C in bit 16. `_kernel_osgbpb()` returns -1 when C is set. `_kernel_osbget()` returns -1 when C is set, which marks the end of the file. |
@@ -151,6 +155,7 @@ The mask word of `_swix()` and `_swi()` has this layout:
 | `swix_number(name)` | Gives the number of `Name` or `XName` (the X form adds 0x20000), or -1. Libraries are searched first. | Lua, Tcl, the language host |
 | `swix_register(e, n)` | Adds a library's table of `n` entries. | The list of `libriscos/swix_tables.c` for the tables of `lib.a`; constructors for the object sets linked whole (rosc, the Draw module, DrawFile, JPEG, the Toolbox, SparkFS) |
 | `swix_tables_register()` | Registers every table of `lib.a` once, by the list of `libriscos/swix_tables.c`. Each table's file gives a function `swix_NAME_register()`, which the list names; the list's reference takes the file's member into a static link. | `find()`, `swix_number()` and `swix_library_call()` in `swix.c`, before their first search |
+| `swix_set_sort_hook(fn)` | Sets the call through which OS_HeapSort runs a program's own comparison routine. | runarm32 |
 | `swix_add_service(handler)` | Adds an OS_ServiceCall handler. | The Toolbox |
 | `swix_builtin(number, r)` | Calls the built-in table's handler, ignoring the libraries. | The Toolbox's Wimp_Poll filter, Mojo |
 | `swix_library_call(number, r, &found)` | Calls only a registered library's handler. | Mojo, PDriver_SelectDriver |
@@ -178,6 +183,9 @@ These names are used only by libriscos's own files. Most are declared in `libris
 | `swix_bp(word)` | A host pointer from a 32-bit block word, with 0 giving NULL |
 | `swix_part(reason, fmt, ...)` | Marks the current call as answered in part, for the log |
 | `swix_log_quiet(on)` | Stops the log for calls that are expected to miss |
+| `swix_log_asked(name)` | Logs a SWI that was asked for by a name that is not known |
+| `swix_log_refused(number, r, message)` | Logs a refusal that is not libriscos's: runarm32's own SWIs |
+| `swix_log_program(path)` | Names the program that the log is for, from its file: runarm32 gives the ARM program's. What was counted before goes to the log of the name before |
 | `swix_report(num, text, flags, name, sprite, buttons)` | Wimp_ReportError for libriscos's own boxes; returns the button chosen |
 | `swix_program_error(n)` | 1 if `n` is a program error |
 | `swix_clean32` | 1 in a 32-bit-clean process |
@@ -199,12 +207,12 @@ A RISC OS program built on RISC_OSLib is compiled with the Makefile's `RLIB_CFLA
 
 ### 5.6 SWIs answered
 
-The built-in table in `libriscos/swix.c` holds 228 entries. Many of them call handlers in other files. The SWIs answered by code in this component's files are these.
+The built-in table in `libriscos/swix.c` holds 246 entries. Many of them call handlers in other files. The SWIs answered by code in this component's files are these.
 
 | File | SWIs |
 |---|---|
-| `libriscos/swix.c` | Wimp_Poll &400C7, Wimp_PollIdle &400E1, Wimp_StartTask &400DE, the 16 Declaritive SWIs &C0380 to &C038C and &C0390 to &C0392, OS_GBPB &0C (reasons 9 to 12), OS_FSControl &29 (reasons 2, 3, 4, 18, 21, 27, 31 and 37), OS_Module &1E (reasons 6, 7 and 13), Hourglass &406C0 to &406C5, TaskWindow_TaskInfo &43380, OS_SWINumberToString &38, OS_SWINumberFromString &39, OS_ReadMonotonicTime &42, OS_ServiceCall &30 |
-| `libriscos/swix_classic.c` | 74 SWIs, among them OS_ChangeEnvironment &40, OS_ReadLine &0E and &7D, OS_HeapSort &4F and &7F, OS_ReadUnsigned &21, OS_ReadSysInfo &58, OS_PlatformFeatures &6D, OS_DynamicArea &66, OS_ValidateAddress &3A, OS_CLI &05, Wimp_ReadSysInfo &400F2, Wimp_ReportError &400DF, the Territory tables, DragAnObject_Start &49C40, PDriver_SelectDriver &80158 and Font_Caret &40087; and the kernel's conversions, OS_ConvertHex8 &D4, OS_ConvertCardinal1 to 4 &D5 to &D8, OS_ConvertInteger1 to 4 &D9 to &DC, OS_ConvertBinary1 to 4 &DD to &E0, OS_ConvertSpacedCardinal1 to 4 &E1 to &E4, OS_ConvertSpacedInteger1 to 4 &E5 to &E8, OS_ConvertFixedFileSize &EB and OS_ConvertFileSize &EC, which any program may call (K05-R26) |
+| `libriscos/swix.c` | Wimp_Poll &400C7, Wimp_PollIdle &400E1, Wimp_StartTask &400DE, the 16 Declaritive SWIs &C0380 to &C038C and &C0390 to &C0392, OS_GBPB &0C (reasons 9 to 12), OS_FSControl &29 (reasons 0 and 1, logged as partial, and 2, 3, 4, 18, 21, 26, 27, 31 and 37), OS_Module &1E (reasons 6, 7 and 13), Hourglass &406C0 to &406C5, TaskWindow_TaskInfo &43380, OS_SWINumberToString &38, OS_SWINumberFromString &39, OS_BinaryToDecimal &28, OS_ReadMonotonicTime &42, OS_ServiceCall &30 |
+| `libriscos/swix_classic.c` | 77 SWIs, among them OS_ChangeEnvironment &40, OS_CheckModeValid &3F, OS_ScreenMode &65, OS_Memory &68, OS_ReadLine &0E and &7D, OS_HeapSort &4F and &7F, OS_ReadUnsigned &21, OS_ReadSysInfo &58, OS_PlatformFeatures &6D, OS_DynamicArea &66, OS_ReadDynamicArea &5C (which answers RISC OS's own areas 0 to 6 too), OS_ValidateAddress &3A, OS_CLI &05, Wimp_ReadSysInfo &400F2, Wimp_ReportError &400DF, the Territory tables, DragAnObject_Start &49C40, PDriver_SelectDriver &80158 and Font_Caret &40087; and the kernel's conversions, OS_ConvertHex8 &D4, OS_ConvertCardinal1 to 4 &D5 to &D8, OS_ConvertInteger1 to 4 &D9 to &DC, OS_ConvertBinary1 to 4 &DD to &E0, OS_ConvertSpacedCardinal1 to 4 &E1 to &E4, OS_ConvertSpacedInteger1 to 4 &E5 to &E8, OS_ConvertFixedFileSize &EB and OS_ConvertFileSize &EC, which any program may call (K05-R26) |
 | `libriscos/swix_misc.c` | Wimp_BaseOfSprites &400EA, Wimp_ReadPixTrans &400ED, Wimp_SpriteOp &400E9 (reason 36 itself, the others passed on), Wimp_Extend &400FB (reasons 11, 13 and 15), Wimp_CreateWindow &400C1, ColourPicker_OpenDialogue to ColourPicker_ReadDialogue &47702 to &47705 and DragAnObject_Stop &49C41 |
 
 Because libraries are searched first, `libriscos/swix_classic.c`'s Wimp_ReportError replaces the table's. When the rosc set is linked, `libriscos/swix_misc.c`'s Wimp_CreateWindow and Wimp_SpriteOp replace the table's, and call the table's handlers for the work they do not do themselves.
@@ -214,7 +222,7 @@ Because libraries are searched first, `libriscos/swix_classic.c`'s Wimp_ReportEr
 | Output | Where | Form |
 |---|---|---|
 | SWI log | `$ROSLIN_SWILOG/<program>,fff`, or `$ROSLIN_HOME/SWILogs/<program>,fff` (else `$HOME`) | One header line, then one line per entry (see [the log entry](#75-the-log-entry)) |
-| SWI trace, `_swix()` and `_swi()` calls | Standard error | Lines `swix: <name>` and `swix: <name> -> ok`, or `-> <error text>` |
+| SWI trace, `_swix()` and `_swi()` calls | Standard error | Lines `swix: <name> @<time>` and `swix: <name> -> ok +<n>us`, or `-> <error text> +<n>us`. The time is in microseconds and n is how long the call took |
 | SWI trace, `swix_regs32()` calls | Standard error, or `<value>.<pid>` when `ROSLIN_SWI_TRACE` begins with `/` | Lines `swi32: <name> &<number>`, then the ten registers in hexadecimal, then `-> ok`, `->` and the ten registers out, or `-> error &<number> <text>` |
 | SWI profile | Standard error | `swiprof:` lines, printed once at the first Wimp_Poll that gives a redraw event |
 
@@ -290,8 +298,18 @@ Each entry holds the SWI number without the X bit, the reason (-1 for none), a c
 The file starts with one header line, `# SWIs <program> called that ROSLIN's libriscos lacks (none) or has in part (part): docs/SWIS.md`. Each further line has this form, with the number given as at least five hexadecimal digits and `reason=-` for none:
 
 ```
-&400F2 Wimp_ReadSysInfo reason=9 count=1 kind=part R0=&9 ... R9=&0 caller=main+0x40<... note="..."
+&400F2 Wimp_ReadSysInfo reason=9 count=1 kind=part R0=&9 ... R9=&0 caller=main+0x40<... last=2026-12-28 release=rr35 note="..."
 ```
+
+`last` is the day of the last such call, and `release` is the release of that day, from `/roslin/VERSION` (`-` where there is none, as on a Mac). Both are `-` in a line that rr34 or earlier wrote.
+
+A name has a line of another kind, once for each name, as `swix_log_name()` and `swix_log_asked()` write it:
+
+```
+name "NoSuch_Thing" why="SWI asked for by its name, not on ROSLIN" last=2026-12-28 release=rr35
+```
+
+Each write takes a lock (`flock`) on the log's directory, reads the file again, and adds what this process has counted since its last write. So copies of a program that run together do not lose each other's counts.
 
 An entry of kind `none` has the note `not in libriscos's table`.
 
@@ -326,7 +344,7 @@ A thread-local stack of 16 records keeps the registers of each call as they came
 ### 8.1 A call through `_swix()`
 
 1. `_swix()` saves `swix_out_now`, `swix_carry_now` and `swix_swi_now`, and counts one more level of nesting.
-2. The dispatcher finds the SWI. On the first search it registers the tables of `lib.a` by the list of `libriscos/swix_tables.c` (`swix_classic.c`, `swix_heap.c`, `swix_pdriver.cpp`, `swix_territory.c`, `swix_workers.c`), and prints once to standard error any SWI that two libraries both registered.
+2. The dispatcher finds the SWI. On the first search it registers the tables of `lib.a` by the list of `libriscos/swix_tables.c` (`swix_classic.c`, `swix_heap.c`, `swix_pdriver.cpp`, `swix_territory.c`, `swix_workers.c`, `swix_view3d.c`), and prints once to standard error any SWI that two libraries both registered.
 3. The search clears the X bit (0x20000) and records the number. A number from &100 to &1FF selects the shared OS_WriteI entry.
 4. If no table holds the SWI, the low 32 bits of each input are logged, and the call fails with &1E6 `SWI &<number> not known`.
 5. If the mask has the `_BLOCK` bit, the call is logged as partial and fails with &1E6 `<name>: _BLOCK is not on ROSLIN`.
@@ -365,7 +383,7 @@ sequenceDiagram
 1. The veneer fills ten 32-bit registers and calls `rlib_swi_psr()`.
 2. `swix_regs32()` sign-extends every register, pointers included, so that -1 arrives as RISC OS's "none".
 3. The handler runs, with logging.
-4. A pointer output above 4 GB fails with &1E6 `<name> gave an address above 4 GB`. Pointer and integer outputs are truncated to 32 bits. Registers marked `-` are left unchanged.
+4. A pointer output above 4 GB fails with &1E6 `<name> gave an address above 4 GB`. Pointer and integer outputs are truncated to 32 bits. Registers marked `-` are left unchanged. The registers are given back after an error too.
 5. `rlib_swi_psr()` sets the flags as described in [the RISC_OSLib gate](#54-the-risc_oslib-gate).
 
 ### 8.3 Wimp_Poll and Wimp_PollIdle
@@ -444,7 +462,7 @@ flowchart TD
 
 1. The name is read from R2, without a leading `\`, up to the first control character and at most 63 characters.
 2. The title is `Error` when there is no name, the name itself when R1 bit 4 is set, and otherwise `Message from <name>`.
-3. When R1 bit 8 is set (a new-style report), R3 names the sprite and R5 the extra buttons. When there is a name and no sprite, the sprite is `!` followed by the name in lower case, cut to 15 characters in all.
+3. When R1 bit 8 is set (a new-style report), R3 names the sprite and R5 the extra buttons. When there is a name and no sprite, the sprite is `!` followed by the name in lower case, cut to 15 characters in all. A program error's boxes have that sprite whether bit 8 is set or not. Any other error's box has a sprite only when it is set.
 4. A program error is an error number with bit 31 set, a number of the form &1Bxxxxxx, or a number in the Wimp's list. For one, the first box says `<name> may have gone wrong. Click Continue to try to resume or Quit to stop <name>.`, with `Application` in place of a missing name.
 5. Describe shows the error itself with the program's buttons, and that answer is returned. Continue returns R1 bits 24 to 27, or 1. Quit returns R1 bits 28 to 31, or 2 when R1 bit 1 allows Cancel, and otherwise ends the program with `exit(1)`.
 6. Any other error is shown in one box.
@@ -459,7 +477,7 @@ The table in `libriscos/swix.c` also holds a simpler Wimp_ReportError, which use
 1. If logging is quiet, nothing is done.
 2. On the first miss, the log's path is chosen. `ROSLIN_SWILOG` set to `off` or `0` turns the log off. When `ROSLIN_SWILOG` is unset or empty and neither `ROSLIN_HOME` nor `HOME` is set, the log is off too. The directory is made with mode 0755, and an exit handler is registered so that the log is written again when the program ends.
 3. The existing log is read once, so that counts accumulate across runs.
-4. The program's name is the leaf of `/proc/self/exe`. When the leaf is `!RunImage`, `RunImage`, empty or begins `Engine-`, the parent directory's name is used. A leading `!` is dropped, `/`, `,` and `.` become `_`, and a trailing `_` with three hexadecimal digits is dropped. The name is at most 63 characters, and `program` when nothing is left. On macOS the name is `getprogname()`.
+4. The program's name is the leaf of `/proc/self/exe`. When the leaf is `!Run`, `!RunImage` or `RunImage`, with or without a type suffix, or is empty or begins `Engine-`, the parent directory's name is used. A leading `!` is dropped, `/`, `,` and `.` become `_`, and a trailing `_` with three hexadecimal digits is dropped. The name is at most 63 characters, and `program` when nothing is left. On macOS the name is `getprogname()`.
 5. A call with the same number, reason, kind and note as an existing entry increases its count. Any other call makes a new entry, while fewer than 512 entries exist, with the first call's registers and up to three caller frames. The frames are named from the image's symbol table and skip the layer's own gate functions and RISC_OSLib's veneers.
 6. The log file is written again each time a new entry is made.
 7. A handler that calls `swix_part()` gives the reason itself. When the log is made from a `... not on ROSLIN` error, the reason is R0 as it came in, except that for OS_SpriteOp it is the low byte of R0.
@@ -537,13 +555,16 @@ Every handler returns NULL or the thread's error block. The layer's own errors a
 | &86 | `Sprite '<name>' not found` | Wimp_ReadPixTrans, and the pointer shape of Wimp_SpriteOp 36 |
 | &20D06 | `Unknown colour model` | The ColourPicker model SWIs |
 | &1E4 | `Buffer overflow` | The conversion SWIs and Wimp_Extend 13 |
-| &1EA | Parameters not recognised | OS_HeapSort with a comparison routine, or a block move with no block size or no spare slot |
+| &1E4 | `Wimp_Extend 11: no block` | Wimp_Extend 11 with no block |
+| &1E6 | `DragAnObject_Start: no box` | DragAnObject_Start with no box |
+| &1E6 | `Parameters not recognised` | OS_CRC with a step that never meets the end |
+| &1EA | Parameters not recognised | OS_HeapSort with a comparison routine outside runarm32, or a block move with no block size or no spare slot |
 | &1EC | Unknown OS_ReadSysInfo call | OS_ReadSysInfo |
 | &1F0 | Unknown OS_PlatformFeatures reason code | OS_PlatformFeatures |
 | &1F7 | Bad environment number | OS_ChangeEnvironment |
 | &29E | Bad parameter passed to Wimp in R0 | Wimp_ReadSysInfo |
 | &C01E6 | There is no printer driver | PDriver_SelectDriver |
-| &FE | The command's error | OS_CLI |
+| RISC OS 5.30's number for the error, or &FE where it has none | The command's error | OS_CLI |
 
 `_swix()` never ends the program. A failing SWI called without the X bit through `_swi()` or RISC_OSLib's gate goes to `swix_fatal()`, which shows the error and calls `exit(1)`.
 
@@ -595,12 +616,12 @@ A fault in a 32-bit-clean program sets the program's last error to these values,
 
 | Item | Limit |
 |---|---|
-| Built-in table | 228 entries |
-| `libriscos/swix_classic.c` table | 74 entries |
+| Built-in table | 246 entries |
+| `libriscos/swix_classic.c` table | 77 entries |
 | `libriscos/swix_misc.c` table | 10 entries |
 | Registered library tables | 32 |
 | OS_ServiceCall handlers | 8 |
-| Names in `libriscos/swix_names.c` | 1296 |
+| Names in `libriscos/swix_names.c` | 1388 |
 | Error text | 252 bytes, with its terminating NUL |
 | Low memory ring | 4 MB at 0x40000000, 8-byte rounding |
 | Low heap | 1 GB at 0x20000000; small blocks up to 32768 bytes |
@@ -639,7 +660,7 @@ The dispatcher searches the library tables and then the built-in table in order,
 - `_kernel_swi()` in an LP64 process refuses any SWI with a pointer input.
 - OS_GBPB reasons 5 to 8, and the current directory and library of OS_FSControl 0 and 1, are not kept.
 - OS_Module reasons 18 to 21 give `Module not found`. Other module operations are not supported.
-- Environment handlers, OS_HeapSort comparison routines and ColourPicker colour models are ARM code, and are never called.
+- Environment handlers and ColourPicker colour models are ARM code, and are never called. An OS_HeapSort comparison routine is called only in runarm32, which sets the hook `swix_set_sort_hook()`.
 - OS_ReadPoint reads as off the screen. Wimp_SetMode, Wimp_SetPalette, Wimp_SetColourMapping, TaskManager_Shutdown and the opening of Wimp_CommandWindow do nothing, and are logged.
 - Wimp_ReadSysInfo reasons 9, 10, 12, 13, 14, 16 and 28 ask for the Wimp's workspace, its sprite areas or its window flags, which wimpd holds. They give 0 and are logged. Reasons 6, 15, 18, 19, 20, 22 and 27 fail with &29E, and any other unknown reason gives 0 and is logged.
 - Wimp_Extend reasons 1 to 10, 12 and 14 also concern state that wimpd holds. They leave the registers unchanged and are logged. Any other unknown reason is not an error.

@@ -12,10 +12,12 @@ A package is a named, versioned unit of Tcl code. A script loads one with [packa
 | `riscos` | 1.0 | always | RISC OS from Tcl: SWIs, `*` commands, system variables, files. See [The riscos package](../riscos/02-the-riscos-package.md). |
 | `roshell` | 1.0 | always | Tcl as ROSLIN's shell. See [The shell](../riscos/01-the-shell.md). |
 | `declaritive` | 1.1 | on request | Desktop windows declared as data. See [Windows](../riscos/05-windows.md). |
+| `scene3d` | 1.0 | on request | 3D scenes in a Declaritive window. See [3D views](../riscos/05-windows.md#3d-views). |
 | `wimp` | 1.0 | on request | Driving other tasks' windows. See [The wimp package](../riscos/06-the-wimp-package.md). |
 | `rosapps` | 1.0 | on request | ROSAPPS engines and open documents. See [ROSAPPS applications](../riscos/07-rosapps.md). |
 | `workflow` | 1.0 | on request | Documents taken through stages. See [Workflows](../riscos/08-workflows.md). |
 | `gamepane` | 1.1 | on request | Drawing in `!GamePane` or `!GraphTask`. See [The game pane](../riscos/09-gamepane.md). |
+| `gamepad` | 1.0 | on request | Game controllers. See [Game controllers](../riscos/09-gamepane.md#game-controllers). |
 | `msgcat` | 1.7.1 | on request | Message catalogues. See [Bundled packages](../library/14-bundled-packages.md#msgcat). |
 | `tcltest` | 2.6.0 | on request | A test harness. See [Bundled packages](../library/14-bundled-packages.md#tcltest). |
 | `http` | 2.10.2 | on request | An HTTP client. See [Bundled packages](../library/14-bundled-packages.md#http). |
