@@ -196,7 +196,10 @@ the PC image.
 
 * **ROSLIN**, with our changes to other people's code:
   [github.com/albanread/roslin-source](https://github.com/albanread/roslin-source).
-* **Debian's packages**: each at its version in Debian's archive,
+* **Debian's packages in ROSLIN**:
+  [Debian's sources for ROSLIN rr38](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-debian-sources-rr38),
+  one copy for every ROSLIN image.
+* **Debian's packages in BOX**: each at its version in Debian's archive,
   `https://snapshot.debian.org/package/<source>/<version>/` (the source column
   of the package lists).
 * **Linux** 6.18.54: unchanged, from [kernel.org](https://www.kernel.org/).

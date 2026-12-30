@@ -212,7 +212,8 @@ Where the source is:
   code where we have changed it, and the kernel's configuration.
 - **The kernel:** [Gravity Linux, at the commit that we build](https://github.com/GravityLinux/linux/tree/1ebf7621b8b1de5fe4494f13ef849e18679cbf36).
 - **The packages from Debian**, which !Browser and the graphics use as Debian makes them:
-  [Debian's archive](https://snapshot.debian.org), each at its version.
+  [Debian's sources for ROSLIN rr38](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-debian-sources-rr38),
+  one copy for every ROSLIN image.
 - **Everything else that we use unchanged:**
   [links to its makers](https://github.com/albanread/roslin-source/blob/main/UPSTREAM.md).
 

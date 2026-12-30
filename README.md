@@ -91,5 +91,5 @@ ROSLIN's own code is under the MIT licence or the Apache License 2.0. Code trans
 - **Everything that we use unchanged:** [links to its makers](https://github.com/albanread/roslin-source/blob/main/UPSTREAM.md).
 - **Linux:** [6.18.54](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.54.tar.xz) for the Intel Macs and QEMU, [Raspberry Pi's 981620d5](https://github.com/raspberrypi/linux/tree/981620d53e4870a68c1ed61a5fbde4ac2eb3e461) for the Raspberry Pi, and [Gravity Linux](https://gravitylinux.org) for the M4 MacBook Air.
 - **QEMU**, which runs ROSLIN in a window on a Mac: [qemu-intel-mac](https://github.com/albanread/qemu-intel-mac).
-- **Parts from Debian:** each package at its version, in [Debian's archive](https://snapshot.debian.org).
+- **Parts from Debian:** [Debian's sources for ROSLIN rr38](https://github.com/albanread/Aldershot/releases/tag/ROSLIN-debian-sources-rr38), one copy for every ROSLIN image.
 - **BOX**, the system before ROSLIN: [gpl](gpl/README.md).
