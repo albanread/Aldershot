@@ -56,6 +56,12 @@ Click Print. A small window says which document, how many pages and which printe
 
 Click Save, or press F3. Type a name and drag the icon to a directory. The document you are reading is not changed.
 
+### Listening to a document
+
+Choose Speak > All to have the document read aloud from its first page. To begin at a sentence on the page, press Menu over it and choose Speak > From here. The sentence that you hear is shaded in yellow, and the pages turn with the voice. Escape stops the reading.
+
+The page's number, and a title that is on every page, are not read. Text in columns is read one column after the other, and a table a row at a time. For more, see [Listening to a document](../guide/01-working-with-the-applications.md#listening-to-a-document).
+
 ### Reading a page that lies on its side
 
 Click Turn. All the pages are turned. The file is not changed, and the next time you open it, it is as it was.
@@ -85,13 +91,18 @@ Each document has a window of its own, and there can be eight. If you open one t
 | F3 | save a copy |
 | Ctrl-P, Print | print |
 | F1 | this guide |
-| Escape, Ctrl-F2 | close the document |
+| Escape | stops the reading, if the document is being read aloud; otherwise closes it |
+| Ctrl-F2 | close the document |
 
 ## If something goes wrong
 
 **It says the document is locked with a password.** !PDF cannot open such a document.
 
 **It says these words are not in the document, and you can see them.** The page may be a picture of text, as a scanned letter is. There are then no words to find.
+
+**It says there are no words to read aloud, and you can see them.** The reason is the same: the pages are pictures.
+
+**The voice reads things in an odd order.** A PDF has the places of its letters and not what belongs together, and some are made in an order of their own. Press Menu over the part you want to hear, and choose Speak > From here.
 
 **It says that something could not be shown, and the window closes.** The document has something in it that stopped the program that reads it. Your other documents are not affected.
 

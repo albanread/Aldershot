@@ -61,7 +61,7 @@ These are some of the entries in ROSLIN's table that Erlang programs meet:
 
 | Extension | Type | Name |
 |---|---|---|
-| `txt`, `json`, `toml`, `yaml`, `log`, `conf`, `cfg`, `ini`, `c`, `h` | &FFF | Text |
+| `txt`, `json`, `toml`, `yaml`, `log`, `conf`, `cfg`, `ini`, `c`, `h`, `erl`, `hrl` | &FFF | Text |
 | `md` | &A8C | Markdown |
 | `gleam` | &A69 | Gleam |
 | `ex`, `exs` | &A68 | Elixir |
@@ -74,12 +74,9 @@ These are some of the entries in ROSLIN's table that Erlang programs meet:
 
 ### Erlang files
 
-`erl`, `hrl`, `beam`, `app` and `escript` are not in the table. A file named `NAME.erl` is therefore Data, &FFD, to the Filer. There are two ways to make such files easier to work with on the desktop:
+A source file, `NAME.erl`, and a header file, `NAME.hrl`, are Text by their extensions, and a double-click opens them in the text editor. `erlc` and `c/1` need the name `MODULE.erl`, with nothing after the extension, and an editor saves it so. (Before ROSLIN rr39 an editor saved it as `NAME.erl,fff`: set such a file's type to Text again, in the Filer's menu or with `*SetType`, and the `,fff` goes.)
 
-- Keep the name `NAME.erl` and open it in an editor by dragging it there. `erlc` and `c/1` need this name, because a module's file must be `MODULE.erl`.
-- Name a script `NAME,fff` or `NAME.txt`, a Text file that opens on a double-click, and run it with `*Escript`. `escript` reads any name.
-
-Header files can be named freely, since `-include` names the file in full. Both `notes.hrl` and `notes.hrl,fff` work, provided the `-include` uses the same name.
+`beam`, `app` and `escript` are not in the table, so these files are Data, &FFD, to the Filer. A script is easier to work with on the desktop with the name `NAME,fff` or `NAME.txt`, a Text file that opens on a double-click. Run it with `*Escript`: `escript` reads any name.
 
 ### Reading a file's type
 

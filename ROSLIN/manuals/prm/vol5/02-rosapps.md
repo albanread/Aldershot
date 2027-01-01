@@ -269,7 +269,7 @@ Constants:
 | `ROSAPPS_SIDE_SLOT` | 1 | The slot number of a `ROSAPPS_SIDE` session's second picture |
 | `ROSAPPS_PIXELS` | 60 | Offset of the page's first pixel in the buffer |
 | `ROSAPPS_SLOTTED` | 1u | Open flag: the session has 16 pictures |
-| `ROSAPPS_SCENE` | 2u | Open flag: a 3D scene's session, with a bigger buffer |
+| `ROSAPPS_SCENE` | 2u | Open flag: a 3D scene's or a tower's session, with a bigger buffer |
 | `ROSAPPS_SIDE` | 4u | Open flag: the session has a page, and a second picture for another window |
 | `ROSAPPS_PINNED` | 1u | Bind flag: the page stays at the window's visible top left and does not scroll |
 | `ROSAPPS_SLOT` | 2u | Bind flag: bind the slot given, in a slotted session, or the second picture of a `ROSAPPS_SIDE` session |

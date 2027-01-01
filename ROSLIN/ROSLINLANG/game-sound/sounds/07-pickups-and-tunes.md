@@ -1,6 +1,6 @@
 # Pick-ups and tunes
 
-A sound that tells the player "well done" is usually a small tune. Notes that rise mean success, and notes that fall mean failure. ROSLIN's games play notes in four different ways.
+A sound that tells the player "well done" is usually a small tune. Notes that rise mean success, and notes that fall mean failure. This chapter shows four ways to play them. A fifth, the built-in synths, has [chapters of its own](../synths/01-meeting-them.md).
 
 ## Notes as frequencies
 
@@ -119,5 +119,6 @@ From `rosgd/ports/games/games/!Artillery/!RunImage,fd1`:
 
 ## See also
 
+- [Meeting the six synths](../synths/01-meeting-them.md), for the synths that any program can play
 - [BBC BASIC: sound](../../bbcbasic/library/11-sound.md)
 - [The game pane: input and sound](../../programming/gamepane/04-input-and-sound.md)

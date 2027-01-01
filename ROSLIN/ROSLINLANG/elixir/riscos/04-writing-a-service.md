@@ -73,7 +73,7 @@ The service runs in a **cell**. It runs as its own user, with its directory read
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A command | Required |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs |
+| `start` | `boot` (the default), `desktop`, `asked`, `kept`, `connection` | When it runs. `kept`: as `asked`, but once started it starts with the machine too, until it is stopped |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again |
 | `stop`, `stopwait` | `term` or `int`; seconds, 10 by default | How it is asked to stop, and how long it has |
 | `listen` | `tcp` or `udp`, a port, `machine`, `network` or `anywhere`, and optionally `own` after `machine` | A port it is given; one line each |
@@ -86,7 +86,7 @@ The service runs in a **cell**. It runs as its own user, with its directory read
 | `network` | `on`, `off` | Whether it runs on the machine's network. Without this line it does so when it has a `network`, `anywhere` or `own` port, or `distribution loopback`. Any other service has a network of its own that holds only loopback; its `machine` ports work all the same, but a service that makes connections to other machines needs `network on` |
 | `distribution` | `off` or `loopback` | Its own Erlang node on 127.0.0.1, for `*ServiceShell` |
 
-A service in `Home.Services` does not follow its `start` rule until you have started it once, because any program could put a folder there. Its log says so, and says it again when its description changes. `*ServiceStart` and Start in `!Services` are enough, and so is dropping the service's folder on `!Services`, which copies it into `Home.Services`. `roslin-services boot NAME on`, typed in a task window, makes a `start asked` service start with the machine as well.
+A service in `Home.Services` does not follow its `start` rule until you have started it once, because any program could put a folder there. Its log says so, and says it again when its description changes. `*ServiceStart` and Start in `!Services` are enough, and so is dropping the service's folder on `!Services`, which copies it into `Home.Services`. The tick Start with the machine in `!Services` makes a `start asked` service start with the machine as well, and so does `roslin-services boot NAME on`, typed in a task window.
 
 The Erlang manual's chapter on writing a service describes each setting in detail.
 

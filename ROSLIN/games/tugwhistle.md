@@ -85,3 +85,7 @@ Each job has three stars. If you do not win one, the marks say why.
 H hides the hints, and shows them again. M turns the music off in every game, and S changes the window's size. L is the light picture, for a slower computer.
 
 Merrowgate, its ships and everybody in it are made up. It is a game, so learn about real ships from people who teach it.
+
+## More
+
+[Tugwhistle in the book of the outdoor games](../ROSLINLANG/outdoor-games/play/09-tugwhistle.md) takes you through your first hour, and says more about tugs, the lock and the ten jobs.

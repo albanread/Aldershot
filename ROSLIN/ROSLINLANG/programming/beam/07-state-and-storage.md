@@ -69,7 +69,7 @@ Files are read and written with Erlang's `file` module, Elixir's `File`, or, in 
 
 ### File types and access
 
-On ROSLIN a file's RISC OS type is part of its Linux name, as either a `,xxx` suffix, such as `Notes,fff`, or an extension that ROSLIN's table of types knows, such as `.txt`. A program that names a file gives it its type, and a program that copies a file under the same name keeps its type, with no further work. Erlang's own files, `NAME.erl` and `NAME.beam`, are not in the table, so they have no type and the Filer shows them as Data.
+On ROSLIN a file's RISC OS type is part of its Linux name, as either a `,xxx` suffix, such as `Notes,fff`, or an extension that ROSLIN's table of types knows, such as `.txt`. A program that names a file gives it its type, and a program that copies a file under the same name keeps its type, with no further work. Erlang's source files, `NAME.erl`, are Text by that table. Its compiled modules, `NAME.beam`, are not in it, so they have no type and the Filer shows them as Data.
 
 A file's RISC OS access attributes are kept in its Linux mode and in one byte of an extended attribute, `user.riscos.attr`, which holds what the mode cannot, chiefly the locked bit. Erlang's `file` module has no functions for extended attributes, so `!Erlang`'s emulator has ROSLIN's own NIF linked into it, `riscos_file`, with two functions:
 

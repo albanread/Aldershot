@@ -53,6 +53,8 @@ The mail program. It shows the mail on your provider's server, and lets you find
 - **Read the Log when an account has a red lamp.** Choose the account in Accounts and click Log. It shows what the server answered, without your password.
 - **Think before you empty the Bin.** That is for ever, on the server too.
 
+**In rr41** the people are in [!Contacts](contacts.md), once you have started [!Daybook](daybook.md). When you type a name in **To**, !Postbag finds the person as before. An invitation that comes by mail has a button, **Put in Daybook...**.
+
 ## More
 
 - [The guide to !Postbag](../ROSLINLANG/rosapps/apps/postbag.md) has labels, several accounts, the address book and what to do when something goes wrong.

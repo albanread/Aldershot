@@ -137,7 +137,7 @@ Requirements trace to the [design requirements](../01-high-level-design.md#3-des
 | `ROSAPPS_SLOTS` | 16 | Pictures in a slotted session |
 | `ROSAPPS_PIXELS` | 60 | Byte offset of the page's first pixel in the buffer |
 | `ROSAPPS_SLOTTED` | 1 | Open flag: the session has 16 slots |
-| `ROSAPPS_SCENE` | 2 | Open flag: a 3D scene's session, with a larger buffer |
+| `ROSAPPS_SCENE` | 2 | Open flag: a 3D scene's or a tower's session, with a larger buffer |
 | `ROSAPPS_SIDE` | 4 | Open flag: the session has its page, and a second picture for a window beside it |
 | `ROSAPPS_SIDE_SLOT` | 1 | The slot number of that second picture |
 | `ROSAPPS_PINNED` | 1 | Bind flag: the page stays at the visible top left and does not scroll |
@@ -240,7 +240,7 @@ The shell handles these lines from the engine:
 | Recovery copies | `kept [NAME]`, `notkept [WHY]`, `opened`, `notopened`, `recovered N` |
 | Terminal | `asksecret ID\|TITLE\|PROMPT` (as `ask`, for a password: what is typed is not shown), `unask`, `tabs ...`, `conns ...` |
 | Sound | `sound PATH`, `audio OFFSET`, `tuneengine gm\|chip`, `bell` |
-| Presenters | `tower`, `tiles`, `scene3d`, `film ...`, `fullscreen on\|off`, `thumbs ...` |
+| Presenters | `tower`, `built X0 Y0 X1 Y1`, `tiles`, `scene3d`, `film ...`, `fullscreen on\|off`, `thumbs ...` |
 | Side window | `side open NAME`, `side close`, `side extent W H`, `side scrollto X Y`, `side caret X Y H` (0 0 0 for none), `side foot TEXT`, `side button TEXT` (no TEXT: no button) |
 | Tasks | `task N\|CMD`, `ownedtask N\|APP\|CMD`, `taskstop N`, `taskin N\|TEXT`, `throwback on` |
 | OLE | `oleedit TYPE\|KIND\|PROG`, `oleshow H`, `oleopen H` |
@@ -447,7 +447,7 @@ The rows' ids, for scripts, are `b:`, `f:` (a font's too, and a slider's number)
 | Desk margin round a page | 10 mm |
 | Largest page (`PAGE_BYTES`) | 90 MB; taller pages are cut |
 | Tool option slots | 6 |
-| Zoom range | 5% to 400%, or 800% for a viewport that is not a tile map, tower or scene |
+| Zoom range | 5% to 400%, or 800% for a tower, and for a viewport that is not a tile map or scene |
 | Zoom in | z × 3/2 from 100% up, else z + 25 |
 | Zoom out | z × 2/3 above 100%, else z − 25 |
 | Caret scroll margin | 48 OS units |
@@ -574,13 +574,13 @@ stateDiagram-v2
 9. It loads `!SpritesV,a6f` and `!Sprites,ff9`, where they exist, into the Wimp's sprite pool.
 10. It loads the Choices from `$ROSLIN_HOME/Choices/<Name>/Choices`, with `$HOME` in place of `$ROSLIN_HOME` when that is unset.
 11. For a `urls` application it hands over to a running copy if there is one, as described in [section 8.12](#812-single-instance-hand-over). A file name on the command line becomes a `file://` address first. Any other application started with a file hands the file over in the same way.
-12. It creates the Info box and the icon bar icon, whose menu has Info, Help..., New, Choices..., Documents and Quit. After New come Examples, for an application with `examples`, and Connections, for `!Terminal`.
+12. It creates the Info box and the icon bar icon, whose menu has Info, Help..., New, Documents and Quit. After New come Examples, for an application with `examples`, and Connections, for `!Terminal`. Every entry does something: the shell has no Choices window, so it has no entry for one.
 13. It opens what the command line names, as described in [the command line](#55-the-runimage-command-line), or else a new document. It then starts the automation socket, except in an application with `terminal 1`, and offers any recovery copies.
 
 ### 8.7 The main loop
 
 1. While any document exists, the shell asks for null events every 50 ms, or at once while Declaritive follows a held button. While a key is held in a document whose engine asked for the keys held (`keys`), it asks every 16 ms, since a key let go makes no event and is told at the next null. Poll words are served before null events, so the shell makes a null event itself when one is due.
-2. While a slide show is on, the show's window is redrawn from the page, and its clicks and every key go to the show's engine as `key` lines. ADJUST sends key 8, SELECT key 32 and MENU key 27.
+2. While a slide show is on, the show's window is redrawn from the page, and its clicks and every key go to the show's engine as `key` lines. ADJUST sends `key 8 0`, SELECT `key 32 16` and MENU `key 27 0`. The 16, which no key has, tells the engine that it was a click: a slide of !Present's can be set not to go on at one.
 3. A close request on a document window closes the document, asking first if it has unsaved changes.
 4. Messages go to the shell's own message handler first, and then to `decl_dispatch()`.
 5. After a key event the shell sends `held` to the documents that asked for keys. For viewports it sends `view` after every event except null and poll word events.
@@ -594,7 +594,7 @@ stateDiagram-v2
 1. The shell takes the rulers, guides, grid, properties pane and zoom from Choices. A plain window is always at 100%.
 2. It sizes the window for an A4 width plus the desk margin at the zoom, limited by the screen less the properties pane. Each document is cascaded 48 OS units from the last.
 3. It creates the document window, the save box, an export box for each export, and the query, ask, choose, question and job boxes.
-4. It opens the engine, with the `ROSAPPS_SCENE` flag when `scene3d` is set, or `ROSAPPS_SIDE` when `side_window` is. With `cell 1` the cell is named after the application, takes grants, binds the application directory at `/app` and the system's font set (`$ROSLIN_RES/Fonts`, when it exists) read-only at `/res/Fonts`, adds network binds and the network flag when `cell_net 1`, and has the environment from `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`, with a 256 MB `/tmp`. If the engine cannot start, the shell reports it and deletes the window.
+4. It opens the engine, with the `ROSAPPS_SCENE` flag when `scene3d` or `tower` is set, or `ROSAPPS_SIDE` when `side_window` is. With `cell 1` the cell is named after the application, takes grants, binds the application directory at `/app` and the system's font set (`$ROSLIN_RES/Fonts`, when it exists) read-only at `/res/Fonts`, adds network binds and the network flag when `cell_net 1`, and has the environment from `cell_env` plus `PATH=/bin`, `HOME=/tmp`, `TMPDIR=/tmp`, `ROSLIN_HOME=/tmp` and `ROSLIN_RES=/res`, with a 256 MB `/tmp`. If the engine cannot start, the shell reports it and deletes the window.
 5. It sends `scrap PATH t<session>_` when the application has `thumbs`, where `PATH` is `PubThumbs<session>` in the OLE scrap folder. For a viewport with `view_rulers` it sends `rulers on` or `rulers off`. It then sends the `grid` and `guides` lines, and last the `new_line` or `open` line, if any.
 6. The window opens when the first `doc` line arrives. The shell fits the zoom if `fit 1`, binds the page, places the window and gives it the caret. A plain window is centred.
 
@@ -632,7 +632,7 @@ Closing a modified document, Quit from the icon bar, Message_PreQuit, and a menu
 
 For a window of tabs (`tabs`) the engine is asked. `unsaved TAB` asks how many tabs are not saved (0 for all, else one tab's number) and is answered `unsaved N|TITLE`. `unsavedtab TAB` brings the first of them to the front and is answered `unsavedtab TITLE|FILE|TYPE`. `closetab TAB` closes a tab without asking. The engine says `closeask TAB` when a changed tab is to be closed. Such an engine sends `tabmodified 0|1` for the tab shown as well as `modified` for them all: the title's `*` follows the first, and the question on closing the second (K14-R27).
 
-An entry of one of the menus listed in `replacing_menus` asks for confirmation before it is sent while the document is modified.
+An entry that puts another document in place of the one in the window asks the question above before it is sent, while the document is modified. These are the entries of the menus listed in `replacing_menus`, and the single entries listed in `replacing_items`, each as `MENU ENTRY` with the numbers of the `menu` line. The document then has no file, so the next save opens the save box and does not write over the file of the document that was replaced.
 
 When an engine opens its own save box with `savefor ID|TYPE|LEAF`, the box offers `LEAF` without leading dots, or `Download`. A bare leaf, one with no `/` and none of the characters `.:$<&@%^\`, goes to `Downloads` in `$ROSLIN_HOME`, else `$HOME`, else `/tmp`. Any other name is converted to a Linux path. The shell gives the name its type with `ro_save_path()` and sends `savedto ID PATH`.
 
@@ -745,7 +745,7 @@ An application with `tiles 1` has its page drawn by the shell, not by the engine
 | Tower | `tower 16777216 20971520` |
 | Tile map | `tiles 33554432` |
 
-It sends `scale PPMM` whenever the zoom changes. For a tower or a tile map the window's extent is the whole document at the zoom.
+It sends `scale PPMM` whenever the zoom changes. For a tower or a tile map the window's extent is the whole document at the zoom. At a new zoom, what was in the middle of a tower's view stays there; but if the tower itself was in the view and would not be now, the view goes to the nearest part of it. The engine says where the tower stands with `built X0 Y0 X1 Y1`, in the tower's units.
 
 - On `tower` the shell writes a frame count at the live block's offset 8 that rises by 2 on each frame, because the tower engine leaves it at 0. It asks `Tower-gl` for a frame, starting it on first use. Otherwise it draws the tower into the page with `roslin_tower_render()` and calls `rosapps_drawn()`.
 - On `tiles` it takes the block at 32 MB with `roslin_tiles_take()`. When `Tiles-gl` may run, it copies the block to 64 MB, with the copy's frame count odd while it copies. It draws and sends `shown`. Water is redrawn at most 5 times a second and for no more than a sixth of the time.
@@ -941,7 +941,7 @@ The optional fields and their values when absent:
 | `window` | `normal` | `normal`, or `plain` for the picture alone in Wimp furniture |
 | `palette`, `toolbar`, `props_pane`, `inspector` | 1 | Each bar is shown |
 
-The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]`, `tool_help[]`, `action_help[]`, `toolbar_items[]`, `toolbar_help[]` (each `rs_NAME|TEXT`), `replacing_menus[]`, `menu_names[]` and `menu_items[]` (of equal length), and `export_names[]`, `export_types[]` and `export_exts[]` (of equal length). Further text fields are `formula_help`, `view_items`, `readout_help`, `big_label`, `big_sprite`, `big_line` and `big_help`. The large toolbar button exists only when `big_label` is set.
+The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]`, `tool_help[]`, `action_help[]`, `toolbar_items[]`, `toolbar_help[]` (each `rs_NAME|TEXT`), `replacing_menus[]`, `replacing_items[]`, `menu_names[]` and `menu_items[]` (of equal length), and `export_names[]`, `export_types[]` and `export_exts[]` (of equal length). Further text fields are `formula_help`, `view_items`, `readout_help`, `big_label`, `big_sprite`, `big_line` and `big_help`. The large toolbar button exists only when `big_label` is set.
 
 ### 11.2 ROSLIN's overrides in `tools/rosapp-config.py`
 
@@ -983,7 +983,7 @@ The list fields are `types[]`, `imports[]`, `ole_types[]`, `tools[]`, `actions[]
 |---|---|
 | Sessions per process | 8 |
 | Slots per slotted session | 16, of 16 MB each |
-| Buffer | 96 MB, 256 MB slotted, 160 MB for a scene |
+| Buffer | 96 MB, 256 MB slotted, 160 MB for a scene or a tower |
 | Recovery copies | 2 s after the last change or 10 s after the first, then one a minute at most |
 | Largest page in the shell | 90 MB |
 | Close | `quit`, then up to 0.5 s before SIGKILL |

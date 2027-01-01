@@ -155,6 +155,7 @@ where K12 has no requirement for it.
 | INIT-R40 | O | Where it is a disc boot, roslin-init shall look for the partition whose GPT partition UUID is `roslin.sysuuid` five times a second for up to 30 s. | K12 8.2 |
 | INIT-R202 | O | Where it is a disc boot and the kernel has an NVMe driver, roslin-init shall ask the kernel once, in a thread that nothing waits for, to try again each NVMe drive that has no driver. | PI5-FINDINGS 2 |
 | INIT-R203 | O | Where the system has Mesa's root, /roslin/gl, and there is a GPU's render node, roslin-init shall bind /dev, /proc, /sys, /run and /tmp into that root, whether or not the presenter or wpa_supplicant is to run, so that a 3D view's program finds the GPU and Mesa can keep its shaders. | PI5-FINDINGS 6 |
+| INIT-R204 | U | roslin-init shall not let a screen's text console write what is typed, except while the helper that asks there for Home's key is running. | K12-R37 |
 | INIT-R41 | O+X | Where it is a disc boot, if no partition has the UUID `roslin.sysuuid`, then roslin-init shall say `ERROR: no partition U (roslin.sysuuid)` and carry on with the rest of the boot. | K12 10 |
 | INIT-R42 | U | Before it mounts any disc, roslin-init shall remove the hibernation mark from page 0 of every partition of the system's disc and from the place `resume=` and `resume_offset=` name. | K12-R07 |
 | INIT-R43 | E | When it finds a hibernation mark (`S1SUSPEND` and a NUL in the last 10 bytes of the swap header's page), roslin-init shall write back the swap signature, `SWAP-SPACE` when the kernel kept that in the 10 bytes before the mark and `SWAPSPACE2` otherwise, with `O_SYNC`. | K12 8.11 |
@@ -274,6 +275,8 @@ where K12 has no requirement for it.
 | INIT-R125 | U | roslin-init shall measure a kept program's 60 s on the monotonic clock. | K12 7.1 |
 | INIT-R126 | E | When the keeper asks for the manager (`START`), roslin-init shall start `!Keyring` with a new manager connection as descriptor 3 and `ROSLIN_KEYRING_FD=3`, and the hardware key's helper as descriptor 4 and `ROSLIN_HARDKEY_FD=4` when it could start one. | K12 8.4 |
 | INIT-R175 | E | When the keeper passes `APP` and `hardkey` (a !HardKey asked it), roslin-init shall start `!HardKey`'s `!RunImage` as the desktop's user with a new `roslin-hardkey serve` of root's as descriptor 3 and `ROSLIN_HARDKEY_FD=3` (docs/HARDKEY.md 9.1: the key's node is root's alone). | K12 8.4 |
+| INIT-R215 | E | When the keeper passes `APP` and `stowage` (a !Stowage asked it), roslin-init shall start `!Stowage`'s `!RunImage` as the desktop's user with a new `roslin-stow serve` of root's as descriptor 3 and `ROSLIN_STOW_FD`, `roslin-stow` having no capability but `CAP_SYS_ADMIN`, and shall run `roslin-stow finish` when it has ended. | docs/STOWAGE.md 6 |
+| INIT-R216 | E | Before it starts the keyring's keeper, roslin-init shall run `roslin-stow finish` and wait for it, so that a change of the system that the last stop cut off is whole before the desktop starts. | docs/STOWAGE.md 6 |
 | INIT-R127 | U | roslin-init shall hand the keyring manager's connection only as an inherited descriptor, never as a path. | K12-R30 |
 | INIT-R128 | E | When the start's prompt has left a key answer, roslin-init shall send it to the first keeper and wipe its own copy. | K12 8.4, M17 |
 | INIT-R129 | E | When the keeper says the keyring is unlocked and there is a default route, roslin-init shall run `roslin-shares mount-all` once for that unlock. | K12 8.4 |
@@ -369,6 +372,7 @@ The tests are those of K12 14. Mapped to these requirements:
 | `tests/vmtest.py --restart` | INIT-R144 |
 | `tests/vmtest.py --time` | INIT-R83, R84, R85, R171 |
 | `tests/vmtest.py --shares`, `--keyring` | INIT-R126, R127, R129 |
+| `stowtest` | the `roslin-stow` that INIT-R215 and R216 start |
 | `tests/vmtest.py --hardkey` | INIT-R55, R57, R128, R133 |
 | `tests/run-image.sh live` | INIT-R15, R30, R31, R46, R60, R61, R70, R72, R144, R152 to R155 |
 | `tests/run-image.sh pad` | INIT-R32, R104 |

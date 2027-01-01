@@ -40,7 +40,7 @@ We use ROSLIN on our own machine of each kind. Each name links to what works on 
 
 ## What it contains
 
-About 150 applications, 21 programming languages, and books about them all. The downloads today are rr38. Some pages already show what rr40 and rr41 bring, and say so. [What is new](ROSLIN/whats-new.md) lists the changes in each release.
+About 150 applications, 21 programming languages, and books about them all. The downloads today are rr38. The pages and the books here also describe what rr40 and rr41 bring. [What is new](ROSLIN/whats-new.md) lists the changes in each release.
 
 <table>
 <tr>
@@ -57,7 +57,7 @@ About 150 applications, 21 programming languages, and books about them all. The 
 
 | Group | What there is |
 | --- | --- |
-| [Office](ROSLIN/applications/README.md#office) | A word processor, a spreadsheet, slides, page layout, diagrams, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
+| [Office](ROSLIN/applications/README.md#office) | A word processor, a spreadsheet, slides, page layout, diagrams, a calendar, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
 | [Pictures, sound and film](ROSLIN/applications/README.md#pictures) | Drawing, painting, photographs, textures, animation, music, and a film editor and player |
 | [Internet](ROSLIN/applications/README.md#internet) | Two web browsers, mail, maps and weather |
 | [Games](ROSLIN/games/README.md) | Thirty-seven, six of them new in rr40 and rr41, each with a picture and advice for players. More than half are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |

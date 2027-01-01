@@ -1,6 +1,6 @@
-# M22 Arcade games: Reefhawk, Hivebane, Galaxigans, Lamplighter, Puttlewick, Daredown, Puttlewick 3D, Lamplighter 3D, Reefhawk 3D, Hivebane 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle and Shoalglass
+# M22 Arcade games: Reefhawk, Hivebane, Galaxigans, Lamplighter, Puttlewick, Daredown, Puttlewick 3D, Lamplighter 3D, Reefhawk 3D, Hivebane 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle, Shoalglass, Tugwhistle, Winterflight, Galaxigans 3D, Tidewind 3D, Slipwake and Volleytide
 
-ROSLIN carries three arcade games that play inside [the game pane](M07-gamepane.md), and eighteen that are applications of their own: pinball on three tables, !Lamplighter ([section 3.8](#38-lamplighter)), crazy golf, !Puttlewick ([section 3.9](#39-puttlewick)), stunt cars, !Daredown ([section 3.10](#310-daredown)), that crazy golf in three dimensions, !Puttlewick3D ([section 3.11](#311-puttlewick-3d)), that pinball in three dimensions, !Lamplighter3D ([section 3.12](#312-lamplighter-3d)), !Reefhawk in three dimensions, !Reefhawk3D ([section 3.13](#313-reefhawk-3d)), !Hivebane in three dimensions, !Hivebane3D ([section 3.14](#314-hivebane-3d)), snowboarding, !WinterGames ([section 3.15](#315-winter-games)), skateboarding, !Kerbtide ([section 3.16](#316-kerbtide)), surfing, !Surftide ([section 3.17](#317-surftide)), a quiet flight, !Driftwing ([section 3.18](#318-driftwing)), BMX, !Sandspoke ([section 3.19](#319-sandspoke)), skating on a frozen lake, !Rimemere ([section 3.20](#320-rimemere)), a snow groomer at night, !Combfell ([section 3.21](#321-combfell)), a team of six huskies, !Sixpaw ([section 3.22](#322-sixpaw)), the defence of London against drones, !DroneDefender ([section 3.23](#323-drone-defender)), sailing a dinghy, !Leewhistle ([section 3.24](#324-leewhistle)), and diving on a coral reef, !Shoalglass ([section 3.25](#325-shoalglass)). !Reefhawk is a vertically scrolling air combat game set over the Pacific in the 1940s. !Hivebane is a side-scrolling shooter set in a dead star system. Both are ROSLIN's own games, written in C for the game pane. !Galaxigans is BOX's space shooter, played by the game pane's own engine. !Blightward, a hover game, is ROSLIN's own too, but runs on [ROSAPPS](../key/K14-rosapps.md) and not in the pane; its requirements are in [section 4.1](#41-blightward). [Tidewind](M15-games-scenes.md#31-tidewind-started-from-the-filer), BOX's platform game, is built the same way as Reefhawk and Hivebane and is specified with the scene presenters.
+ROSLIN carries three arcade games that play inside [the game pane](M07-gamepane.md), and twenty-four that are applications of their own: pinball on three tables, !Lamplighter ([section 3.8](#38-lamplighter)), crazy golf, !Puttlewick ([section 3.9](#39-puttlewick)), stunt cars, !Daredown ([section 3.10](#310-daredown)), that crazy golf in three dimensions, !Puttlewick3D ([section 3.11](#311-puttlewick-3d)), that pinball in three dimensions, !Lamplighter3D ([section 3.12](#312-lamplighter-3d)), !Reefhawk in three dimensions, !Reefhawk3D ([section 3.13](#313-reefhawk-3d)), !Hivebane in three dimensions, !Hivebane3D ([section 3.14](#314-hivebane-3d)), snowboarding, !WinterGames ([section 3.15](#315-winter-games)), skateboarding, !Kerbtide ([section 3.16](#316-kerbtide)), surfing, !Surftide ([section 3.17](#317-surftide)), a quiet flight, !Driftwing ([section 3.18](#318-driftwing)), BMX, !Sandspoke ([section 3.19](#319-sandspoke)), skating on a frozen lake, !Rimemere ([section 3.20](#320-rimemere)), a snow groomer at night, !Combfell ([section 3.21](#321-combfell)), a team of six huskies, !Sixpaw ([section 3.22](#322-sixpaw)), the defence of London against drones, !DroneDefender ([section 3.23](#323-drone-defender)), sailing a dinghy, !Leewhistle ([section 3.24](#324-leewhistle)), diving on a coral reef, !Shoalglass ([section 3.25](#325-shoalglass)), a harbour pilot, !Tugwhistle ([section 3.28](#328-tugwhistle)), a wingsuit flight, !Winterflight ([section 3.29](#329-winterflight)), !Galaxigans in three dimensions, !Galaxigans3D ([section 3.26](#326-galaxigans-3d)), !Tidewind in three dimensions, !Tidewind3D ([section 3.27](#327-tidewind-3d)), a lifeboat, !Slipwake ([section 3.30](#330-slipwake)), and beach volleyball, !Volleytide ([section 3.31](#331-volleytide)). !Reefhawk is a vertically scrolling air combat game set over the Pacific in the 1940s. !Hivebane is a side-scrolling shooter set in a dead star system. Both are ROSLIN's own games, written in C for the game pane. !Galaxigans is BOX's space shooter, played by the game pane's own engine. !Blightward, a hover game, is ROSLIN's own too, but runs on [ROSAPPS](../key/K14-rosapps.md) and not in the pane; its requirements are in [section 4.1](#41-blightward). [Tidewind](M15-games-scenes.md#31-tidewind-started-from-the-filer), BOX's platform game, is built the same way as Reefhawk and Hivebane and is specified with the scene presenters.
 
 ## 1. Purpose
 
@@ -42,6 +42,12 @@ The sources are:
 | `apps/dronedefender/` | | Drone Defender on ROSAPPS in C++20: `src/` (`sector.cpp` the coast, the land and what stands at sea, `flight.cpp` the Shrike, `game.cpp` a watch, its raiders, shells, missiles and crew, `watches.cpp` who comes and when, `pilot.cpp` the robot pilot, `art.cpp` the models, `sky.cpp`, `world.cpp`, `show.cpp` the camera and what moves, `boards.cpp` the instruments, the map and the words, `voice.cpp` the controller's voice, `sfx.cpp` and `sfxout.cpp` the sound, `engine.cpp`, `headless.cpp`, `badge.h` the badge), `gl/` the graphics processor's painter, `tests/`, `app/` and `CREDITS.md`. Daredown's painter and `apps/speech` are compiled in, not copied. `docs/DRONEDEFENDER.md` |
 | `apps/leewhistle/` | | Leewhistle on ROSAPPS in C++20: `src/` (`wind.h` and `wind.cpp` the wind, the gusts and the waves, `boat.cpp` the dinghy and the kayak, `places.cpp` the chart's places, jetties and posts, `kit.cpp` the boats and the buoy, `decor.cpp` what lies on jetties and shores, `wild.cpp` the animals, `afloat.h` how the bay's boats bob, `show.cpp` the cameras and what moves, `boards.cpp` the words, the dial and the chart, `game.cpp` the front end, `sfx.cpp` and `sfxout.cpp` the sound, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `tests/`, `app/` and `CREDITS.md`. Driftwing's bay, Kerbtide's skies and painter, Daredown's painter and `apps/speech` are compiled in, not copied. `docs/LEEWHISTLE.md` |
 | `apps/shoalglass/` | | Shoalglass on ROSAPPS in C++20: `src/` (`region.cpp` the seas, `reef.cpp` the bed and what grows on it, `coral.cpp`, `fish.cpp`, `beast.cpp`, `life.cpp` and `form.cpp` the models, `motion.h` how they move, `shoal.cpp` what the animals do, `known.cpp` their names and notes, `dive.cpp` the diver, `album.cpp` the pictures, `kit.cpp` the boat and the diver's things, `plain.cpp` the reef for the processor's painter, `show.cpp` the eye and what moves, `boards.cpp` the words, the camera's finder and the album's pages, `game.cpp` the front end, `sfx.cpp` and `sfxout.cpp` the sound, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `tests/`, `app/` and `CREDITS.md`. Driftwing's bay, Kerbtide's skies and painter, and Daredown's painter, are compiled in, not copied. `docs/SHOALGLASS.md` |
+| `apps/tugwhistle/` | | Tugwhistle on ROSAPPS in C++20: `src/` (`ship.cpp` how a large ship moves, `tug.cpp` the tugs, `waters.cpp` the depths, the tide, the buoys and the berths, `traffic.cpp` the other ships and boats, `jobs.cpp` the jobs and the day of one's own, `passage.cpp` a job from its beginning to its marks, `pilot.cpp` the robot pilot, `port.cpp`, `bigships.cpp` and `kit.cpp` the models, `show.cpp` the cameras and what moves, `boards.cpp` the instruments, the chart, the radar and the pages, `words.cpp` the advice and the radio, `game.cpp` the front end and what is kept, `sfx.cpp` and `sfxout.cpp` the sound, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `tests/`, `app/`, `tugwhistle.mk` and `CREDITS.md`. Driftwing's bay, Leewhistle's waves and wind, the painters and `apps/speech` are compiled in, not copied. `docs/TUGWHISTLE.md` |
+| `apps/slipwake/` | | Slipwake on ROSAPPS in C++20: `src/` (`boat.cpp` the two boats and the sea, `shout.cpp` the shouts and the robot, `kit.cpp` the models, `show.cpp` the cameras and what moves, `boards.cpp` the words, the dial and the chart, `game.cpp` the front end, `sfx.cpp` and `sfxout.cpp` the sound, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `tests/`, `app/`, `slipwake.mk` and `CREDITS.md`. Driftwing's bay, Leewhistle's waves, the painters and `apps/speech` are compiled in, not copied. `docs/SLIPWAKE.md` |
+| `apps/winterflight/` | | Winterflight on ROSAPPS in C++20: `src/` (`feel.h` the numbers that set how it feels, `run.cpp` the ground, the lines and the rocks, `flight.cpp` the suit, the canopy, the points and the robot flyer, `game.cpp` the front end and what is kept, `place.cpp` the scene, `show.cpp` the cameras and what moves, `boards.cpp` the words, `sfx.cpp` and `sfxout.cpp` the sound, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `tests/`, `app/` and `CREDITS.md`. The winter's models, Winter Games' mountain and painter, and Daredown's painter, are compiled in, not copied. `docs/WINTERFLIGHT.md` |
+| `apps/volleytide/` | | Volleytide on ROSAPPS in C++20: `src/` (`feel.h` the numbers that set how it feels, `ball.cpp` the ball and its path, `match.cpp` the strokes, the rules and the points, `brain.cpp` the other players, `cast.cpp` the people and the season, `game.cpp` the front end and what is kept, `kit.cpp` and `bay.cpp` the scene, `figure.cpp` how a body moves, `show.cpp` the cameras, `boards.cpp` the words, `sfx.cpp` and `sfxout.cpp` the sounds, `music.h` the tunes), `gl/` the graphics processor's painter, `tests/` |
+| `apps/galaxigans3d/` | | Galaxigans 3D on ROSAPPS in C++20: `src/` (`rules.c` the flat game's rules with a pane that draws nothing, `look.cpp` the surfaces, `creatures.cpp`, `machines.cpp`, `faces.cpp` the models, `skies.inc` the twelve skies for both painters, `view.cpp` what is where and what shines, `marks.h` the lights and marks of a frame, `boards.cpp` the words, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `app/`, `tests/` |
+| `apps/tidewind3d/` | | Tidewind 3D on ROSAPPS in C++20: `src/` (`flat.c` the flat game's rules with nothing to draw on, `land.c` the levels' shapes, `play.cpp` the title, the hall of fame and the order of the levels, `world.cpp` the land and the water of a level, `scenery.cpp` what grows and stands on it, `mo.cpp`, `creatures.cpp`, `machines.cpp`, `solids.cpp` the models, `look.cpp` the surfaces, `skies.inc` the skies for both painters, `view.cpp` what is where and what shines, `marks.h` the lights and marks of a frame, `boards.cpp` the words, `engine.cpp`, `headless.cpp`), `gl/` the graphics processor's painter, `app/`, `tests/`. The rules and levels are compiled in from `rosgd/ports/tidewind`, not copied |
 | `apps/galaxigans/` | | `AppConfig`, `Boot,feb`, `Run,feb`: !Galaxigans as a ROSAPPS application |
 
 The following terms are used throughout.
@@ -346,15 +352,109 @@ It has three tables. Lightkeeper is a lighthouse in a storm, with a whirlpool th
 
 !Shoalglass is snorkelling and diving on a coral reef in the same bay, with a camera and an album. Nothing is scored and nothing harms the diver. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/SHOALGLASS.md` gives the design, the animals and the decisions.
 
-- **A region** is a line in a table (`src/region.cpp`): its name, its animals, what grows in it, and whether it is finished. Only a finished one is offered. The Caribbean is the one offered.
-- **The reef** is worked out by rule: its bed, and some ten thousand corals, sponges and tufts of grass. The engine and the graphics processor's helper make the same one.
-- **The animals** are about 1,850. Each does what its kind does, and keeps away from a diver who rushes at it.
+- **A region** is a line in a table (`src/region.cpp`): its name, its animals, what grows in it, and whether it is finished. Only a finished one is offered. Two are offered: the Caribbean and the western Pacific.
+- **The reef** is worked out by rule: its bed, and some ten thousand corals, sponges and tufts of grass in each sea. The engine and the graphics processor's helper make the same one.
+- **The animals** are about 1,850 in the Caribbean and 2,300 in the Pacific. Each does what its kind does, and keeps away from a diver who rushes at it.
 - **The diver** is on the boat, at the surface with a snorkel, or below with a tank. The game is stepped sixty times a second, with sines and angles of its own (`src/form.h`), so that a dive is the same on both processors. When the air is used up the diver rises slowly, and the tank fills again at the surface.
 - **The camera** names what is in its middle, once it is near enough to be known. The graphics processor draws the picture once more at 960 x 600 without the words, or the engine's painter does where there is none.
 - **The album** holds at most 240 pictures, and has a page for each kind with a name, a Latin name and a note. It is a folder, `Choices:Games.Shoalglass.Album`, with an `Index` and a PNG for each picture.
 - **The robot diver** swims the title and gives the suites their dives.
 - **The picture by the graphics processor.** The engine asks for its helper with `film want Shoalglass-gl`. The picture by the processor is by Daredown's painter, with the same places and animals in fewer triangles.
 - **Headless.** `Engine-<cpu> -headless` dives and prints its line; `Shoalglass$Args` is for the suites.
+
+### 3.26 Galaxigans 3D
+
+!Galaxigans3D is !Galaxigans with its picture made as a lit scene in three dimensions, over twelve skies. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/GALAXIGANS3D.md` gives the design.
+
+- **The same game.** `src/rules.c` includes the flat game's source whole and gives it a pane that draws nothing. The rules take 30 steps a second. The picture is made 60 times a second, and shows a place half way between two steps in every other frame.
+- **Seen is hit.** Play is in one plane, square to the eye, and the camera stands still while the ship can be hit. A creature's model has the size of the box the rules hit.
+- **Marks.** Shots, bombs, the rings round mines and the beam are drawn after the light and the glow, over everything but the words.
+- **The skies** are drawn by rule (`src/skies.inc`), one for each of the flat game's scenes: by the graphics processor at every frame, and by the processor once for each sky. They are darkened behind the field while a game is played.
+- **Finn or Skye** flies the ship. The title offers both.
+- **Flashes** are soft; F2 makes them as few as can be.
+- **The hall of fame** is in `Choices:Games.Galaxigans3D.Hall`, in the flat game's form; the window's size and the flashes are beside it.
+- **Headless.** `Engine-<cpu> -headless` plays and prints its line; `Galaxigans3D$Args` takes `-state FILE`, `-cpu`, `-auto`, `-wave N` and `-seed N` for the suites.
+
+### 3.27 Tidewind 3D
+
+!Tidewind3D is !Tidewind with its picture made as a lit scene in three dimensions. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/TIDEWIND3D.md` gives the design.
+
+- **The same game.** The engine compiles the flat game's own rules and levels. `src/flat.c` gives them nothing to draw on, and tells the scene what they would have drawn. There are 60 steps and 60 pictures a second.
+- **Seen is touched.** Play is in one plane, square to the eye. The camera follows as the flat game's does, and does not turn.
+- **The land** is a solid made from the shapes of each level's tiles. In the plane of play its edge is the flat game's, and behind it is rough. A level is made in a thread while the one before it is played.
+- **Water** has a surface that goes back to a far wall, and a tint in front of what is in it.
+- **The skies** are drawn by rule (`src/skies.inc`), one for each part of the coast.
+- **The music** is Tidewind's eleven tunes, arranged for the band (`apps/tidewind/music.h`). !Tidewind plays the same arrangements through `apps/tidewind/tw_band.cpp`.
+- **Flashes** are soft; F2 makes them as few as can be.
+- **The hall of fame** is in `Choices:Games.Tidewind3D.Hall`, in the flat game's form; the window's size and the flashes are beside it.
+- **Headless.** `Engine-<cpu> -headless` plays and prints its line; `Tidewind3D$Args` takes `-state FILE`, `-cpu`, `-auto`, `-level N` and `-score N` for the suites.
+
+### 3.28 Tugwhistle
+
+!Tugwhistle is a harbour pilot's work in the bay of !Kerbtide and !Driftwing. The user goes out in a tug, climbs the ladder of a large ship and brings her to her berth, or takes her from the quay out to sea. There are ten jobs, and Merrowgate Day, which the user puts together. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/TUGWHISTLE.md` gives the design.
+
+- **The ship** moves by the published method known as MMG: the water's push on the hull, the propeller and the rudder are worked out apart and added up. Shallow water, squat, the channel's banks, wind and stream are added to that. The passage is stepped sixty times a second in doubles, with no fused multiply and add and with a sine and cosine of our own, so that it is the same on both processors.
+- **Two places.** The user is in the tug or on the ship's bridge, and Tab goes from one to the other near the berth. The ship keeps her last orders, and a tug its last order.
+- **The chart and the water are one.** The depths that the chart shows are those that the ship floats in, and the tide is added to both.
+- **The clock** runs once, twice or four times as fast. It returns to once at a turn, near a quay and when the user is wanted.
+- **The advice** at the foot of the picture says what a careful pilot would do next, and which key does it.
+- **The traffic** keeps out of the way or passes by the rules. Each job says how much of it there is, from nobody to a busy day with a large ship to be met in the channel. The long bridge rises for the ships that go under it, and its state is part of the passage.
+- **The lock** is the way into the Old Dock. Its gates and its water are part of the passage.
+- **The tide's page** shows the hours at which a deep ship has water enough, and lets no other be begun. The day's page offers only what is possible together.
+- **Fog.** The radar takes the place of the small chart. It turns once in two and a half seconds.
+- **The robot pilot** gives the input that a player gives. It sails the ship behind the title, and proves the jobs.
+- **The radio's words** are made on the machine by `apps/speech`, and are shown as well.
+- **The picture by the graphics processor.** The engine asks for its helper with `film want Tugwhistle-gl`. The picture by the processor is by Daredown's painter, from the same scene.
+- **What is kept** is in `Choices:Games.Tugwhistle.Best`: how many jobs are open, the stars and the best time of each, and the day with its own.
+- **Headless.** `Engine-<cpu> -headless` does a job or a day and prints its line; `Tugwhistle$Args` is for the suites.
+
+### 3.29 Winterflight
+
+!Winterflight is a flight in a wingsuit from the top of !WinterGames' mountain to !Rimemere's lake. There are four flights, and the first, over the valley only, is for practice. A flight is a fast run close to the snow, a cliff called the Doorstep, a quiet glide, a parachute, and a landing on a ring on the ice, where the other twin comes with a dog sledge and hugs the user. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/WINTERFLIGHT.md` gives the design.
+
+- **One place.** The mountain, the village and the lake have one set of coordinates, so the flight is unbroken.
+- **What is seen is what is solid.** The rocks are one list. The scene is built from it, and the flight is tested against it. The trees and the village's houses are solid in the same way.
+- **The Prow** is where the three flights from the mountain begin: a narrow rock over a sheer wall. The user walks out, leans over the end to look straight down, may step back, and jumps when they choose.
+- **The end at a rock.** The game looks ahead along the way the user is going. It warns with a note, an amber edge and an arrow. If the user flies on, the flight ends in white powder a tenth of a second before the rock. No accident is shown.
+- **Trying again** starts from the last third of the run that was reached. Such a flight has no medal, but it opens the next flight.
+- **The parachute** follows !Driftwing's rules, from one header that both games are built with (`apps/daredown/src/softwing.h`). A mark on the snow shows where the user will land, and a dial shows the wind. A landing in a turn is a roll in the snow.
+- **The two moods.** Field of view, camera, trembling, blown snow, wind and music all change in about three seconds at the Doorstep.
+- **The calm picture** (K) has no trembling, a fixed field of view and a level horizon.
+- **The helping hand** (H) leans the user to the line, away from rock and to the ring. With it on, silver is the best medal of the two harder flights.
+- **The robot flyer** gives the input that a player gives. It flies behind the title, and proves the medals.
+- **The picture by the graphics processor.** The engine asks for its helper with `film want Winterflight-gl`. The picture by the processor is by Daredown's painter, from the same scene.
+- **What is kept** is in `Choices:Games.Winterflight.Best`: the best result of each flight, and if the helping hand was on.
+- **Headless.** `Engine-<cpu> -headless` flies a flight and prints its line; `Winterflight$Args` is for the suites.
+
+### 3.30 Slipwake
+
+!Slipwake is a lifeboat in the bay of !Kerbtide and !Driftwing. The coastguard calls on the radio, and the user goes down the slip, looks for those who are stuck, tired or lost, takes them aboard or tows them, and brings them home. There are ten shouts and a free patrol. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/SLIPWAKE.md` gives the design.
+
+- **Two boats** handle differently: *Glimmer* is quick and is thrown about, and *Lodestar* is slower and goes through the sea. The lever has notches and stays where it is put.
+- **The sea moves the boat** in the game's own sums, by !Leewhistle's rule for the waves, and what is drawn is that same sea.
+- **The search.** A call gives a rough place. How far off somebody can be seen depends on the light, the fog, the searchlight and the flares.
+- **Alongside.** A ring fills while the boat lies close and steady, faster in the lee, and each full ring brings one person aboard. A tow rope stretches, and parts when it is pulled too hard.
+- **Nobody is hurt.** After too long a time the coastguard picks them up.
+- **The robot** gives the input that a player gives, and proves the shouts.
+- **The radio's words** are made on the machine by `apps/speech`, and are shown as well.
+- **The picture by the graphics processor.** The helper is `Slipwake-gl`. The picture by the processor is by Daredown's painter, from the same scene.
+- **What is kept** is in `Choices:Games.Slipwake`: the window's size, the detail, and the logbook with the stars and the best time of each shout.
+- **Headless.** `Engine-<cpu> -headless` does a shout and prints its line; `Slipwake$Args` is for the suites.
+
+### 3.31 Volleytide
+
+!Volleytide is beach volleyball at the net in !Kerbtide's bay. The user is one of the twins, the other is their partner, and other people come to play them. It is a [ROSAPPS](../key/K14-rosapps.md) application with an engine. `docs/VOLLEYTIDE.md` gives the design.
+
+- **The path.** When the ball is struck, its whole path to the sand is worked out, by the same steps that then move it. The mark on the sand, the ring on the ball and the other players all read that path.
+- **One key.** What it does depends on the ball and the player: a pass, a set, a jump, a hit, a block or a dive. A card names it before it is pressed. The moment of the key decides how well the stroke goes.
+- **The other players** give the input that a user gives, with errors of their own. Each has numbers for speed, jump, hands, power and sense, and habits that the user can learn.
+- **The season** is nine matches. A match that is won opens the next one. There are also friendly games, seven lessons, and games for two users at one machine.
+- **Three levels** change the speed of everything, the help with running, and how well the others play. A robot with a person's faults measures how many matches are won at each.
+- **The cameras** hold the ball and the user's own player in the picture, and the arrows go the way they point in each.
+- **The replay** shows a fine point again from the last seconds of the match, which waits.
+- **The picture by the graphics processor.** The engine asks for its helper with `film want Volleytide-gl`. The picture by the processor is by Daredown's painter, from the same scene.
+- **What is kept** is in `Choices:Games.Volleytide.Best`: the season, the stars of the lessons, the records, the hall of fame and the choices.
+- **Headless.** `Engine-<cpu> -headless` plays a match and prints its line; `Volleytide$Args` is for the suites.
 
 ## 4. Requirements
 
@@ -412,7 +512,7 @@ It has three tables. Lightkeeper is a lighthouse in a storm, with a whirlpool th
 - **M22-R62** When a player wins a medal on a piste, Winter Games shall open the next piste of that contest, and keep the medal, the result and the run in the user's Choices.
 - **M22-R63** Winter Games shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
 - **M22-R64** Winter Games shall pause a run when its window loses the input, and make no sound when `Games$Sound` is `off`.
-- **M22-R65** When the user presses M, other than while a name is typed, a game that has background music shall turn it off or on, shall still make its effects, and shall keep the choice in `Choices:Games.Music`. The games are Hivebane, Hivebane 3D, Reefhawk, Reefhawk 3D, Lamplighter, Lamplighter 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle, Shoalglass, and, at their titles, Spindrift and Gemsmith.
+- **M22-R65** When the user presses M, other than while a name is typed, a game that has background music shall turn it off or on, shall still make its effects, and shall keep the choice in `Choices:Games.Music`. The games are Hivebane, Hivebane 3D, Galaxigans 3D, Tidewind, Tidewind 3D, Reefhawk, Reefhawk 3D, Lamplighter, Lamplighter 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Volleytide, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle, Shoalglass, Tugwhistle, Slipwake, Winterflight, and, at their titles, Spindrift and Gemsmith.
 - **M22-R66** A game that has background music shall start with it off when `Choices:Games.Music` says `off`, whichever game wrote that.
 - **M22-R67** For the same input, a run in Kerbtide shall give the same result, medal and hash on both processors. (HLD-R27)
 - **M22-R68** Each graded round of Kerbtide shall be one that its robot skater finishes with the gold medal, by the input that a player has.
@@ -482,7 +582,53 @@ It has three tables. Lightkeeper is a lighthouse in a storm, with a whirlpool th
 - **M22-R132** Shoalglass's album shall hold at most 240 pictures, shall take one out only when X is pressed twice, and shall open when its index is damaged.
 - **M22-R133** Shoalglass shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
 - **M22-R134** Shoalglass shall pause a dive when its window loses the input, shall draw no new frame while it is paused, and shall make no sound when `Games$Sound` is `off`.
-- **M22-R135** At its title, a game that shows a person shall let the user play as a boy or as a girl, with the same rules for both, and shall keep the choice in `Choices:Games.Player` for all of these games. The games are Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle and Shoalglass.
+- **M22-R135** At its title, a game that shows a person shall let the user play as a boy or as a girl, with the same rules for both, and shall keep the choice in `Choices:Games.Player` for all of these games. The games are Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Volleytide, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle, Shoalglass, Tugwhistle, Slipwake, Winterflight and Galaxigans 3D.
+- **M22-R136** For the same keys and seed, everything in Galaxigans 3D's rules shall be at each step what it is in Galaxigans'. (HLD-R27)
+- **M22-R137** Galaxigans 3D shall show each creature, the ship, the saucer, the boss and each mine where the rules have it, and shall keep its camera still while the ship can be hit.
+- **M22-R138** Galaxigans 3D shall give each shot, bomb and mine, and the boss's beam, a mark that nothing in the scene covers and no light changes.
+- **M22-R139** Galaxigans 3D shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
+- **M22-R140** Galaxigans 3D shall pause when its window loses the input or is hidden, shall draw no new frame while it is paused, shall keep its hall of fame apart from Galaxigans', and shall make no sound when `Games$Sound` is `off`.
+- **M22-R141** When the user presses F2, Galaxigans 3D shall turn few flashes on or off, and keep that in the user's Choices.
+- **M22-R142** For the same keys, everything in Tidewind 3D's rules shall be at each step what it is in Tidewind's. (HLD-R27)
+- **M22-R143** Tidewind 3D shall show land in the plane of play where the rules have it and nowhere else, with no holes in it, and shall show Mo and each thing that the flat game would draw at its place.
+- **M22-R144** Tidewind 3D shall keep its camera square to the plane of play.
+- **M22-R145** Tidewind 3D shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
+- **M22-R146** Tidewind 3D shall pause when its window loses the input or is hidden, shall draw no new frame while it is paused, shall keep its hall of fame apart from Tidewind's, and shall make no sound when `Games$Sound` is `off`.
+- **M22-R147** When the user presses F2, Tidewind 3D shall turn few flashes on or off, and keep that in the user's Choices.
+- **M22-R150** For the same input, a passage in Tugwhistle shall give the same place, orders, stars and hash on both processors. (HLD-R27)
+- **M22-R151** Each of Tugwhistle's ten jobs shall be one that its robot pilot can do with three stars, by the input that a player has.
+- **M22-R152** Whatever keys are pressed, no ship or tug in Tugwhistle shall be lost and nobody shall be hurt. A ship that touches the ground or meets a quay too hard shall be held by the tugs or come off again, and the user shall be able to go on from the last place that was kept.
+- **M22-R153** While its hints are shown, Tugwhistle shall say what is to be done next and with which key, so that somebody who knows only what is on the screen can finish each job.
+- **M22-R154** Tugwhistle shall not begin a job whose hour the user chooses at an hour that leaves the ship less than one metre of water at the shallowest place of her way.
+- **M22-R155** What is said on Tugwhistle's radio shall also be shown in writing.
+- **M22-R156** When a user finishes a job, Tugwhistle shall open the next, and keep the stars and the time in the user's Choices.
+- **M22-R157** Tugwhistle shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
+- **M22-R158** Tugwhistle shall pause a passage when its window loses the input, shall draw no new frame while it is paused, and shall make no sound when `Games$Sound` is `off`.
+- **M22-R170** For the same input, a flight in Winterflight shall give the same result, medal and hash on both processors. (HLD-R27)
+- **M22-R171** The gold medal of each of Winterflight's four flights shall be one that its robot flyer can win, by the input that a player has.
+- **M22-R172** Winterflight shall warn by sound and by picture before a rock is reached, and shall end the flight before the rock is touched. It shall show no injury.
+- **M22-R173** Whatever keys are pressed, no flight in Winterflight shall end at a rock after the Doorstep, and the canopy shall open by itself when the user does not open it.
+- **M22-R174** After a flight that ended at a rock or in the snow, Space shall begin again from the last part of the run that was reached.
+- **M22-R175** When a user has flown a flight to its end, Winterflight shall open the next, and keep the medal and the result in the user's Choices.
+- **M22-R176** Winterflight shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
+- **M22-R177** Winterflight shall pause a flight when its window loses the input, shall draw no new frame while it is paused, and shall make no sound when `Games$Sound` is `off`.
+- **M22-R178** A tree that the user flies into shall end a flight in Winterflight, in the suit and under the parachute, without injury shown.
+- **M22-R179** On the Prow, Winterflight shall wait for the user without limit, and shall let them step back until they jump.
+- **M22-R180** For the same input, a shout in Slipwake shall give the same time, stars and hash on both processors. (HLD-R27)
+- **M22-R181** Each of Slipwake's ten shouts shall be one that its robot can bring home with three stars, by the input that a player has.
+- **M22-R182** Nobody in Slipwake shall come to harm. If the user takes too long, the coastguard shall pick up those who are left, and the user shall be able to try the shout again.
+- **M22-R183** What the coastguard says in Slipwake shall also be shown in writing, and R shall say the last call again.
+- **M22-R184** When a user finishes a shout, Slipwake shall open the next, and keep the stars and the best time in the user's Choices.
+- **M22-R185** Slipwake shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
+- **M22-R186** Slipwake shall pause a shout when its window loses the input, shall draw no new frame while it is paused, and shall make no sound when `Games$Sound` is `off`.
+- **M22-R190** For the same input, a match in Volleytide shall give the same points and hash on both processors. (HLD-R27)
+- **M22-R191** Volleytide shall name the stroke that the key will make, and show where the ball will come down and when to press, before the key is pressed.
+- **M22-R192** A rally in Volleytide shall go to the side that wins it by the rules of `docs/VOLLEYTIDE.md`, section 2, with three touches a side at most, and a game shall be won by two clear points.
+- **M22-R193** Each match of Volleytide's season shall be one that its robot can win at every level below Keen, by the input that a player has.
+- **M22-R194** While the ball is in play, Volleytide shall keep the ball and the user's own player in the picture in every view.
+- **M22-R195** When a user wins a match of the season, Volleytide shall open the next, and keep the result in the user's Choices.
+- **M22-R196** Volleytide shall draw with the graphics processor where the shell has one, and with the processor where it has none or its helper stops.
+- **M22-R197** Volleytide shall pause a match when its window loses the input, shall draw no new frame while it is paused, and shall make no sound when `Games$Sound` is `off`.
 
 ### 4.1 Blightward
 
@@ -551,6 +697,9 @@ The games take these options, from the command line or the environment variable:
 | `Choices:Games.Combfell.Best`, `Choices:Games.Combfell.Size`, `Choices:Games.Combfell.Detail` | Combfell's results and medals, its window's width, and its light or full picture |
 | `Choices:Games.Sixpaw.Best`, `Choices:Games.Sixpaw.Size`, `Choices:Games.Sixpaw.Detail` | Sixpaw's results, medals, best runs of the timed trails and the sights seen, its window's width, and its light or full picture |
 | `Choices:Games.DroneDefender` | A folder: Drone Defender's stars, best points, and settings |
+| `Choices:Games.Tugwhistle.Best`, `Choices:Games.Tugwhistle.Size`, `Choices:Games.Tugwhistle.Detail` | Tugwhistle's open jobs, stars, best times and day, its window's width, and its light or full picture |
+| `Choices:Games.Winterflight.Best`, `Choices:Games.Winterflight.Size`, `Choices:Games.Winterflight.Detail` | Winterflight's best results, its window's width, and its light or full picture |
+| `Choices:Games.Volleytide.Best`, `Choices:Games.Volleytide.Size`, `Choices:Games.Volleytide.Detail` | Volleytide's season, stars, records and choices, its window's width, and its light or full picture |
 | `Choices:Games.Driftwing.Flown`, `Choices:Games.Driftwing.Size`, `Choices:Games.Driftwing.Detail` | What Driftwing keeps of the outings, its window's width, and its light or full picture |
 | `Choices:Games.Driftwing.Scrapbook` | A folder: Driftwing's scrapbook, `Index` and at most sixty PNG pictures |
 | `Choices:Games.Leewhistle.Size`, `Choices:Games.Leewhistle.Detail` | Leewhistle's window's width, and its light or full picture |
@@ -559,6 +708,10 @@ The games take these options, from the command line or the environment variable:
 | `Reefhawk3D$Dir`, `Reefhawk3D$Args` | Reefhawk 3D's directory, and its arguments for the suites |
 | `Choices:Games.Hivebane3D.Scores`, `Choices:Games.Hivebane3D.Size`, `Choices:Games.Hivebane3D.Flashes` | Hivebane 3D's best scores, its window's width, and `few` or `soft` |
 | `Hivebane3D$Dir`, `Hivebane3D$Args` | Hivebane 3D's directory, and its arguments for the suites |
+| `Choices:Games.Galaxigans3D.Hall`, `Choices:Games.Galaxigans3D.Size`, `Choices:Games.Galaxigans3D.Flashes` | Galaxigans 3D's best scores, its window's width, and `few` or `soft` |
+| `Galaxigans3D$Dir`, `Galaxigans3D$Args` | Galaxigans 3D's directory, and its arguments for the suites |
+| `Choices:Games.Tidewind3D.Hall`, `Choices:Games.Tidewind3D.Size`, `Choices:Games.Tidewind3D.Flashes` | Tidewind 3D's best scores, its window's width, and `few` or `soft` |
+| `Tidewind3D$Dir`, `Tidewind3D$Args` | Tidewind 3D's directory, and its arguments for the suites |
 | `WinterGames$Dir`, `WinterGames$Args` | Winter Games' directory, and its arguments for the suites |
 | `Kerbtide$Dir`, `Kerbtide$Args` | Kerbtide's directory, and its arguments for the suites |
 | `Surftide$Dir`, `Surftide$Args` | Surftide's directory, and its arguments for the suites |
@@ -567,12 +720,15 @@ The games take these options, from the command line or the environment variable:
 | `Combfell$Dir`, `Combfell$Args` | Combfell's directory, and its arguments for the suites |
 | `Sixpaw$Dir`, `Sixpaw$Args` | Sixpaw's directory, and its arguments for the suites |
 | `DroneDefender$Dir`, `DroneDefender$Args` | Drone Defender's directory, and its arguments for the suites |
+| `Tugwhistle$Dir`, `Tugwhistle$Args` | Tugwhistle's directory, and its arguments for the suites |
+| `Winterflight$Dir`, `Winterflight$Args` | Winterflight's directory, and its arguments for the suites |
+| `Volleytide$Dir`, `Volleytide$Args` | Volleytide's directory, and its arguments for the suites |
 | `Driftwing$Dir`, `Driftwing$Args` | Driftwing's directory, and its arguments for the suites |
 | `Leewhistle$Dir`, `Leewhistle$Args` | Leewhistle's directory, and its arguments for the suites |
 | `Shoalglass$Dir`, `Shoalglass$Args` | Shoalglass's directory, and its arguments for the suites |
 | `Choices:Games.Player` | `girl` or `boy`: whom the user plays in each game that shows a person (M22-R135) |
 | `Choices:Games.Music` | `off`: no background music in any game; the effects stay. Written by M (M22-R65) |
-| `Games$Sound` | `off`: no sound from Lamplighter, Lamplighter 3D, Puttlewick, Puttlewick 3D, Reefhawk 3D, Hivebane 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle, Shoalglass or Daredown |
+| `Games$Sound` | `off`: no sound from Lamplighter, Lamplighter 3D, Puttlewick, Puttlewick 3D, Reefhawk 3D, Hivebane 3D, Galaxigans 3D, Tidewind 3D, Winter Games, Kerbtide, Surftide, Driftwing, Sandspoke, Rimemere, Combfell, Sixpaw, Drone Defender, Leewhistle, Shoalglass, Tugwhistle, Slipwake, Winterflight, Volleytide or Daredown |
 
 ## 7. Errors and limits
 
@@ -610,7 +766,11 @@ The suites are rows of `tests/suites.tab`. See [a row of the suites table](../ke
 | `reefhawk3d-mac` | host | Nineteen games against Reefhawk's own program (M22-R48), what is seen against the hit boxes over every stage (M22-R49), the models, the scores (M22-R51), and the pictures by both painters at each quality |
 | `ports-hivebane3d` | box | The expected runs by this packaged engine; then the game in its window: the title, the card, play by the keys, the pause (M22-R57), F2 (M22-R56), G (M22-R58), F1, leaving, each stage, a boss and its report, three letters kept in its own table (M22-R57), the graphics processor's painter on software GL against the processor's (M22-R55), and closing |
 | `hivebane3d-mac` | host | Nineteen games against Hivebane's own program (M22-R52), every pixel of the walls and what is seen over every stage (M22-R53), the marks (M22-R54), the models, the scores (M22-R57), and the pictures by both painters at each quality |
-| `ports-game-music` | box | M in each of the nineteen games with background music, and the choice read again by the next start (M22-R65, M22-R66) |
+| `ports-galaxigans3d` | box | The expected runs by this packaged engine (M22-R136); then the game in its window: the title and its two pilots (M22-R135), play by the keys, the pause (M22-R140), F2 (M22-R141), F1, leaving, the boss's wave, a wave cleared, three letters kept in its own hall of fame (M22-R140), the graphics processor's painter on software GL against the processor's (M22-R139), and closing |
+| `galaxigans3d-mac` | host | Ten games against Galaxigans' own program (M22-R136), what is seen and marked against the rules over twenty-four waves (M22-R137, M22-R138), the models, the hall of fame, the pause (M22-R140), and every kind of screen by both painters |
+| `ports-tidewind3d` | box | The expected runs by this packaged engine (M22-R142); then the game in its window: the title and its menu, play by the keys, the pause (M22-R146), F2 (M22-R147), F1, leaving, each part of the coast, a name kept in its own hall of fame (M22-R146), the graphics processor's painter on software GL against the processor's (M22-R145), and closing |
+| `tidewind3d-mac` | host | The whole game by its recorded runs against Tidewind's own end (M22-R142), the land of every level against the rules and what is seen (M22-R143, M22-R144), the models, the processor's painter at every size, the hall of fame, the pause (M22-R146), and every part of the coast by both painters |
+| `ports-game-music` | box | M in each of the twenty-six games with background music, and the choice read again by the next start (M22-R65, M22-R66) |
 | `ports-wintergames` | box | The expected runs by the packaged engine (M22-R59); then the game in its window: the title, the mountain, a run by the keys, the pause (M22-R64), each contest by the robot, a medal kept (M22-R62), the graphics processor's painter on software GL against the processor's (M22-R63), and closing |
 | `wintergames-mac` | host | The expected runs (M22-R59), each course won by the robot (M22-R60), the ground seen against the ground ridden (M22-R61), the levels, careless hands, the keys alone, the points, what is kept (M22-R62), the sounds, and the pictures by both painters (M22-R63) |
 | `ports-kerbtide` | box | The expected runs by the packaged engine (M22-R67); then the game in its window: the title, the town, a run by the keys, the pause (M22-R73), each event by the robot, a medal kept (M22-R71), the graphics processor's painter on software GL against the processor's (M22-R72), and closing |
@@ -620,6 +780,10 @@ The suites are rows of `tests/suites.tab`. See [a row of the suites table](../ke
 | `ports-combfell` | box | The expected nights by the packaged engine (M22-R102); then the game in its window: the title, the jobs, the nursery slope by the keys, the pause (M22-R108), three jobs by the robot, the graphics processor's painter on software GL against the processor's (M22-R107), and closing |
 | `ports-sixpaw` | box | The expected trips by the packaged engine (M22-R109); then the game in its window: the title, the tasks, the first delivery by the keys, the pause (M22-R114), the map, free travel, three tasks by the robot, the graphics processor's painter on software GL against the processor's (M22-R113), and closing |
 | `ports-dronedefender` | box | The expected watches by the packaged engine (M22-R115); then the game in its window: the title, a launch by the keys, the map, the pause (M22-R120), a watch by the robot, the graphics processor's painter on software GL against the processor's (M22-R119), and closing |
+| `ports-tugwhistle` | box | The expected passages by the packaged engine (M22-R150); then the game in its window: the title, the ships, the tug by the keys, the pause (M22-R158), the chart, the page of the tide with an hour that is refused (M22-R154), a day put together and kept (M22-R156), the first job by the robot from the tug to the bridge, the outward job, the one by night, the way to the lock and the one in fog with its radar, a bridge by the keys, the graphics processor's painter on software GL against the processor's (M22-R157), and closing |
+| `ports-slipwake` | box | The expected shouts by the packaged engine (M22-R180); then the game in its window: the title, a shout by the keys, the pause (M22-R186), shouts by the robot, the graphics processor's painter on software GL against the processor's (M22-R185), and closing |
+| `ports-winterflight` | box | The expected flights by the packaged engine (M22-R170); then the game in its window: the title, the flights, the quiet flight by the keys to the dogs with a pause in it (M22-R177), a run that ends and is begun again (M22-R174), the four flights by the robot, the graphics processor's painter on software GL against the processor's (M22-R176), and closing |
+| `ports-volleytide` | box | The expected matches by the packaged engine (M22-R190); then the game in its window: the title, the season and its shut match (M22-R195), a serve and a run by the keys, a pause (M22-R197), a lesson and two matches played by the computer, and the graphics processor's painter on software GL against the processor's (M22-R196) |
 | `ports-driftwing` | box | The expected outings by the packaged engine (M22-R80); then the game in its window: the title, the time of day, a take-off (M22-R81), a turn, a glide and a height kept by the keys, the pause (M22-R85), a picture taken, seen in the scrapbook and taken out (M22-R86, M22-R87), each sky by the robot, the graphics processor's painter on software GL against the processor's (M22-R84), and closing |
 | `ports-leewhistle` | box | The expected sails by the packaged engine (M22-R121); then the game in its window: the title, the boat and the wind chosen, pushed off the beach, sailing and turned by the keys, the pause (M22-R127), the chart, the views, the sizes, each wind by the robot, the graphics processor's painter on software GL against the processor's (M22-R126), and closing |
 | `ports-shoalglass` | box | The expected dives by the packaged engine (M22-R128); then the game in its window: the title, off the boat, the snorkel, down with the tank, a turn, the pause (M22-R134), a picture taken and found as a PNG file in the album (M22-R131), the guide, the mask, the graphics processor's painter on software GL against the processor's and its photograph (M22-R133), and closing |
@@ -630,6 +794,11 @@ The suites are rows of `tests/suites.tab`. See [a row of the suites table](../ke
 | `combfell-mac` | host | The expected nights (M22-R102), every grain of the snow counted (M22-R103), each job won by the robot and nothing for standing still (M22-R104), careless hands (M22-R105), what is kept (M22-R106), the pause (M22-R108), the sounds, and the pictures by both painters (M22-R107) |
 | `sixpaw-mac` | host | The expected trips (M22-R109), each task won by the robot and nothing for standing still (M22-R110), careless hands (M22-R111), what is kept and what opens (M22-R112), the pause (M22-R114), the sounds with the paws, the howl and the tune found in them, and the pictures by both painters (M22-R113) |
 | `dronedefender-mac` | host | The Shrike's figures in flight, a launch and a landing, each raider, a hundred missiles against each way of answering them (M22-R117), the controller's words (M22-R118), each watch held by the robot and flown again to the bit (M22-R115, M22-R116), careless hands, the sounds, the pictures by both painters (M22-R119), and the pause (M22-R120) |
+| `tugwhistle-mac` | host | The expected passages, each of the ten jobs by the robot with three stars among them (M22-R150, M22-R151), each job and a day by the robot through the front end and its keys played again to the bit, careless hands (M22-R152), a made-up beginner who knows only what is on the screen (M22-R153), the page of the tide (M22-R154), the radio's lines (M22-R155), what is kept and what opens (M22-R156), the traffic, the lock, the sounds, the pictures by the graphics processor (M22-R157), and the pause (M22-R158) |
+| `slipwake-mac` | host | The expected shouts (M22-R180), each of the ten by the robot with three stars (M22-R181), the boats, the tow, careless hands, the front by the keys, the mouse and a controller, the logbook (M22-R184), the sound, the radio (M22-R183), the pause (M22-R186) and both painters |
+| `winterflight-mac` | host | The expected flights (M22-R170), gold by the robot in each (M22-R171), careless hands and every key held over the valley (M22-R172, M22-R173), the Prow by its keys (M22-R179), trees (M22-R178, also in `winterflightrun`), the clothes of both twins, the camera beside the towers, a newcomer who only taps, what is kept and what opens (M22-R175), the pause (M22-R177), the sounds and tunes measured, and the pictures by both painters (M22-R176) |
+| `winterflight-runs` | host | The ground as drawn and as flown over, the glide, and 1,112 landings from several heights and winds: by the robot, by a person of ordinary skill with the arrow keys, and with the keys let go |
+| `volleytide-mac` | host | The expected matches (M22-R190), the mark and the ball (M22-R191), the points, touches and ends of 24 matches (M22-R192), the season won by the keys and the matches won at each level (M22-R193), the ball and the player in the picture (M22-R194), what is kept and what opens (M22-R195), the seven lessons, ten people, careless hands, two users, the replay, the pause (M22-R197), the sounds, and the pictures of both painters (M22-R196) |
 | `driftwing-mac` | host | The expected outings (M22-R80), a take-off from every beach, the pier's end and the roofs (M22-R81), the flight's numbers, the battery (M22-R83), landings, tumbles, the boat and flying into things (M22-R82), the robot's round of the bay under each sky, careless hands, the bay's land and what it costs to draw, what is kept, the animals and the companion's leading, the photographs (M22-R86), the scrapbook (M22-R87), the sounds, and the pictures by both painters (M22-R84) |
 | `leewhistle-mac` | host | The expected sails (M22-R121), the gusts seen against the gusts felt, dot by dot, by both painters (M22-R122), the boat's speeds, tipping over, landing and launching, tying up and casting off (M22-R123), the robot round the buoy and to the nine places in both boats (M22-R124), the ships' channel (M22-R125), the bay's boats on the waves, careless hands, the keys and the mouse, the sounds and the coastguard's words, the pause (M22-R127), and the pictures by both painters (M22-R126) |
 | `shoalglass-mac` | host | The expected dives (M22-R128), the reef, a minute of its animals' lives and which kinds are there (M22-R129), who flees and who does not, the names and notes, the diver by the keys, careless hands, the reef's edges and the end of the air (M22-R130), the camera (M22-R131), the album on the disc and a damaged index (M22-R132), the sounds, the pause (M22-R134), and the pictures by both painters (M22-R133) |

@@ -373,7 +373,7 @@ Each returns 0, or -1 with the error's text in *err*. `ro_archive_info()` return
 
 **Use**
 
-`ro_archive_list()` lists a directory of the archive, and the caller frees `*entries`. `ro_archive_info()` returns one object's catalogue entry. `ro_archive_read()` reads a file's bytes, and the caller frees `*data`.
+`ro_archive_list()` lists a directory of the archive, and the caller frees `*entries`. An object whose name could not be made in a directory as one plain leaf name is left out of the list. The call still returns 0, and `err` then says how many were left out; it is empty when the list is whole. `ro_archive_info()` returns one object's catalogue entry. `ro_archive_read()` reads a file's bytes, and the caller frees `*data`.
 
 ### `ro_archive_write()`
 

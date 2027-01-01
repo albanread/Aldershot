@@ -125,7 +125,7 @@ These functions are declared in `libriscos/riscosc/swis.h` and `libriscos/riscos
 | `_swi(int swi_no, unsigned mask, ...)` | As `_swix()`, but an error goes to `swix_fatal()`. Returns the register that `_RETURN(n)` names (R0 by default). For `_RETURN(_FLAGS)` it returns `_C` when the SWI set the carry, and 0 otherwise. |
 | `_kernel_swi(int no, _kernel_swi_regs *in, _kernel_swi_regs *out)` | Calls the SWI on ten `int` registers. In a 32-bit-clean process it goes through `swix_regs32()`, and after an error R0 of `out` is the error block's address. |
 | `_kernel_swi_c(no, in, out, int *carry)` | As `_kernel_swi()`. `*carry` is 1 when the call succeeded and the SWI set the carry, and 0 otherwise. |
-| `_kernel_last_oserror()` | The thread's last error, if its text is not empty. The error is never cleared. |
+| `_kernel_last_oserror()` | The thread's last error, if its text is not empty. The error is never cleared. In a 32-bit-clean program the program thread's error block is below 2 GB. |
 | `_kernel_osbyte()`, `_kernel_osword()`, `_kernel_osfile()`, `_kernel_osgbpb()`, `_kernel_osfind()`, `_kernel_osargs()`, `_kernel_osbget()`, `_kernel_osbput()` | Veneers over `_swix()`. Each returns `_kernel_ERROR` (-2) when the SWI fails. `_kernel_osbyte()` returns the low byte of R1, the low byte of R2 in bits 8 to 15, and C in bit 16. `_kernel_osgbpb()` returns -1 when C is set. `_kernel_osbget()` returns -1 when C is set, which marks the end of the file. |
 | `_kernel_getenv()` | Reads a [system variable](../glossary.md#s), and falls back to the process environment when the variable is missing or empty. A variable found in neither gives error &124 `System variable not found`. |
 | `_kernel_oscli()` | Runs a `*` command. Returns 1, or `_kernel_ERROR` (-2). |
@@ -419,6 +419,8 @@ stateDiagram-v2
 6. `main()` waits for the thread and returns `ro_main()`'s result.
 
 The image itself is low because the program is linked static and not position-independent.
+
+The program thread's thread-local storage is not low: the C library maps it wherever it likes when there are more than 2 KB of it. The last error is kept there for every other thread, so before `ro_main()` runs, `swix_error_in_image()` moves the program thread's error block into the image. RISC_OSLib's veneers carry an error's address in an int, and `wimpt_noerr()` gives it back to OS_GenerateError.
 
 ### 8.5 A fault in a 32-bit-clean process
 

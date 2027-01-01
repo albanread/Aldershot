@@ -26,7 +26,7 @@ we want.
 
 | part | source |
 |---|---|
-| the program, `!Ferry.!RunImage` | `apps/ferry/ferry.cpp` |
+| the program, `!Ferry.!RunImage` | `apps/ferry/ferry.cpp`; `apps/ferry/copyout.h`, copying out of an archive |
 | its icon | `tools/mkappicons.py` (`ferry`, the vector icon the desktop prefers), `tools/mkferrysprites.py` (`apps/ferry/!Sprites,ff9`) |
 | its suite, `ferrytest` | `tests/ferrytest.cpp`, a line of `tests/suites.tab` |
 
@@ -211,7 +211,11 @@ follow RISC OS where it has a convention (F1 Help, ^A Select all,
 |---|---|---|---|
 | FY-R85 | O | Where the archive library is linked (the boxes), Return on a file of a type it reads (`ro_archive_type`) shall open the archive as a directory in the bank, and its directories likewise. | B6 |
 | FY-R86 | S | While a bank shows the inside of an archive, its path shall be the archive's path followed by the path inside it. | B6 |
-| FY-R87 | E | When F5 is pressed in a bank that shows the inside of an archive, the chosen files and directories shall be copied out into the far bank's directory, with their types and dates. | B6 |
+| FY-R87 | E | When F5 is pressed in a bank that shows the inside of an archive, the chosen files and directories shall be copied out into the far bank's directory, with their types and dates, each directory with everything in it, however deep. A name in the archive that is not one plain leaf name shall not be used, so that nothing is written outside that directory, and nothing shall be written through a link. | B6 |
+| FY-R130 | E | When a file copied out of an archive would replace one that is there, !Ferry shall ask, once for each Copy, whether to replace the files there already; if not, they shall be kept and the rest copied. | B6 |
+| FY-R131 | X | If any object could not be copied out of an archive, or was not replaced, then the line shall say `Not all was copied` and how many, never that the copy is done, the rest shall still be copied, and the output area shall name each object left out and why. | B6 |
+| FY-R132 | X | If an archive, or a directory in one, cannot be listed, or its list leaves out objects whose names cannot be used here, then the line shall say so when the bank opens it. | B6 |
+| FY-R133 | X | If a file that is there already is locked, or cannot be written, then !Ferry shall not replace it with one copied out of an archive, whatever the answer to its question, and shall count it as left out (FY-R131). | B6 |
 | FY-R88 | E | When F3 is pressed on a file inside an archive, the viewer shall show its bytes read from the archive. | B6 |
 | FY-R89 | X | If Move, Rename, Delete, New directory or New file is asked of a bank that shows the inside of an archive, or a copy is made into one, then !Ferry shall say in the line that the archive is read here only, and change nothing. | B6 |
 
@@ -225,7 +229,7 @@ follow RISC OS where it has a convention (F1 Help, ^A Select all,
 | FY-R93 | E | When F2 is pressed or `Tools` chosen, !Ferry shall open the Tools menu, made of the choices file's `tool TITLE\|COMMAND` lines; choosing one shall run its command as the line does (FY-R53), with `%f` the object under the cursor, `%n` its leaf, `%d` the active bank's path and `%t` the far bank's. | B8 |
 | FY-R94 | E | When Shift-F7 is pressed, the active bank's directory shall be added to the hotlist and the choices file; Shift-F2 or `Hotlist` shall open the hotlist as a menu, and a choice in it shall show that directory in the active bank. | B8 |
 | FY-R95 | E | When Shift-F9 (Compare) is pressed, each bank's selection shall become the files that the other bank lacks by name or that are newer than the other bank's file of that name, directories by name only. | B8 |
-| FY-R96 | E | When Shift-F10 (Synchronise) is pressed, !Ferry shall compare as FY-R95 does and copy the active bank's selection into the far bank, replacing older files. | B8 |
+| FY-R96 | E | When Shift-F10 (Synchronise) is pressed, !Ferry shall copy the active bank's selection, and nothing else, into the far bank, replacing older files, so that what the user deselected after Compare is not copied. If nothing is selected, it shall first select as FY-R95 does; but when the user has had these two directories compared, it shall copy nothing and say that nothing is selected. | B8 |
 | FY-R97 | E | When ^F7, ^F8, ^F9 or ^F10 is pressed, the active bank shall be sorted by name, type, size or date. | RO |
 
 ### 5.10 The key bar and the menus
@@ -298,9 +302,11 @@ checks, by requirement:
 | R50 to R53, R55, R56 | typing, ^N, ^T, a command run in the bank's directory with its output shown, ^O |
 | R60 to R67 | F5 and F6 across, the same directory refused, Copy as to a path typed, Rename, a bad name and a name already there refused, F7, F8 with Y and with N |
 | R70 to R73, R75 | F3's viewer in Text, Hex for a binary file, W and H, Escape |
-| R85, R87 (boxes) | a Zip file opened as a directory, a file copied out of it |
+| R85, R87 (boxes) | a Zip file opened as a directory, a file copied out of it, and a directory with directories inside it |
+| R87, R130, R131, R133 | `copyout.h`, which does the copying, over an archive of the suite's own making, on the Mac too: directories inside directories, dates, bad names, a link in the way, an object that cannot be read, files there already, a locked file there already |
 | R90, R91 | Brief, Object info and Quick view of the far bank's object |
 | R94, R95 | the hotlist; Compare's selections |
+| R96 | Synchronise after Compare with some objects deselected; again with nothing selected; and with no Compare |
 | R100, R101, R102 | the key bar's words, with Shift held; a click on Copy's key |
 | R104 | the menu opens on MENU |
 | R111 | a file sent by Message_DataLoad is copied into the bank |
@@ -309,16 +315,14 @@ Not yet covered by the suite, though the code has them: Shift-Return on an
 application (R33), the history
 (R58), New file and Edit (R68, R80, R81: they start an editor), the Tools
 menu and actions by type (R92, R93: commands run as the line's are,
-which the suite checks), choosing from the hotlist (R94), Synchronise
-(R96), the sorts (R97), the help (R105), a drag out of the window (R110)
+which the suite checks), choosing from the hotlist (R94), the sorts (R97), the help (R105), a drag out of the window (R110)
 and Message_DataSave (R112).
 
 ## 8. Where the code does not yet keep a requirement
 
 | requirement | what the code does |
 |---|---|
-| FY-R85 to FY-R89 | on the Mac the archive library is not linked (it needs memory below 2 GB), so an archive there is a file; the boxes have it. Copying a directory out of an archive copies its files one level deep only. |
-| FY-R87 | files copied out of an archive keep their types, but are dated when they are copied, not with the archive's dates. |
+| FY-R85 to FY-R89 | on the Mac the archive library is not linked (it needs memory below 2 GB), so an archive there is a file; the boxes have it. |
 | FY-R96 | Synchronise copies with Filer_Action's Newer option, so a file the far bank has newer is left, as FY-R95 would; but a directory that both banks have is not looked inside. |
 | FY-R101 | Alt is not a layer: RISC OS reports a function key with Shift and Ctrl only, and Alt with a letter makes an accented character, so the third layer is Ctrl's. |
 | FY-R110 | a drag to another task gives it the objects one Message_DataLoad each, but a drag out of an archive is refused (the Filer copies to a scratch directory first). |

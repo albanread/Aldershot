@@ -19,7 +19,6 @@ When all of them are in use and another sound is wanted, one must be taken. !Bli
 From `apps/blightward/src/sfx.c`:
 
 ```c
-/* a free voice, else the one furthest through */
 struct bw_voice *v = NULL;
 double most = -1;
 for (int i = 0; i < BW_SFX_VOICES; i++) {
@@ -39,7 +38,7 @@ Sixteen voices at a level of 0.38 could add up to 6, but only 1 will fit. Turnin
 From `apps/blightward/src/sfx.c`:
 
 ```c
-/* a soft limit, so a crowd of sounds rounds off and never clips */
+/* a soft limiter, so that many sounds together do not clip */
 for (int i = 0; i < 2 * frames; i++) out[i] = (float)tanh(out[i]);
 ```
 

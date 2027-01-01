@@ -47,7 +47,7 @@ When the ball falls into the water in !Puttlewick, three things happen one after
 From `apps/puttlewick/src/sfx.cpp`:
 
 ```cpp
-/* the plop, then what it threw up comes down */
+/* the plop, and then the drops that fall back */
 case E_SPLASH:
     q = fresh(e.x, 0.75f);
     mode(q, 165, 0.7f, 0.12f), mode(q, 330, 0.3f, 0.09f),

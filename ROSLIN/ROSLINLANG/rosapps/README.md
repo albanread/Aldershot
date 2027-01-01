@@ -29,6 +29,7 @@ Start with [Working with the applications](guide/01-working-with-the-application
 | [!PageTurner](apps/pageturner.md) | electronic books: read a page at a time, with a shelf |
 | [!Workflows](apps/workflows.md) | the steps a document goes through, written down and run |
 | [!DataExplorer](apps/dataexplorer.md) | databases: their tables, SQL, a browser of records, and forms |
+| [!Daybook and !Contacts](apps/daybook.md) | your calendar, your tasks with reminders, and the people you know |
 | [!Purlin](apps/purlin.md) | engineering calculations, worked and explained |
 
 ### Impression and Ovation Pro
@@ -49,6 +50,7 @@ These two are RISC OS programs, not ROSAPPS, so they have their own menus and ke
 | [!Canvas](apps/canvas.md) | painting with brushes, as on paper |
 | [!FloorPlan](apps/floorplan.md) | plans of a house, a flat or a small office, drawn to scale |
 | [!Trammel](apps/trammel.md) | diagrams of processes, computers, networks, software, plans and circuits, with [two examples](apps/trammel-examples.md) and help with [choosing a stencil](apps/trammel-stencils.md). The symbols are shown in the pages for [processes](apps/trammel-processes.md), [computers](apps/trammel-computers.md), [networks](apps/trammel-networks.md), [software](apps/trammel-software.md), [planning](apps/trammel-planning.md) and [engineering](apps/trammel-engineering.md) |
+| [!TimePlanner](apps/timeplanner.md) | plans of work: tasks, dates, people and money, with charts of them |
 | [!Snazzy](apps/snazzy.md) | textures and text effects, with filters that you can write yourself |
 | [!FlickBook](apps/flickbook.md) | drawings that move, a page at a time |
 
@@ -64,6 +66,7 @@ These two are RISC OS programs, not ROSAPPS, so they have their own menus and ke
 | --- | --- |
 | [!Movies](apps/movies.md) | films for the web, made from clips, pictures, titles and sound |
 | [!Studio](apps/studio.md) | sound in tracks: recordings and tunes arranged and mixed |
+| [!Tango](apps/tango.md) | music written on a stave and in ABC together, played by voices that you can make |
 
 ### Tools
 
@@ -71,6 +74,7 @@ These two are RISC OS programs, not ROSAPPS, so they have their own menus and ke
 | --- | --- |
 | [!Clipboard](apps/clipboard.md) | everything you copied, as tiles to drag into a window or paste again |
 | [!CloseUp](apps/closeup.md) | a magnifier: small text and pictures enlarged on the screen |
+| [!Stowage](apps/stowage.md) | the system's applications: removed to make room, put back, added and updated |
 
 ### Programming
 

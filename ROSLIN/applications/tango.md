@@ -77,6 +77,7 @@ Press Ctrl-L. Click a voice to hear it, and play it from the keyboard at the foo
 
 ## More
 
+- [The guide to !Tango](../ROSLINLANG/rosapps/apps/tango.md) says more about writing on the stave, words to sing, ABC, parts, voices and files.
 - [!Music](music.md) plays your recordings, MIDI files and ABC tunes.
 - [!Studio](studio.md) mixes sounds together. Export each part alone from !Tango if you want to mix them there.
 - [!PDF](pdf.md) opens and prints the sheet music.

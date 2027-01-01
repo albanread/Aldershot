@@ -1,8 +1,8 @@
 # Shoalglass
 
-!Shoalglass is a coral reef in Sandspur Bay, and a camera. You step off a dive boat, look at what lives below, and take pictures of as much or as little of it as you like. There are no points, no clock and nothing that can hurt you.
+!Shoalglass is a coral reef in Sandspur Bay, and a camera. You choose a sea, step off a dive boat, look at what lives below, and take pictures of as much or as little of it as you like. There are no points, no clock and nothing that can hurt you.
 
-![The dive boat over the reef, with Finn chosen](../pictures/shoalglass-title.jpg)
+![The dive boat over the reef of the western Pacific, with Finn chosen](../pictures/shoalglass-title.jpg)
 
 ## Controls
 
@@ -25,7 +25,14 @@ With the mouse, hold a button to swim towards the pointer. When the camera is up
 
 ## Into the water
 
-Choose Finn or Skye with Left and Right, and press Space. Press Space again to step off the boat.
+Choose Finn or Skye with Left and Right. Choose the sea with Up and Down: the chart beside the players shows its reef. Then press Space. Press Space again to step off the boat.
+
+| Sea | The reef | Some of what lives there |
+|---|---|---|
+| The Caribbean | ridges of coral, called spurs, with sand between them | angelfish, grunts, sea fans, a nurse shark |
+| The western Pacific | a sandy lagoon, a shallow crest and a slope of coral | clown anemonefish, a cuttlefish, giant clams, table coral |
+
+The boat and the bay are the same. The game remembers the sea you chose. If you change it, the new reef takes some seconds to appear. Until then you see open water.
 
 You float at the surface with a snorkel and look down at the reef. The light on the sand is the sun, bent by the small waves above you. This is the easiest way to find things, because you see a wide piece of the reef at once.
 
@@ -47,7 +54,7 @@ Press Space to raise the camera. The arrow keys aim it. The names of what you ca
 
 Fish are shy. If you swim straight at one it leaves. Swim slowly or stop, and it comes back. A turtle or a ray does not mind you much.
 
-## Where to look
+## Where to look in the Caribbean
 
 | Place | What lives there |
 |---|---|
@@ -59,7 +66,21 @@ Fish are shy. If you swim straight at one it leaves. Swim slowly or stop, and it
 | The ledge at the end of a channel | a nurse shark, asleep |
 | The drop at the outer edge | eagle rays and barrel sponges |
 
-There are 35 kinds to find: 21 swimming or hiding animals and conchs in the upper part of the guide, and 14 others, half of them corals and sponges, in the lower part.
+## Where to look in the western Pacific
+
+![Clown anemonefish over their anemone](../pictures/shoalglass-pacific.jpg)
+
+| Place | What lives there |
+|---|---|
+| The lagoon near the shore | threadfin butterflyfish, blue sea stars, and heads of coral with chromis round them |
+| The crest, where the water is shallow | table coral, palette surgeonfish and the blacktip reef shark |
+| The sand under the boat | bluespotted rays, sea cucumbers and mushroom coral |
+| The slope | most of the others. Look into the anemones, and beside the large stones for morays |
+| The great heads that rise from the slope | clouds of anthias and chromis. Swim straight out from the boat to reach the first |
+| The ledge | red lionfish |
+| The drop at the outer edge | giant sea fans |
+
+Each sea has 35 kinds to find: 21 swimming or hiding animals and conchs in the upper part of the guide, and 14 others, most of them corals and sponges, in the lower part.
 
 ## The album
 
@@ -69,10 +90,10 @@ Press B to open the album. Left and Right turn its pages. Each picture has the n
 
 To throw a picture away press X, and then X again. The album holds 240 pictures. They are PNG files in `Choices:Games.Shoalglass.Album`, so you can copy them and open them in other applications. Throw them away only from the game, because it also keeps a list of them.
 
-Press G to see the guide. It has a place for each kind. A place is empty until you have a picture of that kind. Choose one with the arrow keys to read where to look for it, and press Space to see your picture of it.
+Press G to see the guide. It has a place for each kind. A place is empty until you have a picture of that kind. Choose one with the arrow keys to read where to look for it, and press Space to see your picture of it. Press R in the album or the guide to turn to the other sea.
 
 ![The guide after a dozen pictures](../pictures/shoalglass-guide.jpg)
 
 ## What is real
 
-The animals and corals are real kinds from the Florida Keys and the Caribbean Sea. Their shapes, colours, sizes and habits follow what biologists have written about them. The bay and the reef are made up.
+The animals and corals are real kinds, and each sea has only what lives there. One set is from the Florida Keys and the Caribbean Sea, the other from the western Pacific Ocean. Their shapes, colours, sizes and habits follow what biologists have written about them. The bay and the reef are made up.

@@ -143,7 +143,7 @@ it refines, or "M17 n.n" for the section that describes the behaviour.
 | id | pat. | requirement | trace |
 |---|---|---|---|
 | HK-R50 | E | When `first-start` runs, the helper shall ask for the key, set its PIN if it has none, and make the credential with two touches. | M17 3.3 |
-| HK-R51 | E | When the credential is made, the helper shall offer a second key or Later. | M17 3.3 |
+| HK-R51 | E | When the credential is made, the helper shall offer a second key or to go on with one, and say that a second cannot be enrolled after this. | M17 3.3 |
 | HK-R52 | E | When the code is copied, the helper shall make the LUKS2 volume with the code in keyslot 0 and the key in the next keyslot with its token, open it, and make an ext4 in it. | M17 3.3 |
 
 ### 5.7 Protecting a Home in use
@@ -210,6 +210,7 @@ it refines, or "M17 n.n" for the section that describes the behaviour.
 | HK-R103 | E | When a step of a workflow fails, `!HardKey` shall offer it again in place. | M17 3.6 |
 | HK-R104 | E | When a new PIN has been set, `!HardKey`'s Back shall not return past the PIN step. | M17 3.6 |
 | HK-R105 | X | If Remove a key would remove the last key, then `serve` shall do it only after the recovery code. | M17 3.6 |
+| HK-R109 | E | When Remove a key is opened, `!HardKey` shall say that a removed key cannot be replaced until ROSLIN is installed, and for the only key that just the recovery code will then open the machine. | M17 3.6 |
 | HK-R106 | E | When `serve` has made a change, it shall tell the keeper: `KEYMOVE` after the first enrolment, `ADDKEY` after a further key, `KEYS` after a removal, `RECOVERY` after a new code. | M17 3.6 |
 | HK-R107 | U | `!HardKey` shall log every line it is told to the tasks log, except `SHOW` lines. | M17 3.6 |
 | HK-R108 | U | `!HardKey` shall send a PIN to the helper as `pin PIN`, and the helper shall never put a PIN in a line it says. | M17 3.6 |
@@ -237,7 +238,7 @@ The suites of M17 8, mapped to these requirements:
 | `stage0-hardkey` | HK-R18, R26, R30, R33, R37, R44, R91, R94 |
 | `hardkey-nokey` | HK-R03, R04, R12 |
 | `locktest` | HK-R71 to R76, R79 to R86, R88 |
-| `apptest` | HK-R100, R101, R102 |
+| `apptest` | HK-R100, R101, R102, R109 (the Mac) |
 | `tests/run-vm.sh arm\|intel --hardkey` | HK-R10, R13 to R19, R28, R50 to R52, R60, R63 to R67, R70, R78, R110 |
 | `tests/run-image.sh hardkey` | the image's carrying of the helper and its libraries |
 
@@ -264,7 +265,9 @@ M17 9 lists them. Those that bear on these requirements:
   key) is kept by the programs, not enforced by the system. Where it is
   user 1000, as on an installed machine, the key's node is root's alone.
 - No workflow of `!HardKey` adds a second key, although the helper can
-  (`enrol`), and HK-R37 allows two.
+  (`enrol`), and HK-R37 allows two. A second key is enrolled only when
+  ROSLIN is installed, or at the first start of a Home left to be made;
+  the windows say so.
 - The lock box takes printable ASCII only (HK-R83).
 - The boot chain, kernel and initrd are neither measured nor signed: a
   person who can write the disc and give it back is not answered.

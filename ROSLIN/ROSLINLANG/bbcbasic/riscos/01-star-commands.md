@@ -273,6 +273,7 @@ The music commands play tunes through ROSLIN's music service. [Music and the syn
 |---|---|
 | `*PlayABC <file> [-chip\|-gm] [-loop]` | Plays a tune written in ABC notation |
 | `*PlayMIDI <file> [-chip\|-gm] [-loop]` | Plays a Standard MIDI File |
+| `*Say [<text>]` | Speaks the text aloud. Alone, it stops whatever is being spoken |
 | `*MusicStop` | Stops every tune |
 | `*MusicStatus` | Lists the tunes and what each is doing |
 | `*MusicEngine [chip\|gm]` | Chooses the engine that ABC tunes play on, or prints it |

@@ -73,11 +73,17 @@ A newsletter is shown as a page, if !NetSurf is in Apps. Pictures held on somebo
 
 ### The address book
 
+The people are in !Contacts, which !Daybook has with your calendar. The first time !Daybook starts, it moves those in this address book there. After that, Address book opens !Contacts, Add to address book opens the person's card in it, and To offers the people it has. They are described in [!Daybook and !Contacts](daybook.md). Until !Daybook has been started, !Postbag has an address book of its own, which works like this.
+
 Choose Address book from the menu over the icon. Click Add, or choose Add to address book from the menu over a message somebody sent you.
 
 - As you type a name in To, Cc or Bcc, the people who match are listed, both those in the address book and those you have written to before. Click one, or press Return for the first.
 - A group's name typed in To is replaced by everybody in the group. They see each other's addresses. Type it in Bcc if they should not.
 - Drop a file of vCards on the address book to add the people in it. Telephones and other mail programs can produce such a file. F3 saves the selected people, or everybody, as vCards.
+
+### Invitations and cards
+
+A message may have a calendar file or a card with it, such as an invitation to a meeting. Put in Daybook, beside the files of the message, shows what is in it, and puts it in your calendar or among your people if you say so.
 
 ### Mail files
 

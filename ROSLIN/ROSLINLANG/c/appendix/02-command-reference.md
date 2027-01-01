@@ -49,7 +49,7 @@ Runs the SDK's make. See [Make and CMake](../guide/04-make-and-cmake.md).
 *Git [-C <directory>] <command> [<options>]
 ```
 
-Runs the SDK's git, which is boxgit, a git over libgit2. It does what `!Code`'s Git menu asks of it (status, changes, history, commit, pull, push, fetch, branches, clone, init).
+Runs the SDK's git, which is boxgit, a git over libgit2. It does what `!Code`'s Git menu asks of it (status, changes, history, commit, pull, push, fetch, branches, clone, init). An option it does not have is refused by its name: `init` has `-q`, `--bare` and `-b <branch>`, and `clone` has `-q` and `-b <branch>`.
 
 ### Other useful commands
 

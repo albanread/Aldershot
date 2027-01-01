@@ -72,3 +72,7 @@ Land on a creature from above, or roll into it, and it is beaten. Under water, b
 ## Settings worth knowing
 
 If flashing light troubles you, press F2. The lightning is then dimmer and slower, and the game remembers it. The eight best scores are kept, apart from those of !Tidewind.
+
+## More
+
+[Tidewind 3D in the book of the outdoor games](../ROSLINLANG/outdoor-games/play/11-tidewind3d.md) says more about the creatures and the parts of the coast.

@@ -75,7 +75,7 @@ These limits apply to every BEAM language on ROSLIN. The language manuals give t
 - **Use the desktop.** There is no binding to the Wimp. A program with a user interface serves a page to `!Browser`, as Livebook does.
 - **Reach another machine's node.** Distribution, the BEAM's way of joining nodes, is disabled unless a service asks for it, and is then available only on the loopback address. See [Hot code and distribution](08-hot-code-and-distribution.md).
 
-Two differences concern files. Erlang's files, `NAME.erl` and `NAME.beam`, have no RISC OS file type, so the Filer shows them as Data. Elixir's files have the type &A68 and Gleam's &A69, both of which are ROSLIN's own. In addition, `!Gleam` does not contain Gleam's standard library, so a Gleam project that uses `gleam_stdlib` fetches it from Hex, the package repository of the BEAM languages, when it is first built.
+Two differences concern files. Erlang has no RISC OS file type of its own: its source files, `NAME.erl`, are Text, and its compiled modules, `NAME.beam`, are Data. Elixir's files have the type &A68 and Gleam's &A69, both of which are ROSLIN's own. In addition, `!Gleam` does not contain Gleam's standard library, so a Gleam project that uses `gleam_stdlib` fetches it from Hex, the package repository of the BEAM languages, when it is first built.
 
 ## The rest of this part
 

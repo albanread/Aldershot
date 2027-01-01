@@ -91,10 +91,10 @@ While locked, `wimpd` composes only the backdrop and a box titled "Locked" with 
 
 | Workflow | Steps |
 |---|---|
-| Enrol a hardware key... | What it does and how long it takes; insert the key; the PIN (set one for a key with none, at least the larger of the key's minimum and 6, at most 63); two touches; the recovery code until it is copied, with Print; a copy of Home, or none; restart now or later |
+| Enrol a hardware key... | What it does and how long it takes; insert the key; the PIN (set one for a key with none, at least the larger of the key's minimum and 6, at most 63); two touches; the recovery code until it is copied, with Print; a copy of Home, or none; restart now or later. Refused on a protected Home: a second key is enrolled only when ROSLIN is installed |
 | Change PIN... | The current PIN and the new |
 | New recovery code... | A key's PIN and touch, or the old code; the new code shown until copied |
-| Remove a key... | Which key; the other key's PIN, or the recovery code. The last key can be removed only with the code |
+| Remove a key... | Which key; the other key's PIN, or the recovery code. The last key can be removed only with the code. It says first that a removed key cannot be replaced until ROSLIN is installed again |
 
 !HardKey talks to `roslin-hardkey serve` on a socket pair that roslin-init gives it as `ROSLIN_HARDKEY_FD`. The key's device is root's alone, so a !HardKey started without that socket asks the keyring's keeper to have roslin-init start it again with one (`HARDKEYAPP`). If the keeper cannot, or if the desktop runs as root, !HardKey starts the helper itself.
 

@@ -105,7 +105,7 @@ refines, or "M03 n.n" for the section that describes the behaviour.
 |---|---|---|---|
 | KR-R20 | U | Each request and each reply shall be one SEQPACKET packet of at most 65536 bytes: a verb and fields separated by tabs, each field %-encoded. | M03-R26, R27 |
 | KR-R21 | X | If a field decodes to 4095 bytes or more, then the keeper shall answer `ERR long` and close the connection, unless it is a kept manager connection. | M03 3.4 |
-| KR-R22 | U | The keeper shall answer every request other than `GET`, `STATUS`, `SERVICE` (KR-R99), `MANAGE`, `HARDKEYAPP` and `PUT` from a non-manager with `ERR box`. | M03-R07 |
+| KR-R22 | U | The keeper shall answer every request other than `GET`, `STATUS`, `SERVICE` (KR-R99), `MANAGE`, `HARDKEYAPP`, `STOWAPP` and `PUT` from a non-manager with `ERR box`. | M03-R07 |
 | KR-R23 | U | The keeper shall serve a user net connection only `STATUS`, and `GET` and `PUT` on `wifi:` services, and only from `<bindir>/roslin-netd`; anything else shall get `ERR denied` and the connection closed. | M03-R09 |
 | KR-R24 | X | If a `GET` or `PUT` comes from an interpreter, or a manager names an interpreter as its client, then the keeper shall answer `ERR interpreter` and raise no question. | M03-R08 |
 | KR-R25 | U | The keeper shall let only `<bindir>/roslin-netd` make `wifi:` items and only `<bindir>/roslin-shares` make `smb:` items. | M03-R10 |

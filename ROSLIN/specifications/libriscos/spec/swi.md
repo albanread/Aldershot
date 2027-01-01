@@ -267,7 +267,7 @@ that describes the behaviour.
 | LS-R156 | U | OS_FSControl 37 shall write R1's canonical name into R2's buffer only when it fits in R5 bytes with its terminator, and set R5 to the space left after the name, not counting the terminator. | K05 5.6 |
 | LS-R157 | U | OS_FSControl 18 shall give the type's name in R2 and R3, eight characters padded with spaces. | K05 5.6 |
 | LS-R158 | U | OS_FSControl 21 shall give HostFS's number (&99) in R2, never ResourceFS's. | K05 5.6 |
-| LS-R159 | U | OS_FSControl 2 shall do nothing, and OS_FSControl 4 shall run `Run <R1>`, failing with &D6 and the command's text. OS_FSControl 3 shall do the same for now and log a `name` line. | K05 5.6 |
+| LS-R159 | U | OS_FSControl 2 shall do nothing, and OS_FSControl 4 shall run `Run <R1>`, failing with &D6 and the command's text. OS_FSControl 3 shall do the same, as RISC OS 5's FileSwitch does. | K05 5.6 |
 | LS-R160 | U | OS_FSControl 0 and 1 shall log the call as partial and succeed. | K05 15 |
 | LS-R161 | U | OS_FSControl 26 shall copy R1 to R2 by `*Copy`, with recursion, force, newer-only and delete-source taken from R3 bits 0, 1, 5 and 6, failing with &D6. | K05 5.6 |
 | LS-R376 | X | If OS_FSControl is given reason 12, then it shall fail with &1E6 `ROSLIN cannot add a filing system`. | K05 10 |

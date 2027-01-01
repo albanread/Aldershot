@@ -2,7 +2,7 @@
 
 [Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications/README.md) · **Books** · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
-These are the books that ship with ROSLIN rr38. On ROSLIN they open in !Books, or in a web browser. Here they are the same text, in Markdown. Each book has a contents list on its first page.
+These are the books that ship with ROSLIN rr41. The downloads today are rr38, and these books also describe what has been added since. On ROSLIN they open in !Books, or in a web browser. Here they are the same text, in Markdown. Each book has a contents list on its first page.
 
 ## 1. Using ROSLIN, and programming it
 
@@ -10,11 +10,11 @@ These are the books that ship with ROSLIN rr38. On ROSLIN they open in !Books, o
 |---|---|
 | [ROSLIN Applications](rosapps/README.md) | A guide to each application, with pictures: its first five minutes, the common tasks, its menus and its files |
 | [ROSLIN on the Raspberry Pi 5](raspberry-pi-5/README.md) | What works on that board, making a card, everyday use and speed |
-| [The outdoor games](outdoor-games/README.md) | A guide to !WinterGames, !Kerbtide, !Surftide, !Driftwing and !Shoalglass, and how they are made |
+| [The outdoor games](outdoor-games/README.md) | A guide to !WinterGames, !Kerbtide, !Surftide, !Driftwing and seven later games, among them !Slipwake, !Tugwhistle and !Volleytide, and how the first four are made |
 | [Drone Defender](drone-defender/README.md) | A guide to !DroneDefender: flying, the raiders, missiles and landing |
 | [The Task window](taskwindow/README.md) | Commands typed in a window that keeps the output of each one |
 | [Programming for ROSLIN](programming/README.md) | The kinds of program, the places that they run in, and which languages suit each |
-| [Game sound synthesis](game-sound/README.md) | How our games make their sounds, with their own code and pictures of what it makes |
+| [Game sound synthesis](game-sound/README.md) | How our games make their sounds, with their own code and pictures of what it makes, and how to play the six synthesisers that are built into the music service |
 | [Declaritive and !Glazier](declaritive/README.md) | Windows described, or drawn with the mouse, for a program in any language |
 
 The system's own calls are in the [Programmer's Reference Manual](../manuals/prm/README.md).

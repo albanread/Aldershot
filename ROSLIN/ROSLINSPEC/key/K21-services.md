@@ -133,7 +133,7 @@ The requirements trace to the high-level requirements in [the high-level design]
 - **K21-R35** Under an address-space limit, `erl` shall give the allocators' super carrier (`+MMscs`) a quarter of the limit and the literal area (`+MIscs`) an eighth.
 - **K21-R36** `erl-service-shell` shall pass the cookie only in a file of mode 0400 in a home folder of its own, shall remove that folder when the shell ends, and shall start its node with `-dist_listen false`.
 - **K21-R37** `elixir` shall give a cookie to the BEAM only as a file, never on a command line, and shall always pass `-start_epmd false`.
-- **K21-R38** Each service in `System.Services` shall say `start asked`, so that none runs until the user starts it.
+- **K21-R38** Each service in `System.Services` shall say `start asked` or `start kept`, so that none runs until the user starts it.
 - **K21-R39** `!DropBox` shall give a received file its name only when the whole file is written, and shall never write over a file that is there.
 - **K21-R40** `!Backup` shall put a file into `Latest` only by renaming a whole copy into place.
 - **K21-R41** `!Viewdata` shall name a frame's file only from a page number and a frame letter, shall write a frame only from its board actor and only whole, and shall hold no more frames, messages in an area, or telnet connections than its settings allow.
@@ -161,7 +161,7 @@ listen     tcp 8080 network
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | a command and its arguments | Required. The program is a path inside the service's directory, in Linux or RISC OS form, else one of the commands of the table below |
-| `start` | `boot` (default), `desktop`, `asked`, `connection` | `boot` and `desktop` run it as soon as it is read. `asked` runs it only when a client starts it. `connection` binds its ports and runs it when the first connection arrives; it needs a `listen` line |
+| `start` | `boot` (default), `desktop`, `asked`, `kept`, `connection` | `boot` and `desktop` run it as soon as it is read. `asked` runs it only when a client starts it. `kept` is `asked`, but once started it starts with the machine too, until a client stops it. `connection` binds its ports and runs it when the first connection arrives; it needs a `listen` line |
 | `restart` | `always` (default), `failed`, `never` | When an end that was not asked for is followed by a start: always, only after a non-zero status or a signal, or never |
 | `stop` | `term` (default), `int` | The signal that asks it to stop |
 | `stopwait`, `startwait` | 1 to 600 s; 10 and 30 by default | How long a stop waits before `SIGKILL`, and how long `ready notify` waits for `READY` |
@@ -221,7 +221,7 @@ The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/ro
 
 | Request | Answer |
 |---|---|
-| `list` | A line for each service: `NAME STATE pid PID starts N quick N ports PORTS system\|home`, then `boot` when the user has it start with the machine, `up SECONDS` while it runs, `refused: WHY` when its description was refused, and `status: TEXT` when it has said something. `PORTS` is `-` or `proto:port:scope` items, with `:own` for a port the program binds, separated by commas |
+| `list` | A line for each service: `NAME STATE pid PID starts N quick N ports PORTS system\|home`, then `boot` when the user has it start with the machine, `atstart=WORD`, which is `yes` or `no` by the user's choice, `always` or `connection` by its own rule, or `held` for a service in Home not yet allowed, `up SECONDS` while it runs, `refused: WHY` when its description was refused, and `status: TEXT` when it has said something. `PORTS` is `-` or `proto:port:scope` items, with `:own` for a port the program binds, separated by commas |
 | `usage` | For each service, a line `NAME STATE memory KB limit KB cpu PERCENT processes N quick N`, then a line for each of its processes, `  PID KB PERCENT NAME`, begun with two spaces (section 8.12) |
 | `reload` | `ok`, after every description has been read again |
 | `remote` | How the control shell is: the text of `/run/roslin/remote` ([roslin-init](K12-init.md#53-the-control-shell)), or an error where roslin-init has written none |
@@ -232,9 +232,9 @@ The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/ro
 | `close tcp\|udp PORT` | `ok`, `ok not done: ...`, or an error for a port that was not opened by hand |
 | `release Disc.NAME` or `release Share.NAME` | `ok stopping NAME...` or `ok nothing writes it`. The services that write it are stopped and not started on it again until it has gone |
 | `log NAME [LINES]` | The last LINES lines of its log, 20 by default |
-| `start NAME`, `stop NAME`, `restart NAME` | `ok`. Start and restart also set its count of quick ends to 0 |
+| `start NAME`, `stop NAME`, `restart NAME` | `ok`. Start and restart also set its count of quick ends to 0. For a `start kept` service, start and restart also do as `boot NAME on`, and stop as `boot NAME off` |
 | `allow NAME` | `ok`. The user's yes to a service in Home without a start: its present description is kept, and its own start rule holds from now on (section 8.3) |
-| `boot NAME on\|off` | `ok`. Whether a service that is `start asked` starts with the machine: the file `boot` in its state folder. An error for a service with another rule |
+| `boot NAME on\|off` | `ok`. Whether a service that is `start asked` or `start kept` starts with the machine: the file `boot` in its state folder. An error for a service with another rule |
 | `ask NAME WORD` | `ok`. WORD, 1 to 32 small letters, is appended as a line to `data/Asked` in its state folder |
 | `login NAME` | `ok SECRET` while it runs and has given a `LOGIN=` |
 | `shell NAME` | `ok PORT NAME@127.0.0.1 COOKIE` for a running service with `distribution loopback` |
@@ -299,7 +299,7 @@ In the control shell, `ros firewall` prints `roslin-fw status` and the sets. `ro
 
 `!Services` is a Declaritive window with three panes, which it fills from the control socket once a second while the window is open.
 
-- **Services**: a summary line; a table of the services with the columns Service, State, Running for, Ports and who may reach them, and Last said (the service's `STATUS=`); the buttons Start, Stop, Restart and Run now, which send `start`, `stop`, `restart` and `ask NAME run` for the service chosen; and the last 60 lines of the chosen service's log, scrolled to the end.
+- **Services**: a summary line; a table of the services with the columns Service, State, Running for, Starts with machine, Ports and who may reach them, and Last said (the service's `STATUS=`); the buttons Start, Stop, Restart and Run now, which send `start`, `stop`, `restart` and `ask NAME run` for the service chosen; the tick Start with the machine, which sends `boot NAME on` or `off` and is grey for a service whose own rule settles it; a line that says, after Start or Stop, whether the service starts with the machine; and the last 60 lines of the chosen service's log, scrolled to the end.
 - **Firewall**: whether the firewall is on, and why not when it is off; a table of the open ports with their protocol, their scope and the service that has each or "opened by hand"; a port, a protocol and a scope typed in and opened by hand, and a port chosen and closed; and the table of packets refused lately.
 - **Remote shell**: whether the remote shell, which is the control shell, is on; a table of the keys that may log in, or that are offered on the disc's EFI partition while there are none, with each key's name and fingerprint; and the buttons Turn on... and Turn off, which send `remote on` and `remote off`. Turn on... asks first in a window whose default is Cancel, and does nothing when there is no key. When roslin-init could not do what was asked, the pane says why.
 
@@ -359,7 +359,8 @@ The format of a Gleam service is the erlang-shipment, which `erl-shipment DIR [A
 | `STATE/NAME/uid` | The service's user number |
 | `STATE/NAME/log`, `STATE/NAME/log.1` | Its log and the older log, root's, mode 0640 |
 | `STATE/NAME/allowed` | For a service in Home: the description that the user started or allowed it with |
-| `STATE/NAME/boot` | There when the user has a `start asked` service start with the machine |
+| `STATE/NAME/boot` | There when the user has a `start asked` or `start kept` service start with the machine |
+| `STATE/NAME/boot-off` | There when the user has said that it does not |
 | `STATE/NAME/data` | Its state folder and `HOME`, its user's, mode 0700, holding `.erlang.cookie` and `Asked` when used |
 | `STATE/hand-ports` | The ports opened by hand, `PROTO PORT SCOPE` a line |
 | `/run/roslin/services/sock` | The control socket |
@@ -437,7 +438,7 @@ The manager has one thread. A client is served to the end before the next event 
 
 ### 8.3 Reading the descriptions
 
-`reload()` reads each `!` directory of each folder in turn. A name already seen in the system's folder is skipped in Home's. A new service is `stopped`, or `listening` for `start connection` once its ports are bound, and is wanted when its start is `boot` or `desktop`, or when it is `start asked` and the user has said `boot NAME on`. A description that is refused makes the service `refused` and stops it if it runs. A description that has changed stops the service and starts it again with the new one if it was wanted.
+`reload()` reads each `!` directory of each folder in turn. A name already seen in the system's folder is skipped in Home's. A new service is `stopped`, or `listening` for `start connection` once its ports are bound, and is wanted when its start is `boot` or `desktop`, or when it is `start asked` or `start kept` and the file `boot` is in its state folder. For a `start kept` service in `System.Services` with neither `boot` nor `boot-off`, the last start or stop in its log is taken for the user's choice, and one of the two files is made. A description that is refused makes the service `refused` and stops it if it runs. A description that has changed stops the service and starts it again with the new one if it was wanted.
 
 Any program can put a folder in `Home.Services`, so a service there does not follow its start rule until the user has said yes to it. `start`, `boot NAME on` and `allow` are that yes. Each writes the text of the `!Service` file to `STATE/NAME/allowed`. While the two differ, the service is neither started by its rule nor started again after a change, and its log says so. A service in `System.Services` needs no yes.
 
@@ -741,7 +742,7 @@ The suites are named in `tests/suites.tab`, as [build and test](K20-build-test.m
 | `fw-rules` | The ruleset in a table of the test's own, reached from the host through QEMU's forwarded ports: DHCP, mDNS and the control shell in the rules; the control shell reached and 445 refused and logged; broadcast and multicast dropped unlogged after the opened ports and before the log; loopback; replies to UDP and TCP; a port opened for the network and anywhere, then closed; the local network emptied and made again by `roslin-fw local`, the control shell refused while it is empty and reached again after; `off`; a trial ending by itself, and one kept | K21-R24, R27, R28, R31, R33, R44 |
 | `fw-local` | `roslin-netd --firewall` over a table of the test's own: the local network made at its start; an IPv6 address of the test's own added, its lifetimes renewed 8 times a second apart (each heard on a route socket), and taken off: the sets made again when it comes and goes and never for a renewal; then a manager with a service's `network` port and one opened by hand, the table loaded again (both gone) and `reopen` (both back), and the same after `off` and on | K21-R29, R43 |
 | `fw-boot` | `roslin-fw boot` with no `nft`, an `nft` that refuses, one that hangs, and rules read back wrong: each says so in capitals, its status says why, no table is left, and the control shell and every port are reached, in time; then a boot that works | K21-R25 |
-| `svc-core` | Python services in a `Home.Services` of the test's own: a socket bound by the manager and handed over; a user of its own; no root's file; its own state; killed and started again with a connection made meanwhile answered; stop and start; `start connection`; a crash backed off and failed at the tenth; a bad description refused with why; a new service seen; the manager's end ending them; `needs`; a service put in Home left alone until the user starts it; the machine's network for a service with a `network` port, and a network of its own for one with none | K21-R02, R03, R07, R08, R11, R12, R14, R21, R47, R48 |
+| `svc-core` | Python services in a `Home.Services` of the test's own: a socket bound by the manager and handed over; a user of its own; no root's file; its own state; killed and started again with a connection made meanwhile answered; stop and start; what starts with the machine and what does not when the manager is started again (`start kept`, `start asked`, `boot NAME on\|off`, and the log an older system left); `start connection`; a crash backed off and failed at the tenth; a bad description refused with why; a new service seen; the manager's end ending them; `needs`; a service put in Home left alone until the user starts it; the machine's network for a service with a `network` port, and a network of its own for one with none | K21-R02, R03, R07, R08, R11, R12, R14, R21, R47, R48 |
 | `svc-cell` | A service's cell: its own user; `Home.Documents` read and not written; `Home.Inbox` made and written, its files the desktop user's; the rest of Home, the other services' state and the manager's socket not seen; its directory read-only and its state written; its own processes only; no `/sys`; a link out of Home and a bad name refused; a missing `reads` noted; a stop the program's own | K21-R04, R06 |
 | `svc-desktop` | `!Services` driven by clicks, keys and a drop: its icon opens it; a row's log; Stop, Start, Restart and Run now; the Firewall pane; a port opened by hand, listed, kept, agreed by `*Firewall`, and closed; a service's port not closable by hand; a dropped service copied into `Home.Services` and run | K21-R30 |
 | `svc-taskmgr` (`tests/rosappstest_svcmon.inc`) | The Task Manager over a manager of the test's own, with `!Hello`, a Python service with a child, one stopped and one failing: each a row with its state, limit, memory equal to the sum of its processes' rows as `usage` gives it, and processor time; one stopped and started again from the tree's menu; the manager ended and the tree saying so | section 5.10 |

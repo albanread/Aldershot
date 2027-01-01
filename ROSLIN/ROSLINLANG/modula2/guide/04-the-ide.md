@@ -30,7 +30,7 @@ A click with MENU anywhere outside the menu bar opens the File menu, unless a pr
 | File | New | Ctrl-N | Start a new program. |
 | File | Open... | Ctrl-O | Open a window in which you type a file's name or drop a file from a Filer window. |
 | File | Recent | | Open one of the last eight programs loaded or saved. |
-| File | Examples | | Open one of the first 16 [examples](09-examples.md), by name, as a new, untitled program. |
+| File | Examples | | Open one of the [examples](09-examples.md), by name, as a new, untitled program. They are in groups by the alphabet, such as Bench to Exceptions: move right from a group to its names. |
 | File | Save | Ctrl-S | Save the program to its file. An untitled program opens the Save as box. |
 | File | Save as... | | Open the Save as box. Drag its icon to a Filer window or type a name. |
 | File | Quit | Ctrl-Q | Close the IDE. |

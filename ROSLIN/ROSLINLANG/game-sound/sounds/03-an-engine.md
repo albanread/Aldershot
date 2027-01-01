@@ -24,7 +24,7 @@ From `apps/daredown/src/sfx.cpp`:
 
 ```cpp
 rpm += (tone_f.want - rpm) * 0.0006f;
-/* once round for two turns of the engine */
+/* one cycle for two turns of the engine */
 phase += rpm / 60 / 2 / RATE;
 if (phase >= 1) phase -= 1;
 ```

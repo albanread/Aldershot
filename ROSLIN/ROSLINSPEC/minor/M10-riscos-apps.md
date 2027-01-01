@@ -413,14 +413,14 @@ Draw and Paint keep a copy of each document that is not saved, so that a fault d
 | Edit | `Edit$BootDir`, `Edit$Dir`, `Edit$Path`, `RISC_OSLibrary$Path` (`<Edit$Dir>.Library.`), `Edit$Detokenise` and `Edit$Tokenise` (both `1`) |
 | Draw | `Draw$BootDir`, `Draw$Dir`, `Draw$Path`, `RISC_OSLibrary$Path`, `Draw$PrintFile` (`printer:` when unset), `Wimp$ScrapDir` (`/tmp` when unset), `OLEServer$Type_AFF` (`-N Draw -R /<Draw$BootDir>`) |
 | Paint | `Paint$BootDir`, `Paint$Dir`, `Paint$Path`, `RISC_OSLibrary$Path`, `Wimp$ScrapDir` (`/tmp` when unset), `OLEServer$Type_FF9` (`-N Paint -R /<Paint$BootDir>`) |
-| StrongED | `StrongED$Dir`, `StrongED$OSVsn` (`500`), `StrongED_Write$Path` and `StrongED_Read$Path` (`<StrongED$Dir>.Defaults.`), `StrongED$UseDA` (`0`), `StrongED$ScrapDir`, `StrongEDRes$Dir`, `StrongEDRes$Path`, and `StrongED$Tmp_FileName`, which `SetTmp()` sets |
+| StrongED | `StrongED$Dir`, `StrongED$OSVsn` (`500`), `StrongED_Write$Path` (`<Choices$Write>.StrongED.`), `StrongED_Read$Path` (`<Choices$Write>.StrongED.,<StrongED$Dir>.Defaults.`; both are `<StrongED$Dir>.Defaults.` when `Choices$Write` is not set), `StrongED$UseDA` (`0`), `StrongED$ScrapDir`, `StrongEDRes$Dir`, `StrongEDRes$Path`, and `StrongED$Tmp_FileName`, which `SetTmp()` sets |
 | PipeDream | `PipeDream$Dir`, `$Help`, `$Version` (`4.63.00`), `$Web`, `$Title`, `$Description`, `$Publisher`, `$Path`, `$TemplatesPath`, `$UserPath`; `Choices$Write` and `Choices$Path` |
 | ChangeFSI | `ChangeFSI$Dir`, `Alias$ChangeFSI`; it uses `BASIC$Dir` |
 | Used by StrongED | `StrongHelp$Dir`, `StrongHelp$BootDir`, `GraphTask$Dir` and `Wimp$ScrapDir` |
 
 `OLEServer$Type_AFF` and `OLEServer$Type_FF9` name the program that edits a drawing or a sprite held in another program's document (`docs/OLE.md`).
 
-The `!Run` files differ from RISC OS's in that they leave out `RMEnsure`, `WimpSlot`, `CDir`, `Copy` and `SetEval`. ROSLIN has no modules to ensure and no slot to set. StrongED's `!Boot` leaves out the start-up files that use those commands or StrongED's ARM tools. StrongED looks for no `!StrED_cfg`, so its settings are the application's own `Defaults`.
+The `!Run` files differ from RISC OS's in that they leave out `RMEnsure`, `WimpSlot`, `CDir`, `Copy` and `SetEval`. ROSLIN has no modules to ensure and no slot to set. StrongED's `!Boot` leaves out the start-up files that use those commands or StrongED's ARM tools. StrongED looks for no `!StrED_cfg`. It writes the user's settings in `<Choices$Write>.StrongED`, and reads each file there first, then in the application's own `Defaults`. `Global/ModeLock` is read from both, the user's over the application's. StrongED writes the user's at every start, with `#` before the line of each mode whose permissions are the application's, so that a later release can change them.
 
 StrongED's `!Run` obeys `!Boot` first. `!Boot` obeys `StartUp.AppVars` and `StartUp.ClaimFiles`, and `!Run` obeys `StartUp.OldTmps` and `StrongED_Read:StartUp.UserInit`. The compilers that the mode tools call find the SDK at `/roslin/sdk`, or where `ROSLIN_SDK` or `ROSLIN$SDK` says.
 
@@ -537,7 +537,7 @@ Edit's BASIC fixtures in `tests/rosappstest_editbasic.inc` are made by `tests/ed
 - ChangeFSI cannot write JPEG, because the engine's CompressJPEG SWIs are stubs that report the module as absent. A JPEG it makes is not shown, because the engine's JPEG_PlotScaled is such a stub too.
 - ROSLIN has no escape condition, so Escape reaches each of these applications as an ordinary key. PipeDream installs no escape handler.
 - The Process mode's `in` and `out` scrap files are left in the scrap directory when StrongED quits.
-- On a machine the system is read-only, so StrongED cannot save an answer to ModeLock and cannot keep scrap files in its own directory.
+- A settings file that the user has saved from StrongED is read in place of the whole of the `Defaults` file of that name, so a later release's changes to that file do not reach that user. `ModeLock` is the exception ([section 6.1](#61-system-variables)).
 - The build depends on the source trees of [section 2.2](#22-where-the-foreign-sources-come-from) and on the image-library caches being present.
 
 ## 10. Related documents

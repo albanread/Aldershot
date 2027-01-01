@@ -38,7 +38,7 @@ run        tclsh ticker.tcl
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A command | The program and its arguments. Required |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
+| `start` | `boot` (the default), `desktop`, `asked`, `kept`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; the same, but with the machine too from then on, until it is stopped; when the first connection to one of its ports arrives |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again: whenever it ends; only when it ends with an error status or a signal; never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | Seconds, 1 to 600 | How long it has to stop before it is killed, 10 by default |

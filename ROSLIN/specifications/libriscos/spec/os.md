@@ -182,7 +182,7 @@ that describes the behaviour.
 | LO-R75 | E | When the type is &FE6, or &FF8 not run under runarm32, `ro_run_as()` shall give the file to the program runner if one is set, and start it otherwise. | K04 8.4 |
 | LO-R76 | O | Where the process has a CLI hook and `Alias$BASIC` is set, `ro_run_as()` shall run a BASIC file (&FFB) as `BASIC -quit <file> <args>`, and wait for the program to end when the process is not a task. | K04 8.4, K04-R41 |
 | LO-R77 | U | `ro_run_as()` shall run any other type through `Alias$@RunType_XXX`, with `%0` the file and the arguments after it, and a MIDI file (&FD4) with no run action through `PlayMIDI %*0`. | K04 8.4 |
-| LO-R78 | X | If no run action is set, then `ro_run_as()` shall fail with "There is no run action for files of type \<name\>", or for a TkScript or Tcl file with "\<name\> files are run by !Tcl, and !Tcl has not been seen: open the directory that holds it (Apps), then try again". | K04 8.4 |
+| LO-R78 | X | If no run action is set, then `ro_run_as()` shall fail: for a programming language's file whose application is not on this machine with "\<language\> is not on this machine: !Stowage puts it back" (languages.h), else with "There is no run action for files of type \<name\>", or for a TkScript or Tcl file with "\<name\> files are run by !Tcl, and !Tcl has not been seen: open the directory that holds it (Apps), then try again". | K04 8.4 |
 | LO-R79 | E | When `ro_filer_run_as()` runs ARM code, it shall start runarm32 with `--dir` and the object's own directory, so that the program starts there. | K04 8.4 |
 | LO-R411 | U | A parameter with a space shall be put in a run or load action in quotes, and inside the action's own quotes as `""parameter""`; and the splitting into words shall read `""` inside quotes as one double quote. | K04-R39 |
 | LO-R412 | E | When `ro_edit()` is given a file whose type has `Alias$@EditType_XXX`, it shall obey that action with the file as `%0`, and return `RO_NO_EDIT` when the type has none. | K04 5.4 |
@@ -250,7 +250,7 @@ that describes the behaviour.
 | LO-R135 | E | When no alias is set, `cli()` shall run a late command. | K04 8.7 |
 | LO-R136 | E | When the word is no command and no alias, `cli()` shall run a file found on `Run$Path` by `ro_run()` with the rest of the line. | K04 8.7 |
 | LO-R137 | E | When no file is found, `cli()` shall try the word as an SDK tool. | K04 8.7 |
-| LO-R138 | X | If the word is no command, alias, file on `Run$Path` or SDK tool, then `cli()` shall fail with "File '\<name\>' not found". | K04-R18 |
+| LO-R138 | X | If the word is no command, alias, file on `Run$Path` or SDK tool, then `cli()` shall fail: for a programming language's command whose application is not on this machine, or an SDK tool's name where there is no SDK, with "\<language\> is not on this machine: !Stowage puts it back" (languages.h), else with "File '\<name\>' not found". | K04-R18 |
 | LO-R419 | U | `os_cli_errnum()` shall give RISC OS 5.30's number for the error that the last `os_cli()` on the thread gave, &FE for words that have none, and 0 after a success. | K04 5.5 |
 | LO-R139 | U | `os_set_program_runner()` and `os_set_cli_hook()` shall set the runner and the hook, and NULL shall restore the default runner and remove the hook. | K04 5.5 |
 

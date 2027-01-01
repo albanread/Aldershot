@@ -111,4 +111,4 @@ What each kind of file keeps of a floor:
 - `Documents.Samples.Plans` has two plans to open: Flat and Office.
 - Draw the outside walls first, then the inside ones, then find the rooms.
 - Measure the real rooms before drawing them, because a plan to scale is only as good as its measurements.
-- Plan > Example plan replaces the plan in the window, so save your own first.
+- Plan > Example plan replaces the plan in the window. If your own plan has changes that are not saved, it asks first whether to save them.

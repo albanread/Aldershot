@@ -23,14 +23,14 @@ The time of the roll matters most. We fired a hundred missiles from all sides at
 | What the Shrike did | How many hit |
 |---|---|
 | nothing | 100 |
-| a roll four and a half seconds before | 97 |
+| a roll four and a half seconds before | 100 |
 | a roll one and a half seconds before | 0 |
 | chaff only | 27 |
 | a roll in time, and chaff | 0 |
 
 A pilot under fire is not so exact, so use both.
 
-A roll needs 200 feet of air under you, and four seconds before you can do the next. Without Left or Right it goes towards the missile. Chaff is a cloud of foil that the missile's radar can take for the Shrike. It works best when the missile is at your side. You have eight, and the crew gives you more when you land.
+A roll needs 200 feet of air under you, more than 126 knots, and four seconds before you can do the next. It costs you about 25 knots, so get your speed back before you climb. Without Left or Right it goes towards the missile. Chaff is a cloud of foil that the missile's radar can take for the Shrike. It works best when the missile is at your side. You have eight, and the crew gives you more when you land.
 
 ## If it hits
 

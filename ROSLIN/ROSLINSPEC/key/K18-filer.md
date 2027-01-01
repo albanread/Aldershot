@@ -497,8 +497,10 @@ An archive member is copied to the scratch directory before it is sent in a Mess
 `copy_objects()` copies or moves the objects:
 
 1. If both the source and the destination are inside archives, it refuses with `Copy from an archive to a directory first, then into the other archive`.
-2. If only the source is inside an archive, it copies each object out, asking once for each object whether to replace what is there.
+2. If only the source is inside an archive, it copies each object out, asking once for each object whether to replace what is there. Without the Force option a locked file that is there is kept (K18-R19), and a box says how many were.
 3. If only the destination is inside an archive, it copies each object in and then closes the archive, which makes the writes durable. A move into or out of an archive is only a copy.
+
+   In 2 and 3 every object is tried, whatever fails before it. One box then names those that could not be copied: as many as fit on its line, and how many more, with each name on standard error.
 4. Otherwise it starts an `ACT_MOVE` or `ACT_COPY` job.
 5. If Filer_Action cannot start, it transfers each object in its own process with `transfer()`. It asks before replacing an object. A move first tries to rename the object. Otherwise the object is copied, and a move then deletes the original. When an object is replaced, the copy is written to `.<leaf>.part` beside it, and the old object is deleted and the copy renamed only when the copy is complete. The fallback copy skips FIFOs, sockets and devices.
 
@@ -629,7 +631,7 @@ With Verbose on, the window opens at once. With Verbose off, it opens only to as
 
 On Linux, the filer shows an archive as a directory. An archive's entries carry RISC OS load and execution addresses. When `(load & 0xFFF00000) == 0xFFF00000`, the type is `(load >> 8) & 0xFFF` and the date is a 40-bit count of centiseconds since 1900, `((load & 0xFF) << 32) | exec`. An entry of type 2 is a directory. Names in an archive swap `.` and `/` against Linux leaves.
 
-Copying out of an archive keeps each member's type and date. It refuses a member name that is empty, `.`, `..` or contains `/`, and the path it writes must stay under the destination. It opens each file with `O_CREAT | O_EXCL | O_NOFOLLOW` and refuses a link in place of a directory. Copying into an archive skips names inside a directory that start with `.`. It stores each file's type and modification time in the entry's load and execution addresses, in the form above. Only Zip and Tar archives are written.
+Copying out of an archive keeps each member's type and date. It refuses a member name that is empty, `.`, `..` or contains `/`, and the path it writes must stay under the destination. It opens each file with `O_CREAT | O_EXCL | O_NOFOLLOW` and refuses a link in place of a directory. A directory is copied with everything in it, and one member that cannot be copied does not stop the rest; the filer then says that something in it could not be copied. The other objects chosen are copied too. Copying into an archive skips names inside a directory that start with `.`, and says how many it skipped. It stores each file's type and modification time in the entry's load and execution addresses, in the form above. Only Zip and Tar archives are written.
 
 ### 8.16 Interactive help
 
@@ -671,7 +673,7 @@ The filer reports errors with `report()`, which opens an error box titled `Error
 - `Filer_Action cannot be started`
 - `The path is too long to pass to an application`
 - the Downloads refusal, `File 'x' not found`, the error from `ro_run()`, `ro_filer_run_as()` or `ro_edit()`, `Cannot run that` and `Cannot edit that`
-- `'x' could not be copied out of the archive`, `'x' could not be copied into the archive` and `Copy from an archive to a directory first, then into the other archive`
+- `'x', or something in it, could not be copied out of the archive`, `2 objects, or something in them, could not be copied out of the archive: 'x', 'y'`, both also with `into the archive`, `1 file there already is locked, and was not replaced`, `2 hidden objects were not copied into the archive: the name begins with a dot, which the Filer does not show` and `Copy from an archive to a directory first, then into the other archive`
 - `Not made ready: !Foo (its !Boot did not end). The other applications are.`, with `its !Boot went wrong` for one that ended its process, up to three names and the number of the rest
 - `The folder of 'x' could not be changed`
 - `The disc x cannot be ejected: ` and the reason

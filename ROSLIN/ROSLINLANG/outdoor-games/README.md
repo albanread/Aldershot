@@ -16,6 +16,12 @@ This book has two parts. The first is a guide for players. The second is an arti
 | [Surftide](play/04-surftide.md) | Catching a wave, four events and free surfing |
 | [Driftwing](play/05-driftwing.md) | Flying, landing and the scrapbook |
 | [Shoalglass](play/07-shoalglass.md) | A later game in the same bay: diving on a reef with a camera |
+| [Slipwake](play/08-slipwake.md) | A later game in the same bay: ten shouts and a free patrol with a lifeboat |
+| [Tugwhistle](play/09-tugwhistle.md) | A later game in the same bay: ten large ships for a harbour pilot, and a day of your own |
+| [Winterflight](play/10-winterflight.md) | A later game on the Winter Games mountain: a wingsuit flight from the top to the frozen lake |
+| [Galaxigans 3D](play/10-galaxigans3d.md) | A later game, out in space: twelve skies and a fleet that dives |
+| [Tidewind 3D](play/11-tidewind3d.md) | A later game: an otter, a scattered set of lanterns and a storm |
+| [Volleytide](play/12-volleytide.md) | A later game in the same bay: beach volleyball, with a season of nine matches |
 | [The picture, and slow computers](play/06-the-picture.md) | The light picture, the window's size, what to try if a game is slow |
 
 ## How they are made
@@ -26,6 +32,6 @@ This book has two parts. The first is a guide for players. The second is an arti
 
 ## Which release this describes
 
-The four games came with ROSLIN rr34. The pages for players describe them as they are in rr38. The article was written for rr36, which added the more detailed models of what is near you, and the waves and the wind in the bay. The keys have been the same since rr34. !Shoalglass came later, and has a page of its own among the others. The article does not cover it.
+The four games came with ROSLIN rr34. The pages for players describe them as they are in rr38. The article was written for rr36, which added the more detailed models of what is near you, and the waves and the wind in the bay. The keys have been the same since rr34. !Shoalglass, !Slipwake, !Tugwhistle, !Winterflight, !Galaxigans3D, !Tidewind3D and !Volleytide came later, and each has a page of its own among the others. The article does not cover them.
 
 Each game also has a short help file of its own. To read it, choose Help from the menu of the game's icon on the icon bar.

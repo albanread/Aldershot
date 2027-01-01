@@ -9,7 +9,7 @@ Each setting is checked as it is read. If the manager does not know a setting, a
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A program and its arguments | Required. What to run. See [The run line](#the-run-line) |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs. `boot` and `desktop`: as soon as the manager reads it, for a service that [the user has allowed](#a-service-in-home). `asked`: only when it is started from `!Services` or by `*ServiceStart`. `connection`: the manager binds its ports and starts it when the first connection arrives. `connection` needs a `listen` line |
+| `start` | `boot` (the default), `desktop`, `asked`, `kept`, `connection` | When it runs. `boot` and `desktop`: as soon as the manager reads it, for a service that [the user has allowed](#a-service-in-home). `asked`: only when it is started from `!Services` or by `*ServiceStart`. `kept`: as `asked`, but once started it starts with the machine too, until it is stopped. `connection`: the manager binds its ports and starts it when the first connection arrives. `connection` needs a `listen` line |
 | `restart` | `always` (the default), `failed`, `never` | Whether it is restarted after an end that was not asked for: always, only after a status other than 0 or a signal, or never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | 1 to 600 seconds, 10 by default | How long a stop waits before the service is killed |
@@ -28,7 +28,7 @@ Each setting is checked as it is read. If the manager does not know a setting, a
 
 Only a service in `System.Services` may use the settings `user desktop`, which runs it as the desktop's user, `listen ... kernel`, `keyring mail:`, which lets it use the mail passwords in the keyring, and `writes Disc.NAME` or `writes Share.NAME` for a removable disc or a network share. Those are for ROSLIN's own services, such as `!Backup`.
 
-Each service in `System.Services` specifies `start asked`, so that none of ROSLIN's services runs until the user starts it.
+Each service in `System.Services` specifies `start asked`, or `start kept` in the case of `!Backup` and `!Daybook`, so that none of ROSLIN's services runs until the user starts it.
 
 ## A service in Home
 

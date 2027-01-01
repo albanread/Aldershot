@@ -79,7 +79,7 @@ Symmetry > Left and right, Top and bottom, or Both ways paints a mirror image of
 
 ### A new canvas
 
-Canvas > New 1024 x 768 or New 1600 x 1200 starts again with a canvas of that size, and Canvas > Clear it covers the canvas with the paper's colour, which is white unless you have changed it. Undo brings the painting back after Clear it, but not after New, so save the painting first if you want to keep it.
+Canvas > New 1024 x 768 or New 1600 x 1200 starts again with a canvas of that size, and Canvas > Clear it covers the canvas with the paper's colour, which is white unless you have changed it. Undo brings the painting back after Clear it, but not after New, which first asks whether to save a painting with changes that are not saved.
 
 ## The window
 

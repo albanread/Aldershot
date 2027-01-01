@@ -30,7 +30,7 @@ A program therefore gives a file its type through its name:
 write_text("/home/Documents/report,fff", "Total: 42\n")
 ```
 
-A Gleam source file must be named `NAME.gleam`, with no suffix, because the compiler looks only for that ending. The extension gives it the type &A69. An Erlang file beside it is `NAME.erl`, which ROSLIN shows as Data.
+A Gleam source file must be named `NAME.gleam`, with no suffix, because the compiler looks only for that ending. The extension gives it the type &A69. An Erlang file beside it is `NAME.erl`, which is Text, so a double-click opens it in the text editor.
 
 ## A module of file functions
 

@@ -179,7 +179,7 @@ In the box form the program sets `ROSLIN_RES` to RES and `ROSLIN_WIMPD` to a soc
 | `tools/mac-app/make-app.sh CPU` | Makes ROSLIN.app, a public image and a QEMU of its own in one Mac application (`docs/MAC-APP.md`) |
 | `tools/run-qemu-arm.sh`, `tools/run-qemu-x86.sh` | Start the `qemu-arm` and `qemu-x86` images in our QEMU's Metal window. `tools/run-qemu-rpi4.sh` starts the Pi's card in QEMU's `raspi4b` machine |
 | `tools/check-public.py`, `tools/package-public.sh IMAGE NAME OUTDIR` | Say whether a tree holds anything that may not be handed on, and compress a public image, in parts when it is too large for one file, with `SHA256SUMS` (`docs/PUBLIC-IMAGE.md`) |
-| `tools/public-source.sh OUT`, `tools/public-source-intel.sh OUT` | Gather the source that goes with a public release |
+| `tools/public-copy.sh COMMIT CACHES OUT`, at the top of the repository | Makes the copy of our source that is published at <https://github.com/albanread/roslin-source> (`docs/PUBLIC-IMAGE.md` 5) |
 | `tools/push-update.sh HOST [--look]` | Updates an installed machine over SSH, or with `--look` reports what it would do |
 | `tools/push-beside.sh HOST [--look\|--boot]` | Installs or updates ROSLIN beside BOX on the Mac mini. When the machine is running ROSLIN, it runs `push-update.sh` with `ROSLIN_MACHINE=macmini2018` instead |
 | `roslin-update apply [SUM]\|back\|status\|forget-image\|grow\|room SENT NEW BIG INITRD` | The applier on the machine. `push-update.sh` sends `tools/roslin-update` with each command and runs it with `sh -s`, so the machine needs no copy. The initial RAM disc also carries a copy as `usr/bin/roslin-update` |
@@ -333,6 +333,7 @@ The lists share one format: one line a file, `<sha256>  <path>`, with 64 hexadec
 - **MANIFEST** lists the files one update sends. It may also hold special paths: `esp:roslin.cpio.gz` for a new initial RAM disc, `list:SYSTEM` for the full list of the system's files, and `gone:Apps/!Name` or `gone:bin/!Name`, with a sum of 64 zeros, for an application directory to take out.
 - **SYSTEM** lists every file the system should hold after the update. Once applied, it becomes the **kept list**, `/roslin/.manifest`.
 
+- **system.list**, `/roslin/install/system.list`, lists the files of the system as released, each with its SHA-256 (`updateplan.py system`), but not `ssh/`. An updater reads it to tell which files the person changed.
 - **home.list** lists the files of the release's Home, `/roslin/install/home`, for `homemerge` ([roslin-init](K12-init.md#818-bringing-home-up-to-date)). Beside it, `home.history` is `tools/home-history.txt`: a line for each path a release has put in Home, a tab, and the first 32 hexadecimal digits of each content's SHA-256. `tools/home-history.py` adds a release's Home to it.
 
 ### 7.5 The machine's update state
@@ -917,7 +918,7 @@ Other test tools serve the component:
 - The `maketest` suite checks the SDK's `make`.
 - `tests/wimpcmp/` compares the Wimp's behaviour with RISC OS 5.30 on the [farm](../glossary.md#f). The gate uses its stored `expected/` and `known/` logs, so the farm is needed only to record them again.
 
-The test programs share three headers. `tests/boxnames.h` names each suite's files in `/tmp`. `tests/trust.h` writes `trusted <dir>` lines to `$ROSLIN_HOME/Choices/Boot`. `tests/swilog_check.h` holds the list of SWIs known to be missing, against which rosappstest checks its SWI log.
+The test programs share four headers. `tests/boxnames.h` names each suite's files in `/tmp`. `tests/boxsound.h` starts a soundd in a box for a suite whose application reads aloud. `tests/trust.h` writes `trusted <dir>` lines to `$ROSLIN_HOME/Choices/Boot`. `tests/swilog_check.h` holds the list of SWIs known to be missing, against which rosappstest checks its SWI log.
 
 ## 15. Known limitations
 

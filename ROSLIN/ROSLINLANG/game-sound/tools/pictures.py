@@ -33,7 +33,10 @@ def build(into):
         jobs.append((["c++", "-std=c++20", "-O2", "-ffp-contract=off", "-Iapps/gamekit", f"-Iapps/{g}/src", f"{HERE}/{g}.cpp"], g))
     jobs.append((c + ["-DSOUND_ON_PUMP", "-Iapps/gamepane", f"-I{pane}", f"-I{BOX}/platform", f"{HERE}/chips.c"]
                  + [f"{pane}/{f}.c" for f in ("sound", "chip", "abc")] + [f"{BOX}/platform/audio_mix.c", "-lm"], "chips"))
+    synth = os.path.join(BOX, "modules", "synth")
     with tempfile.TemporaryDirectory() as t:
+        subprocess.run([sys.executable, "-I", "synth/vendor/felucca/gen_engine_tables.py", "--fs", "48000", os.path.join(t, "fe_tables.h")], cwd=ROOT, check=True)
+        jobs.append((c + ["-w", "-Isynth", f"-I{t}", f"-I{synth}", f"-I{HERE}", f"{HERE}/synths.c", "synth/felucca.c", "-lm"], "synths"))
         for args, name in jobs:
             exe = os.path.join(t, name)
             subprocess.run(args + ["-o", exe], cwd=ROOT, check=True)
@@ -343,6 +346,128 @@ def steps():
         last = i == 5
         p = f.panel(70, 30 + i * 98, 600, 56, (0, 1200), (-1, 1), "time, milliseconds" if last else "", "", (0, 200, 400, 600, 800, 1000, 1200), (-1, 0, 1), title)
         p.wave(left("blast%d" % (i + 1)))
+    return f
+
+
+def waves(rows, title_of, ms=20, khz=5, at=9600, n=8192):
+    """Rows of a wave at the left and its frequencies at the right."""
+    f = Figure(40 + len(rows) * 122 + 20)
+    for i, name in enumerate(rows):
+        x, y, last = left(name)[at:], 30 + i * 122, i == len(rows) - 1
+        amp = 1.1 * peak(x[:ms * 48])
+        p = f.panel(70, y, 260, 78, (0, ms), (-amp, amp), "time, milliseconds" if last else "", "", [ms * k / 4 for k in range(5)], (0,), title_of[i])
+        p.wave(x)
+        m = average_spectrum(x, n) if n < 4096 else spectrum(x, n)      # (noise needs the average of many)
+        top = max(m[3:])
+        q = f.panel(410, y, 260, 78, (0, khz), (-50, 0), "frequency, kHz" if last else "", "dB", range(khz + 1), (-50, -25, 0), "Its frequencies")
+        q.line([(k * RATE / n / 1000, db(m[k] / top, -50)) for k in range(int(khz * 1000 * n / RATE) + 1)], width=1.3)
+    return f
+
+
+@picture
+def synths_six():
+    """One note, A of 220 Hz, on a preset of each of the six built-in synths."""
+    return waves(["fe-six-%d" % i for i in range(6)], ("ANALOG, SAW LEAD", "LOFI, STEP LEAD", "TRIO, SYNC LEAD", "WHEEL, FULL ORGAN", "NOISE, METAL", "PHASE, BELL"))
+
+
+@picture
+def synths_decay():
+    """DEC at five values: the level of ANALOG's sine."""
+    f = Figure(270)
+    p = f.panel(70, 34, 600, 170, (0, 1600), (0, 1), "time, milliseconds", "level", range(0, 1601, 200), (0, 0.25, 0.5, 0.75, 1), "One note with SUS at 0, and DEC at five values")
+    for i, v in enumerate((20, 40, 60, 80, 110)):
+        lev = loudness(left("fe-dec-%d" % v), 10)
+        # (a sine's level swings a little over 10 ms, so each point is the mean of three)
+        pts = [(10 * k + 5, sum(lev[max(0, k - 1):k + 2]) / len(lev[max(0, k - 1):k + 2])) for k in range(160)]
+        top = max(u for _, u in pts)
+        p.line([(a, u / top) for a, u in pts], SERIES[i % 3])
+        ms = 1 + v * v * 2000 / 127 ** 2
+        p.note(ms * 0.62, 0.40, v, dx=4, colour=SERIES[i % 3])
+    return f
+
+
+@picture
+def synths_cut():
+    """ANALOG's filter: one saw with CUT at four places."""
+    f = Figure(290)
+    p = f.panel(70, 34, 600, 190, (50, 20000), (-70, 5), "frequency, Hz", "dB", ((50, "50"), (100, "100"), (200, "200"), (500, "500"), (1000, "1,000"), (2000, "2,000"), (5000, "5,000"), (20000, "20,000")),
+                (-60, -40, -20, 0), "The harmonics of one saw of 110 Hz, with CUT at four places", logx=True)
+    for i, cut in enumerate((127, 90, 60, 30)):
+        m = spectrum(left("fe-cut-%d" % cut), 16384, 9600)
+        whole = whole if i else max(m)
+        pts = []
+        for h in range(1, 170):
+            k = round(h * 110 * 16384 / RATE)
+            pts.append((h * 110, db(max(m[k - 3:k + 4]) / whole, -70)))
+        pts = pts[:next((j + 1 for j, u in enumerate(pts) if u[1] <= -70), len(pts))]
+        p.line(pts, (SERIES + [INK])[i], 1.8)
+        p.note(52, -18 - 11 * i, "CUT %d" % cut, colour=(SERIES + [INK])[i])
+    return f
+
+
+@picture
+def synths_sync():
+    """TRIO's hard sync with the second oscillator at three intervals."""
+    return waves(["fe-sync-%d" % i for i in (0, 7, 19)], ("INT2 at 0", "INT2 at 7", "INT2 at 19"), ms=30, khz=4, at=4800)
+
+
+@picture
+def synths_ring():
+    """RING BELL's frequencies with INT3 at 18 and at 12."""
+    f = Figure(330)
+    for i, (n, title) in enumerate(((18, "INT3 at 18, as in the preset: hardly a line falls on a harmonic"), (12, "INT3 at 12: every line is a harmonic of 440 Hz"))):
+        p = f.panel(70, 30 + i * 145, 600, 95, (0, 5280), (-40, 3), "frequency, Hz; the grey lines are the harmonics of 440 Hz" if i else "", "dB", range(0, 5281, 440), (-40, -20, 0), title)
+        for h in range(1, 13):
+            x = p.px(h * 440)
+            f.add(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{p.y}" y2="{p.y + p.h}" stroke="{RULE}" stroke-width="3"/>')
+        m = spectrum(left("fe-ring-%d" % n), 16384, 2400)
+        top = max(m)
+        p.line([(k * RATE / 16384, db(m[k] / top, -40)) for k in range(int(5280 * 16384 / RATE))], width=1.3)
+    return f
+
+
+@picture
+def synths_bars():
+    """WHEEL's nine partials in three registrations."""
+    f = Figure(300)
+    names = ("FLUTE, 008000000", "REED, 008765432", "FULL, 888888888")
+    feet = (0.5, 1.5, 1, 2, 3, 4, 5, 6, 8)
+    for i, reg in enumerate((0, 10, 15)):
+        m = spectrum(left("fe-reg-%d" % reg), 16384, 9600)
+        lev = [max(m[round(k * 220 * 16384 / RATE) - 3:round(k * 220 * 16384 / RATE) + 4]) for k in feet]
+        p = f.panel(70 + i * 215, 40, 170, 190, (0, 9), (0, 1.05), "partial, times the note", "level" if not i else "", [(k + 0.5, str(v)) for k, v in enumerate(feet)], (0, 0.5, 1), names[i])
+        for k, v in enumerate(lev):
+            y = p.py(v / max(lev))
+            f.add(f'<rect x="{p.px(k + 0.18):.1f}" y="{y:.1f}" width="{170 * 0.64 / 9:.1f}" height="{p.y + p.h - y:.1f}" rx="2" fill="{SERIES[0]}"/>')
+    return f
+
+
+@picture
+def synths_noise():
+    """NOISE's four sources, with its filter open."""
+    return waves(["fe-noise-%d" % i for i in range(4)], ("ANLG", "DUST", "LFSR", "META"), ms=40, khz=8, at=4800, n=1024)
+
+
+@picture
+def synths_dcw():
+    """PHASE's saw at four amounts of DCW."""
+    f = Figure(250)
+    for i, v in enumerate((0, 40, 80, 127)):
+        x = left("fe-dcw-%d" % v)[9600:]
+        start = min(range(437), key=lambda k: x[k])
+        x = x[start:start + 880]
+        amp = 1.1 * peak(x)
+        f.panel(70 + i * 157, 40, 130, 140, (0, 18), (-amp, amp), "milliseconds", "", (0, 9, 18), (0,), "DCW at %d" % v).wave(x)
+    return f
+
+
+@picture
+def synths_drums():
+    """The kick, snare and hat of examples/band.bas."""
+    f = Figure(270)
+    for i, (name, title, khz, n) in enumerate((("fe-kick", "The kick", 0.6, 4096), ("fe-snare", "The snare", 16, 512), ("fe-hat", "The hat", 16, 512))):
+        p = f.panel(70 + i * 215, 40, 170, 165, (0, 250), (0, khz * 1000), "milliseconds", "kHz" if not i else "", (0, 100, 200), [(khz * 1000 * k / 4, neat(khz * k / 4)) for k in range(5)], title)
+        p.spectrogram(left(name), n=n, span=50)
     return f
 
 

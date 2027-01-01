@@ -105,7 +105,7 @@ it refines, or "K21 n.n" for the section that describes the behaviour.
 | SVC-R18 | E | When a service's directory has gone, the manager shall stop the service and forget it. | K21 8.3 |
 | SVC-R143 | X | If a Home service whose `start` is `boot`, `desktop` or `connection` is not allowed, then the manager shall not start it by that rule, nor bind its ports, and shall log why. | K21-R47 |
 | SVC-R144 | E | When a Home service is allowed, the manager shall keep the text of its description in `STATE/NAME/allowed`, and take the service as not allowed once the description differs from that. | K21-R47 |
-| SVC-R19 | U | Every service in `System.Services` that ROSLIN ships shall say `start asked`. | K21-R38 |
+| SVC-R19 | U | Every service in `System.Services` that ROSLIN ships shall say `start asked`, or `start kept` (!Backup and !Daybook). | K21-R38 |
 
 ### 5.3 Starting a service
 
@@ -127,7 +127,9 @@ it refines, or "K21 n.n" for the section that describes the behaviour.
 | SVC-R31 | X | If a system service `needs` a Home service, or a `needs` names no service, or the needs form a loop, then the manager shall not start the service and shall say why. | K21-R14, 8.8 |
 | SVC-R138 | U | The manager shall accept `keyring` in a system service's description alone, with a kind the keeper gives out, and shall start such a service with a connection from the keeper's `SERVICE` as the descriptor in `SERVICE_KEYRING`. | K21-R05 |
 | SVC-R139 | X | If the keeper is not running, then the manager shall hold a service that says `keyring` waiting, with its sockets open, for 30 s, and then start it without. | K21-R05 |
-| SVC-R140 | E | When `boot NAME on` is sent for a service whose rule is `asked`, the manager shall keep it in the service's state folder and start the service at each of its own starts until `boot NAME off`. | K21 5.4 |
+| SVC-R140 | E | When `boot NAME on` is sent for a service whose rule is `asked` or `kept`, the manager shall keep it in the service's state folder and start the service at each of its own starts until `boot NAME off`. | K21 5.4 |
+| SVC-R150 | E | When `start` or `restart` is sent for a service whose rule is `kept`, the manager shall also do as for `boot NAME on`; when `stop` is sent for it, as for `boot NAME off`. | K21 5.4 |
+| SVC-R151 | E | When the manager first reads a system service whose rule is `kept` and for which no choice is on record, it shall take the last start or stop by the user in the service's log for the choice, and keep it. | K21 8.3 |
 | SVC-R32 | U | A service that stops shall not stop the services that need it. | K21 8.8 |
 
 ### 5.4 Ports
@@ -263,7 +265,7 @@ The suites are rows of `tests/suites.tab`; K21 14 says what each does.
 | `fw-rules` | SVC-R117, SVC-R121 to SVC-R123, SVC-R130, SVC-R132 |
 | `fw-boot` | SVC-R118, SVC-R119 |
 | `fw-local` | SVC-R133, SVC-R146 |
-| `svc-core` | SVC-R11, SVC-R16, SVC-R20, SVC-R29, SVC-R30, SVC-R40, SVC-R41, SVC-R45, SVC-R53, SVC-R143, SVC-R145 |
+| `svc-core` | SVC-R11, SVC-R16, SVC-R20, SVC-R29, SVC-R30, SVC-R40, SVC-R41, SVC-R45, SVC-R53, SVC-R140, SVC-R143, SVC-R145, SVC-R150, SVC-R151 |
 | `svc-cell` | SVC-R20, SVC-R22 to SVC-R26 |
 | `svc-desktop` | SVC-R46, SVC-R47 |
 | `svc-gleam` | SVC-R100, SVC-R103 |

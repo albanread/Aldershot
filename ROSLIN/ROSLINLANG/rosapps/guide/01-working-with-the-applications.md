@@ -2,7 +2,7 @@
 
 Most of the applications in this book are ROSAPPS applications. Each one consists of the same shell, which provides its windows, menus, toolbar and dialogue boxes, and its own engine, which holds the document and draws it. The parts described in this chapter are therefore the same in all of them, and their guides describe only what each application adds.
 
-The others are programs of their own, with their own windows, menus and keys: !Draft, !PDF, !PageTurner, !Postbag, !Purlin, !Trammel, !Snazzy, !FlickBook, !Clipboard, !CloseUp, !Cards and the Task window. Their guides describe them in full.
+The others are programs of their own, with their own windows, menus and keys: !Draft, !PDF, !PageTurner, !Postbag, !Purlin, !Trammel, !Snazzy, !FlickBook, !Clipboard, !CloseUp, !Daybook, !Contacts, !TimePlanner, !Tango, !Stowage, !Cards and the Task window. Their guides describe them in full.
 
 ## Starting an application
 
@@ -23,7 +23,6 @@ Click Menu on the application's icon:
 | Info | the application's name, what it is for, its author and version |
 | Help... | opens the application's guide, its chapter of this book, in !Browser |
 | New | opens a new document, as Select on the icon does |
-| Choices... | there is no Choices window yet (see [Choices](#choices) below) |
 | Documents | lists the documents open in this application. Choose one to bring its window to the front |
 | Quit | ends the application. If a document has unsaved changes, it asks first |
 
@@ -73,6 +72,25 @@ Once a document has a name, **Ctrl-S**, File > Save and the toolbar's Save butto
 - **To export** a document in another format, choose File > Export, then the format. A Save as box opens for the exported file, which is saved as above. The document itself keeps its own name and type.
 - **To print** a document, press Ctrl-P, choose File > Print, or click the toolbar's Print button. It is sent to the printer chosen in !Printers.
 
+## Listening to a document
+
+An application with **Speak** in its menu reads its text aloud. !Scribe, !Books, !PageTurner and !PDF have it.
+
+| Speak > | What it does |
+|---|---|
+| Selection | reads the text you have selected. It is grey in !PDF, where no text can be selected |
+| From here | reads from the caret to the end. On a page that you only read, in !Books, !PageTurner and !PDF, from where you pressed Menu |
+| All | reads all of it |
+| Stop | stops the reading. Escape does too |
+
+The sentence you hear is shaded, and the window moves to keep it in view. You can go on working while you listen. Closing the window stops the voice, and so does starting to read something else.
+
+The voice is Kanti Tiny, and it speaks English. It is as loud as the desktop's volume, and comes from the same output as other sounds. It runs on your own machine, and what you listen to stays there.
+
+A heading is followed by a longer rest, a table is read a row at a time, and a picture is read by its description. A program in a manual is only named, so that you do not have to listen to it. To hear it, select it and choose Selection.
+
+A book in !PageTurner is read chapter by chapter, and a document in !PDF page by page. The pages turn with the voice. If you turn to another page meanwhile, you stay there and the voice reads on. Turn back to its page and it takes you along again.
+
 ## Closing a document
 
 Click the window's close icon. If the document has unsaved changes, a box asks whether to save them, discard them or cancel. Return saves and Escape cancels. Quit and shutting down the desktop ask in the same way, and state how many documents there are.
@@ -91,7 +109,7 @@ Your own file stays as you last saved it until you save the document again.
 
 ## Choices
 
-There is no Choices window yet, and Choices... on the icon bar menu opens nothing. Instead, each application remembers how its last document was shown: whether the rulers, the guides, the grid and the properties pane were shown, the zoom, and how wide you made the properties pane. A new window opens with the same settings. They are kept in `Choices.<application>` in your Home.
+Each application remembers how its last document was shown: whether the rulers, the guides, the grid and the properties pane were shown, the zoom, and how wide you made the properties pane. A new window opens with the same settings. They are kept in `Choices.<application>` in your Home.
 
 ## Keys
 
@@ -105,7 +123,7 @@ These keys belong to the shell and work in every application. Each guide adds it
 | Ctrl-Z, Ctrl-Y | undo and redo (also the Edit menu and the toolbar) |
 | Ctrl-X, Ctrl-C, Ctrl-V | cut, copy and paste, using the desktop's clipboard, so text can be moved between applications. [!Clipboard](../apps/clipboard.md) keeps what you copied, to paste again |
 | Ctrl-U | in a field or the Save as box, clears what is typed |
-| Escape | cancels a box, or stops what the current tool is doing |
+| Escape | stops the reading, if a document is being read aloud; otherwise cancels a box, or stops what the current tool is doing |
 
 ## When something goes wrong
 

@@ -4,7 +4,7 @@
 
 [All the applications](README.md) › **!Purlin**
 
-!Purlin has 198 engineering calculations in rr38, and 218 from rr40: beams, columns, soil, water, surveying, concrete, steel, timber and money. You type your numbers. It gives the answer, a drawing, and an explanation that works through the formula with those numbers.
+!Purlin has 198 engineering calculations in rr38, 218 in rr40 and 228 in rr41: beams, columns, soil, water, surveying, concrete, steel, timber and money. You type your numbers. It gives the answer, a drawing, and an explanation that works through the formula with those numbers.
 
 **It is for learning and checking only.** A real design needs a qualified engineer and the current code.
 

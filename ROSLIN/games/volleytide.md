@@ -74,3 +74,7 @@ There are also friendly games, two a side or one, at any time of day, and a hall
 ## Settings worth knowing
 
 Easy, Fair and Keen are at the foot of the menu, and you can change them between matches. M turns the music off in every game, and F1 is the window's next size. L is the light picture, for a slower computer.
+
+## More
+
+[Volleytide in the book of the outdoor games](../ROSLINLANG/outdoor-games/play/12-volleytide.md) says more about serving, the rules, the wind and the season.

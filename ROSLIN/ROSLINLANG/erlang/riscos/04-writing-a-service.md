@@ -36,7 +36,7 @@ memory     256M
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | A command | The program and its arguments. Required |
-| `start` | `boot` (the default), `desktop`, `asked`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; when the first connection to one of its ports arrives |
+| `start` | `boot` (the default), `desktop`, `asked`, `kept`, `connection` | When it runs: from the machine's start; the same as `boot`; only when started from `!Services` or `*ServiceStart`; the same, but with the machine too from then on, until it is stopped; when the first connection to one of its ports arrives |
 | `restart` | `always` (the default), `failed`, `never` | When it is started again: whenever it ends; only when it ends with an error status or a signal; never |
 | `stop` | `term` (the default), `int` | The signal that asks it to stop: `SIGTERM` or `SIGINT` |
 | `stopwait` | Seconds, 1 to 600 | How long it has to stop before it is killed; 10 by default |
@@ -52,7 +52,7 @@ memory     256M
 | `distribution` | `off` (the default), `loopback` | An Erlang node of its own on the loopback address; see [Distribution and \*ServiceShell](05-distribution-and-service-shell.md) |
 | `user` | `desktop` | Runs as the desktop's user. Only a service in `System.Services` may use this setting |
 
-A service in `Home.Services` does not follow its `start` rule until you have started it once, because any program could put a folder there. Its log says so, and says it again when its description changes. `*ServiceStart` and Start in `!Services` are enough, and so is dropping the service's folder on `!Services`, which copies it into `Home.Services`. `roslin-services boot NAME on`, typed in a task window, makes a `start asked` service start with the machine as well.
+A service in `Home.Services` does not follow its `start` rule until you have started it once, because any program could put a folder there. Its log says so, and says it again when its description changes. `*ServiceStart` and Start in `!Services` are enough, and so is dropping the service's folder on `!Services`, which copies it into `Home.Services`. The tick Start with the machine in `!Services` makes a `start asked` service start with the machine as well, and so does `roslin-services boot NAME on`, typed in a task window.
 
 A setting that the manager does not recognise is rejected with `no setting NAME`, so that a misspelt `listen` does not silently leave a port closed.
 

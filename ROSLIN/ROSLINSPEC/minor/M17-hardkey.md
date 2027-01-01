@@ -104,7 +104,7 @@ Once Home is open, the helper writes one line on the `--keyring-to` pipe: `SECRE
 `roslin-hardkey first-start DEV NAME` makes a protected Home:
 
 1. It asks for the key, sets its PIN if it has none, and makes the credential with two touches.
-2. It offers a second key, or Later.
+2. It offers a second key, or to go on with one (`later`), and says that a second key cannot be enrolled after this.
 3. It makes the recovery code and the recovery key, and shows the code with `SHOW` until the answer to `ASK copied`.
 4. It makes the LUKS2 volume with the code in keyslot 0 and the key in the next keyslot with its token, opens it as `/dev/mapper/NAME`, and makes an ext4 in it with `/roslin/bin/roslin-mke2fs`.
 
@@ -114,7 +114,7 @@ Once Home is open, the helper writes one line on the `--keyring-to` pipe: `SECRE
 
 1. It reports the key plugged in, live (`KEY none`, `KEY found NAME`, `KEY bad WHY`), and waits for `next`.
 2. It asks for the PIN, setting one if the key has none, then makes the credential and its secrets with two touches.
-3. It offers a second key, or Later. A key that holds the first key's credential is not taken (`KEY other`).
+3. It offers a second key, or One key only (`later`). The page says that a second key cannot be enrolled once ROSLIN is installed. A key that holds the first key's credential is not taken (`KEY other`).
 4. It makes the recovery code, and shows it with `SHOW` until the answer to `ASK copied`.
 5. It writes `READY N` on FD and waits, holding the secrets in its own memory.
 6. On `make DEV NAME`, it refuses a DEV that does not start with the line of a Home to be made. Otherwise it makes the LUKS2 volume as in section 3.3, with every key enrolled and the recovery key. It checks that each key's keyslot and the code's open, opens the volume as `/dev/mapper/NAME`, and answers `MADE /dev/mapper/NAME` or `FAIL WHY`.
@@ -182,7 +182,7 @@ wimpd writes the lock's state to `$ROSLIN_LOCK_STATE` (`/run/roslin/lock`) as `N
 | Enrol a hardware key... | 1 What this does, with the time the encryption takes from Home's size at 80 MiB/s, and the checks of section 3.4. 2 Insert your key, live. 3 The PIN: New PIN and Confirm new PIN for a key with none, checked as typed against the larger of the key's `minPINLength` and 6, at most 63; or PIN, with its tries left. 4 Two touches. 5 The recovery code, until "I copied the code", with Print. 6 A copy of Home on a disc in `/run/roslin-discs`, or No copy. 7 Restart now, or Later |
 | Change PIN... | Current PIN, New PIN and Confirm new PIN |
 | New recovery code... | A key's PIN and touch, or the old code; the new code shown until copied |
-| Remove a key... | Which key; the other key's PIN or the recovery code. The last key goes only with the code |
+| Remove a key... | Which key; the other key's PIN or the recovery code. The last key goes only with the code. It says first that a removed key cannot be replaced, or, for the only key, that just the code will open the machine |
 
 `!HardKey` never talks to the key. Its helper is `roslin-hardkey serve --home DEV|none` on a socket pair: roslin-init's, as `ROSLIN_HARDKEY_FD` (descriptor 4), or one it starts itself. The requests are `info`, `wizard`, `pin-change`, `keys`, `enrol`, `remove N`, `pin` and `code`. Each is answered with `SAY`, `ASK`, `SHOW`, `KEY`, `INFO`, `STEP`, `FAIL` and `DISC` lines and ends with `DONE STATUS`. The wizard's steps are `checks`, `key`, `pin` or `newpin`, `touch1`, `touch2`, `code`, `copy`, `prepare` and `summary`. A failed step is tried again in place. Once a new PIN is set, Back does not pass the PIN step.
 
@@ -357,7 +357,7 @@ The threat added is the theft or loss of the machine. A copy of the disc gives t
 
 ## 9. Known limitations
 
-- No workflow of `!HardKey` asks for a second key, although the volume and the keyring each hold a second key's slot and `roslin-hardkey enrol` adds one.
+- No workflow of `!HardKey` asks for a second key, although the volume and the keyring each hold a second key's slot and `roslin-hardkey enrol` adds one. A second key is enrolled only at an install or at the first start of a Home left to be made. `!Install`'s pages, `!HardKey`'s window and its refusal on a protected Home say so.
 - The lock box takes printable ASCII characters only.
 - Sleep is not handled: the kernel does not suspend.
 - The helper is root and the key's node is root's, so a desktop program reaches the key only through the helper. Where the desktop stays root (`roslin.priv=off`, a system on a USB disc), that is a convention between programs.

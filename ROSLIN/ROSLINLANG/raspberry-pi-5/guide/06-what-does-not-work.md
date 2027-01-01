@@ -14,7 +14,9 @@ This is the state at the end of December 2026, on a Raspberry Pi 5 with 8 GB.
 
 ## 6.2 Not tried
 
-- Wi-Fi with no Ethernet cable connected.
+- Changing from the cable to the Wi-Fi without restarting. In rr38 and earlier the
+  board needs a restart after the cable is pulled out. This is corrected in the versions
+  after rr38.
 - Two screens together.
 - Opening a USB stick on the desktop.
 - The power button while ROSLIN is running.

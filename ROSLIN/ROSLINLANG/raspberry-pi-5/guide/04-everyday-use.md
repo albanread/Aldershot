@@ -26,7 +26,11 @@ the sound on and off, under Sound.
 - **Wi-Fi.** Open !Network, which is in the launcher's Settings tab. Choose your
   country, because the channels that the radio may use depend on it. Then click on the
   gear beside *Wi-Fi*, choose your network, type its passphrase and click on **Join**.
-  We have done this on other machines, but not yet on a Raspberry Pi 5.
+  ROSLIN joins the same network again the next time it starts. If you tick *Remember the
+  key in the keyring*, it does so when you have opened the keyring. Otherwise the
+  passphrase is kept on the card without encryption.
+- **Both together.** The cable is used while it is connected, because it is quicker.
+  Otherwise ROSLIN uses the Wi-Fi.
 
 !Network also shows the board's address.
 

@@ -81,3 +81,5 @@ A real wingsuit takes hundreds of jumps to learn. This is a game, so learn about
 ## More
 
 [!WinterGames](wintergames.md) is on the same mountain, and [!Rimemere](rimemere.md) on the same lake. The parachute flies as the wing of [!Driftwing](driftwing.md) does.
+
+[Winterflight in the book of the outdoor games](../ROSLINLANG/outdoor-games/play/10-winterflight.md) says more about the mountain, the landing and the four flights.

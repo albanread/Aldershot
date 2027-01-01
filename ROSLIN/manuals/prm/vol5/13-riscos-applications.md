@@ -157,7 +157,7 @@ The other variables the applications set:
 | Edit | `Edit$BootDir`, `Edit$Dir`, `Edit$Path`, `RISC_OSLibrary$Path` (`<Edit$Dir>.Library.`) |
 | Draw | `Draw$BootDir`, `Draw$Dir`, `Draw$Path`, `RISC_OSLibrary$Path` |
 | Paint | `Paint$BootDir`, `Paint$Dir`, `Paint$Path`, `RISC_OSLibrary$Path` |
-| StrongED | `StrongED$Dir`, `StrongED$OSVsn` (`500`), `StrongED_Write$Path` and `StrongED_Read$Path` (`<StrongED$Dir>.Defaults.`), `StrongED$UseDA` (`0`), `StrongED$ScrapDir`, `StrongEDRes$Dir`, `StrongEDRes$Path`, `StrongED$Tmp_FileName` |
+| StrongED | `StrongED$Dir`, `StrongED$OSVsn` (`500`), `StrongED_Write$Path` (`<Choices$Write>.StrongED.`), `StrongED_Read$Path` (`<Choices$Write>.StrongED.,<StrongED$Dir>.Defaults.`; both are `<StrongED$Dir>.Defaults.` when `Choices$Write` is not set), `StrongED$UseDA` (`0`), `StrongED$ScrapDir`, `StrongEDRes$Dir`, `StrongEDRes$Path`, `StrongED$Tmp_FileName` |
 | PipeDream | `PipeDream$Dir`, `$Help`, `$Version` (`4.63.00`), `$Web`, `$Title`, `$Description`, `$Publisher`, `$Path`, `$TemplatesPath`, `$UserPath` |
 | ChangeFSI | `ChangeFSI$Dir`, `Alias$ChangeFSI`; it uses `BASIC$Dir` |
 

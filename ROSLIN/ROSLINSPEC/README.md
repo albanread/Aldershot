@@ -4,7 +4,7 @@
 
 ROSLINSPEC is the software design description (SDD) of ROSLIN. ROSLIN is a desktop inspired by RISC OS, made of ordinary Linux programs. Each application is a Linux process. A window server, `wimpd`, plays the part of the RISC OS window manager. A library, `libriscos`, gives every program the RISC OS calls it expects.
 
-These documents describe the system as ROSLIN rr38's code builds it. They state what each part does, what it offers to the other parts, what it uses, and the rules it keeps. They do not record how the system came to be, and they do not describe plans.
+These documents describe the system as ROSLIN rr41's code builds it. They state what each part does, what it offers to the other parts, what it uses, and the rules it keeps. They do not record how the system came to be, and they do not describe plans.
 
 ## 1. Who the documents are for
 
@@ -120,7 +120,7 @@ Diagrams are drawn in Mermaid. A flowchart shows structure, a sequence diagram s
 | M19 | [runarm26](minor/M19-runarm26.md) | Running classic 26-bit ARM RISC OS programs |
 | M20 | [Livebook and Elixir](minor/M20-livebook.md) | !Elixir, the Livebook service and !Livebook |
 | M21 | [Board games](minor/M21-board-games.md) | !Chess and !Go: a window over Stockfish, and one over GNU Go |
-| M22 | [Arcade games](minor/M22-arcade-games.md) | !Reefhawk, !Hivebane, !Galaxigans, !Lamplighter, !Puttlewick and !Daredown |
+| M22 | [Arcade games](minor/M22-arcade-games.md) | The games in 2D and 3D, from !Reefhawk to !Volleytide |
 | M23 | [Editors as engines](minor/M23-editors.md) | !Nvim, !NZap and !Lem: a desktop window over an editor in a process of its own |
 | M24 | [Office applications from RISC OS](minor/M24-office-ports.md) | Fireworkz and Maestro, and how your own copies of Ovation Pro and Impression Style run. Those two are not distributed with ROSLIN |
 | M25 | [System utilities](minor/M25-system-utilities.md) | !Install, !GPU, !DiskUsage and !Ferry |

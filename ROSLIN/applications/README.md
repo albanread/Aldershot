@@ -2,13 +2,13 @@
 
 [Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · **Applications** · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
-ROSLIN comes with about 150 applications. This page shows 112 of them, by kind, and 16 example programs. The downloads today are rr38, and the three that came later are marked "New in rr40" or "New in rr41". **Click a picture or a name** for a larger picture, how to start, and advice. The games have [pages of their own](../games/README.md).
+ROSLIN comes with about 150 applications. This page shows 114 of them, by kind, and 16 example programs. The downloads today are rr38, and the five that came later are marked "New in rr40" or "New in rr41". **Click a picture or a name** for a larger picture, how to start, and advice. The games have [pages of their own](../games/README.md).
 
 To open one, click **!Launch** on the icon bar and choose its tab, or type a few letters of its name or of what it does. They are also in **Apps** in a Filer window, in folders by kind.
 
 On this page:
 
-- [Office](#office) (14)
+- [Office](#office) (16)
 - [Pictures](#pictures) (10)
 - [Sound and film](#sound-and-film) (5)
 - [Internet](#internet) (7)
@@ -48,6 +48,11 @@ Documents, sheets, slides and books. They open and save the files that other peo
 <tr>
 <td width="33%" valign="top"><a href="fireworkz.md"><img src="pictures/thumbs/fireworkz.jpg" width="260" alt="!Fireworkz: a report about fireworks, with text in the cells"></a><br><a href="fireworkz.md"><b>!Fireworkz</b></a><br>Colton Software's word processor and spreadsheet in one document, with tables, charts and many kinds of file.</td>
 <td width="33%" valign="top"><a href="timeplanner.md"><img src="pictures/thumbs/timeplanner.jpg" width="260" alt="!TimePlanner: a garden shed, with its bars and links above and its tasks below"></a><br><a href="timeplanner.md"><b>!TimePlanner</b></a><br><b>New in rr40.</b> Plans a piece of work, with its tasks, people and costs, and works out the dates.</td>
+<td width="33%" valign="top"><a href="daybook.md"><img src="pictures/thumbs/daybook.jpg" width="260" alt="!Daybook: a week in January, with the events of four calendars"></a><br><a href="daybook.md"><b>!Daybook</b></a><br><b>New in rr41.</b> A calendar with reminders and tasks, which opens the calendar files of telephones and mail.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="contacts.md"><img src="pictures/thumbs/contacts.jpg" width="260" alt="!Contacts: five people, and the card of one of them"></a><br><a href="contacts.md"><b>!Contacts</b></a><br><b>New in rr41.</b> The people you know, with their addresses, telephone numbers, birthdays and groups.</td>
+<td width="33%"></td>
 <td width="33%"></td>
 </tr>
 </table>

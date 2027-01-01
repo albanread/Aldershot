@@ -6,7 +6,7 @@
 
 1. Double-click `Apps.Office.!Publish`. A new A4 document opens, with its margins drawn in pink.
 2. Choose the text tool (T on the palette) and drag out a frame on the page. The caret appears in the frame. Type a heading, press Return and type a paragraph.
-3. Choose Text > Sample text to fill the frame with words and see how a page will look.
+3. Choose Text > Sample text. The rest of the frame is filled with made-up words after what you typed, so that you can see how a full page will look.
 4. Choose the picture frame tool (the third on the palette), drag out a frame, and drag a JPEG from a Filer window into it.
 5. Press F3 and drag the Save as box's icon to a Filer window to save the layout.
 
@@ -187,7 +187,7 @@ Ovation Pro's own documents (&B27) cannot be opened. Save the document from Ovat
 ## Tips
 
 - `Documents.Samples.ROSLIN.WhatsNew` is a two-page newsletter made in !Publish, to see how frames, stories and styles are used.
-- Text > Sample text is a quick way to lay out a page before the real words are ready.
+- Text > Sample text is a quick way to lay out a page before the real words are ready. The words go in after the paragraph with the caret, or at the end of the text if the frame is selected, and fill the space that is left. What you have typed stays, and one Undo takes the sample away.
 - Turn the guides off (the toolbar's Guides button) to see the page as it will print.
 - Keep the look of a document in its styles and master pages, so that a change to a style or a master changes every page at once.
 - The pointer does not change with the tool, so look at the palette to see which tool is selected.

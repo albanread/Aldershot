@@ -79,5 +79,6 @@ For a larger plan to look at, open GardenShed in Documents.Samples.Plans, in Hom
 
 ## More
 
+- [The guide to !TimePlanner](../ROSLINLANG/rosapps/apps/timeplanner.md) has typing in the grid, links, days and people, charts and the keys.
 - [!Ledger](ledger.md) takes the table for sums of your own.
 - [!Trammel](trammel.md) draws flowcharts and diagrams, and [!Present](present.md) makes the slides for the meeting.

@@ -48,6 +48,12 @@ Choices has a slider, Warmth, which sets how deep the shade is, and Over the who
 
 Drag over the words, and press Ctrl-C. They are copied to the clipboard, ready to paste into any other window.
 
+### Listening to a book
+
+Choose Speak > All to have the book read aloud from its beginning. To begin at a sentence on the page, press Menu over it and choose Speak > From here. The sentence that you hear is shaded in yellow, the pages turn with the voice, and after a chapter comes the next. Escape stops the reading.
+
+If you turn to another page meanwhile, you stay there and the voice reads on. Turn back to its page and it takes you along again. Numbers of notes are not read out. For more, see [Listening to a document](../guide/01-working-with-the-applications.md#listening-to-a-document).
+
 ### Taking a book off the shelf
 
 Click its cover, press MENU, and choose Take off the shelf. Your place and your bookmarks in it are forgotten. The file is not touched.
@@ -69,6 +75,7 @@ Click its cover, press MENU, and choose Take off the shelf. Your place and your 
 | Ctrl-C | copy the selected words |
 | Ctrl-+, Ctrl-- | larger text, smaller text |
 | Ctrl-F2 | close the book |
+| Escape | stops the reading, if the book is being read aloud |
 
 ## When something is wrong
 

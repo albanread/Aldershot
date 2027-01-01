@@ -4,7 +4,7 @@
 
 ## Using it
 
-`!Backup` does not run until it is started. Start it once in `!Services`, and from then on it runs whenever its disc is present.
+`!Backup` does not run until it is started. Start it once in `!Services`, and from then on it runs whenever its disc is present, and starts again each time the machine does. **Stop** ends that. The tick **Start with the machine** in `!Services` shows whether it does.
 
 1. Name a USB disc `Backup`, or connect a share named `Backup`.
 2. Start `Backup` in `!Services`, or `*ServiceStart Backup`.
@@ -52,13 +52,14 @@ A run that is interrupted, because the disc is removed or the machine is switche
 ```
 | !Backup: timed, versioned copies of Home to a removable disc or a share
 run        erl-shipment erlang-shipment
-start      asked
+start      kept
 reads      Home
 user       desktop
 writes     Disc.Backup
 writes     Share.Backup
 ```
 
+- `start kept` leaves it off until the user starts it. The manager then keeps that choice, and starts it with the machine until the user stops it.
 - `reads Home` shows it the whole of Home, read-only.
 - `user desktop` runs it as the desktop's user, still in its cell. A disc's files belong to the desktop's user, so a service running as its own user could not write them. Only a service in `System.Services` may use this setting.
 - `writes Disc.Backup` and `writes Share.Backup` let it write that disc and that share. A service that writes a disc is started when the disc appears, and stopped before the disc is released.

@@ -24,11 +24,12 @@ struct note {
     double f0, f1;
     double secs, amp, pan;
     double delay;                       /* seconds before it starts */
-    /* usual 2 ms and 1 (a straight fall) */
+    /* default 2 ms and 1 (linear decay) */
     double attack_ms, curve;
     /* low pass from, to (Hz); 0: none */
     double cut0, cut1;
-    double duty;                        /* a square's; usual 0.5 */
+    /* the duty cycle of a square wave; default 0.5 */
+    double duty;
 };
 ```
 

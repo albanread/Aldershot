@@ -858,7 +858,7 @@ The back ends are specified in [the presenter and the displays](K11-presenter-di
 
 ### 8.24 Input from evdev
 
-`display_evdev.cpp` classifies each device as a keyboard, an absolute pointer, a relative pointer or a touchpad. It watches `/dev/input` with inotify and rescans 100 ms after a change. A key goes to `wimpd/keyboard.h`, which makes it into what the layout in use types (the keyboards); with no choice that is the UK's. Special keys get RISC OS's codes: F1 to F9 `0x181` to `0x189`, F10 to F12 `0x1CA` to `0x1CC`, Copy `0x18B`, Tab `0x18A`, Left `0x18C`, Right `0x18D`, Down `0x18E`, Up `0x18F`, Page Down `0x19E`, Page Up `0x19F` and Insert `0x1CD`. Shift adds `0x10` and Ctrl adds `0x20`. The modifier bits are 1 Shift, 2 Ctrl and 4 Alt.
+`display_evdev.cpp` classifies each device as a keyboard, an absolute pointer, a relative pointer or a touchpad. It watches `/dev/input` with inotify and rescans 100 ms after a change. A device that is still there stays open, and one that has gone lets go of the keys and buttons it held. A key goes to `wimpd/keyboard.h`, which makes it into what the layout in use types; with no choice that is the UK's. Special keys get RISC OS's codes: F1 to F9 `0x181` to `0x189`, F10 to F12 `0x1CA` to `0x1CC`, Copy `0x18B`, Tab `0x18A`, Left `0x18C`, Right `0x18D`, Down `0x18E`, Up `0x18F`, Page Down `0x19E`, Page Up `0x19F` and Insert `0x1CD`. Shift adds `0x10` and Ctrl adds `0x20`. The modifier bits are 1 Shift, 2 Ctrl and 4 Alt.
 
 The touchpad rules (`wimpd/display_pad.h`) turn finger counts into buttons, recognise a tap, a tap-and-a-half drag and a double tap, give a two-finger natural scroll and accelerate the pointer.
 
@@ -1111,6 +1111,7 @@ The suites are named in `tests/suites.tab` (see [build and test](K20-build-test.
 | `tests/composebench.cpp` | Compose cost, and proof that composing delays no task | K01-R12, K01-R25 |
 | `tests/blanktest.cpp` | The blanker rule with made-up times | |
 | `tests/padrules.cpp` | The touchpad rules with made-up events | |
+| `tests/evdevtest.cpp` | The evdev reader with made-up devices that come, go, are unplugged with keys held and lose events | |
 | `tests/gamepadrules.cpp`, `padstest.cpp`, `gamepadstest.cpp` | Game controllers ([M34](../minor/M34-game-controllers.md), section 8) | |
 | `tests/wimpcmp/` | The same scripted scenes on RISC OS 5.30 and on wimpd, with the logs compared | K01-R07, K01-R16 |
 | `make tsan`, `tests/run-tsan.sh` | The thread sanitizer on wimpd and its suites | K01-R11, K01-R12 |

@@ -24,6 +24,8 @@ In the Voices column, the first number is how many separate sounds can be heard 
 | !Shoalglass | Struck sounds. Breath, small waves and the low rumble below the surface are filtered noise. Bubbles, and the crackle of the reef's shrimps, are struck sounds at random times and pitches. The tune is sixteen slow bars in D | 48, and three continuous sounds |
 | !Sixpaw | Struck sounds. Runners, brake and wind are filtered noise. A dog's howl or bark is a stored wave whose pitch slides, and an owl's call is a sine wave. The wood of the sledge hums in three sine waves. The tune, twenty bars in G for plucked string and horn, plays for 77 seconds, and then rests for two and a half minutes | 96, 12 held notes, 16 calls, and six continuous sounds |
 | !Surftide | Struck sounds. The wave, its lip, the board and spray are filtered noise, and inside the tube the roar has a note to it. The crowd is !Daredown's. The tune is thirty-two quick bars in A minor, for guitar and drums | 56, and nine continuous sounds |
+| !Volleytide | Struck sounds for the ball, the net, feet and dives. Surf, wind and sand are filtered noise, and a gull is three falling harmonics. The umpire's whistle is a sine wave with a flutter and a little breath. The crowd is !Daredown's. Its five tunes are played by the [six synths](synths/05-a-band.md#the-band-in-our-games) | 56, and seven continuous sounds |
+| !Winterflight | Struck sounds. The wind, the roar close to the snow, the suit's flutter and the sledge's runners are filtered noise, and the wind rises with the speed and dies away after the cliff. Two low notes warn of rock. The geese and the dogs are stored waves whose pitch slides. There are two tunes: a pulse of low strings with a beat for the mountain, and a slow, open one for the valley | 96, and five continuous sounds |
 | !WinterGames | Struck sounds, with cowbells and a chapel's bell among them. Wind and the snow under the board, skis or runners are filtered noise. The crowd is !Daredown's, clapping in gloves. The waltz is sixteen bars in D, for small bells and low strings | 40, and eight continuous sounds |
 
 ### The voices
@@ -37,11 +39,13 @@ The game pane has two emulated sound chips with three voices each. One plays tun
 | Game | Tunes | Effects |
 |---|---|---|
 | !Reefhawk | 8 | All five |
-| !Reefhawk3D | The same code as !Reefhawk, with its tunes | All five |
+| !Reefhawk3D | The same effects as !Reefhawk. Its music is from the [six synths](synths/05-a-band.md#the-band-in-our-games) | All five |
 | !Hivebane | 8 | All five |
-| !Hivebane3D | The same code as !Hivebane, with its tunes | All five |
-| !Tidewind | 11 | All five. The jump and the spring are the shot at another pitch |
+| !Hivebane3D | The same effects as !Hivebane. Its music is from the six synths | All five |
+| !Tidewind | 11, on the [six synths](synths/05-a-band.md#the-band-in-our-games) | All five. The jump and the spring are the shot at another pitch |
+| !Tidewind3D | The same tunes and effects as !Tidewind | All five |
 | !Galaxigans | 18: one for each of 14 species, and four others | All five |
+| !Galaxigans3D | The same effects as !Galaxigans. Its music is from the six synths, with the creatures' calls over it | All five |
 | !Spindrift | 1 | Four: all but the dive |
 | !Gemsmith | 11, of which ten are its effects | None. Each effect is a short tune |
 

@@ -34,8 +34,8 @@ The speakers need 48 samples in every millisecond, without a gap. The game's own
 From `apps/blightward/src/sfxout.c`:
 
 ```c
-#define CHUNK 480                       /* frames: 10 ms */
-/* how far the ring is kept ahead of soundd */
+#define CHUNK 480                       /* 10 ms, in frames */
+/* how far ahead of soundd the ring is filled */
 #define LEAD (3 * CHUNK)
 #define RING_FRAMES 16384u
 ```
@@ -105,7 +105,7 @@ The games that calculate their own sound look at the system variable `Games$Soun
 From `apps/gamekit/gamekit.h`:
 
 ```c
-/* ---- 6. sound: not if Games$Sound is "off" (the suites set it) ---- */
+/* ---- sound: off if Games$Sound is "off", which the suites set ---- */
 ```
 
 The music has a switch of its own. In most games that have music, M turns it off and on, and the effects stay. !Gemsmith and !Spindrift read the key only at the title. !Tidewind and !Galaxigans do not have it. The choice is kept in `Choices:Games.Music`, and the games that have the key share it.

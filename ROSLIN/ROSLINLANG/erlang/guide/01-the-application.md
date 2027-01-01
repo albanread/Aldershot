@@ -38,7 +38,7 @@ The `!Boot` file runs once, when the Filer first shows the directory that contai
 
 `%*0` stands for all the words that follow the command.
 
-`!Erlang` sets no file type and no run action. Erlang source files, `NAME.erl`, and compiled modules, `NAME.beam`, have no file type of their own on ROSLIN, so the Filer shows them as Data. [File names and file types](../riscos/02-file-names-and-types.md#erlang-files) explains how to give a source file the Text type so that a double-click opens it in an editor.
+`!Erlang` sets no file type and no run action. Erlang source files, `NAME.erl` and `NAME.hrl`, are Text on ROSLIN, so a double-click opens them in the text editor. Compiled modules, `NAME.beam`, have no file type of their own, and the Filer shows them as Data. [File names and file types](../riscos/02-file-names-and-types.md#erlang-files) says more.
 
 ## The commands
 

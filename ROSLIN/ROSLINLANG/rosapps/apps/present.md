@@ -92,7 +92,16 @@ Type a slide's notes in the properties pane's Notes field. They are kept with th
 ### Giving the presentation
 
 - The toolbar's Show button, or Slide > Show from the start, starts at the first slide. Slide > Show from this slide starts at the one in view.
-- Space or Right moves on, Left moves back, and Escape ends the show.
+- Space, Right or a click moves on, Left or ADJUST moves back, and Escape or MENU ends the show.
+
+The properties pane's Show part sets how each slide appears and how long it stays. The settings are the slide's own, so choose the slide first.
+
+- Transition is how the slide replaces the one before it when the show goes on. Fade, Push, Wipe, Split, Cover and Uncover play as they are named. None and Cut show the slide at once, and any other is shown as a fade. Seconds is how long it takes. Going back never plays one.
+- On a click, when it is not ticked, stops a click from moving on, so that the slide stays until a key is pressed or its time is up.
+- Or after is a number of seconds. When the slide has been in full view for that long, the show moves on by itself. Leave it empty for a slide that waits for you.
+- Transition to all gives these settings to every slide.
+
+For a second after the show moves to another slide, the keys and clicks that move on or back do nothing, so that one press never passes two slides. A transition of a second or less therefore plays to its end. During a longer one, a key that moves on after that second ends the transition, and a second later the same key moves to the next slide. After the last slide the show ends. If a PowerPoint file was set there to loop until Escape is pressed, the show begins again at the first slide instead, and goes on until Escape or MENU ends it.
 
 ### A presentation for someone without !Present
 

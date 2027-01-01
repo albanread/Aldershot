@@ -228,7 +228,7 @@ Controls the filing system, running files, naming file types, and copying, renam
 |---|---|
 | 0, 1 | Set the current directory or library: recorded as partial and does nothing |
 | 2 | An application starts: does nothing, because a task is its own process |
-| 3 | As 4, for now; a program should not use it |
+| 3 | As 4 |
 | 4 | `*Run` the name and arguments in R1 |
 | 18 | Read a type's name into R2 and R3, eight characters padded with spaces |
 | 21 | A file handle's filing system: R2 is &99 (HostFS) |

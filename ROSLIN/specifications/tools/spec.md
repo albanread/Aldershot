@@ -75,7 +75,7 @@ the `ros` command; and the protected Home's first start
 | the kept list | `/roslin/.manifest`: the SYSTEM of the last whole update (`ROSLIN/sys/.manifest` beside BOX) |
 | a whole update | one that carries SYSTEM; an update of a few files carries none |
 | a gone application | an `Apps/!Name` or `bin/!Name` directory the machine has and the build makes no file of |
-| a guarded path | one no list may have removed: `ssh/`, `gl/` but not `gl/usr/bin/roslin-present`, `.old/`, `lost+found/`, `NOTES`, `.manifest`, `.manifest.new`, `.deselected`, and any path that is absolute or has an empty, `.` or `..` part |
+| a guarded path | one no list may have removed: `ssh/`, `gl/` but not `gl/usr/bin/roslin-present`, `.old/`, `lost+found/`, `NOTES`, `.manifest`, `.manifest.new`, `.deselected`, `.added`, `.wanted`, and any path that is absolute or has an empty, `.` or `..` part |
 | a known leftover | a file `known_leftovers()` in `roslin-update` names, with the file that must be in SYSTEM for it to go |
 | UP | the staging place on the machine, `/home/.roslin-update` |
 | PREV | `/home/.roslin-previous`: the copies of one update, for `roslin-update back` |
@@ -594,7 +594,7 @@ IMG-R460's.
 | IMG-R479 | E | When the command line names a machine, the installer shall take that machine's kernel (`/esp/roslin-<machine>.efi`), options and entries alone, and write them under the names a disc for one machine has. | K12 8.16, K20 8.13 |
 | IMG-R480 | O | Where `--choices FILE` is given, the installer shall install the items FILE names and those always there; it shall refuse with status 2 when FILE names an item the catalogue lacks or one for another Mac, or leaves out what a chosen item needs, and with status 3 when there is no catalogue or it is not whole. | K20 8.13 |
 | IMG-R481 | U | The installer shall leave out the catalogue's items for other Macs than this one, with or without `--choices`. | docs/INSTALLER.md 4 |
-| IMG-R482 | E | When anything is left out, the installer shall read the copied system back whole, then remove each path from the copy and name it in the new system's `.deselected`, and read back that the paths are gone and named. | K20 8.13 |
+| IMG-R482 | E | When anything is left out, the installer shall read the copied system back whole, then remove each path from the copy and name it in the new system's `.deselected`, with what the copied system's own list names, and read back that the paths are gone and named. | K20 8.13 |
 | IMG-R483 | E | When `/roslin/install/home` is there and `--protected-home` is not given, the installer shall copy it, without the items not chosen, into the new Home, read each file back by its SHA-256, and count the files and bytes. | K20 8.13 |
 | IMG-R484 | X | If the Mac's Wi-Fi firmware is neither in the running Home nor in the Home to start with, the disc has a macOS, and neither `--no-firmware` nor `--protected-home` is given, then the installer shall refuse with status 2. | K12 5.8, docs/INSTALLER.md 2 |
 | IMG-R485 | E | When the running Home has the Mac's Wi-Fi firmware and the new Home lacks it, the installer shall carry it over, and say so and go on when it cannot. | docs/INSTALLER.md 2 |

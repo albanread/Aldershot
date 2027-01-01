@@ -317,6 +317,8 @@ Every application has the same rights, whether it is ROSLIN's own or one the use
 
 The desktop runs as user 1000 (section 4): a hostile program can read and change all of Home, but not the system, the boot files, the keyring's store or the keeper's memory. It cannot take pictures of the screen either: wimpd gives those to [!Capture](minor/M30-capture.md) alone, and to nobody while the screen is locked or a password is asked for. A program may ask for a part of the screen to be enlarged in its window, as [!CloseUp](minor/M39-closeup.md) does, but it is not given the pixels. Nor can it hear what other programs play: soundd writes its mix for a recording alone, on a connection that roslin-init makes for wimpd. Where the desktop stays root (section 4), it can do what root can.
 
+The system's applications can be changed from the desktop, by !Stowage (`docs/STOWAGE.md`). The window runs as user 1000. The changes are made by `roslin-stow`, a small program of root's that only that window is connected to, that takes only a few exact requests and checks each itself, and that makes `/roslin` writable for as long as one change takes. The window ignores automation scripts, so each change needs the pointer or a key. An application that the user adds is as trusted as the system's own, and the window says so before it is added.
+
 ## 7. Theft or loss of the machine
 
 ### 7.1 A machine without a hardware key
@@ -361,7 +363,7 @@ The key's design follows the threat it was made for: a machine lost or stolen wh
 |---|---|---|---|
 | Inbound firewall, default drop, loaded before the network | Network | Implemented; fails open | [K21](key/K21-services.md#42-the-firewall), `netd/fw.c` |
 | A service's port open only while it runs, only to its scope | Network | Implemented | [K21](key/K21-services.md#87-ports-and-the-firewall) |
-| Shipped services off until started | Network | Implemented | Each `!Service` says `start asked` |
+| Shipped services off until started | Network | Implemented | Each `!Service` says `start asked`, or `start kept` for `!Backup` and `!Daybook` |
 | Control shell: keys only, local network only | Network | Implemented | [K12](key/K12-init.md#53-the-control-shell) |
 | Control shell off on a public image until the user turns it on | Network | Implemented | [K12](key/K12-init.md#53-the-control-shell) |
 | Control shell not root on an end user's machine | Network | Designed | `docs/PRIVILEGE.md` |

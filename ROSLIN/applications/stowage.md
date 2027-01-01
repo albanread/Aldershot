@@ -53,6 +53,7 @@ Your documents and your choices stay.
 
 ## More
 
+- [The guide to !Stowage](../ROSLINLANG/rosapps/apps/stowage.md) has removing, putting back, adding and updating, step by step.
 - [!Code](code.md) still opens and colours the files of a language that you removed.
 - [!DiskUsage](diskusage.md) shows what fills your disc, and [!Free](free.md) how much is left.
 - [!Install](install.md) lets you choose the applications when you install ROSLIN.

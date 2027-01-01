@@ -33,11 +33,11 @@ Two masts on the coast, at Aldeburgh and the Naze, each hear a launch and take i
 | Name | What it is | Points | How to attack it |
 |---|---|---|---|
 | Sea drone | a low boat with no crew, and rails on its deck | 500 | One sea missile, or a burst or two from the cannon. When its rails are empty it makes for your shore |
-| Cargo ship | a freighter with launchers hidden in four of its containers | 250 for each launcher | Hit only the containers. Two passes with the cannon, or one missile for two of them |
+| Cargo ship | a freighter with launchers hidden in four of its containers | 250 for each launcher, and 500 more when the last is out | Hit only the containers. Two passes with the cannon, or one missile for two of them |
 
 ![The cargo ship, with its launchers among the containers](../pictures/ship.jpg)
 
-**The sea missile.** If the place is known while you are on the ramp, the crew hangs one sea missile under the Shrike. That takes fifteen seconds, and the panel says when it is on. Point the nose towards the ship between half a mile and five and a half miles away, and press N. The missile finds the rest of the way. It is heavy: until it has gone, the Shrike loses about a fifth of its speed and of its range. So fire it first. While you carry it the ship is your contact, and the controller reminds you if you go after something else. When it has hit, the contact changes to the drones that the ship has launched: go after those, and come back to the ship with the cannon if any launchers are left.
+**The sea missile.** If the place is known while you are on the ramp, the crew hangs one sea missile under the Shrike. That takes fifteen seconds, and the panel says when it is on. Point the nose towards the ship between half a mile and just under five miles away, and press N. The missile finds the rest of the way. It is heavy: until it has gone, the Shrike loses about a fifth of its speed and a quarter of its range. So fire it first. While you carry it the ship is your contact, and the controller reminds you if you go after something else. When it has hit, the contact changes to the drones that the ship has launched: go after those, and come back to the ship with the cannon if any launchers are left.
 
 **The cannon.** If you are in the air already, the controller asks you to use the cannon. Come down towards the ship from about 800 feet, put the ring on the nose mark, fire, and pull up over it. The ship has a gun, so do not stay near it.
 

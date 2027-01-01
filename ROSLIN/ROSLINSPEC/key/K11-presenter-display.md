@@ -742,14 +742,14 @@ wimpd reads a GPU layer's `posted` word with `pread()` for the blanker. Ten or m
 
 ### 8.10 Evdev input
 
-1. `rescan()` closes every device and opens every `/dev/input/event*` again without blocking. A device is an absolute pointer if it has `EV_ABS` and `BTN_LEFT` or `BTN_TOUCH` and its name lacks `Touch Bar`. It is a relative pointer if it has `EV_REL`, and a keyboard if it has `EV_KEY` and one of `KEY_A`, `KEY_F1` or `KEY_ENTER`. An absolute pointer is a touchpad if it has `ABS_MT_POSITION_X` and `ABS_MT_SLOT`, `INPUT_PROP_POINTER` or `BTN_TOOL_FINGER`, and a valid range. A device that is none of these is closed.
-2. An inotify event on `/dev/input` arms a 100 ms settle timer, after which the devices are scanned again.
+1. `scan()` opens every `/dev/input/event*` that is not open already, without blocking. A device whose node is unchanged (the same `st_rdev` and `st_ino`) stays open, so that nothing it has sent is lost. A device is an absolute pointer if it has `EV_ABS` and `BTN_LEFT` or `BTN_TOUCH` and its name lacks `Touch Bar`. It is a relative pointer if it has `EV_REL`, and a keyboard if it has `EV_KEY` and one of `KEY_A`, `KEY_F1` or `KEY_ENTER`. An absolute pointer is a touchpad if it has `ABS_MT_POSITION_X` and `ABS_MT_SLOT`, `INPUT_PROP_POINTER` or `BTN_TOOL_FINGER`, and a valid range. A device that is none of these is closed.
+2. An inotify event on `/dev/input` arms a 100 ms settle timer, after which the devices are scanned again. A device that has gone, found by the scan or by a read that fails, is closed, and the keys and buttons it held are reported as let go.
 3. Absolute positions are scaled to the desktop. Relative moves are clamped to it. The pointer starts at (0, 0) and is reported at `SYN_REPORT` or before a button change.
 4. `BTN_LEFT`, `BTN_MIDDLE` and `BTN_RIGHT` become 4, 2 and 1. A wheel notch is 96 OS units: `REL_WHEEL` scrolls up and down and `REL_HWHEEL` left and right.
 5. A key press or release, but not a repeat, reports `hold()` with RISC OS's internal key number. Shift, Ctrl and Alt update the modifiers.
 6. Special keys give RISC OS codes: F1 to F9 `&181` to `&189`, F10 to F12 `&1CA` to `&1CC`, Copy (End) `&18B`, Tab `&18A`, the arrows `&18C` to `&18F`, Page Down `&19E`, Page Up `&19F` and Insert `&1CD`. Shift adds `&10` and Ctrl adds `&20`.
 7. Keys are passed on as Linux codes, and `wimpd/keyboard.h` makes them into characters by the layout in use. Ctrl with a letter gives a control code. Delete is `&7F`, Home `&1E`, Backspace 8, Enter 13 and Escape 27.
-8. `SYN_DROPPED` is counted and logged.
+8. `SYN_DROPPED` is counted and logged. When the rest of the device's events are read, wimpd asks the kernel for its keys, its absolute position and a touchpad's fingers, and reports what differs from what it was told.
 
 ### 8.11 Touchpad rules
 

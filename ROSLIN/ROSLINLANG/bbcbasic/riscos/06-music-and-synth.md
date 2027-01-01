@@ -1,6 +1,6 @@
 # Music and the synthesiser
 
-Besides RISC OS's own sound system, which `SOUND` uses, a BASIC program on ROSLIN can use ROSLIN's music service. It plays tunes written in ABC notation and Standard MIDI Files, and single notes, on two engines: a chip synthesiser in the style of an 8-bit computer's sound chip, and a General MIDI synthesiser that plays a SoundFont. BASIC reaches it through the `Synth_` SWIs and the music commands. This chapter describes both, and how the engine's sound reaches the speakers.
+Besides RISC OS's own sound system, which `SOUND` uses, a BASIC program on ROSLIN can use ROSLIN's music service. It plays tunes written in ABC notation and Standard MIDI Files, and single notes, on two engines: a chip synthesiser in the style of an 8-bit computer's sound chip, and a General MIDI synthesiser that plays a SoundFont. Single notes can also be played on six more synthesisers, the Felucca engines. BASIC reaches it through the `Synth_` SWIs and the music commands. This chapter describes both, and how the engine's sound reaches the speakers.
 
 ## How sound reaches the speakers
 
@@ -107,7 +107,7 @@ See also: [Synth_Render](#synth_render).
 
 ## The Synth SWIs
 
-The engine numbers are 0 for the default, 1 for the chip engine and 2 for General MIDI.
+The engine numbers are 0 for the default, 1 for the chip engine and 2 for General MIDI. `Synth_Note` and `Synth_Render` also accept 3 to 8, the six Felucca engines: 3 ANALOG, 4 LOFI, 5 TRIO, 6 WHEEL, 7 NOISE and 8 PHASE. [Meeting the six synths](../../game-sound/synths/01-meeting-them.md) introduces them, with programs to run.
 
 ### Synth_Load
 
@@ -190,6 +190,7 @@ Plays a single note immediately. `note` is a MIDI note number, in which 60 is mi
 
 ```basic
 SYS "Synth_Note", 0, 69, 110, 60       : REM A for 0.6 seconds
+SYS "Synth_Note", 0, 69, 110, 60, 6    : REM the same on WHEEL
 ```
 
 See also: [Synth_MIDI](#synth_midi), [SOUND](../library/11-sound.md#sound).
@@ -230,7 +231,7 @@ See also: [*SoundFont](#soundfont), [Synth_Engine](#synth_engine).
 SYS "Synth_Render", tune%, wav$, engine TO frames%
 ```
 
-Plays a tune into a WAV file, and returns the number of frames written.
+Plays a tune into a WAV file, and returns the number of frames written. There are 48,000 frames to a second. With `engine` from 3 to 8, all the notes are played on that Felucca engine.
 
 See also: [*MusicRender](#musicrender).
 
@@ -254,6 +255,41 @@ Chooses the default engine, 1 or 2, or with -1 only reads it. It returns the pre
 
 See also: [*MusicEngine](#musicengine), [Synth_SoundFont](#synth_soundfont).
 
+### Synth_FEInfo
+
+```basic
+SYS "Synth_FEInfo" TO engines%
+```
+
+Returns the number of Felucca engines, which is 6.
+
+See also: [Synth_FEPreset](#synth_fepreset).
+
+### Synth_FEParam
+
+```basic
+SYS "Synth_FEParam", part, setting, value TO now%, min%, max%, default%
+```
+
+Changes a setting of a Felucca engine, and returns its value, its range and its default. `part` is the engine's number less 3, from 0 for ANALOG to 5 for PHASE. A negative `value` only reads the setting. Settings 0 to 7 are different in each engine. Settings 8 to 11 are the attack, decay, sustain and release, and 12 is ANALOG's kind of filter. The settings are shared by all programs.
+
+See also: [Synth_FEPreset](#synth_fepreset), [the settings of each engine](../../game-sound/synths/02-analog-lofi-trio.md).
+
+### Synth_FEPreset
+
+```basic
+SYS "Synth_FEPreset", part, preset TO presets%, old%
+```
+
+Chooses one of a Felucca engine's ready-made sounds, numbered from 0. With -1, it changes nothing. It returns the number of presets and the preset that was set before, or -1 if there was none.
+
+```basic
+SYS "Synth_FEPreset", 3, 1             : REM WHEEL, JAZZ PERC
+SYS "Synth_Note", 0, 60, 100, 50, 6
+```
+
+See also: [Synth_FEParam](#synth_feparam), [Synth_Note](#synth_note).
+
 ## An example
 
 This program plays a short tune from a string, without a file, and waits until it ends:
@@ -275,5 +311,6 @@ SYS "Synth_Free", t%
 ## See also
 
 - [Sound](../library/11-sound.md), for BASIC's own sound statements.
+- [Game sound synthesis](../../game-sound/synths/04-wind-and-bells.md), for wind, bells and a band played from BASIC.
 - [Star commands](01-star-commands.md#music-commands), for the list of commands.
 - [SWIs](02-swis.md), for calling SWIs.

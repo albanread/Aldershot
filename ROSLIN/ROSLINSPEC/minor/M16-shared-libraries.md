@@ -321,12 +321,12 @@ Up to 8 readers run at once; the one longest unused makes way. A reader is stopp
 The program's side takes the reader to be the stranger's:
 
 - An answer's kind, count and length must be what the question may have.
-- A name in a list must be one leaf in RISC OS form that stays in the directory it is copied to. `//` (Linux's `..`), `/`, `^`, `$`, `@`, `%`, `&` and `\` alone, a name with a `.` in it (Linux's `/`) or a control character, and an empty name are left out of the list.
+- A name in a list must be one leaf in RISC OS form that stays in the directory it is copied to. `//` (Linux's `..`), `/`, `^`, `$`, `@`, `%`, `&` and `\` alone, a name with a `.` in it (Linux's `/`) or a control character, and an empty name are left out of the list. The call still succeeds, and its error text then says how many were left out, so that a program copying a directory out does not call it whole.
 - A file may not be longer than its entry said, as programs make room by the entry.
 - A long job must say once a second that it goes on. A reader silent for 30 s, or working for 600 s, is stopped.
 - A reader that dies or lies gives an error on that question. One that had ended since its last answer is started again, once, for a question that changes nothing.
 
-The Filer and `!Ferry` check each name again before they write a file, and open it so that a link is not followed.
+The Filer and `!Ferry` check each name again before they write a file, and open it so that a link is not followed. Both copy a directory out with everything in it, go on past an object that cannot be copied, and say that some was left out.
 
 SparkFS is David Pilling's image filing system for RISC OS, with ten codecs: Zip, Tar, Spark, Lzh, ARJ, Cabinet, CPIO, Zoo, StuffIt and PackDir. Zip and Tar are read and written. Spark and PK arc, ArcFS, LHA, ARJ, Zoo, StuffIt, Cabinet, cpio and PackDir are read only. The build stages its C sources, which were written for 32-bit RISC OS, with `tools/sparkfs-stage.py`, which also applies our mends, `rlib/sparkbox/patches/hardening.patch`: the published sources trust an archive's lengths, offsets and tables, and `tests/arcfuzz` found where. The sources in `third_party` stay as published. Each source is compiled with `rlib/sparkbox/prefix.h` included first. That header makes `long` an `int`, packs structures to 4 bytes and defines RISC OS's compiler macros in place of Linux's. [Build and test](../key/K20-build-test.md) describes the staging.
 

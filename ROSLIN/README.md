@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications/README.md) · [Books](ROSLINLANG/README.md) · **Documents** · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
 
-*These are the documents of ROSLIN rr38, copied from ROSLIN's own source on 30 December 2026. The pages of the applications and the games, and What is new, also cover rr40 and rr41.*
+*These are the documents of ROSLIN rr41, copied from ROSLIN's own source on 1 January 2027. The downloads today are rr38. [The changes since rr38](changes-since-rr38.md) say what is different, and the pages on installing and on each machine are about rr38.*
 
 ## Using ROSLIN
 
@@ -15,7 +15,7 @@
 | [ROSLIN on the M4 MacBook Air](install/m4-macbook-air/README.md) | Installing it on that Mac |
 | [ROSLIN on the Intel Macs](install/intel-macs/README.md) | Running it from a USB SSD, and installing it, on the 16-inch MacBook Pro (2019), Mac mini (2018) and Mac Pro (2013) |
 | [ROSLIN on the Raspberry Pi 5](ROSLINLANG/raspberry-pi-5/README.md) | Making a card, everyday use and speed |
-| [What is new](whats-new.md) | What changed from rr32 to rr41 |
+| [What is new](whats-new.md) | What changed from rr32 to rr41, for somebody who uses ROSLIN |
 
 ## Languages and programming
 
@@ -30,7 +30,7 @@ The manual follows the manner of the RISC OS Programmer's Reference Manuals. The
 also an earlier edition as PDF files, of 25 November 2026, laid out by ROSLIN's own
 !Publish. The Markdown edition is the one to use.
 
-| Volume | rr38 | Earlier edition |
+| Volume | rr41 | Earlier edition |
 | --- | --- | --- |
 | 1 | [System](manuals/prm/vol1/README.md) | [PDF, 149 pages](manuals/ROSLIN-PRM-1.pdf) |
 | 2 | [The Window Manager](manuals/prm/vol2/README.md) | [PDF, 164 pages](manuals/ROSLIN-PRM-2.pdf) |
@@ -47,6 +47,7 @@ also an earlier edition as PDF files, of 25 November 2026, laid out by ROSLIN's 
 | [ROSLIN security](ROSLINSPEC/02-security.md) | What ROSLIN protects, how, and what it leaves open |
 | [ROSLINSPEC](ROSLINSPEC/README.md) | The whole design description: 22 key components and 46 minor ones, with [a glossary](ROSLINSPEC/glossary.md) |
 | [The component specifications](specifications/README.md) | The detailed requirements of 24 parts |
+| [The changes since rr38](changes-since-rr38.md) | What changed in the source up to rr41, part by part, for somebody who reads it |
 
 ## About these copies
 

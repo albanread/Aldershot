@@ -10,7 +10,7 @@ Erlang source is plain text, and any of ROSLIN's text editors can edit it. This 
 | StrongED | Edits Erlang as text. Its task window runs `*Erlc` and `*Erl` beside the file. |
 | Edit | Edits Erlang as text. |
 
-A file named `NAME.erl` has the type Data on ROSLIN, so a double-click does not open it in an editor. Either drag it to the editor, or give it the Text type by naming it `NAME.erl,fff`. [File names and file types](../riscos/02-file-names-and-types.md#erlang-files) explains why the name must still end in `.erl` for `erlc` to read it as a module, and how the two fit together.
+A file named `NAME.erl` or `NAME.hrl` is Text on ROSLIN, so a double-click opens it in the text editor, and an editor that saves it keeps that name. [File names and file types](../riscos/02-file-names-and-types.md#erlang-files) explains why the name must still end in `.erl` for `erlc` to read it as a module, and how the two fit together.
 
 ## Compiling from an editor
 

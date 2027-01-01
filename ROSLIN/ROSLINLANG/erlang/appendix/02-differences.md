@@ -63,7 +63,7 @@ The shell runs in a task window in its simple mode, because the emulator has no 
 ## Files and names
 
 - Paths are Linux paths. `,xxx` suffixes and extensions determine RISC OS file types.
-- `.erl`, `.hrl` and `.beam` files are Data to the Filer. No double-click action is set for them.
+- `.erl` and `.hrl` files are Text to the Filer, and a double-click opens them in the text editor. `.beam` files are Data, and no double-click action is set for them.
 - `riscos_file`, ROSLIN's own NIF, reads and sets the RISC OS access byte. Its Erlang module is included in each program that uses it.
 
 ## Services

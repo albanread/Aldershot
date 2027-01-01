@@ -5,6 +5,8 @@ of memory. A board with 4 GB should work, but we have not tried one.
 
 ## 1.1 How it is built
 
+![The parts of a Raspberry Pi 5 and how they are joined: the BCM2712, its memory and sockets, and the RP1 chip](../pictures/architecture.png)
+
 - **The processor** is Broadcom's BCM2712, with four Arm Cortex-A76 cores. They
   run at 1.5 GHz when there is little to do and at 2.4 GHz when there is work.
 - **The graphics**, called VideoCore VII, are part of the processor. One part of
@@ -19,7 +21,8 @@ of memory. A board with 4 GB should work, but we have not tried one.
 
 Compared with the Raspberry Pi 4 and the Raspberry Pi 400, the Raspberry Pi 5 has a
 much faster processor, but it has no decoder for H.264 films. The processor decodes
-them, and is fast enough ([section 5.3](05-games-films-and-speed.md#53-films)).
+them, and is fast enough for nearly all of them
+([section 5.3](05-games-films-and-speed.md#53-films)).
 
 ## 1.2 The drivers
 
@@ -33,15 +36,15 @@ them, and is fast enough ([section 5.3](05-games-films-and-speed.md#53-films)).
 | Ethernet, 1 Gbit/s | RP1 | macb |
 | Wi-Fi | On the board | brcmfmac |
 | Bluetooth, on the same chip | On the board | none |
-| Clock | Processor | rpi-rtc |
+| Clock | On the board | rpi-rtc |
 | Fan socket | RP1 | pwm-fan |
 | Temperature sensor | Processor | bcm2711_thermal |
 | HEVC decoder | Processor | rpi-hevc-dec, not used |
 | PCI Express socket, for a disc | Processor | nvme |
 | Pins, and the camera and display sockets | RP1 | not used |
 
-The kernel is Raspberry Pi's own, version 6.18.66. We read the table from our board on
-29 December 2026, running ROSLIN rr37.
+We build the kernel from Raspberry Pi's own source, version 6.18.66. We read the table
+from our board on 29 December 2026, running ROSLIN rr37.
 
 ## 1.3 What works
 
@@ -61,7 +64,7 @@ In this table:
 | Sound through HDMI | Yes |
 | Keyboard and mouse on USB | Yes |
 | Ethernet | Yes |
-| Wi-Fi | Yes. We have joined one network, with an Ethernet cable connected too |
+| Wi-Fi | Yes, with an Ethernet cable and without one |
 | Bluetooth | No |
 | Fan and temperature control | Yes |
 | Clock | Yes. Keeping time without power needs a battery, which we have not tried |

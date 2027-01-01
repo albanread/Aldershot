@@ -75,3 +75,7 @@ If you are a long time on the way, the coastguard picks the people up. They are 
 Free patrol lets you choose a boat, a time of day and a sea, and go where you like. H hides the hints, and V changes the view. M turns the music off in every game, and S changes the window's size. L is the light picture, for a slower computer.
 
 The crew, the boats and the bay are made up. It is a game, so learn about real boats from people who teach it.
+
+## More
+
+[Slipwake in the book of the outdoor games](../ROSLINLANG/outdoor-games/play/08-slipwake.md) says more about the two boats, towing, landing and the night.

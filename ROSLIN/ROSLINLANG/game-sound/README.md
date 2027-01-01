@@ -30,6 +30,12 @@ It is written for a reader who can program a little and knows nothing about soun
 | [From the game to the speakers](making/02-to-the-speakers.md) | Timing, delay and `soundd` |
 | [An explosion in six steps](making/03-six-steps.md) | A complete Python program to run and change |
 | [Checking a sound without hearing it](making/04-checking.md) | What the games' tests measure |
+| **The built-in synths** | |
+| [Meeting the six synths](synths/01-meeting-them.md) | A note in one line, presets, settings and envelopes |
+| [ANALOG, LOFI and TRIO](synths/02-analog-lofi-trio.md) | Filters, chip sounds, hard sync |
+| [WHEEL, NOISE and PHASE](synths/03-wheel-noise-phase.md) | An organ, four noises, and a bent cosine |
+| [Wind and bells](synths/04-wind-and-bells.md) | Two BASIC programs: a wind that rises and falls, and a bell in and out of tune |
+| [A band of six](synths/05-a-band.md) | Drums, bass, chords and a melody, and the music of our games |
 
 [Every game and how it makes its sound](games.md) lists the games in ROSLIN, with the method and the voices of each.
 
@@ -39,11 +45,11 @@ Every piece of code marked "From" and a file name is copied from that file in RO
 
 The pictures are drawn from the games' real output. The script `tools/pictures.py`, beside this book in the source, compiles each game's sound code without the game round it, writes the samples to files and draws them. The measurements quoted in the text come from the same files, and `tools/measured.txt` lists them. Where a chapter relies on general knowledge about sound that no game here demonstrates, it says so.
 
-!Books cannot play a sound, so the book shows sounds as pictures. The program in [An explosion in six steps](making/03-six-steps.md) makes sound files that you can play.
+!Books cannot play a sound, so the book shows sounds as pictures. The program in [An explosion in six steps](making/03-six-steps.md) makes sound files that you can play. The four BASIC programs in [The built-in synths](synths/01-meeting-them.md) play the synths, and a click on a program's link runs it.
 
 ## Whose code it is
 
-The code quoted in this book belongs to ROSLIN. !Blightward, !Reefhawk and !Hivebane are under the Apache License 2.0. The other games quoted, the game pane and `soundd` are under the MIT licence or the Apache License 2.0, at your choice, or under the MIT licence alone. The licence is named at the top of each source file. Nothing is quoted from !Antiquity or !Metropole, whose recorded sounds are other people's work.
+The code quoted in this book belongs to ROSLIN. !Blightward, !Reefhawk and !Hivebane are under the Apache License 2.0. The other games quoted, the game pane and `soundd` are under the MIT licence or the Apache License 2.0, at your choice, or under the MIT licence alone. The licence is named at the top of each source file. The six synths are Felucca-Engines, copyright (c) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, under the MIT licence. Nothing is quoted from !Antiquity or !Metropole, whose recorded sounds are other people's work.
 
 ## See also
 

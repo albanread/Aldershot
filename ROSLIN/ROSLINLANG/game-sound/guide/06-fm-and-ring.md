@@ -4,7 +4,7 @@ The methods so far shape one wave with something slow, such as an envelope or a 
 
 ## Frequency and phase modulation
 
-In frequency modulation (FM), one wave pushes the pitch of another up and down, hundreds of times a second. Phase modulation pushes the wave's place in its cycle instead, and sounds much the same. Many digital synthesisers of the 1980s worked this way, and used one sine wave to change another. That part is general knowledge, because none of ROSLIN's games makes a note like that.
+In frequency modulation (FM), one wave pushes the pitch of another up and down, hundreds of times a second. Phase modulation pushes the wave's place in its cycle instead, and sounds much the same. Many digital synthesisers of the 1980s worked this way, and used one sine wave to change another. That part is general knowledge, because none of ROSLIN's games makes a note like that. The built-in synth [PHASE](../synths/03-wheel-noise-phase.md) is a close relative, and bends one wave instead of shaking it.
 
 !Daredown does use phase modulation, but with noise in place of the second wave. Its tyres squeal like this:
 
@@ -44,8 +44,9 @@ if ((acc24 ^ ring_source_msb) & 0x800000u)
     folded = (~acc24) & 0xFFFFFFu;
 ```
 
-A tune can turn it on for a voice with `ring=1` in a `[I:chip ...]` instruction. The chip also has hard sync, with `sync=1`, where one voice restarts another's cycle. No game in ROSLIN uses either of them yet, so they are free for you to try.
+A tune can turn it on for a voice with `ring=1` in a `[I:chip ...]` instruction. The chip also has hard sync, with `sync=1`, where one voice restarts another's cycle. The games' tunes on the chip use neither, so they are free for you to try. The built-in synth [TRIO](../synths/02-analog-lofi-trio.md) has both, and its bells and leads are in the music of !Galaxigans3D.
 
 ## See also
 
+- [Wind and bells](../synths/04-wind-and-bells.md), for a ring-modulated bell in and out of tune
 - [Pick-ups and tunes](../sounds/07-pickups-and-tunes.md), for the `[I:chip ...]` instruction

@@ -76,6 +76,12 @@ Click in the area above the page's text (or below it) to edit the header (or the
 
 Choose Text > Check spelling..., or click the palette's spelling button. F7 does the same. The check starts at the caret, goes to the end of the document and on from the top. Each word that is not in the dictionary is shown in a box with suggestions. Choose one and click Change. Ignore leaves the word as it is, Ignore all leaves it everywhere in the document, and Learn adds it to the dictionary. Unknown words are underlined in red as you type. Text > Word count reports how many words the document has.
 
+### Hearing what you wrote
+
+Choose Speak > All to have the document read aloud, or Speak > From here to begin at the sentence with the caret. A word left out or written twice is easier to hear than to see. The sentence that you hear is shaded in yellow, and Escape stops the reading. If you change the document meanwhile, the voice reads on from the text as it was, and the shading goes.
+
+Speak > Selection reads what you have selected. For more, see [Listening to a document](../guide/01-working-with-the-applications.md#listening-to-a-document).
+
 ### Page size and margins
 
 The Page menu sets the paper (A4, A5 or Letter), Portrait or Landscape, and Normal, Narrow or Wide margins. The properties pane's Page part shows the page's settings.
@@ -99,6 +105,7 @@ Save it (it is a Word file), or choose File > Export PDF... for a document to be
 | Insert | Page break, Table, Chart, Painting, Drawing; Today's date, Page number; Dash, Ellipsis, Copyright sign |
 | Page | A4, A5, Letter; Portrait, Landscape; Normal margins, Narrow margins, Wide margins |
 | Font | the fonts !Scribe has, among them Caladea, Carlito, DejaVu, Inter, Liberation and Source Sans and Serif |
+| Speak | Selection, From here, All, Stop |
 | Style | Apply style, with the document's own styles and yours; New style..., Change style, Delete style; Copy style, Paste style; Clear style, Keep the gradient...; Characters, Table; Fill the paragraph, Fill the cell, Fill the page |
 
 ## Files

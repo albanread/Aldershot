@@ -85,6 +85,14 @@ Programs in C, C++, Mojo, Beef, Modula-2, Python and Lua can be debugged.
 3. Step over, Step into and Step out move a line at a time, Continue resumes the program, and Stop debugging ends it.
 4. Debug > Watch... tracks the value of an expression, and Breakpoint condition... stops at a breakpoint only when a condition is true. Debug > Attach to a program... debugs a program already running.
 
+### Languages that are not on this machine
+
+!Stowage can remove a language that you do not use. !Code still opens, colours, edits and saves its files. What would build, run or debug them is shaded in the menus and the toolbar, and the line at the foot of the window says why, for example "Dylan is not on this machine: !Stowage puts it back". New project... offers the languages that are here.
+
+Put the language back from !Stowage's Removed page, and !Code offers it again within a second or so. You do not have to restart either program.
+
+C, C++ and Mojo come and go together, with make and the compiler for BBC BASIC.
+
 ### Git
 
 The Git menu has Status, Changes and History; Commit... and Commit all...; Pull, Push and Fetch; New branch... and Switch to...; Clone...; Make a repository. The properties pane's Git part shows the same.
@@ -132,7 +140,7 @@ The Git menu has Status, Changes and History; Commit... and Commit all...; Pull,
 
 ## Files
 
-!Code opens program text of every language ROSLIN has: C and C++, Mojo, Gleam, BBC BASIC, Lua, Tcl, Python, Makefiles, and the rest, each coloured by its language. Mojo (&A6E) and Gleam (&A69) files open in it when double-clicked, and others are dropped on it. A file is saved with its own type, and File > Export text... saves it as Text (&FFF). A directory dropped on it is opened as a project.
+!Code opens program text of every language ROSLIN has: C and C++, Mojo, Gleam, BBC BASIC, Lua, Tcl, Python, Makefiles, and the rest, each coloured by its language. Mojo (&A6E) and Gleam (&A69) files open in it when double-clicked, and others are dropped on it. A file is saved with its own type. A new file gets the type of the extension it is named with: `hello.exs` is an Elixir script, `tool.py` a Python program, and a name without such an extension is Text. File > Export text... saves it as Text (&FFF). A directory dropped on it is opened as a project.
 
 ## Tips
 

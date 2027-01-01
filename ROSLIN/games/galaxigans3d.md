@@ -69,3 +69,7 @@ The six best scores are kept with three letters each, apart from those of !Galax
 ## Settings worth knowing
 
 If flashing light troubles you, press F2. The glows are then dimmer and slower, and the game remembers it. M turns the music off in every game.
+
+## More
+
+[Galaxigans 3D in the book of the outdoor games](../ROSLINLANG/outdoor-games/play/10-galaxigans3d.md) says more about the boss and the twelve skies.

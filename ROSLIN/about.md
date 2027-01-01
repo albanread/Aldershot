@@ -68,7 +68,6 @@ process behind.
 | Memory | one shared 4 GB arena, 32-bit pointers | each program's own, 64-bit |
 | The Wimp | RISC OS's Window Manager, translated to C | `wimpd`, a compositing window server that has evolved from RISC OS 5.30's Wimp |
 | RISC OS calls | modules, the RMA and SWI handlers | `libriscos`, linked into each program |
-| ARM programs | an emulator inside the box | `runarm32` and `runarm26`, one process to a program |
 | Start-up | BOX's `/init` | `roslin-init`, process 1 |
 | Built by | BOX's build on the Mac | one build, from source, in a Linux build machine |
 

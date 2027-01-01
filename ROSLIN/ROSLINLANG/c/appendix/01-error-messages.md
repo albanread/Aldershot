@@ -12,7 +12,7 @@ In these, `CC` is `C++` for `*C++`.
 | `CC: -o needs a value` | `-o` was the last word; likewise for `-I`, `-L`, `-D`, `-include` and the others that take a value |
 | `CC: <option> is refused: the target is the SDK's own` | `-target`, `--target`, `-B`, `--sysroot` or `-isysroot` was given |
 | `CC: <name> is not there` | A file named on the line does not exist, by its Linux or its RISC OS name |
-| `CC: the C compiler is in ROSLIN's SDK (/roslin/sdk: usr/bin/clang), and this machine has none` | The machine has no SDK, or `ROSLIN$SDK` names the wrong place |
+| `CC: C, C++ and Mojo are not on this machine: !Stowage puts them back` | The SDK was removed with !Stowage, or `ROSLIN$SDK` names the wrong place |
 | `CC: a desktop program is linked with ROSLIN's libraries, which are in the SDK (/roslin/sdk: roslin/lib), and this machine's has none` | The SDK has no `roslin/lib` |
 | `CC: the source is not c.<name> or <name>/c: give -o <program>` | The program's name cannot be derived from the first source's: name it with `-o` |
 | `CC: -c makes an object of c.<name> or <name>/c: give -o <object> for <leaf>` | As above, for an object |

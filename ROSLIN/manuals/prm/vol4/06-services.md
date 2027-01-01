@@ -43,7 +43,7 @@ listen     tcp 8080 network
 | Setting | Values | Meaning |
 |---|---|---|
 | `run` | a command and its arguments | Required. A path inside the service's directory, in Linux or RISC OS form, or one of the commands below |
-| `start` | `boot` (default), `desktop`, `asked`, `connection` | `boot` and `desktop` run it as soon as it is read; `asked` only when a client starts it; `connection` binds its ports and runs it at the first connection, and needs a `listen` line. A service in Home waits for the user first (see *The lifecycle*) |
+| `start` | `boot` (default), `desktop`, `asked`, `kept`, `connection` | `boot` and `desktop` run it as soon as it is read; `asked` only when a client starts it; `kept` the same, but once started it starts with the machine too, until a client stops it; `connection` binds its ports and runs it at the first connection, and needs a `listen` line. A service in Home waits for the user first (see *The lifecycle*) |
 | `restart` | `always` (default), `failed`, `never` | Whether the service is started again after an end that was not asked for |
 | `stop` | `term` (default), `int` | The signal that asks it to stop |
 | `stopwait`, `startwait` | 1 to 600 s; 10 and 30 by default | How long a stop waits before SIGKILL, and how long `ready notify` waits for `READY` |
@@ -147,7 +147,7 @@ The manager listens on a Unix stream socket, `$ROSLIN_SERVICES_SOCK` or `/run/ro
 
 **Answer**
 
-A line for each service: `NAME STATE pid PID starts N quick N ports PORTS system|home`, then `up SECONDS` while it runs, `refused: WHY` when its description was refused, and `status: TEXT` when it has said something. PORTS is `-` or `proto:port:scope` items, with `:own` for a port the program binds, separated by commas.
+A line for each service: `NAME STATE pid PID starts N quick N ports PORTS system|home`, then `boot` when the user has it start with the machine, `atstart=WORD`, `up SECONDS` while it runs, `refused: WHY` when its description was refused, and `status: TEXT` when it has said something. PORTS is `-` or `proto:port:scope` items, with `:own` for a port the program binds, separated by commas. WORD is `yes` or `no` by the user's choice, `always` or `connection` by its own rule, or `held` for a service in Home that the user has not allowed yet.
 
 ### `usage`
 
@@ -185,7 +185,7 @@ The Task Manager's services tree sends this once a second while its window is op
 
 **Use**
 
-Start and restart also set the count of quick ends to 0. Starting a service in Home also allows it, as `allow` does.
+Start and restart also set the count of quick ends to 0. Starting a service in Home also allows it, as `allow` does. For a service whose rule is `start kept`, start and restart also do as `boot NAME on`, and stop as `boot NAME off`.
 
 ### `allow`
 
@@ -213,7 +213,7 @@ Records the user's permission for a service in Home to start by its own rule, an
 
 **Use**
 
-Sets whether a service whose rule is `start asked` starts with the machine. It is the user's choice, and is kept.
+Sets whether a service whose rule is `start asked` or `start kept` starts with the machine. It is the user's choice, and is kept.
 
 ### `log`
 

@@ -18,6 +18,7 @@ system.
 | [5. Games, films and speed](guide/05-games-films-and-speed.md) | What the board can do, with the figures we measured |
 | [6. What does not work](guide/06-what-does-not-work.md) | The parts ROSLIN does not use yet, and those we have not tried |
 | [7. If something goes wrong](guide/07-if-something-goes-wrong.md) | Faults during starting and in use, and the logs |
+| [8. Technical notes](guide/08-technical-notes.md) | What differs from a Raspberry Pi 400 and the Macs, and how the graphics work |
 
 If you already have a card with ROSLIN on it, begin with
 [chapter 3](guide/03-starting.md).

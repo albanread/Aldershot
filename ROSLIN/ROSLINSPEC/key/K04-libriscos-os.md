@@ -49,6 +49,7 @@ The sources are these files:
 | `libriscos/deskcmds.cpp`, `libriscos/syscmds.cpp`, `libriscos/netcmds.cpp` | The commands of the desktop and the sound, of the machine, and of the Wi-Fi and SMB shares. |
 | `libriscos/inetres/` | BOX's network commands and digests, copied, with their notices. |
 | `libriscos/exttypes.h` | The table of extensions and their types. |
+| `libriscos/srctypes.h` | The type of a new file of text that is saved under the name of a program's source. !Code and !Edit use it. |
 | `libriscos/cliparse.h`, `libriscos/cliparse.cpp` | The pure readers of command text, with no dependency on the desktop. |
 | `libriscos/boxtools.cpp` | The build commands and the SDK's programs run by name. |
 | `libriscos/riscos_lineedit.h`, `libriscos/lineedit.c` | The line editor. |
@@ -460,7 +461,7 @@ A static record holds the terminal's state during a read: whether a read is acti
 5. An executable file gives &FE6.
 6. Anything else gives &FFD.
 
-The extension table maps, for example, `txt`, `c`, `h`, `json` and `sh` to &FFF (Text), `md` to &A8C (Markdown), `epub` to &A8F, `html` to &FAF, `png` to &B60, `jpg` to &C85, `pdf` to &ADF, `zip` to &A91, `py` to &A73, `tcl` to &A6D, `tk` to &A6B (TkScript), `pas` to &A89 (Pascal), `gleam` to &A69 (Gleam), `ex` and `exs` to &A68 (Elixir), `livemd` to &A6A (LiveMD), `lua` to &18C, `bas` to &FFB, `mid` to &FD4 and `opus` to &A65. The table of names gives each type its built-in name, for example &FFF Text, &FEB Obey, &FF8 Absolute, &FF9 Sprite and &AFF DrawFile. The extension table is in `libriscos/exttypes.h` and the names are in `libriscos/os.cpp`. A suffix that ROSLIN writes is always lower-case hexadecimal.
+The extension table maps, for example, `txt`, `c`, `h`, `erl`, `json` and `sh` to &FFF (Text), `md` to &A8C (Markdown), `epub` to &A8F, `html` to &FAF, `png` to &B60, `jpg` to &C85, `pdf` to &ADF, `zip` to &A91, `py` to &A73, `tcl` to &A6D, `tk` to &A6B (TkScript), `pas` to &A89 (Pascal), `gleam` to &A69 (Gleam), `ex` and `exs` to &A68 (Elixir), `livemd` to &A6A (LiveMD), `lua` to &18C, `bas` to &FFB, `mid` to &FD4 and `opus` to &A65. The table of names gives each type its built-in name, for example &FFF Text, &FEB Obey, &FF8 Absolute, &FF9 Sprite and &AFF DrawFile. The extension table is in `libriscos/exttypes.h` and the names are in `libriscos/os.cpp`. A suffix that ROSLIN writes is always lower-case hexadecimal.
 
 ### 8.2 Converting a RISC OS name to a Linux path
 
