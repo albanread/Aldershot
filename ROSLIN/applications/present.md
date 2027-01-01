@@ -48,6 +48,7 @@ It opens and saves PowerPoint's `.pptx`. The File menu exports all the slides as
 - **Hide a slide rather than delete it.** Keep the detail for questions in hidden slides at the end.
 - **Practise from the slide you are working on.** Shift-F5 starts there, so you need not go through the rest.
 - **Take a PDF with you.** If the talk is on another machine, File > Export PDF... gives you a copy that any PDF reader can show.
+- **Let a show run by itself.** From rr40, the Show part of the properties pane sets how each slide appears, and after how many seconds the next one comes.
 - **Look at conical and diamond gradients again in PowerPoint.** It has other kinds, and shows the nearest. Plain linear ones look the same.
 - **Save a look you like.** Style > New style... keeps a shape's fill, line and lettering under a name, for this and your other presentations.
 

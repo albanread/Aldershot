@@ -2,16 +2,16 @@
 
 [Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · [Applications](../applications/README.md) · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
-ROSLIN comes with 31 games. We wrote most of them for ROSLIN. This page shows each one. **Click a picture or a name** for a larger picture, the controls and advice for players.
+ROSLIN comes with 37 games. We wrote most of them for ROSLIN. The downloads today are rr38, which has 31 of them. The six others are marked "New in rr40" or "New in rr41". This page shows each one. **Click a picture or a name** for a larger picture, the controls and advice for players.
 
 To play, open **!Launch** on the icon bar and choose **Games**, or open **Apps** and then **Games** in a Filer window.
 
 On this page:
 
-- [The warm bay](#the-warm-bay) (6)
-- [The snowy valley](#the-snowy-valley) (4)
-- [Flying and shooting](#flying-and-shooting) (7)
-- [Driving and jumping](#driving-and-jumping) (2)
+- [The warm bay](#the-warm-bay) (9)
+- [The snowy valley](#the-snowy-valley) (5)
+- [Flying and shooting](#flying-and-shooting) (8)
+- [Driving and jumping](#driving-and-jumping) (3)
 - [Pinball and golf](#pinball-and-golf) (4)
 - [Puzzles, cards and boards](#puzzles-cards-and-boards) (5)
 - [Building](#building) (3)
@@ -19,7 +19,7 @@ On this page:
 
 ## The warm bay
 
-Six games share Sandspur Bay, with its pier, islands and long bridge. In each of them you play as Finn or as Skye.
+Nine games share Sandspur Bay, with its pier, islands and long bridge. In each of them you play as Finn or as Skye.
 
 <table>
 <tr>
@@ -34,11 +34,19 @@ Six games share Sandspur Bay, with its pier, islands and long bridge. In each of
 <td width="50%" valign="top"><a href="leewhistle.md"><img src="pictures/thumbs/leewhistle.jpg" width="400" alt="!Leewhistle: a small sailing boat on bright water"></a><br><a href="leewhistle.md"><b>!Leewhistle</b></a><br>Sail a dinghy or paddle a kayak. You see the wind on the water, and the game teaches you to use it.</td>
 <td width="50%" valign="top"><a href="shoalglass.md"><img src="pictures/thumbs/shoalglass.jpg" width="400" alt="!Shoalglass: a diver over a coral reef"></a><br><a href="shoalglass.md"><b>!Shoalglass</b></a><br>Swim over a coral reef with a camera, and photograph 35 real kinds of fish, corals and other animals.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><a href="tugwhistle.md"><img src="pictures/thumbs/tugwhistle.jpg" width="400" alt="!Tugwhistle: a tug below the ladder of a container ship"></a><br><a href="tugwhistle.md"><b>!Tugwhistle</b></a><br><b>New in rr40.</b> Be the harbour pilot. Climb a large ship's ladder and bring her to her berth, with the engine, the helm and the tugs.</td>
+<td width="50%" valign="top"><a href="slipwake.md"><img src="pictures/thumbs/slipwake.jpg" width="400" alt="!Slipwake: a small lifeboat comes in to an island"></a><br><a href="slipwake.md"><b>!Slipwake</b></a><br><b>New in rr40.</b> Take the lifeboat out to people who are tired, stuck or lost, and bring them home.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="volleytide.md"><img src="pictures/thumbs/volleytide.jpg" width="400" alt="!Volleytide: two players at the net, with the ball high above"></a><br><a href="volleytide.md"><b>!Volleytide</b></a><br><b>New in rr41.</b> Beach volleyball beside the pier. One key makes every stroke, and a ring shows when to press it.</td>
+<td width="50%"></td>
+</tr>
 </table>
 
 ## The snowy valley
 
-Four games share the mountain, the lake and the village of Nether Larkrigg. Finn and Skye are here too.
+Five games share the mountain, the lake and the village of Nether Larkrigg. Finn and Skye are here too.
 
 <table>
 <tr>
@@ -48,6 +56,10 @@ Four games share the mountain, the lake and the village of Nether Larkrigg. Finn
 <tr>
 <td width="50%" valign="top"><a href="combfell.md"><img src="pictures/thumbs/combfell.jpg" width="400" alt="!Combfell: an orange snow groomer on a piste at night"></a><br><a href="combfell.md"><b>!Combfell</b></a><br>Drive a snow groomer at night, and see the riders come down your work in the morning.</td>
 <td width="50%" valign="top"><a href="sixpaw.md"><img src="pictures/thumbs/sixpaw.jpg" width="400" alt="!Sixpaw: six huskies pulling a sledge"></a><br><a href="sixpaw.md"><b>!Sixpaw</b></a><br>Six huskies and a sledge. Take the post, the soup and the lamp oil along the snowy trails.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="winterflight.md"><img src="pictures/thumbs/winterflight.jpg" width="400" alt="!Winterflight: a flyer in a red wingsuit above the snow"></a><br><a href="winterflight.md"><b>!Winterflight</b></a><br><b>New in rr40.</b> Jump off a mountain in a wingsuit, fly down to the valley, and land on a frozen lake.</td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -68,7 +80,7 @@ Four games share the mountain, the lake and the village of Nether Larkrigg. Finn
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="galaxigans.md"><img src="pictures/thumbs/galaxigans.jpg" width="400" alt="!Galaxigans: rows of attackers above a small ship"></a><br><a href="galaxigans.md"><b>!Galaxigans</b></a><br>Forty creatures hang over your ship in rows, and dive at you one at a time. Every wave has another sky.</td>
-<td width="50%"></td>
+<td width="50%" valign="top"><a href="galaxigans3d.md"><img src="pictures/thumbs/galaxigans3d.jpg" width="400" alt="!Galaxigans3D: rows of creatures in front of a ringed planet"></a><br><a href="galaxigans3d.md"><b>!Galaxigans3D</b></a><br><b>New in rr40.</b> The fleet from !Galaxigans as solid creatures, over twelve skies.</td>
 </tr>
 </table>
 
@@ -78,6 +90,10 @@ Four games share the mountain, the lake and the village of Nether Larkrigg. Finn
 <tr>
 <td width="50%" valign="top"><a href="daredown.md"><img src="pictures/thumbs/daredown.jpg" width="400" alt="!Daredown: a stunt car in the air over a ramp"></a><br><a href="daredown.md"><b>!Daredown</b></a><br>Fifteen car stunts, from one chalk box to a grand finale of loops, hoops and leaps.</td>
 <td width="50%" valign="top"><a href="tidewind.md"><img src="pictures/thumbs/tidewind.jpg" width="400" alt="!Tidewind: an otter springing over cliffs beside the sea"></a><br><a href="tidewind.md"><b>!Tidewind</b></a><br>Run, roll, swim and glide with Mo the otter, and bring a coast's scattered lanterns home.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="tidewind3d.md"><img src="pictures/thumbs/tidewind3d.jpg" width="400" alt="!Tidewind3D: an otter swims among kelp and corals"></a><br><a href="tidewind3d.md"><b>!Tidewind3D</b></a><br><b>New in rr40.</b> Mo the otter's journey along the coast, as a solid world with light and weather.</td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -119,7 +135,7 @@ Four games share the mountain, the lake and the village of Nether Larkrigg. Finn
 <td width="50%" valign="top"><a href="metropole.md"><img src="pictures/thumbs/metropole.jpg" width="400" alt="!Metropole: a city from above"></a><br><a href="metropole.md"><b>!Metropole</b></a><br>Plan a city with homes, shops, roads and power, and keep its people happy.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="tower.md"><img src="pictures/thumbs/tower.jpg" width="400" alt="!Tower: a tower block with its floors"></a><br><a href="tower.md"><b>!Tower</b></a><br>Build a tower block, fill it and earn its stars. It comes only on the installer disc for the Intel Macs.</td>
+<td width="50%" valign="top"><a href="tower.md"><img src="pictures/thumbs/tower.jpg" width="400" alt="!Tower: a solid tower block with its front cut away"></a><br><a href="tower.md"><b>!Tower</b></a><br>Build a tower block, fill it and earn its stars. It is solid from rr41. It comes only on the installer disc for the Intel Macs.</td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -133,7 +149,7 @@ These keys work in most of our own games. Each game's page has the rest.
 | Space | starts the game |
 | P | pauses, and continues |
 | M | turns the music off or on, in every game that has music |
-| S | changes the size of the window |
+| S, or F1 in some | changes the size of the window |
 | L | in the outdoor games and Drone Defender, the light picture for a slower computer |
 | Escape | goes back; at the title, closes the game |
 

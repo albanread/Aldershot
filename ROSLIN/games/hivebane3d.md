@@ -81,4 +81,6 @@ If you lose a ship you lose one level of your gun, one wisp and one step of spee
 
 ## Settings worth knowing
 
+From rr40 the music is played on ROSLIN's own synthesisers, and the tunes change each time they go round. M turns it off.
+
 Press F2 if bright flashes trouble you. The game remembers it. G gives you every gun at its best, four wisps and full speed, and 1 to 4 choose the gun. It is a good way to learn a guardian, and the score of such a game is not kept.

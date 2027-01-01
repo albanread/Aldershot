@@ -45,7 +45,7 @@ Click SELECT on the icon bar icon for the next document. It asks for the paper, 
 
 ## Advice
 
-- **Lay out with sample text first.** You see at once whether a page is crowded. Sample text replaces all the words in the frame, so use it before you type.
+- **Lay out with sample text first.** You see at once whether a page is crowded. In rr38 it replaces all the words in the frame, so use it before you type. From rr40 it goes in after them.
 - **Put what repeats on a master page.** Page > Edit master pages shows the page behind the others. Put the running head there, and the page number with Text > Page number.
 - **Make a style as soon as you use a look twice.** Styles > New style... takes it from the selection, and choosing its name in Styles > Change style alters every place that has it.
 - **Search for the red + before you export.** Words behind one are not on any page. Click in the text, and Text > Word count says how many do not fit.

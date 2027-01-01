@@ -1,15 +1,81 @@
-# What is new in ROSLIN, rr32 to rr38
+# What is new in ROSLIN, rr32 to rr41
 
 [Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications/README.md) · [Books](ROSLINLANG/README.md) · [Documents](README.md) · **What is new** · [Licences](../LICENSES/README.md)
 
-*30 December 2026*
+*1 January 2027*
 
 These are ROSLIN's own release notes, the newest release first. ROSLIN shows them in
 Home as `ReleaseNotes`.
 
-The packages for [the M4 MacBook Air](install/m4-macbook-air/README.md) and the early
+The downloads today are rr38. rr40 and rr41 are newer than they are, and their notes come first here. The
+packages for [the M4 MacBook Air](install/m4-macbook-air/README.md) and the early
 test image for the [Raspberry Pi 5 and Pi 400](hardware/raspberry-pi-5.md) are rr38. What was made for rr35
 came out in rr36.
+
+---
+
+## rr41
+
+- !Volleytide, in Apps' Games, is new: beach volleyball in 3D, at the net beside the pier in the bay of !Kerbtide. You are Finn or Skye, the other one is your partner, and people turn up to play you. One key makes every stroke: a card names it, and a ring that closes on the ball shows when to press. There is a season of nine matches against ten people who each play in a way of their own, from a cool morning to a final on the last evening, with a match under the lamps before it. Walter teaches each stroke in a lesson of a minute. You can also play friendly games, two a side or one, and two people can play at one computer, together or on the two sides of the net. Its page is in Help's book about the outdoor games.
+- !Stowage, in Apps' Settings, is new: it removes the system's applications that you do not use, and adds and updates others. Its list shows each application's picture, its size and what it is for, the largest first. Click the ones that you can do without, and it says how much space comes back. With a language go its editor and its examples, which it names before you agree. Your documents and choices stay. What you remove is kept in a directory called Removed in Home, and can be put back from there or deleted. To add an application, or a newer version of one, drag it from a directory window to !Stowage's. An update of ROSLIN leaves out what you removed, and leaves alone what you added or updated. Its page is in Help's book about the applications.
+- !Code works whichever languages you keep. It opens, colours and saves the files of a language that you removed, shades what would build or run them, and says that !Stowage puts the language back. The other editors, the * commands, New project and a double click on such a file say the same.
+- !Winterflight's parachute now flies as !Driftwing's does, and you can land it where you want. Dots on the snow show where you will come down, and turn green over the ring. A dial shows the wind, and orange smoke drifts with it. Left and Right turn, Down pulls both brakes, Up pulls the front lines to come down quickly, and Space, held just above the ground, lands you softly. A clumsy landing is a roll in the snow.
+- Whoever flies in !Winterflight wears a real wingsuit, with a helmet, goggles and a parachute pack. The cloth fills with air in flight, and hangs loose on the ground. Choose Finn or Skye on the title, and the one you choose puts it on.
+- !Winterflight's pictures are better in many places: the landing is one unbroken view, the parachute sinks down behind you, and the cliff below the Doorstep looks like rock.
+- Geese fly low along the front in !Driftwing, in two lines, and the gulls there beat their wings as birds do.
+- !DroneDefender: the Shrike flies with more weight. A climb costs speed, a dive gives it back, hard turns and the hard roll cost some too, and it rolls more slowly when it is slow. Too slow, or pulled too hard, it stalls: you are warned first by shaking, a horn and a line of words, then the nose and a wing drop, and the Shrike's own computer saves it and gives it back. Helped flying stays the way it starts, and never stalls in a turn or near the sea. The raiders keep to what their kind can do, and a Hawkmoth behind you can be made to fly past. U, or the right stick pressed in, turns it up and over to fly the other way, higher and slower. The telescope stays on a raider that you have shot down while it burns and falls, before it shows the next. K turns on a calm picture that leans less and does not shake. The stars and points you have won are kept.
+- !TimePlanner has a second sample, Year2026, in Documents.Samples.Plans: the work of 2026 that became ROSLIN, as a plan of 234 tasks. Its groups are folded: click a triangle to open one.
+- !TimePlanner's chart is easier to read when groups are folded. Links between tasks that are both out of sight are left out, and a link to a folded group meets its bar on the right day.
+- In !TimePlanner's Export, the load of a team that gives several people's time is drawn to its true height, and the plan on a page names a part that is as long as the whole plan.
+- A plan in !TimePlanner that starts in the next two months opens with its first day at the left of the chart.
+- !Tower, which comes on the installer disc for the Intel Macs, is drawn in 3D. The rooms have depth, with solid people, cars and trains, and lamps are lit in them at night. Drag with ADJUST to look round the tower, and zoom in to eight times the size. Flat, in the View menu, brings back the drawing as it was.
+- !Tidewind3D and !Tidewind: limpets and the iron spikes stand out from the shells you gather and from the grass, and a jump on a crab counts where your feet come down.
+
+---
+
+## rr40
+
+This release also holds what was made for rr39, which was not released by itself.
+
+- !Tugwhistle, in Apps' Games, is new: be the harbour pilot, in the bay of !Kerbtide and !Driftwing. Go out in a tug, climb the ladder of a large ship on the swell, and bring her up the channel to her berth with the helm, the engine and the tugs. She answers late, so think ahead. There are ten jobs: among them a cruise ship that is turned round and berthed stern first, a tanker that needs the top of the tide, a lock, a night, thick fog with a radar, and one from the quay out to sea. In Merrowgate Day you choose the ship, her berth, the weather and the tide yourself. The game tells you what to do next. Its page is in Help's book about the outdoor games.
+- !Slipwake, in Apps' Games, is new: a lifeboat in the bay of !Kerbtide and !Driftwing, in 3D. The coastguard calls you on the radio, and you go down the slip to look for people who are tired, stuck or lost. Bring your boat alongside in a moving sea and take them aboard, or tow them, and bring them home. There are two boats that handle differently, and ten shouts: from a drill on a calm morning to a gale at night, with a searchlight and flares. A list shows each step of the shout, a card shows which key to use and when, and the dial shows the way round the sandbanks. You can also go on patrol as you like. Its page is in Help's book about the outdoor games.
+- !Winterflight, in Apps' Games, is new: jump from the top of the Horn in a wingsuit, on the mountain of !WinterGames. You walk out on a narrow rock over a sheer wall, lean over, and look straight down. Then you fly very fast and close to the snow, along a line that a guide marks with smoke. Then you go over a cliff, and glide quietly over the valley. You open a parachute, and land on the ice. Finn or Skye, whichever you are not, comes with a team of huskies and hugs you. There are four flights, the first without any rocks. Rock or a tree ends a flight, but you are warned in time, and nobody is hurt. K turns on a calm picture for those whom the speed makes uneasy. Its page is in Help's book about the outdoor games.
+- !Tango, in Apps' Media, is new: it writes, edits and plays music. Its window shows a tune as notes on a stave and as letters, in ABC notation, and you can change either one while the other follows. ROSLIN's own synthesisers play it, with 208 voices in families, and in its window of voices you can change any of them, or make your own, while the tune plays. It opens and saves ABC, MIDI and !Maestro's Music files, saves the sound as WAV or FLAC, and makes sheet music to print, as PDF, with the words under the notes. Tunes, on its icon's menu, has 43 to play and to change, in folders: folk songs, carols, electronic tunes, tangos, bands and classics. Help has a guide.
+- !TimePlanner, in Apps' Office, is new: it plans a piece of work. Type the tasks in a grid, and a chart above it shows them as bars along the days. Say what waits for what, who does it and what it costs, and it works out the dates, the critical path and who has too much to do. Drag a bar to move a task, or from one bar to another to link them. Set a baseline, and see later how far the work has moved from it. It makes seven kinds of chart as PDF, SVG, PNG and Draw files or on paper, and trades with !Ledger and Microsoft Project. New plan, on its icon's menu, has four plans to begin from, and Help has a guide.
+- !Galaxigans3D, in Apps' Games, is new: the fleet from !Galaxigans as solid creatures, over twelve skies: a nebula, a black hole, a ringed planet and more. The waves, the dives, the boss and the scores are !Galaxigans'. Fly as Finn or Skye. It keeps its own hall of fame, and !Galaxigans stays as it was. Its page is in Help's book about the outdoor games.
+- !Galaxigans3D, !Hivebane3D and !Reefhawk3D have new music, played on the synthesisers that are built into the music service. The tunes you know have basses, chords, bells and drums around them, and change each time they go round. !Galaxigans3D also has three new tunes beneath its waves. M turns the music off, as before. The flat versions of these three keep their own sound.
+- !Tidewind3D, in Apps' Games, is new: Mo the otter's whole journey along the Tidewind coast, with solid cliffs, kelp forests, woods, a harbour in the rain and the storm itself. You still run from side to side, and the levels, creatures and scores are !Tidewind's. It keeps its own hall of fame, and !Tidewind stays as an application of its own. Its page is in Help's book about the outdoor games.
+- !Tidewind and !Tidewind3D play all eleven of Tidewind's tunes on the synthesisers, with basses, chords, bells and drums around the melodies you know. M turns the music off and on in !Tidewind too now, with the choice that all the games share.
+- !Books: "Game sound synthesis" has five new chapters, about the six synthesisers that are built into the music service. Four BASIC programs go with them: every ready-made sound in turn, a wind, a bell tuned in three ways and a band. Click a program's name to run it.
+- BBC BASIC knows Synth_FEInfo, Synth_FEParam and Synth_FEPreset by name. They also work before the first note is played, and Synth_FEParam sets the attack, decay, sustain and release without an error.
+- !DroneDefender: the stick and the direction pad now go the right way in the lists. In flight, up on the left stick raises the nose and up on the other opens the throttle, as the game's help says.
+- !Movies exports a film on both graphics cards of a 2013 Mac Pro at once, if they are a matching pair. It finds them by itself. A film of 1080 lines took 25 seconds in place of 67. If one card stops, the film is finished on the other.
+- A key no longer stays held, and no key is lost, when a keyboard, mouse or controller is plugged in or goes away.
+- The menus of the games' icons no longer show a Choices... that did nothing.
+- !Purlin has ten more calculations, 218 in all. Among them: how many turns round a post hold a boat, whether an empty pool floats up, how high a wall of loose stones may be, how tall a tree is by its shadow, and whether a ticket for the year pays. Its calculations about money are in two categories now.
+- Linux is 6.18.71.
+
+### Made for rr39
+
+- !Scribe, !Books, !PageTurner and !PDF read aloud. Choose Speak in the menu, and then Selection, From here or All. The sentence you hear is shaded, and Escape stops the reading. In a book or a PDF the pages turn with the voice. The voice runs on your own machine, and its loudness is the desktop's volume.
+- !Shoalglass has a second sea, the western Pacific, with a reef of its own and 35 kinds of fish, corals and other animals that live there. Choose the sea on the boat's chart.
+- !Purlin has ten more calculations, 208 in all.
+- !Ferry copies a directory out of an archive with all the directories inside it. Until now F5 left those out and still said that the directory was copied: if you copied one out of an archive and then deleted the archive, look for what is missing in a backup. !Ferry and the Filer now say so whenever something in an archive could not be copied.
+- The Filer copies every object you drag out of an archive or into one. If one could not be copied, it named that one and stopped, and did not say that the rest had not been tried. Now it goes on, and names all that failed.
+- A locked file is no longer replaced by one copied out of an archive, in !Ferry or in the Filer. Both say that it was kept. The Filer's Force option replaces it.
+- !Ferry's Synchronise copies only what is selected. What you deselected after Compare was copied all the same. With nothing selected it compares first, as before.
+- !Backup's Start now means from then on. It backed up until the machine was next started, and then not again, though its guide said that it did. If its log shows that you started it, and no Stop since, it starts by itself after this update, and its log says so. A Stop that you pressed while its disc was out was not logged, so in that case it starts too. To end it, press Stop once. Look at the backup's Runs file to see which days were missed.
+- !Services shows whether each service starts with the machine, and has a tick, Start with the machine, to change it. The services with a port are as they were: Start runs one until the machine is shut down, and the window now says so.
+- !Install and !HardKey now say plainly that a second hardware key must be enrolled while ROSLIN is being installed. The installer's page said that !HardKey could enrol it later, which it cannot do. If you put it off, keep your recovery code safe: it is what opens the machine if your one key is lost.
+- !HardKey's Remove a key says before you do it that a key you remove cannot be replaced until ROSLIN is installed again, and when it is your only key, that just the recovery code is left.
+- !Publish's Sample text goes in after what you have typed. It used to replace it. In !FloorPlan and !Canvas, a menu entry or a dropped file that replaces the document asks first about changes that are not saved.
+- !Present's show plays the transitions between slides, moves on by the times you set, and begins again after the last slide when the presentation is set to loop.
+- !Language's window fits a screen of 1280 by 800.
+- !StrongED keeps what you save in its Choices. It wrote them in its own directory, which cannot be changed on an installed machine, so they were lost.
+- !Code and !Edit give a new file the type of its language, by the end of its name: hello.exs runs when you double-click it. Erlang's files are Text, and the compiler finds them.
+- The language editors' File > Examples lists every example, in groups when there are many.
+- *Git refuses an option that it does not know. "Git init -q" made a directory named -q.
+- A shutdown goes on after you choose Discard in !Edit, !Draw or !StrongED. !Edit ended with an internal error there, and the shutdown stopped.
 
 ---
 

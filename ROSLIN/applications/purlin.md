@@ -4,7 +4,7 @@
 
 [All the applications](README.md) › **!Purlin**
 
-!Purlin has 198 engineering calculations: beams, columns, soil, water, surveying, concrete, steel, timber and money. You type your numbers. It gives the answer, a drawing, and an explanation that works through the formula with those numbers.
+!Purlin has 198 engineering calculations in rr38, and 218 from rr40: beams, columns, soil, water, surveying, concrete, steel, timber and money. You type your numbers. It gives the answer, a drawing, and an explanation that works through the formula with those numbers.
 
 **It is for learning and checking only.** A real design needs a qualified engineer and the current code.
 
@@ -37,6 +37,16 @@ The full guide has a long table of questions, such as "Will this road flood?", w
 | How long until a car stops? | the distance, for your speed |
 | Is a battery at home worth it? | after how many years it has paid for itself |
 | Which way is north, by the sun? | north without a compass |
+
+And some of the twenty that came with rr40:
+
+| Calculation | What it tells you |
+| --- | --- |
+| Rope wound round a post | how many turns hold a boat |
+| Swimming pool that floats up | whether an empty pool rises out of the ground |
+| Garden wall of loose stones | how high it may be |
+| Height of a tree by its shadow | how tall it is, on a slope as well |
+| Ticket for the year, or single ones? | which of them pays |
 
 ## Files
 

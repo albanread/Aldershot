@@ -38,7 +38,8 @@ Nothing is written until step 6, where you are asked again.
 - **Take the Wi-Fi files at step 2, not later.** They come from macOS, which step 7 erases. The Mac Pro needs none. Without them the MacBook Pro and the mini start on a cable only.
 - **If FileVault hides macOS, start macOS first.** Copy its folder `/usr/share/firmware/wifi` to a USB stick as a folder named ROSLIN-Firmware. Plug the stick in at step 2 and take the files again.
 - **When in doubt at step 3, choose all.** What you leave out can be added only by installing again.
-- **Put your hardware key in before step 5.** Home is then encrypted from the beginning, and you can enrol a second key at the same time. [!HardKey](hardkey.md) can do it later, but that takes about three hours for 1 TB.
+- **Put your hardware key in before step 5.** Home is then encrypted from the beginning. [!HardKey](hardkey.md) can protect Home with one key later, but that takes about three hours for 1 TB.
+- **Enrol your second key now, if you have one.** The installer is the only place that does it. Otherwise keep the recovery code safe, for it opens the machine if your one key is lost.
 - **Use the mains, and do not unplug the disc at step 7.** It cannot be stopped safely once it has begun. If it does not finish, start from the installer disc and install again.
 
 On a machine that was not started from an installer disc, !Install says so, and does nothing.

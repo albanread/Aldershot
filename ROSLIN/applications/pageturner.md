@@ -30,6 +30,10 @@ An e-book reader. It opens books in the EPUB form, which is how most free books 
 | Ctrl-B | a bookmark here, or take it away |
 | Ctrl-C | copy the words you dragged over |
 
+## Have it read to you, from rr40
+
+Press MENU over the page and choose **Speak**, and then From here or All. The pages turn with the voice, chapter by chapter, and the sentence that you hear is shaded. If you turn to another page meanwhile, the voice reads on. Turn back to its page, and it takes you along again. Escape stops it.
+
 ## Advice
 
 - **Set the page up once.** Choices... in the menu has the font, the space between lines, the margins and the paper. They serve for every book, and change while you watch.

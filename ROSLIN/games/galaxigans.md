@@ -59,3 +59,7 @@ The six best scores are kept with three letters each. The lowest at first is 4,0
 ## Settings worth knowing
 
 There are twelve skies, one for each wave, and they then begin again. Leave the title alone and it shows the hall of fame.
+
+## More
+
+[!Galaxigans3D](galaxigans3d.md), new in rr40, is the same fleet as solid creatures.

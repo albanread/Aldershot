@@ -2,20 +2,20 @@
 
 [Home](../../README.md) · [Download](../../README.md#download) · [Machines](../hardware/README.md) · **Applications** · [Books](../ROSLINLANG/README.md) · [Documents](../README.md) · [What is new](../whats-new.md) · [Licences](../../LICENSES/README.md)
 
-ROSLIN comes with about 150 applications. This page shows 109 of them, by kind, and 16 example programs. **Click a picture or a name** for a larger picture, how to start, and advice. The games have [pages of their own](../games/README.md).
+ROSLIN comes with about 150 applications. This page shows 112 of them, by kind, and 16 example programs. The downloads today are rr38, and the three that came later are marked "New in rr40" or "New in rr41". **Click a picture or a name** for a larger picture, how to start, and advice. The games have [pages of their own](../games/README.md).
 
 To open one, click **!Launch** on the icon bar and choose its tab, or type a few letters of its name or of what it does. They are also in **Apps** in a Filer window, in folders by kind.
 
 On this page:
 
-- [Office](#office) (13)
+- [Office](#office) (14)
 - [Pictures](#pictures) (10)
-- [Sound and film](#sound-and-film) (4)
+- [Sound and film](#sound-and-film) (5)
 - [Internet](#internet) (7)
 - [Languages](#languages) (31)
 - [Editors](#editors) (8)
 - [Tools](#tools) (22)
-- [Settings](#settings) (14)
+- [Settings](#settings) (15)
 - [Examples](#examples) (16)
 - [Programs that RISC OS users know](#programs-that-risc-os-users-know)
 - [What is the same in most applications](#what-is-the-same-in-most-applications)
@@ -47,6 +47,8 @@ Documents, sheets, slides and books. They open and save the files that other peo
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="fireworkz.md"><img src="pictures/thumbs/fireworkz.jpg" width="260" alt="!Fireworkz: a report about fireworks, with text in the cells"></a><br><a href="fireworkz.md"><b>!Fireworkz</b></a><br>Colton Software's word processor and spreadsheet in one document, with tables, charts and many kinds of file.</td>
+<td width="33%" valign="top"><a href="timeplanner.md"><img src="pictures/thumbs/timeplanner.jpg" width="260" alt="!TimePlanner: a garden shed, with its bars and links above and its tasks below"></a><br><a href="timeplanner.md"><b>!TimePlanner</b></a><br><b>New in rr40.</b> Plans a piece of work, with its tasks, people and costs, and works out the dates.</td>
+<td width="33%"></td>
 </tr>
 </table>
 
@@ -87,6 +89,8 @@ Play it, or make it.
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="studio.md"><img src="pictures/thumbs/studio.jpg" width="260" alt="!Studio: a tune in four tracks: fiddle, concertina, double bass and drums"></a><br><a href="studio.md"><b>!Studio</b></a><br>Puts recordings, MIDI files and ABC tunes together on tracks, and mixes them into one sound file.</td>
+<td width="33%" valign="top"><a href="tango.md"><img src="pictures/thumbs/tango.jpg" width="260" alt="!Tango: a tango on the stave, with the ABC and the part's settings beside it"></a><br><a href="tango.md"><b>!Tango</b></a><br><b>New in rr40.</b> Writes, edits and plays music, as notes on a stave and as letters.</td>
+<td width="33%"></td>
 </tr>
 </table>
 
@@ -211,7 +215,7 @@ Small programs that help with the rest.
 <tr>
 <td width="33%" valign="top"><a href="units.md"><img src="pictures/thumbs/units.jpg" width="260" alt="!Units: one kilometre in miles"></a><br><a href="units.md"><b>!Units</b></a><br>Changes lengths, masses, volumes and temperatures from one unit to another as you type.</td>
 <td width="33%" valign="top"><a href="graph.md"><img src="pictures/thumbs/graph.jpg" width="260" alt="!Graph: a sine and a cosine"></a><br><a href="graph.md"><b>!Graph</b></a><br>Draws up to four functions of x in colour, and reads their values where you click.</td>
-<td width="33%" valign="top"><a href="purlin.md"><img src="pictures/thumbs/purlin.jpg" width="260" alt="!Purlin: a beam built in at both ends, with its loads, its drawing and the answers"></a><br><a href="purlin.md"><b>!Purlin</b></a><br>198 engineering calculations, each with a form, an answer, a drawing and an explanation using your own numbers.</td>
+<td width="33%" valign="top"><a href="purlin.md"><img src="pictures/thumbs/purlin.jpg" width="260" alt="!Purlin: a beam built in at both ends, with its loads, its drawing and the answers"></a><br><a href="purlin.md"><b>!Purlin</b></a><br>About two hundred engineering calculations, each with a form, an answer, a drawing and an explanation using your own numbers.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="books.md"><img src="pictures/thumbs/books.jpg" width="260" alt="!Books: the front page, with the shelf of books at the left"></a><br><a href="books.md"><b>!Books</b></a><br>All of ROSLIN's manuals on one shelf, searched together, with room for books of your own.</td>
@@ -266,6 +270,7 @@ How the machine looks, listens and connects.
 <tr>
 <td width="33%" valign="top"><a href="gpu.md"><b>!GPU</b></a><br>Choose which of a Mac's graphics processors ROSLIN starts on, once or always.</td>
 <td width="33%" valign="top"><a href="install.md"><img src="pictures/thumbs/install.jpg" width="260" alt="!Install: the first of eight steps"></a><br><a href="install.md"><b>!Install</b></a><br>Put ROSLIN on the internal disc of an Intel Mac, in eight steps from the installer disc.</td>
+<td width="33%" valign="top"><a href="stowage.md"><img src="pictures/thumbs/stowage.jpg" width="260" alt="!Stowage: the applications with their pictures and sizes, the largest first"></a><br><a href="stowage.md"><b>!Stowage</b></a><br><b>New in rr41.</b> Removes the applications that you do not use, puts them back, and adds others.</td>
 </tr>
 </table>
 

@@ -54,7 +54,14 @@ Begin with Saltgrass Cliffs, and run through it once without stopping for anythi
 - **Watch the air.** You have twenty seconds in deep water, and the last five are counted on the screen. A bubble from a vent fills it again, so plan your way from vent to vent.
 - **Light every beacon.** You start again at the last one. For two seconds after that nothing can hurt you, so use them to move.
 - **Wait for a guardian to tire.** Each one strikes, and then leaves itself open for a moment. Hit it then, and get away again. Three or four hits are enough.
+- **From rr41, tell limpets from shells.** A limpet is purple and has eyes. The first landing only shuts it, so land again before it opens, or roll into it.
 
 ## Settings worth knowing
 
+From rr40 the synthesisers play Tidewind's eleven tunes, and M turns the music off and on.
+
 HOW TO PLAY and HALL OF FAME are on the title's menu. The hall keeps eight names, and the first to pass is at 5,000 points.
+
+## More
+
+[!Tidewind3D](tidewind3d.md), new in rr40, is the same journey as a solid world.

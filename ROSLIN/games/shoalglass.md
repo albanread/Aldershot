@@ -38,6 +38,19 @@ Diving on a coral reef in 3D, with a camera. You step off a boat, look at what l
 
 ![Yellowtail snappers in the camera, with their name below](pictures/shoalglass-2.jpg)
 
+## The second sea, from rr40
+
+Up and Down at the title choose the sea, and the chart beside the players shows its reef.
+
+| Sea | The reef | Some of what lives there |
+| --- | --- | --- |
+| The Caribbean | ridges of coral, with sand between them | angelfish, sea fans, a nurse shark |
+| The western Pacific | a sandy lagoon, a shallow crest and a slope of coral | clown anemonefish, a cuttlefish, giant clams |
+
+Each has thirty-five kinds of its own to find. In the album or the guide, R turns to the other sea.
+
+![Clown anemonefish over their anemone in the western Pacific](pictures/shoalglass-3.jpg)
+
 ## Advice
 
 - **Begin with the snorkel.** From the surface you see a wide piece of the reef. Swim over it first, choose a place, and go down there with Z.

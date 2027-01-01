@@ -57,6 +57,7 @@ It saves a film of its own type, and exports MP4, the sound as WAV, and one fram
 - **Lay the voice down early.** What is on Voice and Over moves with the clip beneath it. Music stays at its own time.
 - **Most joins should be plain cuts.** Keep a dissolve or a fade for a change of time or place.
 - **Export at 720 lines first, to check sound and titles.** `File > Export Film for YouTube (720)...` makes the smaller film. The box shows how long is left.
+- **On a 2013 Mac Pro, let both graphics cards work.** From rr40, !Movies finds a matching pair by itself and exports on both. A film of 1080 lines took 25 seconds in place of 67.
 - **Clear the store when a film is finished.** With nothing selected, the properties pane shows its size and has the button.
 
 ## More

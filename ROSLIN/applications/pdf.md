@@ -32,12 +32,17 @@ A small, quick reader for PDF documents. Use it to read, find something, print, 
 | F3, Ctrl-P | save a copy, print |
 | Escape | close the document |
 
+## Have it read to you, from rr40
+
+Press MENU over the page and choose **Speak**, then All, or From here to begin at the place under the pointer. The pages turn with the voice, and the sentence that you hear is shaded. Escape stops the voice, and pressed again it closes the document.
+
 ## Advice
 
 - **Read with Space alone.** It goes down the page a window at a time, then to the top of the next one.
 - **Type the page's number.** Click the number in the bar, type another and press Return. Backspace takes you back, so you can look up a note and return.
 - **Leave W on.** The button stays in, and the page fits again when you change the window's size.
 - **Save a copy of what you want to keep.** F3 saves it under any name you like, which helps with a PDF from the web.
+- **If the voice reads in an odd order, start it yourself.** Press MENU over the part that you want to hear, and choose Speak > From here.
 - **Turn a sideways page with R.** The file is not changed.
 - **If a word that you can see is not found, the page may be a picture.** Scanned letters have no text in them to find.
 

@@ -8,7 +8,9 @@ Build a tower block and fill it. You start with a lobby at the foot of the sky a
 
 **!Tower comes only on the installer disc for the Intel Macs.**
 
-![An office tower with two lobbies and three lifts in !Tower](pictures/tower.jpg)
+**From rr41 the tower is solid,** as in this picture: the rooms have depth, with people, cars and trains, and lamps are lit in them at night. In the rr38 downloads it is a flat drawing.
+
+![A tower in !Tower with its front cut away: hotel rooms, homes and offices above the street](pictures/tower.jpg)
 
 ## How to start
 
@@ -28,6 +30,8 @@ Begin with a wide lobby and two floors of offices, and watch one whole day.
 | Inspect, then SELECT | how a room is doing, and its rent |
 | Move the view, and drag | see another part of the tower |
 | Space | stop the clock, and start it again |
+| ADJUST, and drag | from rr41: look round the tower. Let go, and it swings back |
+| Ctrl with + or - | from rr41: nearer, up to eight times the size, or farther away |
 
 ## What pays
 
@@ -58,7 +62,10 @@ Begin with a wide lobby and two floors of offices, and watch one whole day.
 - **Keep the walk short.** A long way to the lift counts against a room each time someone goes out. Put the shafts in the middle of the floors.
 - **Read the Rating of an unhappy room.** Inspect shows what is wrong: the journey, the rent or a noisy neighbour. A lower rent makes up for some of it, and a shorter journey cures it.
 - **Plan the shafts for a sky lobby.** An ordinary lift serves 31 floors at most, and a second lobby may stand every 15 floors. From three stars, express lifts carry people between them.
+- **Look closely at a landing where people wait.** From rr41 you can zoom in on a lift's door and look round it with ADJUST.
 
 ## Settings worth knowing
+
+From rr41, View > Flat brings back the drawing as it was, and View > Solid the model. Your saved towers are the same in both. Solid is drawn by the computer's graphics processor.
 
 The Speed in the properties pane runs from Slow to Very fast. View > Noon and Midnight show the tower at those hours. The Tower menu also has a test game with 5 stars and $10M, which is a good place to try the later rooms. The game's rules come from the open source project tower-together.

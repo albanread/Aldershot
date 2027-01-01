@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Download](../README.md#download) · [Machines](hardware/README.md) · [Applications](applications/README.md) · [Books](ROSLINLANG/README.md) · **Documents** · [What is new](whats-new.md) · [Licences](../LICENSES/README.md)
 
-*These are the documents of ROSLIN rr38, copied from ROSLIN's own source on 30 December 2026.*
+*These are the documents of ROSLIN rr38, copied from ROSLIN's own source on 30 December 2026. The pages of the applications and the games, and What is new, also cover rr40 and rr41.*
 
 ## Using ROSLIN
 
@@ -15,7 +15,7 @@
 | [ROSLIN on the M4 MacBook Air](install/m4-macbook-air/README.md) | Installing it on that Mac |
 | [ROSLIN on the Intel Macs](install/intel-macs/README.md) | Running it from a USB SSD, and installing it, on the 16-inch MacBook Pro (2019), Mac mini (2018) and Mac Pro (2013) |
 | [ROSLIN on the Raspberry Pi 5](ROSLINLANG/raspberry-pi-5/README.md) | Making a card, everyday use and speed |
-| [What is new](whats-new.md) | What changed from rr32 to rr38 |
+| [What is new](whats-new.md) | What changed from rr32 to rr41 |
 
 ## Languages and programming
 

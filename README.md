@@ -40,7 +40,7 @@ We use ROSLIN on our own machine of each kind. Each name links to what works on 
 
 ## What it contains
 
-About 150 applications, 21 programming languages, and books about them all. This describes rr38, the newest ROSLIN. [What is new](ROSLIN/whats-new.md) lists the changes in each release.
+About 150 applications, 21 programming languages, and books about them all. The downloads today are rr38. Some pages already show what rr40 and rr41 bring, and say so. [What is new](ROSLIN/whats-new.md) lists the changes in each release.
 
 <table>
 <tr>
@@ -60,7 +60,7 @@ About 150 applications, 21 programming languages, and books about them all. This
 | [Office](ROSLIN/applications/README.md#office) | A word processor, a spreadsheet, slides, page layout, diagrams, PDF files, electronic books and databases. They open and save the files that other people use, such as Word and Excel |
 | [Pictures, sound and film](ROSLIN/applications/README.md#pictures) | Drawing, painting, photographs, textures, animation, music, and a film editor and player |
 | [Internet](ROSLIN/applications/README.md#internet) | Two web browsers, mail, maps and weather |
-| [Games](ROSLIN/games/README.md) | Thirty-one, each with a picture and advice for players. More than half are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |
+| [Games](ROSLIN/games/README.md) | Thirty-seven, six of them new in rr40 and rr41, each with a picture and advice for players. More than half are in three dimensions, and there are flying games, pinball, crazy golf, a city to run, cards, chess and Go |
 | [Languages](ROSLIN/languages/README.md) | BBC BASIC, C and C++, Python, Lua, Pascal, Modula-2, Oberon, Forth, Lisp, Logo, Smalltalk, Erlang and more, most with an editor and all with [a manual](ROSLIN/ROSLINLANG/README.md#2-the-languages) |
 | [RISC OS software](ROSLIN/applications/README.md#programs-that-risc-os-users-know) | !Draw, !Paint, !Edit, !StrongED, !PipeDream, !Fireworkz and !NetSurf are here |
 | [The system](ROSLIN/about.md) | A firewall that is on from the start, a hardware key for your files and the lock screen, network printing, file sharing and game controllers |

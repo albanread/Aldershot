@@ -78,4 +78,6 @@ A G, R or L that you have no more room for is worth 5,000 points.
 
 ## Settings worth knowing
 
+From rr40 the music is played on ROSLIN's own synthesisers, and the tunes change each time they go round. M turns it off.
+
 F1 steps through six sizes of window and then goes back to the smallest. The game draws with the graphics processor where there is one. Without one it draws less finely, and a smaller window helps it to keep up.

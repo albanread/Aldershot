@@ -50,6 +50,7 @@ In the scrapbook the arrows go from picture to picture, and Space shows one larg
 - **Land on sand to fill the battery.** On a beach it is full again in under half a minute. Elsewhere it fills enough to get you away.
 - **Look for warm sand and roofs in the afternoon.** The air rises over them, and lifts you with the motor off.
 - **Fly near your friend.** After a while they wave and turn away. Follow, and they lead you to something that is missing from your book.
+- **From rr41, look for the geese.** They fly low along the front in two lines.
 
 ## Settings worth knowing
 

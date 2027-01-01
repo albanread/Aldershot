@@ -38,6 +38,10 @@
 | Ctrl-E | copy the first example in view |
 | Ctrl-+, Ctrl-- | larger text, smaller text |
 
+## Have it read to you, from rr40
+
+Press MENU over the page and choose **Speak**, and then Selection, From here or All. The sentence that you hear is shaded, and Escape stops the voice. It runs on your own machine. A program on the page is only named. To hear it, select it and choose Selection.
+
 ## Books of your own
 
 A book is a folder of Markdown files. Drop the folder on the window, and it is on the shelf and searched with the rest. Click **take it off** beside its name to remove it from the shelf. Your files stay where they are.

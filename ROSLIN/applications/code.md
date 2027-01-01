@@ -30,6 +30,10 @@ The project is your own copy, in `projects` in Home.
 | Stop a program at a line | F9 on the line, then F5 (C, C++, Mojo, Beef, Modula-2, Python and Lua) |
 | Make an application of it | `Project > Deploy to Apps` |
 
+## Languages that you have removed, from rr41
+
+[!Stowage](stowage.md) can take a language away to save space. !Code still opens, colours and saves its files. What would build or run them is shaded, and the line at the foot says that !Stowage puts the language back. When it is back, !Code offers it again in about a second.
+
 ## Keys
 
 | Key | What it does |
@@ -46,7 +50,7 @@ The project is your own copy, in `projects` in Home.
 
 ## Files
 
-It opens program text of every language here, each coloured in its own way.
+It opens program text of every language here, each coloured in its own way. From rr40 a new file gets its type from the end of its name: `hello.exs` is an Elixir script, and runs when you double-click it.
 
 ## Advice
 

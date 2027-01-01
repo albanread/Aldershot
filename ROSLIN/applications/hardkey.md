@@ -33,7 +33,7 @@ With a key enrolled, the screen locks half a minute after it goes dark. It locks
 
 ## Advice
 
-- **Have two keys if you are about to install ROSLIN.** [!Install](install.md) offers a second key when it makes Home. Carry one, and leave the other in a drawer. If one is lost the other still opens the machine, and Remove a key... takes the lost one away.
+- **Have two keys if you are about to install ROSLIN.** [!Install](install.md) offers a second key when it makes Home, and that is the only time to enrol one. Carry one, and leave the other in a drawer. If one is lost the other still opens the machine, and Remove a key... takes the lost one away. A key that you remove cannot be replaced until ROSLIN is installed again.
 - **Keep the recovery code away from the machine, on paper.** If your keys are lost, only the code opens Home. The window has a Print button, and a photograph on your telephone will do.
 - **Take the copy of Home if you have a disc for it.** Every file is copied and checked.
 - **Keep a laptop on the mains for the first start.** Encrypting about 900 GB takes some three hours. If it is cut off, it carries on at the next start.

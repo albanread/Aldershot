@@ -44,12 +44,23 @@ Return, or Back on a controller, opens the map. V, or the left trigger, looks at
 
 ![Going down on a raider, with the telescope's picture at the top right](pictures/dronedefender-2.jpg)
 
+## New in rr41: weight, and the way over
+
+![The Shrike at the top of its turn, about to roll upright](pictures/dronedefender-3.jpg)
+
+- **The Shrike has weight.** A climb costs speed, and a dive gives it back. Hard turns cost some too.
+- **It can stall.** If you are too slow or pull too hard, it shakes, a horn sounds, and the line says what to do. If you go on, the nose and a wing drop. Then the Shrike's own computer saves it, and gives it back to you.
+- **U turns it up and over.** On a controller, press the right stick. The Shrike pulls up, rolls upright at the top, and flies the other way, higher and slower. Near the sea you need 175 knots for it.
+- **The telescope stays on a raider that you have shot down** while it burns and falls. Tab goes on to the next at once.
+- **K is the calm picture.** It leans less, and does not shake.
+
 ## Advice
 
 - **Steer by the voice.** The controller on the ground gives you a bearing. Turn until the number at the foot of the instruments is the same, and press T to hasten the long way there.
 - **Look before you shoot.** Keep the contact ahead of you for a few seconds, and the telescope says what it is. Leave the decoys, for they carry nothing.
 - **Come from behind, and close in.** Get within half a mile, put the ring on the nose mark, and slow down to stay there. With flying helped, let go of the arrows near the ring and the nose is held on it.
 - **Fire for a second at a time.** The gun stops when it is too hot, and takes some seconds to cool.
+- **In rr41, let go of Up when the horn sounds.** Gain speed first, and then climb. For a long climb use only a little Up, and keep about 110 knots.
 - **Meet the small jets head on.** A Darter is faster than you. Climb early, wait in its way, and let it go once it is past.
 - **Turn across a missile's way, and roll late.** Press X with about two seconds left, and Z for chaff at the same time. You need 200 feet of height for a roll.
 - **Go home before you must.** The crew refuels, reloads and mends in under a minute, and the next wave often gives you time for it.

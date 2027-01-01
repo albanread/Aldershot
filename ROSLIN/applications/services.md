@@ -41,7 +41,7 @@ It is off at first in the systems that people download. Put your public ssh key 
 - **Look at "Recently refused" when another machine cannot reach a program of yours.** If its port is there, open that port by hand.
 - **Open ports to the local network, not to anywhere.** That is the first choice in the list, and almost always the right one. Close the port when you have finished.
 - **Read the log before you start a service again.** A service marked failed has usually said why in its last lines.
-- **Start Backup again after each restart of the machine.** Or type `roslin-services boot Backup on` once in [!TaskWin](taskwin.md), and it starts with the machine.
+- **Make sure that Backup starts with the machine.** From rr40, Start means from then on, and the window has a tick, Start with the machine. In rr38, start it again after each restart, or type `roslin-services boot Backup on` once in [!TaskWin](taskwin.md).
 - **To add one of your own, drop its folder on the window.** It is copied to Home.Services after a question. Do this only with a service whose source you trust.
 
 ## More
